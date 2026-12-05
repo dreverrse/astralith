@@ -158,13 +158,18 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
             children: [
               // Title
-              Text(
-                s.insightsTitle,
-                style: const TextStyle(
-                  color: AstralithColors.pureWhite,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  s.insightsTitle,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: AstralithColors.pureWhite,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -353,7 +358,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: ElevatedButton.icon(
+                      child: ElevatedButton(
                         onPressed: () =>
                             _openQuickCashLog(TransferMode.cashExpense),
                         style: ElevatedButton.styleFrom(
@@ -368,27 +373,34 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        icon: const AstralithIcon(
-                          AwesomeIcon.minusCircle,
-                          size: 17,
-                          color: AstralithColors.obsidianBg,
-                        ),
-                        label: Flexible(
-                          child: Text(
-                            s.logCashExpense,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const AstralithIcon(
+                                AwesomeIcon.minusCircle,
+                                size: 17,
+                                color: AstralithColors.obsidianBg,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                s.logCashExpense,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: ElevatedButton.icon(
+                      child: ElevatedButton(
                         onPressed: () =>
                             _openQuickCashLog(TransferMode.cashIncome),
                         style: ElevatedButton.styleFrom(
@@ -403,25 +415,32 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                             side: BorderSide(
-                              color:
-                                  AstralithColors.vibrantGreen.withOpacity(0.45),
+                              color: AstralithColors.vibrantGreen
+                                  .withOpacity(0.45),
                             ),
                           ),
                         ),
-                        icon: const AstralithIcon(
-                          AwesomeIcon.addCircle,
-                          size: 17,
-                          color: AstralithColors.vibrantGreen,
-                        ),
-                        label: Flexible(
-                          child: Text(
-                            s.logCashIncome,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const AstralithIcon(
+                                AwesomeIcon.addCircle,
+                                size: 17,
+                                color: AstralithColors.vibrantGreen,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                s.logCashIncome,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -698,7 +717,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
+                      child: OutlinedButton(
                         onPressed: _isExporting
                             ? null
                             : () => _handleExport(false, state),
@@ -707,27 +726,41 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                           side: BorderSide(
                             color: Colors.white.withOpacity(0.14),
                           ),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 14,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        icon: const AstralithIcon(
-                          AwesomeIcon.exportCsv,
-                          size: 17,
-                          color: AstralithColors.pureWhite,
-                        ),
-                        label: Text(
-                          s.exportCsv,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const AstralithIcon(
+                                AwesomeIcon.exportCsv,
+                                size: 17,
+                                color: AstralithColors.pureWhite,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                s.exportCsv,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: OutlinedButton.icon(
+                      child: OutlinedButton(
                         onPressed: _isExporting
                             ? null
                             : () => _handleExport(true, state),
@@ -736,21 +769,35 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                           side: BorderSide(
                             color: Colors.white.withOpacity(0.14),
                           ),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 14,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        icon: const AstralithIcon(
-                          AwesomeIcon.exportDoc,
-                          size: 17,
-                          color: AstralithColors.pureWhite,
-                        ),
-                        label: Text(
-                          s.exportPdf,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const AstralithIcon(
+                                AwesomeIcon.exportDoc,
+                                size: 17,
+                                color: AstralithColors.pureWhite,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                s.exportPdf,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

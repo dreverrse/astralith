@@ -67,10 +67,16 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         children: [
           const Positioned.fill(child: AmbientAuroraBackdrop()),
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: (constraints.maxHeight - 42).clamp(0.0, double.infinity),
+                  ),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // Top Bar: Brand + Language switch
                   Row(
@@ -344,8 +350,11 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   ),
                 ],
               ),
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -493,15 +502,18 @@ class _FeatureChip extends StatelessWidget {
         children: [
           AstralithIcon(icon, size: 20, color: AstralithColors.solarYellow),
           const SizedBox(height: 6),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AstralithColors.pureWhite,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AstralithColors.pureWhite,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],

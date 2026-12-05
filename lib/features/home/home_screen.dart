@@ -246,12 +246,16 @@ class HomeScreen extends ConsumerWidget {
                                     );
                                 }
                               },
-                              child: AstralithMoneyText(
-                                amount: state.totalActiveBalance,
-                                currency: state.displayCurrency,
-                                languageCode: state.user.languageCode,
-                                compact: true,
-                                fontSize: 38,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: AstralithMoneyText(
+                                  amount: state.totalActiveBalance,
+                                  currency: state.displayCurrency,
+                                  languageCode: state.user.languageCode,
+                                  compact: true,
+                                  fontSize: 38,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 16),

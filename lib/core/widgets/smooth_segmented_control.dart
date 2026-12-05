@@ -98,49 +98,51 @@ class SmoothSegmentedControl extends StatelessWidget {
                       child: Center(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              if (awesomeIcons != null &&
-                                  i < awesomeIcons!.length) ...[
-                                AstralithIcon(
-                                  awesomeIcons![i],
-                                  size: 15,
-                                  color: selected
-                                      ? selectedTextColor
-                                      : unselectedTextColor,
-                                ),
-                                const SizedBox(width: 5),
-                              ] else if (icons != null && i < icons!.length) ...[
-                                Icon(
-                                  icons![i],
-                                  size: 15,
-                                  color: selected
-                                      ? selectedTextColor
-                                      : unselectedTextColor,
-                                ),
-                                const SizedBox(width: 5),
-                              ],
-                              Flexible(
-                                child: AnimatedDefaultTextStyle(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (awesomeIcons != null &&
+                                    i < awesomeIcons!.length) ...[
+                                  AstralithIcon(
+                                    awesomeIcons![i],
+                                    size: 14.5,
+                                    color: selected
+                                        ? selectedTextColor
+                                        : unselectedTextColor,
+                                  ),
+                                  const SizedBox(width: 5),
+                                ] else if (icons != null &&
+                                    i < icons!.length) ...[
+                                  Icon(
+                                    icons![i],
+                                    size: 14.5,
+                                    color: selected
+                                        ? selectedTextColor
+                                        : unselectedTextColor,
+                                  ),
+                                  const SizedBox(width: 5),
+                                ],
+                                AnimatedDefaultTextStyle(
                                   duration: const Duration(milliseconds: 200),
                                   curve: Curves.easeOutCubic,
                                   style: TextStyle(
                                     color: selected
                                         ? selectedTextColor
                                         : unselectedTextColor,
-                                    fontSize: 13,
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
                                   ),
                                   child: Text(
                                     labels[i],
                                     maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                    softWrap: false,
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),

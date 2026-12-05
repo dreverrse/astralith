@@ -61,7 +61,7 @@ class CardsScreen extends ConsumerWidget {
                             ),
                           ),
                           Text(
-                            '${state.cards.where((c) => c.isActive).length}/${state.cards.length} active · ${CurrencyFormatter.formatInline(state.totalActiveBalance, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}',
+                            '${state.cards.where((c) => c.isActive).length}/${state.cards.length} ${s.activeLabel} · ${CurrencyFormatter.formatInline(state.totalActiveBalance, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -123,6 +123,7 @@ class CardsScreen extends ConsumerWidget {
                         freezeLabel: card.isFrozen ? s.unfreeze : s.freeze,
                         detailsLabel: s.details,
                         settingsLabel: s.settings,
+                        limitWord: s.limitLabel,
                         onFreeze: () {
                           AstralithHaptics.medium();
                           ref
@@ -366,6 +367,7 @@ class _Glass3DWalletCardTile extends StatelessWidget {
     required this.freezeLabel,
     required this.detailsLabel,
     required this.settingsLabel,
+    this.limitWord = 'limit',
     required this.onFreeze,
     required this.onDetails,
     required this.onSettings,
@@ -381,6 +383,7 @@ class _Glass3DWalletCardTile extends StatelessWidget {
   final String freezeLabel;
   final String detailsLabel;
   final String settingsLabel;
+  final String limitWord;
   final VoidCallback onFreeze;
   final VoidCallback onDetails;
   final VoidCallback onSettings;
@@ -705,7 +708,7 @@ class _Glass3DWalletCardTile extends StatelessWidget {
                             ),
                             const SizedBox(width: 10),
                             Text(
-                              '$budgetPct% limit',
+                              '$budgetPct% $limitWord',
                               style: AstralithTheme.numericStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,

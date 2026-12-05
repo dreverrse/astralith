@@ -185,7 +185,7 @@ class _TransactionDetailSheetState
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
+                    child: OutlinedButton(
                       onPressed: () {
                         AstralithHaptics.light();
                         setState(() => _isEditing = true);
@@ -193,25 +193,40 @@ class _TransactionDetailSheetState
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AstralithColors.expenseInk,
                         side: const BorderSide(color: Color(0xFFDCDCE0)),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 14,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
                         ),
                       ),
-                      icon: const AstralithIcon(
-                        AwesomeIcon.edit,
-                        size: 18,
-                        color: AstralithColors.expenseInk,
-                      ),
-                      label: Text(
-                        s.editTransaction,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const AstralithIcon(
+                              AwesomeIcon.edit,
+                              size: 17,
+                              color: AstralithColors.expenseInk,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              s.editTransaction,
+                              maxLines: 1,
+                              softWrap: false,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: ElevatedButton.icon(
+                    child: ElevatedButton(
                       onPressed: () async {
                         AstralithHaptics.medium();
                         await ref
@@ -220,22 +235,38 @@ class _TransactionDetailSheetState
                         if (context.mounted) Navigator.of(context).pop();
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AstralithColors.errorRed.withOpacity(0.12),
+                        backgroundColor:
+                            AstralithColors.errorRed.withOpacity(0.12),
                         foregroundColor: AstralithColors.errorRed,
                         elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 14,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
                         ),
                       ),
-                      icon: const AstralithIcon(
-                        AwesomeIcon.trash,
-                        size: 18,
-                        color: AstralithColors.errorRed,
-                      ),
-                      label: Text(
-                        s.delete,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const AstralithIcon(
+                              AwesomeIcon.trash,
+                              size: 17,
+                              color: AstralithColors.errorRed,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              s.delete,
+                              maxLines: 1,
+                              softWrap: false,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -365,26 +396,35 @@ class _InfoRow extends StatelessWidget {
               fontSize: 14,
             ),
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (dotColor != null) ...[
-                Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (dotColor != null) ...[
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration:
+                        BoxDecoration(color: dotColor, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 7),
+                ],
+                Flexible(
+                  child: Text(
+                    value,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(
+                      color: AstralithColors.expenseInk,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 7),
               ],
-              Text(
-                value,
-                style: const TextStyle(
-                  color: AstralithColors.expenseInk,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+            ),
           ),
         ],
       ),

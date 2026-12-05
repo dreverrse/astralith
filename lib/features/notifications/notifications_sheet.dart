@@ -137,15 +137,25 @@ class NotificationsSheet extends ConsumerWidget {
               ),
               if (state.unreadNotificationCount > 0)
                 TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   onPressed: () {
                     AstralithHaptics.light();
                     notifier.markAllNotificationsRead();
                   },
                   child: Text(
                     s.markAllRead,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AstralithColors.mintEmerald,
-                      fontSize: 12.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -226,7 +236,8 @@ class NotificationsSheet extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          _SectionLabel(title: s.upcomingBills),
+                          Expanded(child: _SectionLabel(title: s.upcomingBills)),
+                          const SizedBox(width: 8),
                           GestureDetector(
                             onTap: () {
                               AstralithHaptics.light();

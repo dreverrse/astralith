@@ -62,13 +62,16 @@ class RecurringBillsScreen extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       s.recurringBills,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AstralithColors.pureWhite,
-                        fontSize: 22,
+                        fontSize: 21,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   GestureDetector(
                     onTap: () {
                       AstralithHaptics.light();
@@ -109,30 +112,39 @@ class RecurringBillsScreen extends ConsumerWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s.monthlyCommitment,
-                        style: const TextStyle(
-                          color: AstralithColors.mutedDarkText,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.monthlyCommitment,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AstralithColors.mutedDarkText,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      AstralithMoneyText(
-                        amount: state.monthlyRecurringCommitment,
-                        currency: state.displayCurrency,
-                        languageCode: state.user.languageCode,
-                        compact: true,
-                        fontSize: 30,
-                      ),
-                    ],
+                        const SizedBox(height: 6),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: AstralithMoneyText(
+                            amount: state.monthlyRecurringCommitment,
+                            currency: state.displayCurrency,
+                            languageCode: state.user.languageCode,
+                            compact: true,
+                            fontSize: 30,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
+                      horizontal: 12,
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
@@ -140,10 +152,10 @@ class RecurringBillsScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: Text(
-                      '${state.recurringBills.where((b) => b.isActive).length} active',
+                      '${state.recurringBills.where((b) => b.isActive).length} ${s.activeLabel}',
                       style: const TextStyle(
                         color: AstralithColors.solarYellow,
-                        fontSize: 13,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -246,53 +258,59 @@ class RecurringBillsScreen extends ConsumerWidget {
                         Row(
                           children: [
                             // Auto-post toggle chip
-                            GestureDetector(
-                              onTap: () {
-                                AstralithHaptics.light();
-                                ref
-                                    .read(astralithProvider.notifier)
-                                    .updateRecurringBill(
-                                      bill.copyWith(autoPost: !bill.autoPost),
-                                    );
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: bill.autoPost
-                                      ? AstralithColors.mintEmerald
-                                          .withOpacity(0.16)
-                                      : Colors.white.withOpacity(0.06),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    AstralithIcon(
-                                      AwesomeIcon.sparkle,
-                                      size: 14,
-                                      color: bill.autoPost
-                                          ? AstralithColors.mintEmerald
-                                          : AstralithColors.mutedDarkText,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Auto · ${bill.frequency.name}',
-                                      style: TextStyle(
+                            Flexible(
+                              child: GestureDetector(
+                                onTap: () {
+                                  AstralithHaptics.light();
+                                  ref
+                                      .read(astralithProvider.notifier)
+                                      .updateRecurringBill(
+                                        bill.copyWith(autoPost: !bill.autoPost),
+                                      );
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: bill.autoPost
+                                        ? AstralithColors.mintEmerald
+                                            .withOpacity(0.16)
+                                        : Colors.white.withOpacity(0.06),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      AstralithIcon(
+                                        AwesomeIcon.sparkle,
+                                        size: 14,
                                         color: bill.autoPost
                                             ? AstralithColors.mintEmerald
                                             : AstralithColors.mutedDarkText,
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          'Auto · ${bill.frequency.name}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: bill.autoPost
+                                                ? AstralithColors.mintEmerald
+                                                : AstralithColors.mutedDarkText,
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                            const Spacer(),
+                            const SizedBox(width: 8),
                             if (!isPaid)
                               GestureDetector(
                                 onTap: () async {
@@ -313,7 +331,7 @@ class RecurringBillsScreen extends ConsumerWidget {
                                 },
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
+                                    horizontal: 11,
                                     vertical: 6,
                                   ),
                                   decoration: BoxDecoration(
@@ -330,9 +348,14 @@ class RecurringBillsScreen extends ConsumerWidget {
                                   ),
                                 ),
                               ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 4),
                             IconButton(
                               visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 34,
+                                minHeight: 34,
+                              ),
                               onPressed: () {
                                 AstralithHaptics.light();
                                 _showBillEditor(
@@ -344,11 +367,16 @@ class RecurringBillsScreen extends ConsumerWidget {
                               icon: const AstralithIcon(
                                 AwesomeIcon.edit,
                                 color: AstralithColors.mutedDarkText,
-                                size: 19,
+                                size: 18,
                               ),
                             ),
                             IconButton(
                               visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 34,
+                                minHeight: 34,
+                              ),
                               onPressed: () {
                                 AstralithHaptics.medium();
                                 ref
@@ -358,7 +386,7 @@ class RecurringBillsScreen extends ConsumerWidget {
                               icon: const AstralithIcon(
                                 AwesomeIcon.trash,
                                 color: AstralithColors.errorRed,
-                                size: 19,
+                                size: 18,
                               ),
                             ),
                           ],

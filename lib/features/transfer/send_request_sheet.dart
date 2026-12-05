@@ -263,8 +263,8 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                 const SizedBox(height: 14),
 
                 // 1. Smooth Sliding Mode Switcher (Send <-> Request OR Cash Expense <-> Cash Income)
-                SizedBox(
-                  width: 248,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 296),
                   child: SmoothSegmentedControl(
                     isLightSurface: true,
                     height: 42,
@@ -304,47 +304,53 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    GestureDetector(
-                      onTap: () {
-                        AstralithHaptics.light();
-                        _showCardPicker(context, state);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AstralithColors.softGrayPill,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: selectedCard.colorTheme.primary,
-                                shape: BoxShape.circle,
+                    Flexible(
+                      child: GestureDetector(
+                        onTap: () {
+                          AstralithHaptics.light();
+                          _showCardPicker(context, state);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AstralithColors.softGrayPill,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: selectedCard.colorTheme.primary,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '${widget.recipient?.firstName ?? selectedCard.label} · ${selectedCard.lastFour} ${state.displayCurrency}',
-                              style: const TextStyle(
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  '${widget.recipient?.firstName ?? selectedCard.label} · ${selectedCard.lastFour} ${state.displayCurrency}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AstralithColors.expenseInk,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const AstralithIcon(
+                                AwesomeIcon.arrowDown,
                                 color: AstralithColors.expenseInk,
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
+                                size: 16,
                               ),
-                            ),
-                            const SizedBox(width: 4),
-                            const AstralithIcon(
-                              AwesomeIcon.arrowDown,
-                              color: AstralithColors.expenseInk,
-                              size: 16,
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -581,16 +587,20 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Text(
-                          crossedConfirm
-                              ? s.releaseToConfirm
-                              : s.swipeRightToConfirm,
-                          style: TextStyle(
-                            color: crossedConfirm
-                                ? AstralithColors.vibrantGreen
-                                : AstralithColors.expenseInk,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
+                        Flexible(
+                          child: Text(
+                            crossedConfirm
+                                ? s.releaseToConfirm
+                                : s.swipeRightToConfirm,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: crossedConfirm
+                                  ? AstralithColors.vibrantGreen
+                                  : AstralithColors.expenseInk,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],

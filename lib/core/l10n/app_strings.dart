@@ -29,7 +29,9 @@ class AppStrings {
 
   // Cards / Wallets
   String get cards => isId ? 'Kartu' : 'Cards';
-  String get addWallet => isId ? '+ Tambah Kantong' : 'Order a card';
+  String get addWallet => isId ? '+ Kartu' : '+ Add Card';
+  String get activeLabel => isId ? 'aktif' : 'active';
+  String get limitLabel => isId ? 'batas' : 'limit';
   String get freeze => isId ? 'Bekukan' : 'Freeze';
   String get unfreeze => isId ? 'Aktifkan' : 'Unfreeze';
   String get frozenBadge => isId ? 'DIBEKUKAN' : 'FROZEN';
@@ -101,8 +103,8 @@ class AppStrings {
   String get createPin => isId ? 'Buat PIN 6 Digit' : 'Create 6-Digit PIN';
   String get confirmPin => isId ? 'Konfirmasi PIN 6 Digit' : 'Confirm 6-Digit PIN';
   String get wrongPin => isId ? 'PIN salah, coba lagi' : 'Incorrect PIN, try again';
-  String get notifications => isId ? 'Notifikasi & Pengingat' : 'Notifications & Alerts';
-  String get upcomingBills => isId ? 'Tagihan Berulang Mendatang' : 'Upcoming Recurring Bills';
+  String get notifications => isId ? 'Notifikasi' : 'Notifications';
+  String get upcomingBills => isId ? 'Tagihan Mendatang' : 'Upcoming Bills';
   String get budgetAlerts => isId ? 'Peringatan Anggaran' : 'Budget Alerts';
   String get noAlerts => isId ? 'Semua anggaran dalam batas aman' : 'All card budgets are healthy';
   String get transactionDetails => isId ? 'Detail Transaksi' : 'Transaction Details';
@@ -115,7 +117,7 @@ class AppStrings {
   String get save => isId ? 'Simpan' : 'Save';
 
   // Phase 3: Cloud Sync & Backup
-  String get cloudSync => isId ? 'Sinkronisasi Cloud & Backup' : 'Cloud Sync & Backup';
+  String get cloudSync => isId ? 'Sinkronisasi Cloud' : 'Cloud Sync & Backup';
   String get cloudSyncSubtitle => isId
       ? 'Sinkronkan data terenkripsi antar perangkat via Supabase'
       : 'Sync encrypted data across devices via Supabase';
@@ -136,11 +138,11 @@ class AppStrings {
   String get recurringSubtitle => isId
       ? 'Kelola langganan & auto-catat tagihan bulanan'
       : 'Manage subscriptions & auto-post monthly bills';
-  String get addBill => isId ? '+ Tambah Tagihan' : '+ Add Bill';
+  String get addBill => isId ? '+ Tagihan' : '+ Add Bill';
   String get billTitle => isId ? 'Nama Tagihan / Langganan' : 'Bill / Subscription Name';
   String get dueDayLabel => isId ? 'Tanggal Jatuh Tempo (1-28)' : 'Due Day of Month (1-28)';
   String get autoPostLabel => isId ? 'Auto-Catat Saat Jatuh Tempo' : 'Auto-Post on Due Date';
-  String get payNow => isId ? 'Catat Sekarang' : 'Pay Now';
+  String get payNow => isId ? 'Bayar' : 'Pay Now';
   String get paidThisMonth => isId ? 'Lunas bulan ini' : 'Paid this month';
   String dueInDays(int days) => days == 0
       ? (isId ? 'Jatuh tempo hari ini' : 'Due today')
@@ -186,7 +188,7 @@ class AppStrings {
       ? 'Keuangan modern\ndalam satu gestur.'
       : 'Modern finance\nin one gesture.';
   String get welcomeHeroSubtitle => isId
-      ? 'Atur kantong kartu 3D, hitung transaksi dengan kalkulator bawaan, dan pantau anggaran secara real-time.'
+      ? 'Atur kartu 3D, hitung transaksi instan, dan pantau anggaran secara real-time.'
       : 'Organize 3D wallet cards, calculate expenses inline, and track budgets offline-first.';
   String get getStarted => isId ? 'Mulai Sekarang' : 'Get Started';
   String get welcomeFeatWallets => isId ? 'Kartu 3D' : '3D Wallets';
