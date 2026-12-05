@@ -59,9 +59,14 @@ jobs:
                   "            isMinifyEnabled = false\n"
                   "            isShrinkResources = false\n"
                   "            proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")\n"
+                  "        }\n"
+                  "    }\n\n"
+                  "    packaging {\n"
+                  "        jniLibs {\n"
+                  "            useLegacyPackaging = true\n"
                   "        }"
               )
-              txt = re.sub(r"release\s*\{[^}]*\}", replacement, txt, count=1, flags=re.S)
+              txt = re.sub(r"release\s*\{[^}]*\}\s*\}", replacement + "\n    }", txt, count=1, flags=re.S)
               kts.write_text(txt)
               print("Patched android/app/build.gradle.kts successfully:")
               print(txt)
