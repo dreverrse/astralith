@@ -1,9 +1,11 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../utils/wallet_brand_registry.dart';
 
-/// Crisp custom-drawn vector brand logo badge for E-Wallets, Crypto Wallets & Digital Banks.
-/// Zero external network dependency, sharp at 4x DPI, 120 FPS Repaint-friendly.
+/// Official Payment & Indonesian Financial SVG Logo Badge powered by:
+/// - https://github.com/datatrans/payment-logos (Global wallets & card networks)
+/// - https://github.com/hafidznoor/idn-finlogos (Indonesian E-Wallets & Banks)
+/// - Crisp vector emblems for Crypto Wallets (Bitcoin, Ethereum, Solana, MetaMask, etc.)
 class WalletBrandBadge extends StatelessWidget {
   const WalletBrandBadge({
     super.key,
@@ -18,6 +20,75 @@ class WalletBrandBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final svgPath = brand.svgAsset;
+
+    // 1. Official SVG logo from datatrans/payment-logos or hafidznoor/idn-finlogos
+    if (svgPath != null) {
+      // 3:2 sleek pill/card plate so horizontal wordmarks (GoPay, DANA, ShopeePay, BCA,
+      // Mandiri, PayPal, Visa, Mastercard) stay razor-sharp & readable on any card color!
+      final plateWidth = (size * 1.54).clamp(36.0, 66.0);
+      final plateHeight = size;
+
+      if (brand.isCardPlateSvg) {
+        // datatrans/payment-logos SVGs are 120x80 (3:2) with their own crisp card border
+        return Container(
+          width: plateWidth,
+          height: plateHeight,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(size * 0.24),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x24000000),
+                blurRadius: 6,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(size * 0.24),
+            child: SvgPicture.asset(
+              svgPath,
+              width: plateWidth,
+              height: plateHeight,
+              fit: BoxFit.cover,
+            ),
+          ),
+        );
+      }
+
+      // Indonesian full-color vector wordmarks (hafidznoor/idn-finlogos) mounted on
+      // a clean white porcelain plate so colors contrast cleanly on every card gradient.
+      return Container(
+        width: plateWidth,
+        height: plateHeight,
+        padding: EdgeInsets.symmetric(
+          horizontal: size * 0.19,
+          vertical: size * 0.16,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(size * 0.26),
+          border: Border.all(
+            color: Colors.black.withOpacity(0.08),
+            width: 0.7,
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x22000000),
+              blurRadius: 6,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        alignment: Alignment.center,
+        child: SvgPicture.asset(
+          svgPath,
+          fit: BoxFit.contain,
+        ),
+      );
+    }
+
+    // 2. Crisp custom vector emblems for Crypto Wallets & additional E-Wallets
     final bgColor = onColoredSurface
         ? Colors.white.withOpacity(0.20)
         : brand.primary.withOpacity(0.20);
@@ -35,38 +106,13 @@ class WalletBrandBadge extends StatelessWidget {
         ),
       ),
       alignment: Alignment.center,
-      child: _buildGlyph(fgColor),
+      child: _buildCryptoGlyph(fgColor),
     );
   }
 
-  Widget _buildGlyph(Color color) {
+  Widget _buildCryptoGlyph(Color color) {
     final iconSize = size * 0.56;
     switch (brand.id) {
-      case 'gopay':
-        return CustomPaint(
-          size: Size.square(iconSize),
-          painter: _GoPayPainter(color),
-        );
-      case 'paypal':
-        return CustomPaint(
-          size: Size.square(iconSize),
-          painter: _PayPalPainter(color),
-        );
-      case 'shopeepay':
-        return CustomPaint(
-          size: Size.square(iconSize),
-          painter: _ShopeePayPainter(color),
-        );
-      case 'ovo':
-        return CustomPaint(
-          size: Size.square(iconSize),
-          painter: _OvoPainter(color),
-        );
-      case 'dana':
-        return CustomPaint(
-          size: Size.square(iconSize),
-          painter: _DanaPainter(color),
-        );
       case 'ethereum':
         return CustomPaint(
           size: Size.square(iconSize),
@@ -127,7 +173,9 @@ class WalletBrandBadge extends StatelessWidget {
           maxLines: 1,
           style: TextStyle(
             color: color,
-            fontSize: len >= 3 ? size * 0.27 : (len == 2 ? size * 0.34 : size * 0.44),
+            fontSize: len >= 3
+                ? size * 0.27
+                : (len == 2 ? size * 0.34 : size * 0.44),
             fontWeight: FontWeight.w900,
             letterSpacing: -0.4,
             height: 1.0,
@@ -135,158 +183,6 @@ class WalletBrandBadge extends StatelessWidget {
         );
     }
   }
-}
-
-class _GoPayPainter extends CustomPainter {
-  const _GoPayPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height / 2);
-    final r = size.width * 0.44;
-    final stroke = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * 0.16
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(Rect.fromCircle(center: c, radius: r), 0.35, 5.1, false, stroke);
-    canvas.drawCircle(c, size.width * 0.15, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(covariant _GoPayPainter old) => old.color != color;
-}
-
-class _PayPalPainter extends CustomPainter {
-  const _PayPalPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final back = Paint()
-      ..color = color.withOpacity(0.55)
-      ..style = PaintingStyle.fill;
-    final front = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-
-    // Back P
-    final p2 = Path()
-      ..moveTo(size.width * 0.36, size.height * 0.24)
-      ..lineTo(size.width * 0.72, size.height * 0.24)
-      ..quadraticBezierTo(size.width * 0.94, size.height * 0.24, size.width * 0.88, size.height * 0.48)
-      ..quadraticBezierTo(size.width * 0.82, size.height * 0.68, size.width * 0.56, size.height * 0.68)
-      ..lineTo(size.width * 0.46, size.height * 0.68)
-      ..lineTo(size.width * 0.40, size.height * 0.92)
-      ..lineTo(size.width * 0.24, size.height * 0.92)
-      ..close();
-    canvas.drawPath(p2, back);
-
-    // Front P
-    final p1 = Path()
-      ..moveTo(size.width * 0.20, size.height * 0.08)
-      ..lineTo(size.width * 0.58, size.height * 0.08)
-      ..quadraticBezierTo(size.width * 0.82, size.height * 0.08, size.width * 0.76, size.height * 0.34)
-      ..quadraticBezierTo(size.width * 0.70, size.height * 0.54, size.width * 0.44, size.height * 0.54)
-      ..lineTo(size.width * 0.32, size.height * 0.54)
-      ..lineTo(size.width * 0.26, size.height * 0.80)
-      ..lineTo(size.width * 0.10, size.height * 0.80)
-      ..close();
-    canvas.drawPath(p1, front);
-  }
-
-  @override
-  bool shouldRepaint(covariant _PayPalPainter old) => old.color != color;
-}
-
-class _ShopeePayPainter extends CustomPainter {
-  const _ShopeePayPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * 0.12
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    // Bag handle arch
-    canvas.drawArc(
-      Rect.fromLTWH(size.width * 0.30, size.height * 0.08, size.width * 0.40, size.height * 0.34),
-      pi,
-      pi,
-      false,
-      p,
-    );
-    // Bag body
-    final body = RRect.fromRectAndRadius(
-      Rect.fromLTWH(size.width * 0.14, size.height * 0.30, size.width * 0.72, size.height * 0.62),
-      Radius.circular(size.width * 0.14),
-    );
-    canvas.drawRRect(body, p);
-  }
-
-  @override
-  bool shouldRepaint(covariant _ShopeePayPainter old) => old.color != color;
-}
-
-class _OvoPainter extends CustomPainter {
-  const _OvoPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height / 2);
-    canvas.drawCircle(
-      c,
-      size.width * 0.38,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = size.width * 0.18,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _OvoPainter old) => old.color != color;
-}
-
-class _DanaPainter extends CustomPainter {
-  const _DanaPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * 0.14
-      ..strokeCap = StrokeCap.round;
-
-    for (final yOff in [0.34, 0.64]) {
-      final path = Path()
-        ..moveTo(size.width * 0.10, size.height * yOff)
-        ..quadraticBezierTo(
-          size.width * 0.35,
-          size.height * (yOff - 0.14),
-          size.width * 0.50,
-          size.height * yOff,
-        )
-        ..quadraticBezierTo(
-          size.width * 0.65,
-          size.height * (yOff + 0.14),
-          size.width * 0.90,
-          size.height * yOff,
-        );
-      canvas.drawPath(path, p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DanaPainter old) => old.color != color;
 }
 
 class _EthereumPainter extends CustomPainter {
@@ -392,7 +288,6 @@ class _MetaMaskPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Stylized geometric fox head
     final head = Path()
       ..moveTo(size.width * 0.14, size.height * 0.12)
       ..lineTo(size.width * 0.42, size.height * 0.34)
@@ -418,8 +313,18 @@ class _ShieldPainter extends CustomPainter {
     final path = Path()
       ..moveTo(size.width * 0.50, size.height * 0.08)
       ..lineTo(size.width * 0.86, size.height * 0.24)
-      ..quadraticBezierTo(size.width * 0.84, size.height * 0.72, size.width * 0.50, size.height * 0.92)
-      ..quadraticBezierTo(size.width * 0.16, size.height * 0.72, size.width * 0.14, size.height * 0.24)
+      ..quadraticBezierTo(
+        size.width * 0.84,
+        size.height * 0.72,
+        size.width * 0.50,
+        size.height * 0.92,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.16,
+        size.height * 0.72,
+        size.width * 0.14,
+        size.height * 0.24,
+      )
       ..close();
     canvas.drawPath(
       path,
@@ -444,11 +349,31 @@ class _PhantomPainter extends CustomPainter {
     final body = Path()
       ..moveTo(size.width * 0.18, size.height * 0.82)
       ..lineTo(size.width * 0.18, size.height * 0.48)
-      ..quadraticBezierTo(size.width * 0.18, size.height * 0.12, size.width * 0.50, size.height * 0.12)
-      ..quadraticBezierTo(size.width * 0.82, size.height * 0.12, size.width * 0.82, size.height * 0.48)
+      ..quadraticBezierTo(
+        size.width * 0.18,
+        size.height * 0.12,
+        size.width * 0.50,
+        size.height * 0.12,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.82,
+        size.height * 0.12,
+        size.width * 0.82,
+        size.height * 0.48,
+      )
       ..lineTo(size.width * 0.82, size.height * 0.82)
-      ..quadraticBezierTo(size.width * 0.66, size.height * 0.70, size.width * 0.50, size.height * 0.84)
-      ..quadraticBezierTo(size.width * 0.34, size.height * 0.70, size.width * 0.18, size.height * 0.82)
+      ..quadraticBezierTo(
+        size.width * 0.66,
+        size.height * 0.70,
+        size.width * 0.50,
+        size.height * 0.84,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.34,
+        size.height * 0.70,
+        size.width * 0.18,
+        size.height * 0.82,
+      )
       ..close();
     canvas.drawPath(body, Paint()..color = color);
   }

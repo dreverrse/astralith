@@ -32,6 +32,18 @@ void main() {
       expect(WalletBrandRegistry.match('Bank Jago')?.id, 'jago');
       expect(WalletBrandRegistry.match('SeaBank')?.id, 'seabank');
       expect(WalletBrandRegistry.match('Livin Mandiri')?.id, 'mandiri');
+      expect(WalletBrandRegistry.match('Visa Platinum')?.id, 'visa');
+      expect(WalletBrandRegistry.match('Mastercard Debit')?.id, 'mastercard');
+      expect(WalletBrandRegistry.match('Allo Bank')?.id, 'allo');
+      expect(WalletBrandRegistry.match('Superbank')?.id, 'superbank');
+      expect(WalletBrandRegistry.match('CIMB Niaga')?.id, 'cimb');
+
+      // Official SVG asset paths exist on key global & Indonesian brands
+      expect(WalletBrandRegistry.match('GoPay')?.svgAsset, 'assets/wallet_logos/gopay.svg');
+      expect(WalletBrandRegistry.match('ShopeePay')?.svgAsset, 'assets/wallet_logos/shopeepay.svg');
+      expect(WalletBrandRegistry.match('PayPal')?.svgAsset, 'assets/wallet_logos/paypal.svg');
+      expect(WalletBrandRegistry.match('Visa')?.svgAsset, 'assets/wallet_logos/visa.svg');
+      expect(WalletBrandRegistry.match('BCA')?.svgAsset, 'assets/wallet_logos/bca.svg');
 
       // Short keywords (bri, ton, eth, sol, ovo, bca) must not false-match inside unrelated words
       expect(WalletBrandRegistry.match('Fabric Store'), isNull);

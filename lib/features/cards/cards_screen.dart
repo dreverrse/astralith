@@ -763,23 +763,10 @@ class _Glass3DWalletCardTile extends StatelessWidget {
                             child: Row(
                               children: [
                                 if (brand != null)
-                                  Container(
-                                    width: 36,
-                                    height: 36,
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                        colors: brand.gradient,
-                                      ),
-                                      borderRadius: BorderRadius.circular(11),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: WalletBrandBadge(
-                                      brand: brand,
-                                      size: 36,
-                                      onColoredSurface: true,
-                                    ),
+                                  WalletBrandBadge(
+                                    brand: brand,
+                                    size: 34,
+                                    onColoredSurface: true,
                                   )
                                 else
                                   Container(
