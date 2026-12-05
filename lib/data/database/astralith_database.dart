@@ -16,7 +16,7 @@ class AstralithDatabase {
 
   static const _dbFileName = 'astralith_secure_v1.db';
   static const _dbKeyStorageKey = 'astralith_sqlcipher_key_v1';
-  static const _dbVersion = 2;
+  static const _dbVersion = 3;
 
   static const _secureStorage = FlutterSecureStorage(
     aOptions: AndroidOptions(
@@ -81,6 +81,15 @@ class AstralithDatabase {
             'ALTER TABLE recurring_bills ADD COLUMN last_posted_month TEXT',
           );
         }
+        if (oldVersion < 3) {
+          await db.execute('ALTER TABLE users ADD COLUMN email TEXT');
+          await db.execute(
+            "ALTER TABLE users ADD COLUMN auth_provider TEXT NOT NULL DEFAULT 'guest'",
+          );
+          await db.execute(
+            'ALTER TABLE users ADD COLUMN is_authenticated INTEGER NOT NULL DEFAULT 0',
+          );
+        }
       },
     );
   }
@@ -91,7 +100,10 @@ class AstralithDatabase {
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
         handle TEXT NOT NULL UNIQUE,
+        email TEXT,
         avatar_url TEXT,
+        auth_provider TEXT NOT NULL DEFAULT 'guest',
+        is_authenticated INTEGER NOT NULL DEFAULT 0,
         primary_currency TEXT NOT NULL DEFAULT 'USD',
         language_code TEXT NOT NULL DEFAULT 'en',
         pin_hash TEXT,

@@ -3,8 +3,8 @@ import '../theme/astralith_colors.dart';
 import '../theme/astralith_theme.dart';
 import '../utils/currency_formatter.dart';
 
-/// Displays tabular money typography where integer digits are bold and
-/// decimal digits (.43) are smaller and dimmed (PRD Section 3.2).
+/// Displays tabular money typography with smooth animated rolling numbers
+/// where integer digits are bold and decimal digits (.43) are smaller and dimmed (PRD 3.2).
 class AstralithMoneyText extends StatelessWidget {
   const AstralithMoneyText({
     super.key,
@@ -17,6 +17,8 @@ class AstralithMoneyText extends StatelessWidget {
     this.fontWeight = FontWeight.w700,
     this.showSign = false,
     this.showDecimals = true,
+    this.animate = true,
+    this.duration = const Duration(milliseconds: 520),
   });
 
   final double amount;
@@ -28,11 +30,12 @@ class AstralithMoneyText extends StatelessWidget {
   final FontWeight fontWeight;
   final bool showSign;
   final bool showDecimals;
+  final bool animate;
+  final Duration duration;
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildFormatted(double value) {
     final parts = CurrencyFormatter.splitParts(
-      amount,
+      value,
       currency: currency,
       showSign: showSign,
       showDecimals: showDecimals,
@@ -80,6 +83,18 @@ class AstralithMoneyText extends StatelessWidget {
       ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!animate) return _buildFormatted(amount);
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: amount),
+      duration: duration,
+      curve: Curves.easeOutExpo,
+      builder: (_, animatedValue, __) => _buildFormatted(animatedValue),
     );
   }
 }

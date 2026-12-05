@@ -9,6 +9,7 @@ import '../data/models/transaction_record.dart';
 import '../data/models/user_profile.dart';
 import '../data/models/wallet_card.dart';
 import '../data/repositories/astralith_repository.dart';
+import '../services/auth_service.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/home_widget_service.dart';
 import '../services/security_service.dart';
@@ -199,6 +200,10 @@ final repositoryProvider = Provider<AstralithRepository>((ref) {
 
 final securityServiceProvider = Provider<SecurityService>((ref) {
   return SecurityService();
+});
+
+final authServiceProvider = Provider<AuthService>((ref) {
+  return AuthService();
 });
 
 final homeWidgetServiceProvider = Provider<HomeWidgetService>((ref) {
@@ -415,6 +420,50 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final current = state.valueOrNull;
     if (current == null || !current.user.hasPin) return;
     state = AsyncData(current.copyWith(isLocked: true));
+  }
+
+  // -------------------- AUTH SESSION (GOOGLE / EMAIL / GUEST) --------------------
+  Future<void> completeAuthSession({
+    required String name,
+    required String email,
+    String? avatarUrl,
+    required String provider,
+  }) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final updated = current.user.copyWith(
+      name: name.trim(),
+      handle: AuthService.handleFromEmail(email),
+      email: email.trim(),
+      avatarUrl: avatarUrl,
+      authProvider: provider,
+      isAuthenticated: true,
+    );
+    await _repo.updateUserProfile(updated);
+    state = AsyncData(current.copyWith(user: updated));
+  }
+
+  Future<void> continueAsGuest() async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final updated = current.user.copyWith(
+      authProvider: 'guest',
+      isAuthenticated: true,
+    );
+    await _repo.updateUserProfile(updated);
+    state = AsyncData(current.copyWith(user: updated));
+  }
+
+  Future<void> signOutAccount() async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    await ref.read(authServiceProvider).signOutGoogle();
+    final updated = current.user.copyWith(
+      isAuthenticated: false,
+      authProvider: 'guest',
+    );
+    await _repo.updateUserProfile(updated);
+    state = AsyncData(current.copyWith(user: updated, isLocked: false));
   }
 
   // -------------------- USER SETTINGS --------------------

@@ -15,9 +15,11 @@
 -dontwarn androidx.security.crypto.**
 -dontwarn com.google.crypto.tink.**
 
-# Home Screen Widget & Local Auth & App Native Classes
+# Home Screen Widget, Local Auth, Google Sign-In & App Native Classes
 -keep class es.antonborri.home_widget.** { *; }
 -keep class io.flutter.plugins.localauth.** { *; }
+-keep class io.flutter.plugins.googlesignin.** { *; }
+-keep class com.google.android.gms.auth.** { *; }
 -keep class com.astralith.astralith.** { *; }
 
 # Keep Kotlin & Annotation metadata

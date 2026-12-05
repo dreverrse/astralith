@@ -4,7 +4,10 @@ import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_money_text.dart';
+import '../../core/widgets/astralith_page_route.dart';
+import '../../core/widgets/spring_pressable.dart';
 import '../../services/cloud_sync_service.dart';
 import '../../state/astralith_providers.dart';
 import '../recipients/recipients_screen.dart';
@@ -41,133 +44,149 @@ class HomeScreen extends ConsumerWidget {
     final hasAlerts =
         state.budgetAlerts.isNotEmpty || state.recurringBills.isNotEmpty;
 
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AstralithColors.obsidianBg, AstralithColors.charcoalBg],
+    final primaryCardColor = state.cards.isNotEmpty
+        ? state.cards
+            .firstWhere((c) => c.isActive, orElse: () => state.cards.first)
+            .colorTheme
+            .primary
+        : AstralithColors.solarYellow;
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: AmbientAuroraBackdrop(
+            primaryGlow: primaryCardColor,
+            secondaryGlow: AstralithColors.mintEmerald,
+            intensity: 0.13,
+          ),
         ),
-      ),
-      child: Stack(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 1. Top Bar: Profile Avatar (left) + Notification Bell (right)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      GestureDetector(
-                        onTap: () {
-                          AstralithHaptics.light();
-                          _showProfileSettingsSheet(context, ref);
-                        },
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    AstralithColors.solarYellow,
-                                    AstralithColors.mintEmerald,
-                                  ],
-                                ),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(0.18),
-                                  width: 1.5,
-                                ),
+        SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Top Bar: Profile Avatar (left) + Notification Bell (right)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    SpringPressable(
+                      enableHaptic: true,
+                      onTap: () => _showProfileSettingsSheet(context, ref),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: const LinearGradient(
+                                colors: [
+                                  AstralithColors.solarYellow,
+                                  AstralithColors.mintEmerald,
+                                ],
                               ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                _initials(state.user.name),
-                                style: const TextStyle(
-                                  color: AstralithColors.obsidianBg,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 15,
-                                ),
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.18),
+                                width: 1.5,
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  state.user.name,
-                                  style: const TextStyle(
-                                    color: AstralithColors.pureWhite,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  state.user.handle,
-                                  style: const TextStyle(
-                                    color: AstralithColors.mutedDarkText,
-                                    fontSize: 11.5,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          AstralithHaptics.light();
-                          _showNotificationsSheet(context, state);
-                        },
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: AstralithColors.glassFill,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AstralithColors.glassBorder,
-                                ),
-                              ),
-                              child: const Icon(
-                                Icons.notifications_none_rounded,
-                                color: AstralithColors.pureWhite,
-                                size: 22,
+                            alignment: Alignment.center,
+                            child: Text(
+                              _initials(state.user.name),
+                              style: const TextStyle(
+                                color: AstralithColors.obsidianBg,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
                               ),
                             ),
-                            if (hasAlerts)
-                              Positioned(
-                                right: 2,
-                                top: 2,
-                                child: Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: BoxDecoration(
-                                    color: state.budgetAlerts.any((a) => a.isExceeded)
-                                        ? AstralithColors.errorRed
-                                        : AstralithColors.solarYellow,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: AstralithColors.obsidianBg,
-                                      width: 1.5,
+                          ),
+                          const SizedBox(width: 10),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    state.user.name,
+                                    style: const TextStyle(
+                                      color: AstralithColors.pureWhite,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
+                                  if (state.user.isGoogleUser) ...[
+                                    const SizedBox(width: 5),
+                                    const Icon(
+                                      Icons.verified_rounded,
+                                      color: AstralithColors.skyCyan,
+                                      size: 14,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              Text(
+                                state.user.email ?? state.user.handle,
+                                style: const TextStyle(
+                                  color: AstralithColors.mutedDarkText,
+                                  fontSize: 11.5,
                                 ),
                               ),
-                          ],
-                        ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    SpringPressable(
+                      enableHaptic: true,
+                      onTap: () => _showNotificationsSheet(context, state),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: AstralithColors.glassFill,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AstralithColors.glassBorder,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.notifications_none_rounded,
+                              color: AstralithColors.pureWhite,
+                              size: 22,
+                            ),
+                          ),
+                          if (hasAlerts)
+                            Positioned(
+                              right: 2,
+                              top: 2,
+                              child: Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color:
+                                      state.budgetAlerts.any((a) => a.isExceeded)
+                                          ? AstralithColors.errorRed
+                                          : AstralithColors.solarYellow,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AstralithColors.obsidianBg,
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
+              ),
 
                 // 2. Balance Hero Section + Peeking Card Stack on right edge
                 SizedBox(
@@ -205,7 +224,7 @@ class HomeScreen extends ConsumerWidget {
                                   onTap: () {
                                     AstralithHaptics.light();
                                     Navigator.of(context).push(
-                                      MaterialPageRoute(
+                                      AstralithPageRoute(
                                         builder: (_) => const RecipientsScreen(
                                           initialMode: TransferMode.send,
                                         ),
@@ -222,7 +241,7 @@ class HomeScreen extends ConsumerWidget {
                                   onTap: () {
                                     AstralithHaptics.light();
                                     Navigator.of(context).push(
-                                      MaterialPageRoute(
+                                      AstralithPageRoute(
                                         builder: (_) => const RecipientsScreen(
                                           initialMode: TransferMode.request,
                                         ),
@@ -282,8 +301,7 @@ class HomeScreen extends ConsumerWidget {
               );
             },
           ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -546,7 +564,7 @@ class _QuickActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return SpringPressable(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -558,6 +576,15 @@ class _QuickActionPill extends StatelessWidget {
           border: isPrimary
               ? null
               : Border.all(color: AstralithColors.glassBorder, width: 1),
+          boxShadow: isPrimary
+              ? [
+                  BoxShadow(
+                    color: Colors.white.withOpacity(0.16),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -835,6 +862,35 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                         ),
                       );
                     }
+                  },
+                ),
+                const Divider(height: 1, color: AstralithColors.glassBorder),
+                ListTile(
+                  leading: const Icon(
+                    Icons.logout_rounded,
+                    color: AstralithColors.errorRed,
+                  ),
+                  title: Text(
+                    s.signOutAccount,
+                    style: const TextStyle(
+                      color: AstralithColors.errorRed,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: state.user.isGoogleUser
+                      ? Text(
+                          '${s.connectedViaGoogle} · ${state.user.email ?? ''}',
+                          style: const TextStyle(
+                            color: AstralithColors.mutedDarkText,
+                            fontSize: 11.5,
+                          ),
+                        )
+                      : null,
+                  onTap: () async {
+                    AstralithHaptics.medium();
+                    Navigator.of(context).pop();
+                    await notifier.signOutAccount();
                   },
                 ),
               ],

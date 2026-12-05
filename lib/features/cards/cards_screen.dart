@@ -6,8 +6,11 @@ import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_money_text.dart';
 import '../../core/widgets/merchant_avatar.dart';
+import '../../core/widgets/spring_pressable.dart';
+import '../../core/widgets/staggered_slide_fade.dart';
 import '../../data/models/transaction_record.dart';
 import '../../data/models/wallet_card.dart';
 import '../../state/astralith_providers.dart';
@@ -27,102 +30,112 @@ class CardsScreen extends ConsumerWidget {
 
     final s = state.strings;
 
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AstralithColors.obsidianBg, AstralithColors.charcoalBg],
+    return Stack(
+      children: [
+        const Positioned.fill(
+          child: AmbientAuroraBackdrop(
+            primaryGlow: AstralithColors.skyCyan,
+            secondaryGlow: AstralithColors.solarYellow,
+            intensity: 0.12,
+          ),
         ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            // Header: "Cards" (left) + white pill "Order a card" / "+ Add Wallet" (right)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 12, 20, 14),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    s.cards,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.6,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      AstralithHaptics.light();
-                      _showAddCardSheet(context, ref);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
+        SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              // Header: "Cards" (left) + white pill "Order a card" / "+ Add Wallet" (right)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 12, 20, 14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      s.cards,
+                      style: const TextStyle(
                         color: AstralithColors.pureWhite,
-                        borderRadius: BorderRadius.circular(24),
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.6,
                       ),
-                      child: Text(
-                        s.addWallet,
-                        style: const TextStyle(
-                          color: AstralithColors.obsidianBg,
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
+                    ),
+                    SpringPressable(
+                      enableHaptic: true,
+                      onTap: () => _showAddCardSheet(context, ref),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AstralithColors.pureWhite,
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.white.withOpacity(0.16),
+                              blurRadius: 14,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          s.addWallet,
+                          style: const TextStyle(
+                            color: AstralithColors.obsidianBg,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
 
-            // Vertical Glowing Card Stack
-            Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
-                itemCount: state.cards.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 22),
-                itemBuilder: (context, index) {
-                  final card = state.cards[index];
-                  final spentUsd = state.monthlySpendingForCard(card);
-                  return _GlowingWalletCardTile(
-                    card: card,
-                    displayCurrency: state.displayCurrency,
-                    monthlySpentInCardCurrency: spentUsd,
-                    frozenBadgeText: s.frozenBadge,
-                    onFreeze: () {
-                      AstralithHaptics.medium();
-                      ref
-                          .read(astralithProvider.notifier)
-                          .toggleCardFreeze(card.id);
-                    },
-                    onDetails: () {
-                      AstralithHaptics.light();
-                      _showCardDetailsSheet(context, state, card);
-                    },
-                    onSettings: () {
-                      AstralithHaptics.light();
-                      _showCardSettingsSheet(context, ref, card, state);
-                    },
-                    onToggleActive: (_) {
-                      AstralithHaptics.light();
-                      ref
-                          .read(astralithProvider.notifier)
-                          .toggleCardActive(card.id);
-                    },
-                  );
-                },
+              // Vertical Glowing Card Stack
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
+                  itemCount: state.cards.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 22),
+                  itemBuilder: (context, index) {
+                    final card = state.cards[index];
+                    final spentUsd = state.monthlySpendingForCard(card);
+                    return StaggeredSlideFade(
+                      index: index,
+                      child: _GlowingWalletCardTile(
+                        card: card,
+                        displayCurrency: state.displayCurrency,
+                        monthlySpentInCardCurrency: spentUsd,
+                        frozenBadgeText: s.frozenBadge,
+                        onFreeze: () {
+                          AstralithHaptics.medium();
+                          ref
+                              .read(astralithProvider.notifier)
+                              .toggleCardFreeze(card.id);
+                        },
+                        onDetails: () {
+                          AstralithHaptics.light();
+                          _showCardDetailsSheet(context, state, card);
+                        },
+                        onSettings: () {
+                          AstralithHaptics.light();
+                          _showCardSettingsSheet(context, ref, card, state);
+                        },
+                        onToggleActive: (_) {
+                          AstralithHaptics.light();
+                          ref
+                              .read(astralithProvider.notifier)
+                              .toggleCardActive(card.id);
+                        },
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -543,15 +556,16 @@ class _CardActionCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return SpringPressable(
+      pressedScale: 0.88,
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: active
-              ? foreground
-              : foreground.withOpacity(0.14),
+          color: active ? foreground : foreground.withOpacity(0.14),
           shape: BoxShape.circle,
         ),
         child: Icon(

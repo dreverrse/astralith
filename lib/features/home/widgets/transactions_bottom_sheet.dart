@@ -6,6 +6,7 @@ import '../../../core/theme/astralith_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/merchant_avatar.dart';
+import '../../../core/widgets/staggered_slide_fade.dart';
 import '../../../data/models/transaction_record.dart';
 import '../../../data/models/wallet_card.dart';
 
@@ -253,66 +254,71 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                             toCurrency: widget.displayCurrency,
                           );
 
-                          return InkWell(
-                            onTap: () {
-                              AstralithHaptics.light();
-                              widget.onTapTransaction(tx);
-                            },
-                            borderRadius: BorderRadius.circular(16),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 13),
-                              child: Row(
-                                children: [
-                                  MerchantAvatar(
-                                    name: tx.merchantName,
-                                    category: tx.category,
-                                    dotColor: card?.colorTheme.primary ??
-                                        AstralithColors.solarYellow,
-                                    size: 44,
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          tx.merchantName,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: AstralithColors.expenseInk,
-                                            fontSize: 15.5,
-                                            fontWeight: FontWeight.w600,
+                          return StaggeredSlideFade(
+                            index: index,
+                            delayPerItem: const Duration(milliseconds: 28),
+                            offsetY: 12,
+                            child: InkWell(
+                              onTap: () {
+                                AstralithHaptics.light();
+                                widget.onTapTransaction(tx);
+                              },
+                              borderRadius: BorderRadius.circular(16),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 13),
+                                child: Row(
+                                  children: [
+                                    MerchantAvatar(
+                                      name: tx.merchantName,
+                                      category: tx.category,
+                                      dotColor: card?.colorTheme.primary ??
+                                          AstralithColors.solarYellow,
+                                      size: 44,
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            tx.merchantName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: AstralithColors.expenseInk,
+                                              fontSize: 15.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                           ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          '${tx.category} · ${DateFormat('MMM d, HH:mm').format(tx.createdAt)}',
-                                          style: const TextStyle(
-                                            color: AstralithColors.secondaryGray,
-                                            fontSize: 12.5,
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${tx.category} · ${DateFormat('MMM d, HH:mm').format(tx.createdAt)}',
+                                            style: const TextStyle(
+                                              color: AstralithColors.secondaryGray,
+                                              fontSize: 12.5,
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    CurrencyFormatter.formatTransactionRow(
-                                      displayAmount,
-                                      currency: widget.displayCurrency,
-                                      isIncome: isIncome,
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      CurrencyFormatter.formatTransactionRow(
+                                        displayAmount,
+                                        currency: widget.displayCurrency,
+                                        isIncome: isIncome,
+                                      ),
+                                      style: AstralithTheme.numericStyle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: isIncome
+                                            ? AstralithColors.vibrantGreen
+                                            : AstralithColors.expenseInk,
+                                      ),
                                     ),
-                                    style: AstralithTheme.numericStyle(
-                                      fontSize: 15.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: isIncome
-                                          ? AstralithColors.vibrantGreen
-                                          : AstralithColors.expenseInk,
-                                    ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           );

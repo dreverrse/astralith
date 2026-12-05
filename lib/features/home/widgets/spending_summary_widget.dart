@@ -3,6 +3,7 @@ import '../../../core/theme/astralith_colors.dart';
 import '../../../core/theme/astralith_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/merchant_avatar.dart';
+import '../../../core/widgets/spring_pressable.dart';
 import '../../../data/models/transaction_record.dart';
 
 /// Dark glassmorphic Spending Summary Widget with merchant icon cluster + "+N" badge (PRD 5.1.3)
@@ -27,7 +28,8 @@ class SpendingSummaryWidget extends StatelessWidget {
     final displayIcons = topMerchants.take(3).toList();
     final extraCount = (topMerchants.length - displayIcons.length).clamp(0, 99);
 
-    return GestureDetector(
+    return SpringPressable(
+      pressedScale: 0.97,
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -52,15 +54,20 @@ class SpendingSummaryWidget extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    CurrencyFormatter.formatInline(
-                      monthlySpending,
-                      currency: currency,
-                    ),
-                    style: AstralithTheme.numericStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: AstralithColors.pureWhite,
+                  TweenAnimationBuilder<double>(
+                    tween: Tween<double>(end: monthlySpending),
+                    duration: const Duration(milliseconds: 480),
+                    curve: Curves.easeOutExpo,
+                    builder: (_, animatedVal, __) => Text(
+                      CurrencyFormatter.formatInline(
+                        animatedVal,
+                        currency: currency,
+                      ),
+                      style: AstralithTheme.numericStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: AstralithColors.pureWhite,
+                      ),
                     ),
                   ),
                 ],

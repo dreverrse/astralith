@@ -154,4 +154,30 @@ class AppStrings {
       ? 'Data widget layar utama diperbarui'
       : 'Home screen widget updated';
   String get refreshWidget => isId ? 'Perbarui Widget' : 'Refresh Widget';
+
+  // v1.2: Auth / Login with Google
+  String get welcomeToAstralith =>
+      isId ? 'Kelola uangmu\nsecepat gestur.' : 'Move money at\nthe speed of gesture.';
+  String get loginSubtitle => isId
+      ? 'Masuk dengan akun Google atau email untuk menyinkronkan kartu dan transaksimu.'
+      : 'Sign in with Google or email to unlock your color-coded wallets and instant calculator.';
+  String get continueWithGoogle =>
+      isId ? 'Lanjutkan dengan Google' : 'Continue with Google';
+  String get orContinueWithEmail =>
+      isId ? 'atau lanjutkan dengan email' : 'or continue with email';
+  String get emailAddress => isId ? 'Alamat Email' : 'Email Address';
+  String get password => isId ? 'Kata Sandi' : 'Password';
+  String get continueAsGuest =>
+      isId ? 'Lanjut sebagai Tamu (Offline)' : 'Continue as Guest (Offline)';
+  String get signOutAccount => isId ? 'Keluar dari Akun' : 'Sign Out';
+  String get googlePickerTitle =>
+      isId ? 'Pilih Akun Google' : 'Choose a Google Account';
+  String get googlePickerSubtitle => isId
+      ? 'Masuk langsung ke Astralith menggunakan identitas Google Anda'
+      : 'Sign in directly to Astralith with your Google identity';
+  String get invalidEmailOrPass => isId
+      ? 'Masukkan email valid & kata sandi minimal 6 karakter'
+      : 'Enter a valid email & password (min 6 characters)';
+  String get connectedViaGoogle =>
+      isId ? 'Terhubung dengan Google' : 'Connected with Google';
 }

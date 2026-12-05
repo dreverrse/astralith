@@ -6,6 +6,7 @@ import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/utils/inline_calculator.dart';
 import '../../core/widgets/merchant_avatar.dart';
+import '../../core/widgets/spring_pressable.dart';
 import '../../data/models/recipient.dart';
 import '../../data/models/transaction_record.dart';
 import '../../data/models/wallet_card.dart';
@@ -487,23 +488,36 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
 
                 const SizedBox(height: 8),
 
-                // 4. Real-time Inline Calculator Result Pill (= 286)
+                // 4. Real-time Inline Calculator Result Pill (= 286) with elastic pop
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
+                  duration: const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOutBack,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, anim) => ScaleTransition(
+                    scale: Tween<double>(begin: 0.78, end: 1.0).animate(anim),
+                    child: FadeTransition(opacity: anim, child: child),
+                  ),
                   child: (hasOp && evaluated != null && !isDivZero)
                       ? Padding(
                           key: ValueKey('pill_$evaluated'),
                           padding: const EdgeInsets.only(bottom: 8),
-                          child: GestureDetector(
+                          child: SpringPressable(
                             onTap: () => _applyCalculatedResult(evaluated),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 7,
+                                horizontal: 20,
+                                vertical: 8,
                               ),
                               decoration: BoxDecoration(
                                 color: AstralithColors.expenseInk,
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(22),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.18),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
                               ),
                               child: Text(
                                 '= ${InlineCalculator.formatCompactResult(evaluated)}',
@@ -866,35 +880,33 @@ class _NumpadPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: isOperator
-          ? const Color(0xFFEBEBF0)
-          : AstralithColors.softGrayPill,
-      borderRadius: BorderRadius.circular(24),
-      child: InkWell(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        borderRadius: BorderRadius.circular(24),
-        splashColor: AstralithColors.softGrayPressed,
-        child: SizedBox(
-          height: isOperator ? 42 : 52,
-          child: Center(
-            child: isBackspace
-                ? const Icon(
-                    Icons.backspace_outlined,
-                    color: AstralithColors.expenseInk,
-                    size: 21,
-                  )
-                : Text(
-                    label,
-                    style: AstralithTheme.numericStyle(
-                      fontSize: isOperator ? 20 : 22,
-                      fontWeight: isOperator ? FontWeight.w700 : FontWeight.w600,
-                      color: AstralithColors.expenseInk,
-                    ),
-                  ),
-          ),
+    return SpringPressable(
+      pressedScale: 0.91,
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: Container(
+        height: isOperator ? 42 : 52,
+        decoration: BoxDecoration(
+          color: isOperator
+              ? const Color(0xFFEBEBF0)
+              : AstralithColors.softGrayPill,
+          borderRadius: BorderRadius.circular(24),
         ),
+        alignment: Alignment.center,
+        child: isBackspace
+            ? const Icon(
+                Icons.backspace_outlined,
+                color: AstralithColors.expenseInk,
+                size: 21,
+              )
+            : Text(
+                label,
+                style: AstralithTheme.numericStyle(
+                  fontSize: isOperator ? 20 : 22,
+                  fontWeight: isOperator ? FontWeight.w700 : FontWeight.w600,
+                  color: AstralithColors.expenseInk,
+                ),
+              ),
       ),
     );
   }

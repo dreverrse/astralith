@@ -4,6 +4,9 @@ import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/ambient_aurora_backdrop.dart';
+import '../../core/widgets/astralith_page_route.dart';
+import '../../core/widgets/spring_pressable.dart';
 import '../../data/models/transaction_record.dart';
 import '../../services/export_service.dart';
 import '../../state/astralith_providers.dart';
@@ -149,19 +152,20 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       cardTotals.update(tx.cardId, (v) => v + amt, ifAbsent: () => amt);
     }
 
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AstralithColors.obsidianBg, AstralithColors.charcoalBg],
+    return Stack(
+      children: [
+        const Positioned.fill(
+          child: AmbientAuroraBackdrop(
+            primaryGlow: AstralithColors.mintEmerald,
+            secondaryGlow: AstralithColors.astralViolet,
+            intensity: 0.12,
+          ),
         ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
-          children: [
+        SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+            children: [
             // Title
             Text(
               s.insightsTitle,
@@ -508,11 +512,12 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
             const SizedBox(height: 16),
 
             // 5. Phase 3: Recurring Bills Quick Entry Card
-            GestureDetector(
+            SpringPressable(
+              pressedScale: 0.97,
+              enableHaptic: true,
               onTap: () {
-                AstralithHaptics.light();
                 Navigator.of(context).push(
-                  MaterialPageRoute(
+                  AstralithPageRoute(
                     builder: (_) => const RecurringBillsScreen(),
                   ),
                 );
@@ -623,6 +628,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           ],
         ),
       ),
+      ],
     );
   }
 }
