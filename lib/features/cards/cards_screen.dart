@@ -9,7 +9,6 @@ import '../../core/utils/haptics.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_money_text.dart';
 import '../../core/widgets/merchant_avatar.dart';
-import '../../core/widgets/spring_pressable.dart';
 import '../../data/models/transaction_record.dart';
 import '../../data/models/wallet_card.dart';
 import '../../state/astralith_providers.dart';
@@ -46,55 +45,55 @@ class CardsScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(22, 12, 20, 14),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          s.cards,
-                          style: const TextStyle(
-                            color: AstralithColors.pureWhite,
-                            fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.6,
-                          ),
-                        ),
-                        Text(
-                          '${state.cards.where((c) => c.isActive).length}/${state.cards.length} active · ${CurrencyFormatter.formatInline(state.totalActiveBalance, currency: state.displayCurrency)}',
-                          style: const TextStyle(
-                            color: AstralithColors.mutedDarkText,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SpringPressable(
-                      enableHaptic: true,
-                      onTap: () => _showAddCardSheet(context, ref),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AstralithColors.pureWhite,
-                          borderRadius: BorderRadius.circular(24),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.white.withOpacity(0.14),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.cards,
+                            style: const TextStyle(
+                              color: AstralithColors.pureWhite,
+                              fontSize: 30,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.6,
                             ),
-                          ],
-                        ),
-                        child: Text(
-                          s.addWallet,
-                          style: const TextStyle(
-                            color: AstralithColors.obsidianBg,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
+                          ),
+                          Text(
+                            '${state.cards.where((c) => c.isActive).length}/${state.cards.length} active · ${CurrencyFormatter.formatInline(state.totalActiveBalance, currency: state.displayCurrency)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AstralithColors.mutedDarkText,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Material(
+                      color: AstralithColors.pureWhite,
+                      borderRadius: BorderRadius.circular(24),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(24),
+                        onTap: () {
+                          AstralithHaptics.light();
+                          _showAddCardSheet(context, ref);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          child: Text(
+                            s.addWallet,
+                            style: const TextStyle(
+                              color: AstralithColors.obsidianBg,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
@@ -389,50 +388,44 @@ class _LuxuryWalletCardTile extends StatelessWidget {
             : null;
 
     return AnimatedOpacity(
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 200),
       opacity: card.isActive ? 1.0 : 0.50,
-      child: SpringPressable(
-        pressedScale: 0.985,
-        onTap: onDetails,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: [
-              BoxShadow(
-                color: card.isFrozen
-                    ? const Color(0x458EC5E0)
-                    : card.colorTheme.primary.withOpacity(0.32),
-                blurRadius: 22,
-                spreadRadius: -4,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: CustomPaint(
-              painter: _LuxuryCardSurfacePainter(
-                primary: card.colorTheme.primary,
-                secondary: card.colorTheme.secondary,
-                isFrozen: card.isFrozen,
-              ),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.30),
-                    width: 1.1,
-                  ),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x42000000),
+              blurRadius: 16,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(26),
+          child: CustomPaint(
+            painter: _LuxuryCardSurfacePainter(
+              primary: card.colorTheme.primary,
+              secondary: card.colorTheme.secondary,
+              isFrozen: card.isFrozen,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.24),
+                  width: 1,
                 ),
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Row 1: Astralith Emblem + Label + Chip/Contactless/Status
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Row 1: Astralith Emblem + Label + Frozen Badge + NFC & EMV Chip
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Row(
                           children: [
                             Container(
                               width: 26,
@@ -448,256 +441,255 @@ class _LuxuryWalletCardTile extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 9),
-                            Text(
-                              card.label,
-                              style: TextStyle(
-                                color: fg,
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.2,
+                            Flexible(
+                              child: Text(
+                                card.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: fg,
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.2,
+                                ),
                               ),
                             ),
                             if (card.isFrozen) ...[
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
+                                  horizontal: 7,
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
                                   color: Colors.black.withOpacity(0.24),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.ac_unit_rounded,
-                                      size: 11,
-                                      color: fg,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      frozenBadgeText,
-                                      style: TextStyle(
-                                        color: fg,
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 0.7,
-                                      ),
-                                    ),
-                                  ],
+                                child: Text(
+                                  frozenBadgeText,
+                                  style: TextStyle(
+                                    color: fg,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.6,
+                                  ),
                                 ),
                               ),
                             ],
                           ],
                         ),
-                        // Metallic EMV Chip + Contactless NFC Icon
-                        Row(
-                          children: [
-                            Transform.rotate(
-                              angle: pi / 2,
-                              child: Icon(
-                                Icons.wifi_rounded,
-                                size: 17,
-                                color: fg.withOpacity(0.65),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            SizedBox(
-                              width: 34,
-                              height: 24,
-                              child: CustomPaint(
-                                painter: _EmvChipPainter(
-                                  isDarkTint: fg == Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // Row 2: Hero Card Balance
-                    AstralithMoneyText(
-                      amount: displayBalance,
-                      currency: displayCurrency,
-                      fontSize: 31,
-                      color: fg,
-                      decimalColor: fg.withOpacity(0.58),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    // Row 3: Real-card Masked Number + Cardholder & Valid Thru
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '••••   ••••   ••••   ${card.lastFour}',
-                              style: AstralithTheme.numericStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: fg.withOpacity(0.86),
-                                letterSpacing: 1.0,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              holderName,
-                              style: TextStyle(
-                                color: fg.withOpacity(0.62),
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.3,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              'VALID THRU',
-                              style: TextStyle(
-                                color: fg.withOpacity(0.48),
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.9,
-                              ),
-                            ),
-                            Text(
-                              '08/29',
-                              style: AstralithTheme.numericStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: fg.withOpacity(0.82),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-
-                    if (budgetRatio != null) ...[
-                      const SizedBox(height: 12),
+                      ),
+                      const SizedBox(width: 8),
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: LinearProgressIndicator(
-                                value: budgetRatio,
-                                minHeight: 4.5,
-                                backgroundColor: fg.withOpacity(0.16),
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  budgetRatio >= 1.0
-                                      ? AstralithColors.errorRed
-                                      : fg.withOpacity(0.82),
-                                ),
-                              ),
+                          Transform.rotate(
+                            angle: pi / 2,
+                            child: Icon(
+                              Icons.wifi_rounded,
+                              size: 16,
+                              color: fg.withOpacity(0.65),
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Text(
-                            '$budgetPct% limit',
-                            style: AstralithTheme.numericStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: budgetRatio >= 1.0
-                                  ? AstralithColors.errorRed
-                                  : fg.withOpacity(0.72),
+                          const SizedBox(width: 7),
+                          SizedBox(
+                            width: 34,
+                            height: 24,
+                            child: CustomPaint(
+                              painter: _EmvChipPainter(
+                                isDarkTint: fg == Colors.white,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ],
+                  ),
 
-                    const SizedBox(height: 14),
+                  const SizedBox(height: 16),
 
-                    // Row 4: Integrated Glass Action Bar (Freeze, Details, Settings + Active Switch)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.14),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.14),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              _CardActionCircle(
-                                icon: Icons.ac_unit_rounded,
-                                foreground: fg,
-                                active: card.isFrozen,
-                                onTap: onFreeze,
-                              ),
-                              const SizedBox(width: 8),
-                              _CardActionCircle(
-                                icon: Icons.credit_card_rounded,
-                                foreground: fg,
-                                active: false,
-                                onTap: onDetails,
-                              ),
-                              const SizedBox(width: 8),
-                              _CardActionCircle(
-                                icon: Icons.settings_rounded,
-                                foreground: fg,
-                                active: false,
-                                onTap: onSettings,
-                              ),
-                            ],
-                          ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                card.isActive ? 'ON' : 'OFF',
-                                style: TextStyle(
-                                  color: fg.withOpacity(0.75),
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
+                  // Row 2: Hero Card Balance
+                  AstralithMoneyText(
+                    amount: displayBalance,
+                    currency: displayCurrency,
+                    fontSize: 30,
+                    color: fg,
+                    decimalColor: fg.withOpacity(0.58),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // Row 3: Responsive Masked Card Number + Cardholder & Valid Thru
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                '••••  ••••  ••••  ${card.lastFour}',
+                                style: AstralithTheme.numericStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: fg.withOpacity(0.86),
                                   letterSpacing: 0.8,
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                              Transform.scale(
-                                scale: 0.84,
-                                child: Switch(
-                                  value: card.isActive,
-                                  onChanged: onToggleActive,
-                                  activeColor: AstralithColors.pureWhite,
-                                  activeTrackColor:
-                                      Colors.black.withOpacity(0.38),
-                                  inactiveThumbColor: Colors.white70,
-                                  inactiveTrackColor:
-                                      Colors.black.withOpacity(0.18),
-                                  trackOutlineColor: WidgetStateProperty.all(
-                                    Colors.transparent,
-                                  ),
-                                ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              holderName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: fg.withOpacity(0.62),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.2,
                               ),
-                            ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            'VALID THRU',
+                            style: TextStyle(
+                              color: fg.withOpacity(0.48),
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                          Text(
+                            '08/29',
+                            style: AstralithTheme.numericStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: fg.withOpacity(0.82),
+                            ),
                           ),
                         ],
                       ),
+                    ],
+                  ),
+
+                  if (budgetRatio != null) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: budgetRatio,
+                              minHeight: 4.5,
+                              backgroundColor: fg.withOpacity(0.16),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                budgetRatio >= 1.0
+                                    ? AstralithColors.errorRed
+                                    : fg.withOpacity(0.82),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          '$budgetPct% limit',
+                          style: AstralithTheme.numericStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: budgetRatio >= 1.0
+                                ? AstralithColors.errorRed
+                                : fg.withOpacity(0.72),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                ),
+
+                  const SizedBox(height: 14),
+
+                  // Row 4: Integrated Action Bar (Instant Tap Response)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.14),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _CardActionCircle(
+                              icon: Icons.ac_unit_rounded,
+                              foreground: fg,
+                              active: card.isFrozen,
+                              onTap: onFreeze,
+                            ),
+                            const SizedBox(width: 8),
+                            _CardActionCircle(
+                              icon: Icons.credit_card_rounded,
+                              foreground: fg,
+                              active: false,
+                              onTap: onDetails,
+                            ),
+                            const SizedBox(width: 8),
+                            _CardActionCircle(
+                              icon: Icons.settings_rounded,
+                              foreground: fg,
+                              active: false,
+                              onTap: onSettings,
+                            ),
+                          ],
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              card.isActive ? 'ON' : 'OFF',
+                              style: TextStyle(
+                                color: fg.withOpacity(0.75),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Transform.scale(
+                              scale: 0.84,
+                              child: Switch(
+                                value: card.isActive,
+                                onChanged: onToggleActive,
+                                activeColor: AstralithColors.pureWhite,
+                                activeTrackColor:
+                                    Colors.black.withOpacity(0.38),
+                                inactiveThumbColor: Colors.white70,
+                                inactiveTrackColor:
+                                    Colors.black.withOpacity(0.18),
+                                trackOutlineColor: WidgetStateProperty.all(
+                                  Colors.transparent,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -722,22 +714,20 @@ class _CardActionCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SpringPressable(
-      pressedScale: 0.88,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: active ? foreground : foreground.withOpacity(0.14),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          icon,
-          size: 18,
-          color: active ? AstralithColors.pureWhite : foreground,
+    return Material(
+      color: active ? foreground : foreground.withOpacity(0.14),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Icon(
+            icon,
+            size: 18,
+            color: active ? AstralithColors.pureWhite : foreground,
+          ),
         ),
       ),
     );

@@ -7,7 +7,6 @@ import '../../core/utils/haptics.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_money_text.dart';
 import '../../core/widgets/astralith_page_route.dart';
-import '../../core/widgets/spring_pressable.dart';
 import '../../services/cloud_sync_service.dart';
 import '../../state/astralith_providers.dart';
 import '../recipients/recipients_screen.dart';
@@ -69,79 +68,94 @@ class HomeScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    SpringPressable(
-                      enableHaptic: true,
-                      onTap: () => _showProfileSettingsSheet(context, ref),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: const LinearGradient(
-                                colors: [
-                                  AstralithColors.solarYellow,
-                                  AstralithColors.mintEmerald,
-                                ],
-                              ),
-                              border: Border.all(
-                                color: Colors.white.withOpacity(0.18),
-                                width: 1.5,
-                              ),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              _initials(state.user.name),
-                              style: const TextStyle(
-                                color: AstralithColors.obsidianBg,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 15,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    state.user.name,
-                                    style: const TextStyle(
-                                      color: AstralithColors.pureWhite,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  if (state.user.isGoogleUser) ...[
-                                    const SizedBox(width: 5),
-                                    const Icon(
-                                      Icons.verified_rounded,
-                                      color: AstralithColors.skyCyan,
-                                      size: 14,
-                                    ),
+                    Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          AstralithHaptics.light();
+                          _showProfileSettingsSheet(context, ref);
+                        },
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    AstralithColors.solarYellow,
+                                    AstralithColors.mintEmerald,
                                   ],
-                                ],
-                              ),
-                              Text(
-                                state.user.email ?? state.user.handle,
-                                style: const TextStyle(
-                                  color: AstralithColors.mutedDarkText,
-                                  fontSize: 11.5,
+                                ),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.18),
+                                  width: 1.5,
                                 ),
                               ),
-                            ],
-                          ),
-                        ],
+                              alignment: Alignment.center,
+                              child: Text(
+                                _initials(state.user.name),
+                                style: const TextStyle(
+                                  color: AstralithColors.obsidianBg,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          state.user.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: AstralithColors.pureWhite,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                      if (state.user.isGoogleUser) ...[
+                                        const SizedBox(width: 5),
+                                        const Icon(
+                                          Icons.verified_rounded,
+                                          color: AstralithColors.skyCyan,
+                                          size: 14,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  Text(
+                                    state.user.email ?? state.user.handle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AstralithColors.mutedDarkText,
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    SpringPressable(
-                      enableHaptic: true,
-                      onTap: () => _showNotificationsSheet(context, state),
+                    const SizedBox(width: 10),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        AstralithHaptics.light();
+                        _showNotificationsSheet(context, state);
+                      },
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
@@ -169,10 +183,10 @@ class HomeScreen extends ConsumerWidget {
                                 width: 10,
                                 height: 10,
                                 decoration: BoxDecoration(
-                                  color:
-                                      state.budgetAlerts.any((a) => a.isExceeded)
-                                          ? AstralithColors.errorRed
-                                          : AstralithColors.solarYellow,
+                                  color: state.budgetAlerts
+                                          .any((a) => a.isExceeded)
+                                      ? AstralithColors.errorRed
+                                      : AstralithColors.solarYellow,
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: AstralithColors.obsidianBg,
@@ -213,8 +227,10 @@ class HomeScreen extends ConsumerWidget {
                               currency: state.displayCurrency,
                               fontSize: 38,
                             ),
-                            const SizedBox(height: 18),
-                            Row(
+                            const SizedBox(height: 16),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
                               children: [
                                 // "Send" white pill + arrow icon
                                 _QuickActionPill(
@@ -232,7 +248,6 @@ class HomeScreen extends ConsumerWidget {
                                     );
                                   },
                                 ),
-                                const SizedBox(width: 10),
                                 // "Request" translucent gray pill
                                 _QuickActionPill(
                                   label: s.request,
@@ -564,50 +579,43 @@ class _QuickActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SpringPressable(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        decoration: BoxDecoration(
-          color: isPrimary
-              ? AstralithColors.pureWhite
-              : AstralithColors.glassFill,
-          borderRadius: BorderRadius.circular(28),
-          border: isPrimary
-              ? null
-              : Border.all(color: AstralithColors.glassBorder, width: 1),
-          boxShadow: isPrimary
-              ? [
-                  BoxShadow(
-                    color: Colors.white.withOpacity(0.16),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 17,
-              color: isPrimary
-                  ? AstralithColors.obsidianBg
-                  : AstralithColors.pureWhite,
-            ),
-            const SizedBox(width: 7),
-            Text(
-              label,
-              style: TextStyle(
+    return Material(
+      color: isPrimary ? AstralithColors.pureWhite : const Color(0xFF222227),
+      borderRadius: BorderRadius.circular(28),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(28),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            border: isPrimary
+                ? null
+                : Border.all(color: Colors.white.withOpacity(0.12), width: 1),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
                 color: isPrimary
                     ? AstralithColors.obsidianBg
                     : AstralithColors.pureWhite,
-                fontSize: 14.5,
-                fontWeight: FontWeight.w700,
               ),
-            ),
-          ],
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: isPrimary
+                      ? AstralithColors.obsidianBg
+                      : AstralithColors.pureWhite,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

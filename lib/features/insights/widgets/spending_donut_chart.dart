@@ -18,8 +18,7 @@ class DonutSegment {
   final Color secondaryColor;
 }
 
-/// Glassmorphic Gradient Donut Chart with luminous glow halo, sweep animation,
-/// interactive selected slice expansion, and frosted glass center lens (v1.4.0).
+/// Clean, crisp Gradient Donut Chart with frosted-glass center lens (ZERO neon glow).
 class SpendingDonutChart extends StatelessWidget {
   const SpendingDonutChart({
     super.key,
@@ -54,79 +53,61 @@ class SpendingDonutChart extends StatelessWidget {
 
     return RepaintBoundary(
       child: SizedBox(
-        width: 194,
-        height: 194,
+        width: 184,
+        height: 184,
         child: TweenAnimationBuilder<double>(
           key: ValueKey('${segments.length}_${totalAmount.round()}'),
           tween: Tween<double>(begin: 0.0, end: 1.0),
-          duration: const Duration(milliseconds: 620),
-          curve: Curves.easeOutQuart,
+          duration: const Duration(milliseconds: 480),
+          curve: Curves.easeOutCubic,
           builder: (context, sweepProgress, _) {
             return Stack(
               alignment: Alignment.center,
               children: [
                 CustomPaint(
-                  size: const Size(194, 194),
-                  painter: _GlassGradientDonutPainter(
+                  size: const Size(184, 184),
+                  painter: _CleanGradientDonutPainter(
                     segments: segments,
                     sweepProgress: sweepProgress,
                     selectedIndex: selectedIndex,
                   ),
                 ),
-                // Inner Frosted Glassmorphic Center Lens
+                // Clean Frosted Glass Center Disk (no neon shadow)
                 GestureDetector(
                   onTap: onTapCenter,
+                  behavior: HitTestBehavior.opaque,
                   child: Container(
-                    width: 122,
-                    height: 122,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    width: 118,
+                    height: 118,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          Colors.white.withOpacity(0.11),
+                          Colors.white.withOpacity(0.09),
                           Colors.white.withOpacity(0.03),
                         ],
                       ),
                       border: Border.all(
-                        color: (activeSeg?.color ?? Colors.white)
-                            .withOpacity(activeSeg != null ? 0.55 : 0.16),
-                        width: 1.2,
+                        color: Colors.white.withOpacity(0.14),
+                        width: 1,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: (activeSeg?.color ?? Colors.black)
-                              .withOpacity(activeSeg != null ? 0.22 : 0.35),
-                          blurRadius: 18,
-                          spreadRadius: -2,
-                        ),
-                      ],
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (activePct != null) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: activeSeg!.color.withOpacity(0.20),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              activePct,
-                              style: AstralithTheme.numericStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                color: activeSeg.color,
-                              ),
+                          Text(
+                            activePct,
+                            style: AstralithTheme.numericStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: activeSeg!.color,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                         ],
                         Text(
                           displayLabel,
@@ -136,10 +117,10 @@ class SpendingDonutChart extends StatelessWidget {
                           style: const TextStyle(
                             color: AstralithColors.mutedDarkText,
                             fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 3),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
@@ -148,7 +129,7 @@ class SpendingDonutChart extends StatelessWidget {
                               currency: currency,
                             ),
                             style: AstralithTheme.numericStyle(
-                              fontSize: 18,
+                              fontSize: 17,
                               fontWeight: FontWeight.w800,
                               color: AstralithColors.pureWhite,
                             ),
@@ -167,8 +148,8 @@ class SpendingDonutChart extends StatelessWidget {
   }
 }
 
-class _GlassGradientDonutPainter extends CustomPainter {
-  const _GlassGradientDonutPainter({
+class _CleanGradientDonutPainter extends CustomPainter {
+  const _CleanGradientDonutPainter({
     required this.segments,
     required this.sweepProgress,
     required this.selectedIndex,
@@ -181,28 +162,21 @@ class _GlassGradientDonutPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    const baseStroke = 20.0;
-    final radius = (min(size.width, size.height) - baseStroke - 14) / 2;
+    const baseStroke = 18.0;
+    final radius = (min(size.width, size.height) - baseStroke - 10) / 2;
 
-    // Subtle glass outer track ring
+    // Subtle track ring
     final trackPaint = Paint()
       ..color = Colors.white.withOpacity(0.07)
       ..style = PaintingStyle.stroke
       ..strokeWidth = baseStroke;
     canvas.drawCircle(center, radius, trackPaint);
 
-    // Fine inner glass guide ring
-    final guidePaint = Paint()
-      ..color = Colors.white.withOpacity(0.08)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
-    canvas.drawCircle(center, radius + baseStroke * 0.56, guidePaint);
-
     final total = segments.fold<double>(0, (acc, s) => acc + s.value);
     if (total <= 0) return;
 
     double startAngle = -pi / 2;
-    const gap = 0.065;
+    const gap = 0.055;
 
     for (int i = 0; i < segments.length; i++) {
       final seg = segments[i];
@@ -215,20 +189,10 @@ class _GlassGradientDonutPainter extends CustomPainter {
       final arcSweep = max(0.015, animatedSweep - effectiveGap);
       final arcStart = startAngle + (effectiveGap / 2);
 
-      final segRadius = isSelected ? radius + 3.5 : radius;
+      final segRadius = isSelected ? radius + 2.5 : radius;
       final segRect = Rect.fromCircle(center: center, radius: segRadius);
-      final strokeW = isSelected ? baseStroke + 4.0 : baseStroke;
+      final strokeW = isSelected ? baseStroke + 3.0 : baseStroke;
 
-      // 1. Soft neon ambient glow behind each gradient slice
-      final glowPaint = Paint()
-        ..color = seg.color.withOpacity(isDimmed ? 0.08 : (isSelected ? 0.48 : 0.28))
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeW + 6
-        ..strokeCap = StrokeCap.round
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9);
-      canvas.drawArc(segRect, arcStart, arcSweep, false, glowPaint);
-
-      // 2. Luminous multi-stop gradient slice
       final gradStart = Offset(
         center.dx + cos(arcStart) * segRadius,
         center.dy + sin(arcStart) * segRadius,
@@ -249,8 +213,8 @@ class _GlassGradientDonutPainter extends CustomPainter {
             ((gradEnd.dy / size.height) * 2 - 1).clamp(-1.0, 1.0),
           ),
           colors: [
-            seg.color.withOpacity(isDimmed ? 0.32 : 1.0),
-            seg.secondaryColor.withOpacity(isDimmed ? 0.26 : 1.0),
+            seg.color.withOpacity(isDimmed ? 0.28 : 1.0),
+            seg.secondaryColor.withOpacity(isDimmed ? 0.22 : 1.0),
           ],
         ).createShader(segRect)
         ..style = PaintingStyle.stroke
@@ -258,29 +222,12 @@ class _GlassGradientDonutPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round;
 
       canvas.drawArc(segRect, arcStart, arcSweep, false, slicePaint);
-
-      // 3. Glossy specular rim highlight on top of slice
-      if (!isDimmed) {
-        final highlightPaint = Paint()
-          ..color = Colors.white.withOpacity(isSelected ? 0.34 : 0.18)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.0
-          ..strokeCap = StrokeCap.round;
-        canvas.drawArc(
-          Rect.fromCircle(center: center, radius: segRadius + strokeW * 0.28),
-          arcStart + 0.02,
-          max(0.01, arcSweep - 0.04),
-          false,
-          highlightPaint,
-        );
-      }
-
       startAngle += fullSweep;
     }
   }
 
   @override
-  bool shouldRepaint(covariant _GlassGradientDonutPainter oldDelegate) {
+  bool shouldRepaint(covariant _CleanGradientDonutPainter oldDelegate) {
     return oldDelegate.segments != segments ||
         oldDelegate.sweepProgress != sweepProgress ||
         oldDelegate.selectedIndex != selectedIndex;

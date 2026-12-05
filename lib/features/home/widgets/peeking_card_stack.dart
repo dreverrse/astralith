@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../core/widgets/spring_pressable.dart';
 import '../../../data/models/wallet_card.dart';
 
-/// Luxury Peeking Stack of 3 holographic metallic cards at the right edge of Home (PRD 4.2 & 5.1)
+/// Clean Peeking Stack of 3 metallic cards at the right edge of Home (ZERO neon glow).
 class PeekingCardStack extends StatelessWidget {
   const PeekingCardStack({
     super.key,
@@ -19,12 +18,12 @@ class PeekingCardStack extends StatelessWidget {
     if (visible.isEmpty) return const SizedBox.shrink();
 
     return RepaintBoundary(
-      child: SpringPressable(
-        pressedScale: 0.94,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onOpenCards,
         child: SizedBox(
           width: 82,
-          height: 158,
+          height: 156,
           child: Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.centerRight,
@@ -37,11 +36,11 @@ class PeekingCardStack extends StatelessWidget {
                     angle: -0.08 + (i * 0.06),
                     child: Container(
                       width: 86,
-                      height: 112,
+                      height: 110,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.32),
+                          color: Colors.white.withOpacity(0.28),
                           width: 1,
                         ),
                         gradient: LinearGradient(
@@ -51,18 +50,17 @@ class PeekingCardStack extends StatelessWidget {
                             Color.lerp(
                               visible[i].colorTheme.primary,
                               Colors.white,
-                              0.14,
+                              0.12,
                             )!,
                             visible[i].colorTheme.primary,
                             visible[i].colorTheme.secondary,
                           ],
                         ),
-                        boxShadow: [
+                        boxShadow: const [
                           BoxShadow(
-                            color: visible[i].colorTheme.primary.withOpacity(0.34),
-                            blurRadius: 16,
-                            spreadRadius: -3,
-                            offset: const Offset(-4, 6),
+                            color: Color(0x45000000),
+                            blurRadius: 12,
+                            offset: Offset(-3, 5),
                           ),
                         ],
                       ),
@@ -86,7 +84,8 @@ class PeekingCardStack extends StatelessWidget {
                           Text(
                             '••${visible[i].lastFour.substring(2)}',
                             style: TextStyle(
-                              color: visible[i].colorTheme.onCard.withOpacity(0.88),
+                              color:
+                                  visible[i].colorTheme.onCard.withOpacity(0.88),
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
                             ),

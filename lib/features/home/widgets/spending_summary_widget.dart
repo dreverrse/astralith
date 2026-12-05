@@ -3,7 +3,6 @@ import '../../../core/theme/astralith_colors.dart';
 import '../../../core/theme/astralith_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/merchant_avatar.dart';
-import '../../../core/widgets/spring_pressable.dart';
 import '../../../data/models/transaction_record.dart';
 
 /// Dark glassmorphic Spending Summary Widget with merchant icon cluster + "+N" badge (PRD 5.1.3)
@@ -28,51 +27,59 @@ class SpendingSummaryWidget extends StatelessWidget {
     final displayIcons = topMerchants.take(3).toList();
     final extraCount = (topMerchants.length - displayIcons.length).clamp(0, 99);
 
-    return SpringPressable(
-      pressedScale: 0.97,
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        decoration: BoxDecoration(
-          color: AstralithColors.glassFill,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AstralithColors.glassBorder, width: 1),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      color: AstralithColors.mutedDarkText,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween<double>(end: monthlySpending),
-                    duration: const Duration(milliseconds: 480),
-                    curve: Curves.easeOutExpo,
-                    builder: (_, animatedVal, __) => Text(
-                      CurrencyFormatter.formatInline(
-                        animatedVal,
-                        currency: currency,
-                      ),
-                      style: AstralithTheme.numericStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: AstralithColors.pureWhite,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Material(
+        color: const Color(0xFF1C1C21),
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: Colors.white.withOpacity(0.10), width: 1),
             ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          color: AstralithColors.mutedDarkText,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween<double>(end: monthlySpending),
+                          duration: const Duration(milliseconds: 380),
+                          curve: Curves.easeOutCubic,
+                          builder: (_, animatedVal, __) => Text(
+                            CurrencyFormatter.formatInline(
+                              animatedVal,
+                              currency: currency,
+                            ),
+                            style: AstralithTheme.numericStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700,
+                              color: AstralithColors.pureWhite,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
             // Merchant icon cluster + "+N" badge
             SizedBox(
               height: 36,
@@ -127,6 +134,8 @@ class SpendingSummaryWidget extends StatelessWidget {
             ),
           ],
         ),
+      ),
+      ),
       ),
     );
   }

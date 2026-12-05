@@ -372,13 +372,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                   AstralithColors.mintEmerald,
                                 ],
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AstralithColors.solarYellow
-                                      .withOpacity(0.35),
-                                  blurRadius: 16,
-                                ),
-                              ],
                             ),
                             child: const Icon(
                               Icons.auto_awesome_rounded,
@@ -525,13 +518,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         decoration: BoxDecoration(
                           color: AstralithColors.pureWhite,
                           borderRadius: BorderRadius.circular(28),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.white.withOpacity(0.16),
-                              blurRadius: 24,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -727,14 +713,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                   ],
                                 ),
                                 borderRadius: BorderRadius.circular(20),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AstralithColors.solarYellow
-                                        .withOpacity(0.32),
-                                    blurRadius: 18,
-                                    offset: const Offset(0, 6),
-                                  ),
-                                ],
                               ),
                               alignment: Alignment.center,
                               child: _isLoadingEmail
@@ -816,11 +794,11 @@ class _MiniHeroCard extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [primary, secondary],
         ),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: primary.withOpacity(featured ? 0.45 : 0.26),
-            blurRadius: featured ? 24 : 16,
-            offset: const Offset(0, 8),
+            color: Color(0x40000000),
+            blurRadius: 14,
+            offset: Offset(0, 6),
           ),
         ],
       ),

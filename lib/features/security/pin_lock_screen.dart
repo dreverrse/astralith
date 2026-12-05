@@ -162,12 +162,6 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
                       AstralithColors.mintEmerald,
                     ],
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AstralithColors.solarYellow.withOpacity(0.35),
-                      blurRadius: 24,
-                    ),
-                  ],
                 ),
                 child: const Icon(
                   Icons.lock_rounded,
