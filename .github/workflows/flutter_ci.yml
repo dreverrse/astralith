@@ -37,6 +37,8 @@ jobs:
             cp -r android/app/src/main/res /tmp/astralith_custom_native/
             cp ios/Runner/Info.plist /tmp/astralith_custom_native/
             flutter create --platforms=android,ios --org com.astralith .
+            rm -f test/widget_test.dart
+            git checkout -- pubspec.yaml analysis_options.yaml README.md lib/ test/
             cp /tmp/astralith_custom_native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
             rm -rf android/app/src/main/kotlin
             cp -r /tmp/astralith_custom_native/kotlin android/app/src/main/kotlin
