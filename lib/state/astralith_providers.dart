@@ -260,7 +260,38 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
   Future<void> _bootstrap() async {
     final snapshot = await _service.initialize();
     state = snapshot;
+    _bindListeners();
+  }
+
+  void _bindListeners() {
     _service.startAutoSyncListener(() async {
+      await syncNow();
+    });
+    _service.startAuthStateListener((supaUser) async {
+      final email = supaUser.email ?? '';
+      if (email.isEmpty) return;
+      final meta = supaUser.userMetadata ?? const <String, dynamic>{};
+      final metaName = (meta['full_name'] as String?) ??
+          (meta['name'] as String?) ??
+          AuthService.nameFromEmail(email);
+      final metaAvatar =
+          (meta['avatar_url'] as String?) ?? (meta['picture'] as String?);
+
+      state = CloudSyncSnapshot(
+        status: SyncStatus.syncing,
+        isConfigured: true,
+        isSignedIn: true,
+        userEmail: email,
+      );
+
+      // Update local Astralith session with real Google profile & trigger bidirectional Supabase sync
+      await ref.read(astralithProvider.notifier).completeAuthSession(
+            name: metaName,
+            email: email,
+            avatarUrl: metaAvatar,
+            provider: 'google',
+            triggerSync: false,
+          );
       await syncNow();
     });
   }
@@ -271,6 +302,9 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
   }) async {
     state = state.copyWith(status: SyncStatus.syncing, clearError: true);
     state = await _service.configureAndInit(url: url, anonKey: anonKey);
+    if (state.isConfigured) {
+      _bindListeners();
+    }
   }
 
   Future<void> signIn({
@@ -503,6 +537,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     required String email,
     String? avatarUrl,
     required String provider,
+    bool triggerSync = true,
   }) async {
     final current = state.valueOrNull;
     if (current == null) return;
@@ -531,7 +566,9 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
             name: cleanName,
             avatarUrl: resolvedAvatar,
           );
-      await ref.read(cloudSyncProvider.notifier).syncGoogleAccount(cleanEmail);
+      if (triggerSync) {
+        await ref.read(cloudSyncProvider.notifier).syncGoogleAccount(cleanEmail);
+      }
     }
   }
 

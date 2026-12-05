@@ -25,14 +25,15 @@ class GoogleAuthResult {
   final String? message;
 }
 
-enum GoogleAuthStatus { success, cancelled, needsFallbackPicker }
+enum GoogleAuthStatus { success, oauthRedirected, cancelled, needsFallbackPicker }
 
-/// Handles instant Native Google Sign-In + Android System Google Account Picker
-/// + optional Supabase OAuth token exchange + encrypted local profile sync.
+/// Handles instant Native Google Sign-In + real Supabase Google OAuth Deep Link
+/// + Android System Google Account Picker + encrypted local profile sync.
 class AuthService {
   static const String _webClientId = String.fromEnvironment(
     'GOOGLE_WEB_CLIENT_ID',
   );
+  static const String oauthRedirectUrl = 'com.astralith.app://login-callback';
 
   static const _accountChannel = MethodChannel('com.astralith/google_account');
   static const _storage = FlutterSecureStorage(
@@ -133,7 +134,27 @@ class AuthService {
         accessToken: accessToken,
       );
     } catch (e) {
-      // 2. On sideloaded APKs where Play Services throws ApiException: 10 (SHA-1 not registered),
+      // 2. If Supabase is configured, launch REAL Supabase Google OAuth via browser
+      // + Android deep link callback (com.astralith.app://login-callback) — works on
+      // EVERY sideloaded APK with zero Google Play Services SHA-1 setup required!
+      if (linkSupabase) {
+        try {
+          final launched = await Supabase.instance.client.auth.signInWithOAuth(
+            OAuthProvider.google,
+            redirectTo: oauthRedirectUrl,
+            authScreenLaunchMode: LaunchMode.externalApplication,
+          );
+          if (launched) {
+            return const GoogleAuthResult(
+              status: GoogleAuthStatus.oauthRedirected,
+            );
+          }
+        } catch (_) {
+          // Fall through to Android native account picker if OAuth fails
+        }
+      }
+
+      // 3. On sideloaded APKs where Play Services throws ApiException: 10 (SHA-1 not registered),
       // invoke Android's native system Google Account Picker so user signs in with 1 tap!
       if (Platform.isAndroid) {
         try {

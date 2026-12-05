@@ -30,6 +30,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>astralith</string>
+				<string>com.astralith.app</string>
 			</array>
 		</dict>
 	</array>

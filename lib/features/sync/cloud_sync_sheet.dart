@@ -516,6 +516,34 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                 ),
               ],
             ] else if (!syncState.isSignedIn) ...[
+              ElevatedButton.icon(
+                onPressed: isBusy
+                    ? null
+                    : () async {
+                        AstralithHaptics.medium();
+                        await ref
+                            .read(authServiceProvider)
+                            .signInWithGoogle(linkSupabase: true);
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AstralithColors.solarYellow,
+                  foregroundColor: AstralithColors.obsidianBg,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                icon: const AstralithIcon(
+                  AwesomeIcon.global,
+                  size: 18,
+                  color: AstralithColors.obsidianBg,
+                ),
+                label: Text(
+                  s.continueWithGoogle,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+              const SizedBox(height: 12),
               _darkInput(
                 _emailCtrl,
                 'Email',

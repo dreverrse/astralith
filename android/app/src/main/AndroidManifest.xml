@@ -24,6 +24,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Deep Link callback for real Supabase Google OAuth sync -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="com.astralith.app"
+                    android:host="login-callback" />
+            </intent-filter>
         </activity>
 
         <!-- Use Skia renderer for broad Android 13 GPU stability -->

@@ -79,6 +79,7 @@ class CloudSyncService {
 
   bool _initialized = false;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+  StreamSubscription<AuthState>? _authSub;
 
   bool get isConfigured => _initialized;
 
@@ -427,8 +428,25 @@ class CloudSyncService {
     });
   }
 
+  /// Listens to Supabase Auth state changes (e.g., returning from real Google OAuth
+  /// deep link com.astralith.app://login-callback) and invokes [onSignedIn].
+  void startAuthStateListener(Future<void> Function(User user) onSignedIn) {
+    final client = _client;
+    if (client == null) return;
+    _authSub?.cancel();
+    _authSub = client.auth.onAuthStateChange.listen((data) {
+      final user = data.session?.user;
+      if (user != null &&
+          (data.event == AuthChangeEvent.signedIn ||
+              data.event == AuthChangeEvent.tokenRefreshed)) {
+        onSignedIn(user);
+      }
+    });
+  }
+
   void dispose() {
     _connectivitySub?.cancel();
+    _authSub?.cancel();
   }
 
   Future<bool> hasInternetConnection() async {

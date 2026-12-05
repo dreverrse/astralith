@@ -6,8 +6,10 @@ import '../../../core/theme/astralith_colors.dart';
 import '../../../core/theme/astralith_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/utils/wallet_brand_registry.dart';
 import '../../../core/widgets/astralith_icon.dart';
 import '../../../core/widgets/astralith_money_text.dart';
+import '../../../core/widgets/wallet_brand_badge.dart';
 import '../../../data/models/wallet_card.dart';
 
 /// Interactive "Astralith Glass Wallet" Component (PRD v1.11.0)
@@ -163,13 +165,25 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
     }
   }
 
-  /// Vivid PRD gradient palette (Royal Blue-Cyan, White-Coral/Peach, Mint, Gold).
-  static _VividCardStyle _vividStyleForSlot(int slotIndex, WalletCard card) {
+  /// Auto-matches E-Wallet, Digital Bank & Crypto Wallet official brand gradients first,
+  /// falling back to vivid PRD Glass Wallet gradients (Mint, White-Coral, Royal Blue-Cyan, Gold).
+  static _VividCardStyle _vividStyleForSlot(
+    int slotIndex,
+    WalletCard card,
+    WalletBrand? brand,
+  ) {
     if (card.isFrozen) {
       return const _VividCardStyle(
         gradient: [Color(0xFFD6EEF8), Color(0xFF6BA6C9), Color(0xFF3E6F91)],
         foreground: Color(0xFF0E1D28),
         badgeBg: Color(0x380E1D28),
+      );
+    }
+    if (brand != null) {
+      return _VividCardStyle(
+        gradient: brand.gradient,
+        foreground: brand.foreground,
+        badgeBg: brand.foreground.withOpacity(0.18),
       );
     }
     switch (slotIndex % 4) {
@@ -640,7 +654,8 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
     required bool hasAnySelection,
     required double springVal,
   }) {
-    final style = _vividStyleForSlot(slotIndex, card);
+    final brand = WalletBrandRegistry.match(card.label);
+    final style = _vividStyleForSlot(slotIndex, card, brand);
     final baseTop = _baseTopForSlot(slotIndex, walletHeight);
     final baseRot = _rotationRadForSlot(slotIndex);
     final baseDx = _horizontalOffsetForSlot(slotIndex);
@@ -697,35 +712,60 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Top row: Card Badge/Logo Icon (top-left) + Card Label + Last 4
+                    // Top row: Brand Logo / Wallet Badge (top-left) + Card Label + Last 4
                     Row(
                       children: [
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: style.badgeBg,
-                            borderRadius: BorderRadius.circular(10),
+                        if (brand != null)
+                          WalletBrandBadge(
+                            brand: brand,
+                            size: 32,
+                            onColoredSurface: true,
+                          )
+                        else
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: style.badgeBg,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            alignment: Alignment.center,
+                            child: AstralithIcon(
+                              _iconForCard(card),
+                              size: 17,
+                              color: style.foreground,
+                            ),
                           ),
-                          alignment: Alignment.center,
-                          child: AstralithIcon(
-                            _iconForCard(card),
-                            size: 17,
-                            color: style.foreground,
-                          ),
-                        ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
-                            card.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: style.foreground,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.2,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                card.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: style.foreground,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                              if (brand != null)
+                                Text(
+                                  brand.categoryLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: style.foreground.withOpacity(0.70),
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.9,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                         const SizedBox(width: 8),
