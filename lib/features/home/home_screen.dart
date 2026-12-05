@@ -50,9 +50,11 @@ class HomeScreen extends ConsumerWidget {
       children: [
         const Positioned.fill(child: AmbientAuroraBackdrop()),
         SafeArea(
+          left: false,
+          right: false,
           bottom: false,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // 1. Top Bar: Profile Avatar (left) + Notification Bell (right)
               Padding(
@@ -190,11 +192,12 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
 
-                // 2. Balance Hero Section + Peeking Card Stack on right edge
+                // 2. Balance Hero Section + Peeking Card Stack flush against right screen edge
                 SizedBox(
+                  width: double.infinity,
                   height: 162,
                   child: Stack(
-                    clipBehavior: Clip.none,
+                    clipBehavior: Clip.hardEdge,
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(left: 20, right: 92, top: 6),

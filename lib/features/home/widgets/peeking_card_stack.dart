@@ -37,20 +37,20 @@ class PeekingCardStack extends StatelessWidget {
           },
           child: SizedBox(
             width: 88,
-            height: 158,
+            height: 162,
             child: Stack(
               clipBehavior: Clip.hardEdge,
               alignment: Alignment.centerRight,
               children: [
                 for (int i = visible.length - 1; i >= 0; i--)
                   Positioned(
-                    right: -46 + (i * 11.0),
-                    top: 6 + (i * 15.0),
+                    right: -52 + (i * 9.0),
+                    top: 6 + (i * 14.0),
                     child: Transform.rotate(
-                      angle: -0.08 + (i * 0.055),
+                      angle: -0.07 + (i * 0.045),
                       child: Container(
-                        width: 96,
-                        height: 118,
+                        width: 108,
+                        height: 120,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
