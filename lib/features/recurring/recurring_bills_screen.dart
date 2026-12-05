@@ -124,6 +124,8 @@ class RecurringBillsScreen extends ConsumerWidget {
                       AstralithMoneyText(
                         amount: state.monthlyRecurringCommitment,
                         currency: state.displayCurrency,
+                        languageCode: state.user.languageCode,
+                        compact: true,
                         fontSize: 30,
                       ),
                     ],
@@ -230,6 +232,8 @@ class RecurringBillsScreen extends ConsumerWidget {
                               CurrencyFormatter.formatInline(
                                 amountDisplay,
                                 currency: state.displayCurrency,
+                                languageCode: state.user.languageCode,
+                                compact: true,
                               ),
                               style: AstralithTheme.numericStyle(
                                 fontSize: 16,

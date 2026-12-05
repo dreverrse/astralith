@@ -658,6 +658,8 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                                 CurrencyFormatter.formatInline(
                                   state.monthlyRecurringCommitment,
                                   currency: state.displayCurrency,
+                                  languageCode: state.user.languageCode,
+                                  compact: true,
                                 ),
                                 style: AstralithTheme.numericStyle(
                                   fontSize: 17,

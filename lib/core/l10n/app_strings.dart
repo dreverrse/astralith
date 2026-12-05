@@ -197,4 +197,15 @@ class AppStrings {
   String get recentActivity => isId ? 'Aktivitas Terbaru' : 'Recent Activity';
   String get billPaidSuccess => isId ? 'Tagihan berhasil dicatat!' : 'Bill paid & logged!';
   String get quickSend => isId ? 'Kirim' : 'Send';
+
+  // v1.9: Profile Photo & Instant Google Sync
+  String get changePhoto => isId ? 'Ganti Foto Profil' : 'Change Profile Photo';
+  String get chooseFromGallery => isId ? 'Pilih dari Galeri' : 'Choose from Gallery';
+  String get takePhoto => isId ? 'Ambil dari Kamera' : 'Take a Photo';
+  String get removePhoto => isId ? 'Hapus Foto Profil' : 'Remove Photo';
+  String get editProfile => isId ? 'Ubah Nama Profil' : 'Edit Display Name';
+  String get photoUpdated => isId ? 'Foto profil diperbarui' : 'Profile photo updated';
+  String get syncedWithGoogle => isId ? 'Tersinkron dengan Google' : 'Synced with Google';
+  String get googleSyncReady =>
+      isId ? 'Akun Google tersinkron otomatis' : 'Google account synced automatically';
 }

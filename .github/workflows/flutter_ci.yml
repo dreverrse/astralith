@@ -77,6 +77,75 @@ jobs:
           PY
           fi
 
+      - name: Generate Astralith App Launcher Icons from assets/images/astralith_logo.jpg
+        run: |
+          python3 -c "import PIL" 2>/dev/null || pip3 install --quiet Pillow
+          python3 - << 'PY'
+          import os
+          from PIL import Image
+
+          src_path = "assets/images/astralith_logo.jpg"
+          img = Image.open(src_path).convert("RGBA")
+          res_root = "android/app/src/main/res"
+
+          # Legacy mipmap icons
+          for folder, size in {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }.items():
+              out_dir = os.path.join(res_root, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              img.resize((size, size), Image.Resampling.LANCZOS).save(
+                  os.path.join(out_dir, "ic_launcher.png"), "PNG", optimize=True
+              )
+
+          # Adaptive icon foreground (432x432 with transparent keying & safe zone)
+          fg_size = 432
+          inner = int(fg_size * 0.78)
+          scaled = img.resize((inner, inner), Image.Resampling.LANCZOS)
+          px = scaled.load()
+          for y in range(inner):
+              for x in range(inner):
+                  r, g, b, _ = px[x, y]
+                  lum = int(0.299 * r + 0.587 * g + 0.114 * b)
+                  alpha = 0 if lum < 18 else min(255, int((lum - 18) * 255 / (255 - 18)))
+                  px[x, y] = (255, 255, 255, alpha)
+
+          fg = Image.new("RGBA", (fg_size, fg_size), (0, 0, 0, 0))
+          offset = (fg_size - inner) // 2
+          fg.paste(scaled, (offset, offset), scaled)
+
+          drawable_dir = os.path.join(res_root, "drawable")
+          os.makedirs(drawable_dir, exist_ok=True)
+          fg.save(os.path.join(drawable_dir, "ic_launcher_foreground.png"), "PNG", optimize=True)
+
+          anydpi_dir = os.path.join(res_root, "mipmap-anydpi-v26")
+          os.makedirs(anydpi_dir, exist_ok=True)
+          with open(os.path.join(anydpi_dir, "ic_launcher.xml"), "w") as f:
+              f.write(
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                  '    <background android:drawable="@color/ic_launcher_background" />\n'
+                  '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n'
+                  '    <monochrome android:drawable="@drawable/ic_launcher_foreground" />\n'
+                  '</adaptive-icon>\n'
+              )
+
+          values_dir = os.path.join(res_root, "values")
+          os.makedirs(values_dir, exist_ok=True)
+          with open(os.path.join(values_dir, "ic_launcher_background.xml"), "w") as f:
+              f.write(
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<resources>\n'
+                  '    <color name="ic_launcher_background">#000000</color>\n'
+                  '</resources>\n'
+              )
+          print("Generated Astralith launcher & adaptive icons successfully.")
+          PY
+
       - name: Install dependencies
         run: flutter pub get
 

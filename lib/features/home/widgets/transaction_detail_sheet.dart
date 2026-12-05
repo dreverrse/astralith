@@ -155,6 +155,7 @@ class _TransactionDetailSheetState
                     displayAmount,
                     currency: state.displayCurrency,
                     isIncome: isIncome,
+                    languageCode: state.user.languageCode,
                   ),
                   style: AstralithTheme.numericStyle(
                     fontSize: 20,

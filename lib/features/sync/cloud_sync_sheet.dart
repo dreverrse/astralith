@@ -122,6 +122,83 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
               const SizedBox(height: 14),
             ],
 
+            if (syncState.isSignedIn && !syncState.isConfigured) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AstralithColors.vibrantGreen.withOpacity(0.10),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: AstralithColors.vibrantGreen.withOpacity(0.35),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const AstralithIcon(
+                      AwesomeIcon.verify,
+                      size: 22,
+                      color: AstralithColors.vibrantGreen,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            syncState.userEmail ?? s.syncedWithGoogle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AstralithColors.pureWhite,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            syncState.lastSyncedAt != null
+                                ? '${s.syncedWithGoogle} · ${DateFormat('dd MMM, HH:mm').format(syncState.lastSyncedAt!)}'
+                                : s.googleSyncReady,
+                            style: const TextStyle(
+                              color: AstralithColors.mutedDarkText,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              ElevatedButton.icon(
+                onPressed: isBusy
+                    ? null
+                    : () async {
+                        AstralithHaptics.medium();
+                        await ref.read(cloudSyncProvider.notifier).syncNow();
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AstralithColors.vibrantGreen,
+                  foregroundColor: AstralithColors.obsidianBg,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                icon: const AstralithIcon(
+                  AwesomeIcon.repeat,
+                  size: 19,
+                  color: AstralithColors.obsidianBg,
+                ),
+                label: Text(
+                  s.syncNow,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+              const SizedBox(height: 18),
+            ],
+
             if (!syncState.isConfigured) ...[
               _darkInput(
                 _urlCtrl,

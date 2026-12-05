@@ -271,7 +271,7 @@ class NotificationsSheet extends ConsumerWidget {
                                 AstralithColors.skyCyan,
                             title: bill.title,
                             subtitle:
-                                '${s.dueInDays(daysLeft)} · ${CurrencyFormatter.formatInline(amt, currency: state.displayCurrency)}',
+                                '${s.dueInDays(daysLeft)} · ${CurrencyFormatter.formatInline(amt, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}',
                             trailing: Material(
                               color: AstralithColors.pureWhite,
                               borderRadius: BorderRadius.circular(14),
@@ -355,6 +355,7 @@ class NotificationsSheet extends ConsumerWidget {
                                 amt,
                                 currency: state.displayCurrency,
                                 isIncome: isIncome,
+                                languageCode: state.user.languageCode,
                               ),
                               style: AstralithTheme.numericStyle(
                                 fontSize: 13.5,

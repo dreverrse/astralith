@@ -45,17 +45,31 @@ class AstralithRepository {
 
   Future<void> updateCard(WalletCard card) async {
     final db = await _db;
-    await db.update(
-      'cards',
-      card.toMap(),
-      where: 'id = ?',
-      whereArgs: [card.id],
-    );
+    await db.transaction((txn) async {
+      await txn.update(
+        'cards',
+        card.toMap(),
+        where: 'id = ?',
+        whereArgs: [card.id],
+      );
+      await txn.update(
+        'recipients',
+        {
+          'name': card.label,
+          'color_theme': card.colorTheme.dbValue,
+        },
+        where: 'linked_card_id = ?',
+        whereArgs: [card.id],
+      );
+    });
   }
 
   Future<void> deleteCard(String cardId) async {
     final db = await _db;
-    await db.delete('cards', where: 'id = ?', whereArgs: [cardId]);
+    await db.transaction((txn) async {
+      await txn.delete('recipients', where: 'linked_card_id = ?', whereArgs: [cardId]);
+      await txn.delete('cards', where: 'id = ?', whereArgs: [cardId]);
+    });
   }
 
   // -------------------- RECIPIENTS --------------------

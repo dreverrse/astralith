@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -9,6 +10,7 @@ import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_money_text.dart';
 import '../../core/widgets/astralith_page_route.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
+import '../../core/widgets/user_avatar.dart';
 import '../../services/cloud_sync_service.dart';
 import '../../state/astralith_providers.dart';
 import '../notifications/notifications_sheet.dart';
@@ -66,31 +68,10 @@ class HomeScreen extends ConsumerWidget {
                         },
                         child: Row(
                           children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    AstralithColors.solarYellow,
-                                    AstralithColors.mintEmerald,
-                                  ],
-                                ),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(0.18),
-                                  width: 1.5,
-                                ),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                _initials(state.user.name),
-                                style: const TextStyle(
-                                  color: AstralithColors.obsidianBg,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 15,
-                                ),
-                              ),
+                            UserAvatar(
+                              name: state.user.name,
+                              avatarUrl: state.user.avatarUrl,
+                              size: 42,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -216,7 +197,7 @@ class HomeScreen extends ConsumerWidget {
                     clipBehavior: Clip.none,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.only(left: 20, right: 86, top: 6),
+                        padding: const EdgeInsets.only(left: 20, right: 92, top: 6),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -365,13 +346,6 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty) return 'A';
-    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
-    return (parts.first[0] + parts.last[0]).toUpperCase();
-  }
-
   void _showNotificationsSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -459,6 +433,230 @@ class _QuickActionPill extends StatelessWidget {
 class _ProfileSettingsSheet extends ConsumerWidget {
   const _ProfileSettingsSheet();
 
+  Future<void> _pickProfilePhoto(
+    BuildContext context,
+    WidgetRef ref,
+    ImageSource source,
+    String updatedMsg,
+  ) async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+      await ref
+          .read(astralithProvider.notifier)
+          .updateProfilePhoto(picked.path);
+      AstralithHaptics.success();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(updatedMsg),
+              backgroundColor: AstralithColors.vibrantGreen,
+              duration: const Duration(seconds: 2),
+            ),
+          );
+      }
+    } catch (_) {
+      AstralithHaptics.error();
+    }
+  }
+
+  void _showPhotoPickerOptions(
+    BuildContext context,
+    WidgetRef ref,
+    AstralithState state,
+  ) {
+    final s = state.strings;
+    final hasPhoto =
+        state.user.avatarUrl != null && state.user.avatarUrl!.isNotEmpty;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF1F1F24),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                s.changePhoto,
+                style: const TextStyle(
+                  color: AstralithColors.pureWhite,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const AstralithIcon(
+                  AwesomeIcon.user,
+                  size: 21,
+                  color: AstralithColors.solarYellow,
+                ),
+                title: Text(
+                  s.chooseFromGallery,
+                  style: const TextStyle(
+                    color: AstralithColors.pureWhite,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  _pickProfilePhoto(
+                    context,
+                    ref,
+                    ImageSource.gallery,
+                    s.photoUpdated,
+                  );
+                },
+              ),
+              ListTile(
+                leading: const AstralithIcon(
+                  AwesomeIcon.sparkle,
+                  size: 21,
+                  color: AstralithColors.skyCyan,
+                ),
+                title: Text(
+                  s.takePhoto,
+                  style: const TextStyle(
+                    color: AstralithColors.pureWhite,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  _pickProfilePhoto(
+                    context,
+                    ref,
+                    ImageSource.camera,
+                    s.photoUpdated,
+                  );
+                },
+              ),
+              if (hasPhoto)
+                ListTile(
+                  leading: const AstralithIcon(
+                    AwesomeIcon.trash,
+                    size: 21,
+                    color: AstralithColors.errorRed,
+                  ),
+                  title: Text(
+                    s.removePhoto,
+                    style: const TextStyle(
+                      color: AstralithColors.errorRed,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onTap: () async {
+                    Navigator.of(sheetCtx).pop();
+                    AstralithHaptics.light();
+                    await ref
+                        .read(astralithProvider.notifier)
+                        .updateProfilePhoto(null);
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showEditNameDialog(
+    BuildContext context,
+    WidgetRef ref,
+    AstralithState state,
+  ) async {
+    final s = state.strings;
+    final ctrl = TextEditingController(text: state.user.name);
+    await showDialog<void>(
+      context: context,
+      builder: (dlgCtx) => AlertDialog(
+        backgroundColor: const Color(0xFF1F1F24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(
+          s.editProfile,
+          style: const TextStyle(
+            color: AstralithColors.pureWhite,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          style: const TextStyle(
+            color: AstralithColors.pureWhite,
+            fontWeight: FontWeight.w600,
+          ),
+          decoration: InputDecoration(
+            labelText: s.fullName,
+            labelStyle: const TextStyle(color: AstralithColors.mutedDarkText),
+            filled: true,
+            fillColor: Colors.black.withOpacity(0.28),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dlgCtx).pop(),
+            child: Text(
+              s.cancel,
+              style: const TextStyle(color: AstralithColors.mutedDarkText),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final next = ctrl.text.trim();
+              if (next.isEmpty) return;
+              AstralithHaptics.medium();
+              Navigator.of(dlgCtx).pop();
+              await ref
+                  .read(astralithProvider.notifier)
+                  .updateProfileName(next, state.user.handle);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AstralithColors.solarYellow,
+              foregroundColor: AstralithColors.obsidianBg,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(
+              s.save,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(astralithProvider).valueOrNull;
@@ -491,6 +689,101 @@ class _ProfileSettingsSheet extends ConsumerWidget {
               color: AstralithColors.pureWhite,
               fontSize: 20,
               fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Interactive Profile Card (Tap Avatar to Change Photo + Edit Name)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AstralithColors.glassFill,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AstralithColors.glassBorder),
+            ),
+            child: Row(
+              children: [
+                GestureDetector(
+                  onTap: () {
+                    AstralithHaptics.light();
+                    _showPhotoPickerOptions(context, ref, state);
+                  },
+                  child: UserAvatar(
+                    name: state.user.name,
+                    avatarUrl: state.user.avatarUrl,
+                    size: 58,
+                    showEditBadge: true,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              state.user.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AstralithColors.pureWhite,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          if (state.user.isGoogleUser) ...[
+                            const SizedBox(width: 6),
+                            const AstralithIcon(
+                              AwesomeIcon.verify,
+                              size: 15,
+                              color: AstralithColors.skyCyan,
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        state.user.email ?? state.user.handle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AstralithColors.mutedDarkText,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      GestureDetector(
+                        onTap: () {
+                          AstralithHaptics.light();
+                          _showPhotoPickerOptions(context, ref, state);
+                        },
+                        child: Text(
+                          s.changePhoto,
+                          style: const TextStyle(
+                            color: AstralithColors.solarYellow,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () {
+                    AstralithHaptics.light();
+                    _showEditNameDialog(context, ref, state);
+                  },
+                  icon: const AstralithIcon(
+                    AwesomeIcon.edit,
+                    size: 19,
+                    color: AstralithColors.mutedDarkText,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 18),
@@ -621,13 +914,20 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                   ),
                   subtitle: Text(
                     syncState.isSignedIn
-                        ? (syncState.userEmail ?? s.synced)
+                        ? '${s.synced} · ${syncState.userEmail ?? state.user.email ?? ''}'
                         : (syncState.status == SyncStatus.unconfigured
                             ? s.notConfigured
                             : s.offlineMode),
-                    style: const TextStyle(
-                      color: AstralithColors.mutedDarkText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: syncState.isSignedIn
+                          ? AstralithColors.vibrantGreen
+                          : AstralithColors.mutedDarkText,
                       fontSize: 12,
+                      fontWeight: syncState.isSignedIn
+                          ? FontWeight.w600
+                          : FontWeight.w400,
                     ),
                   ),
                   trailing: const AstralithIcon(

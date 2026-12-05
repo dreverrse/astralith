@@ -79,24 +79,22 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                       Row(
                         children: [
                           Container(
-                            width: 34,
-                            height: 34,
+                            width: 36,
+                            height: 36,
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(11),
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  AstralithColors.solarYellow,
-                                  AstralithColors.mintEmerald,
-                                ],
+                              color: Colors.black,
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.18),
+                                width: 1,
                               ),
                             ),
-                            alignment: Alignment.center,
-                            child: const AstralithIcon(
-                              AwesomeIcon.sparkle,
-                              color: AstralithColors.obsidianBg,
-                              size: 19,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Image.asset(
+                                'assets/images/astralith_logo.jpg',
+                                fit: BoxFit.cover,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 10),

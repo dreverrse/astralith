@@ -261,13 +261,15 @@ class CardsScreen extends ConsumerWidget {
               AstralithMoneyText(
                 amount: displayBalance,
                 currency: state.displayCurrency,
+                languageCode: state.user.languageCode,
+                compact: true,
                 fontSize: 34,
                 color: AstralithColors.expenseInk,
                 decimalColor: AstralithColors.secondaryGray,
               ),
               const SizedBox(height: 8),
               Text(
-                '${state.strings.spending}: ${CurrencyFormatter.formatInline(spentDisplay, currency: state.displayCurrency)}',
+                '${state.strings.spending}: ${CurrencyFormatter.formatInline(spentDisplay, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}',
                 style: const TextStyle(
                   color: AstralithColors.secondaryGray,
                   fontSize: 13.5,
@@ -330,6 +332,7 @@ class CardsScreen extends ConsumerWidget {
                                 amt,
                                 currency: state.displayCurrency,
                                 isIncome: isIncome,
+                                languageCode: state.user.languageCode,
                               ),
                               style: AstralithTheme.numericStyle(
                                 fontSize: 15,

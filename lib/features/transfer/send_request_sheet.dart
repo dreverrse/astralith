@@ -177,6 +177,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
         builder: (_) => TransactionSuccessScreen(
           amount: finalAmount,
           currency: state.displayCurrency,
+          languageCode: state.user.languageCode,
           statusLabel: statusLabel,
           tapToCloseLabel: s.tapAnywhereToClose,
           budgetWarningBanner: warningBanner,
@@ -528,8 +529,8 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                   isFrozenBlocked
                       ? s.cardFrozenWarning
                       : isInsufficient
-                          ? '${s.insufficientBalance} · ${s.available} ${CurrencyFormatter.formatInline(availableDisplay, currency: state.displayCurrency)}'
-                          : '${s.available} ${CurrencyFormatter.formatInline(availableDisplay, currency: state.displayCurrency)}',
+                          ? '${s.insufficientBalance} · ${s.available} ${CurrencyFormatter.formatInline(availableDisplay, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}'
+                          : '${s.available} ${CurrencyFormatter.formatInline(availableDisplay, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: (isInsufficient || isFrozenBlocked)
@@ -754,7 +755,9 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                             color: card.colorTheme.onCard,
                           )
                         : Text(
-                            card.lastFour.substring(2),
+                            card.lastFour.length >= 2
+                                ? card.lastFour.substring(card.lastFour.length - 2)
+                                : card.lastFour,
                             style: TextStyle(
                               color: card.colorTheme.onCard,
                               fontSize: 11,
@@ -775,6 +778,8 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                         : CurrencyFormatter.formatInline(
                             bal,
                             currency: state.displayCurrency,
+                            languageCode: state.user.languageCode,
+                            compact: true,
                           ),
                     style: TextStyle(
                       color: blocked

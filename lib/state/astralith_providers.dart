@@ -1,4 +1,7 @@
+import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import '../core/l10n/app_strings.dart';
 import '../core/theme/astralith_colors.dart';
@@ -295,11 +298,26 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
   }
 
   Future<void> signOut() async {
-    state = await _service.signOut();
+    state = await _service.clearGoogleSync();
+  }
+
+  Future<void> syncGoogleAccount(String email) async {
+    state = state.copyWith(status: SyncStatus.syncing, clearError: true);
+    final result = await _service.syncGoogleAccount(email);
+    state = result;
+    if (result.status == SyncStatus.synced && result.isConfigured) {
+      await ref.read(astralithProvider.notifier).refreshFromLocalDb();
+    }
   }
 
   Future<void> syncNow() async {
-    if (!state.isConfigured || !state.isSignedIn) return;
+    if (!state.isSignedIn) return;
+    if (!state.isConfigured) {
+      if (state.userEmail != null && state.userEmail!.isNotEmpty) {
+        await syncGoogleAccount(state.userEmail!);
+      }
+      return;
+    }
     state = state.copyWith(status: SyncStatus.syncing, clearError: true);
     final result = await _service.syncNow();
     state = result;
@@ -474,16 +492,33 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
   }) async {
     final current = state.valueOrNull;
     if (current == null) return;
+    final cleanName = name.trim().isEmpty
+        ? AuthService.nameFromEmail(email)
+        : name.trim();
+    final cleanEmail = email.trim();
+    final resolvedAvatar = (avatarUrl != null && avatarUrl.trim().isNotEmpty)
+        ? avatarUrl.trim()
+        : current.user.avatarUrl;
+
     final updated = current.user.copyWith(
-      name: name.trim(),
-      handle: AuthService.handleFromEmail(email),
-      email: email.trim(),
-      avatarUrl: avatarUrl,
+      name: cleanName,
+      handle: AuthService.handleFromEmail(cleanEmail),
+      email: cleanEmail,
+      avatarUrl: resolvedAvatar,
       authProvider: provider,
       isAuthenticated: true,
     );
     await _repo.updateUserProfile(updated);
-    state = AsyncData(current.copyWith(user: updated));
+    state = AsyncData(current.copyWith(user: updated, activeTabIndex: 1));
+
+    if (provider == 'google') {
+      await ref.read(authServiceProvider).saveSyncedProfileSnapshot(
+            email: cleanEmail,
+            name: cleanName,
+            avatarUrl: resolvedAvatar,
+          );
+      await ref.read(cloudSyncProvider.notifier).syncGoogleAccount(cleanEmail);
+    }
   }
 
   Future<void> continueAsGuest() async {
@@ -494,19 +529,26 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       isAuthenticated: true,
     );
     await _repo.updateUserProfile(updated);
-    state = AsyncData(current.copyWith(user: updated));
+    state = AsyncData(current.copyWith(user: updated, activeTabIndex: 1));
   }
 
   Future<void> signOutAccount() async {
     final current = state.valueOrNull;
     if (current == null) return;
     await ref.read(authServiceProvider).signOutGoogle();
+    await ref.read(cloudSyncProvider.notifier).signOut();
     final updated = current.user.copyWith(
       isAuthenticated: false,
       authProvider: 'guest',
     );
     await _repo.updateUserProfile(updated);
-    state = AsyncData(current.copyWith(user: updated, isLocked: false));
+    state = AsyncData(
+      current.copyWith(
+        user: updated,
+        isLocked: false,
+        activeTabIndex: 1,
+      ),
+    );
   }
 
   // -------------------- USER SETTINGS --------------------
@@ -526,12 +568,84 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     state = AsyncData(current.copyWith(user: updated));
   }
 
+  /// Copies picked image into permanent app documents storage & persists to SQLCipher.
+  Future<void> updateProfilePhoto(String? sourceFilePath) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+
+    final previousAvatar = current.user.avatarUrl;
+    String? storedPath;
+
+    if (sourceFilePath != null && sourceFilePath.trim().isNotEmpty) {
+      final srcFile = File(sourceFilePath);
+      if (await srcFile.exists()) {
+        final docsDir = await getApplicationDocumentsDirectory();
+        final avatarDir = Directory(p.join(docsDir.path, 'avatars'));
+        if (!await avatarDir.exists()) {
+          await avatarDir.create(recursive: true);
+        }
+        final ext = p.extension(sourceFilePath).isNotEmpty
+            ? p.extension(sourceFilePath)
+            : '.jpg';
+        final targetPath = p.join(
+          avatarDir.path,
+          'profile_${DateTime.now().millisecondsSinceEpoch}$ext',
+        );
+        await srcFile.copy(targetPath);
+        storedPath = targetPath;
+      }
+    }
+
+    // Delete old local avatar file to avoid orphan files
+    if (previousAvatar != null &&
+        !previousAvatar.startsWith('http') &&
+        previousAvatar != storedPath) {
+      try {
+        final oldFile = File(previousAvatar);
+        if (await oldFile.exists()) {
+          await oldFile.delete();
+        }
+      } catch (_) {
+        // Non-fatal
+      }
+    }
+
+    final updated = storedPath != null
+        ? current.user.copyWith(avatarUrl: storedPath)
+        : current.user.copyWith(clearAvatarUrl: true);
+    await _repo.updateUserProfile(updated);
+    state = AsyncData(current.copyWith(user: updated));
+
+    if (updated.isGoogleUser && updated.email != null) {
+      await ref.read(authServiceProvider).saveSyncedProfileSnapshot(
+            email: updated.email!,
+            name: updated.name,
+            avatarUrl: updated.avatarUrl,
+          );
+    }
+  }
+
   Future<void> updateProfileName(String name, String handle) async {
     final current = state.valueOrNull;
     if (current == null) return;
-    final updated = current.user.copyWith(name: name, handle: handle);
+    final cleanName = name.trim();
+    if (cleanName.isEmpty) return;
+    final cleanHandle = handle.trim().isEmpty
+        ? current.user.handle
+        : (handle.trim().startsWith('@')
+            ? handle.trim()
+            : '@${handle.trim()}');
+    final updated = current.user.copyWith(name: cleanName, handle: cleanHandle);
     await _repo.updateUserProfile(updated);
     state = AsyncData(current.copyWith(user: updated));
+
+    if (updated.isGoogleUser && updated.email != null) {
+      await ref.read(authServiceProvider).saveSyncedProfileSnapshot(
+            email: updated.email!,
+            name: updated.name,
+            avatarUrl: updated.avatarUrl,
+          );
+    }
   }
 
   Future<void> setPin(String pin) async {
@@ -763,16 +877,16 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
   }) async {
     final current = state.valueOrNull;
     if (current == null) return;
-    final amountUsd = CurrencyFormatter.convert(
+    final amountInTxCurrency = CurrencyFormatter.convert(
       amount: amountInDisplayCurrency,
       fromCurrency: current.displayCurrency,
-      toCurrency: 'USD',
+      toCurrency: previous.currency,
     );
 
     final updated = previous.copyWith(
       merchantName: merchantName.trim(),
       category: category,
-      amount: amountUsd,
+      amount: amountInTxCurrency,
       note: note != null && note.trim().isNotEmpty ? note.trim() : null,
       clearNote: note == null || note.trim().isEmpty,
     );

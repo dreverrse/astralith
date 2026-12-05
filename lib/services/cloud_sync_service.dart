@@ -66,6 +66,8 @@ class CloudSyncService {
   static const _kSupabaseUrl = 'astralith_supabase_url';
   static const _kSupabaseAnonKey = 'astralith_supabase_anon_key';
   static const _kLastSyncedAt = 'astralith_last_synced_ms';
+  static const _kGoogleSyncedEmail = 'astralith_google_synced_email';
+  static const _kGoogleSyncedAt = 'astralith_google_synced_ms';
 
   static const String _envUrl = String.fromEnvironment('SUPABASE_URL');
   static const String _envAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -95,6 +97,26 @@ class CloudSyncService {
     }
 
     if (url.isEmpty || anonKey.isEmpty) {
+      // Restore Google local-vault sync state if user signed in via Google
+      try {
+        final gEmail = await _storage.read(key: _kGoogleSyncedEmail);
+        final gMs = int.tryParse(
+          (await _storage.read(key: _kGoogleSyncedAt)) ?? '',
+        );
+        if (gEmail != null && gEmail.isNotEmpty) {
+          return CloudSyncSnapshot(
+            status: SyncStatus.synced,
+            isConfigured: false,
+            isSignedIn: true,
+            userEmail: gEmail,
+            lastSyncedAt: gMs != null
+                ? DateTime.fromMillisecondsSinceEpoch(gMs)
+                : DateTime.now(),
+          );
+        }
+      } catch (_) {
+        // Safe fallback
+      }
       return const CloudSyncSnapshot(
         status: SyncStatus.unconfigured,
         isConfigured: false,
@@ -103,6 +125,56 @@ class CloudSyncService {
     }
 
     return configureAndInit(url: url, anonKey: anonKey, persist: false);
+  }
+
+  /// Records instant Google account sync state (works offline-first & triggers
+  /// cloud upsert immediately when Supabase is also configured).
+  Future<CloudSyncSnapshot> syncGoogleAccount(String email) async {
+    final cleanEmail = email.trim();
+    final now = DateTime.now();
+    try {
+      await _storage.write(key: _kGoogleSyncedEmail, value: cleanEmail);
+      await _storage.write(
+        key: _kGoogleSyncedAt,
+        value: now.millisecondsSinceEpoch.toString(),
+      );
+    } catch (_) {
+      // Non-fatal
+    }
+
+    if (_initialized && currentAuthUser != null) {
+      return syncNow();
+    }
+
+    return CloudSyncSnapshot(
+      status: SyncStatus.synced,
+      isConfigured: _initialized,
+      isSignedIn: true,
+      userEmail: cleanEmail,
+      lastSyncedAt: now,
+    );
+  }
+
+  Future<CloudSyncSnapshot> clearGoogleSync() async {
+    try {
+      await _storage.delete(key: _kGoogleSyncedEmail);
+      await _storage.delete(key: _kGoogleSyncedAt);
+    } catch (_) {
+      // Non-fatal
+    }
+    if (_initialized) {
+      await _client?.auth.signOut();
+      return const CloudSyncSnapshot(
+        status: SyncStatus.idle,
+        isConfigured: true,
+        isSignedIn: false,
+      );
+    }
+    return const CloudSyncSnapshot(
+      status: SyncStatus.unconfigured,
+      isConfigured: false,
+      isSignedIn: false,
+    );
   }
 
   /// Configures Supabase credentials securely (must be HTTPS / TLS 1.3 per PRD 8.2).

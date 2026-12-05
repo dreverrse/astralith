@@ -1,7 +1,7 @@
 name: astralith
 description: Astralith - Gesture-First Mobile Money Management Application (Hybrid Dark-Light, Inline Calculator, Offline-First SQLCipher, Cloud Sync & Home Widget).
 publish_to: 'none'
-version: 1.8.0+10
+version: 1.9.0+11
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -27,6 +27,7 @@ dependencies:
   connectivity_plus: ^6.1.0
   google_sign_in: ^6.2.2
   flutter_svg: ^2.1.0
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:
@@ -37,3 +38,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/awesome_icons/
+    - assets/images/

@@ -12,6 +12,7 @@ class TransactionSuccessScreen extends StatefulWidget {
     super.key,
     required this.amount,
     required this.currency,
+    this.languageCode = 'en',
     required this.statusLabel,
     required this.tapToCloseLabel,
     this.budgetWarningBanner,
@@ -19,6 +20,7 @@ class TransactionSuccessScreen extends StatefulWidget {
 
   final double amount;
   final String currency;
+  final String languageCode;
   final String statusLabel;
   final String tapToCloseLabel;
   final String? budgetWarningBanner;
@@ -171,6 +173,8 @@ class _TransactionSuccessScreenState extends State<TransactionSuccessScreen>
                                 CurrencyFormatter.formatInline(
                                   val,
                                   currency: widget.currency,
+                                  languageCode: widget.languageCode,
+                                  compact: true,
                                 ),
                                 style: AstralithTheme.numericStyle(
                                   fontSize: 48,

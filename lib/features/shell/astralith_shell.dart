@@ -145,7 +145,17 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
               },
             );
           } else {
-            activeScreen = const LoginScreen(key: ValueKey('login_screen'));
+            activeScreen = PopScope(
+              key: const ValueKey('login_screen_scope'),
+              canPop: false,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) {
+                  AstralithHaptics.light();
+                  setState(() => _dismissedWelcome = false);
+                }
+              },
+              child: const LoginScreen(key: ValueKey('login_screen')),
+            );
           }
         } else if (state.isLocked && state.user.hasPin) {
           activeScreen = const PinLockScreen(
@@ -153,6 +163,11 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
             mode: PinLockMode.unlock,
           );
         } else {
+          // Ensure floating dock position syncs with activeTabIndex when remounting after auth
+          if (!_pageController.hasClients &&
+              _pagePosition.value != state.activeTabIndex.toDouble()) {
+            _pagePosition.value = state.activeTabIndex.toDouble();
+          }
           activeScreen = PopScope(
             key: const ValueKey('main_shell'),
             canPop: false,
