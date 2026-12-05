@@ -230,4 +230,13 @@ class AppStrings {
       isId ? 'Supabase Cloud (Opsional)' : 'Supabase Cloud (Optional)';
   String get disconnectSupabase =>
       isId ? 'Putuskan Supabase' : 'Disconnect Supabase';
+
+  // v1.11: Astralith Glass Wallet
+  String get pullToExpandCards =>
+      isId ? 'Ketuk / tarik ke bawah untuk semua kartu' : 'Tap or pull down to expand all cards';
+  String get collapseWallet => isId ? 'Dompet' : 'Wallet';
+  String get expandStack => isId ? 'Semua Kartu' : 'All Cards';
+  String get limitAction => isId ? 'Batas' : 'Limit';
+  String get tapCardToInspect =>
+      isId ? 'Ketuk kartu untuk aksi cepat' : 'Tap any peeking card for quick actions';
 }

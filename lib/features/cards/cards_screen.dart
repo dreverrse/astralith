@@ -15,13 +15,22 @@ import '../../core/widgets/merchant_avatar.dart';
 import '../../data/models/transaction_record.dart';
 import '../../data/models/wallet_card.dart';
 import '../../state/astralith_providers.dart';
+import 'widgets/astralith_glass_wallet.dart';
 
-/// Cards / Wallets Screen with Luxury Holographic Metal Cards (PRD Section 5.2, v1.3.0)
-class CardsScreen extends ConsumerWidget {
+/// Cards / Wallets Screen featuring the interactive "Astralith Glass Wallet"
+/// with seamless expand/collapse into the vertical Card Stack View (v1.11.0).
+class CardsScreen extends ConsumerStatefulWidget {
   const CardsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CardsScreen> createState() => _CardsScreenState();
+}
+
+class _CardsScreenState extends ConsumerState<CardsScreen> {
+  bool _isExpandedStack = false;
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(astralithProvider).valueOrNull;
     if (state == null) {
       return const Center(
@@ -44,7 +53,7 @@ class CardsScreen extends ConsumerWidget {
           bottom: false,
           child: Column(
             children: [
-              // Header: "Cards" (left) + white pill "Order a card" / "+ Add Wallet" (right)
+              // Header: "Cards" (left) + Collapse/Expand toggle & "+ Card" pill (right)
               Padding(
                 padding: const EdgeInsets.fromLTRB(22, 12, 20, 14),
                 child: Row(
@@ -75,7 +84,52 @@ class CardsScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
+                    if (_isExpandedStack) ...[
+                      Material(
+                        color: const Color(0xFF232329),
+                        borderRadius: BorderRadius.circular(24),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(24),
+                          onTap: () {
+                            AstralithHaptics.light();
+                            setState(() => _isExpandedStack = false);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.12),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const AstralithIcon(
+                                  AwesomeIcon.wallet,
+                                  size: 15,
+                                  color: AstralithColors.pureWhite,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  s.collapseWallet,
+                                  style: const TextStyle(
+                                    color: AstralithColors.pureWhite,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     Material(
                       color: AstralithColors.pureWhite,
                       borderRadius: BorderRadius.circular(24),
@@ -87,14 +141,14 @@ class CardsScreen extends ConsumerWidget {
                         },
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
+                            horizontal: 14,
                             vertical: 10,
                           ),
                           child: Text(
                             s.addWallet,
                             style: const TextStyle(
                               color: AstralithColors.obsidianBg,
-                              fontSize: 13.5,
+                              fontSize: 13,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -105,50 +159,235 @@ class CardsScreen extends ConsumerWidget {
                 ),
               ),
 
-              // Vertical Luxury Holographic Card Stack (RepaintBoundary cached for 120 FPS)
+              // Smooth Animated Switch between Astralith Glass Wallet & Expanded Vertical Stack
               Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 120),
-                  itemCount: state.cards.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 22),
-                  itemBuilder: (context, index) {
-                    final card = state.cards[index];
-                    final spentUsd = state.monthlySpendingForCard(card);
-                    return RepaintBoundary(
-                      child: _Glass3DWalletCardTile(
-                        card: card,
-                        holderName: state.user.name.toUpperCase(),
-                        displayCurrency: state.displayCurrency,
-                        languageCode: state.user.languageCode,
-                        monthlySpentInCardCurrency: spentUsd,
-                        frozenBadgeText: s.frozenBadge,
-                        freezeLabel: card.isFrozen ? s.unfreeze : s.freeze,
-                        detailsLabel: s.details,
-                        settingsLabel: s.settings,
-                        limitWord: s.limitLabel,
-                        onFreeze: () {
-                          AstralithHaptics.medium();
-                          ref
-                              .read(astralithProvider.notifier)
-                              .toggleCardFreeze(card.id);
-                        },
-                        onDetails: () {
-                          AstralithHaptics.light();
-                          _showCardDetailsSheet(context, state, card);
-                        },
-                        onSettings: () {
-                          AstralithHaptics.light();
-                          _showCardSettingsSheet(context, ref, card, state);
-                        },
-                        onToggleActive: (_) {
-                          AstralithHaptics.light();
-                          ref
-                              .read(astralithProvider.notifier)
-                              .toggleCardActive(card.id);
-                        },
-                      ),
-                    );
-                  },
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 340),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.05),
+                        end: Offset.zero,
+                      ).animate(anim),
+                      child: child,
+                    ),
+                  ),
+                  child: !_isExpandedStack
+                      ? SingleChildScrollView(
+                          key: const ValueKey('glass_wallet_mode'),
+                          padding: const EdgeInsets.fromLTRB(20, 6, 20, 120),
+                          child: Column(
+                            children: [
+                              AstralithGlassWallet(
+                                cards: state.cards,
+                                totalActiveBalance: state.totalActiveBalance,
+                                displayCurrency: state.displayCurrency,
+                                languageCode: state.user.languageCode,
+                                totalBalanceLabel: s.totalBalance,
+                                freezeLabel: s.freeze,
+                                unfreezeLabel: s.unfreeze,
+                                detailsLabel: s.details,
+                                limitLabel: s.limitAction,
+                                pullHintLabel: s.pullToExpandCards,
+                                tapCardHintLabel: s.tapCardToInspect,
+                                onFreezeCard: (card) {
+                                  AstralithHaptics.medium();
+                                  ref
+                                      .read(astralithProvider.notifier)
+                                      .toggleCardFreeze(card.id);
+                                },
+                                onCardDetails: (card) {
+                                  AstralithHaptics.light();
+                                  _showCardDetailsSheet(context, state, card);
+                                },
+                                onCardLimit: (card) {
+                                  AstralithHaptics.light();
+                                  _showCardSettingsSheet(
+                                    context,
+                                    ref,
+                                    card,
+                                    state,
+                                  );
+                                },
+                                onExpandToStack: () {
+                                  setState(() => _isExpandedStack = true);
+                                },
+                              ),
+                              const SizedBox(height: 14),
+                              // Quick Compact Wallet Strip for instant overview
+                              Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF1A1A1D),
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(
+                                    color: Colors.white.withOpacity(0.08),
+                                  ),
+                                ),
+                                child: Column(
+                                  children: List.generate(state.cards.length, (i) {
+                                    final card = state.cards[i];
+                                    final dispBal = CurrencyFormatter.convert(
+                                      amount: card.balance,
+                                      fromCurrency: card.currency,
+                                      toCurrency: state.displayCurrency,
+                                    );
+                                    return Column(
+                                      children: [
+                                        if (i > 0)
+                                          Divider(
+                                            height: 16,
+                                            color:
+                                                Colors.white.withOpacity(0.07),
+                                          ),
+                                        InkWell(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          onTap: () {
+                                            AstralithHaptics.light();
+                                            _showCardDetailsSheet(
+                                              context,
+                                              state,
+                                              card,
+                                            );
+                                          },
+                                          child: Row(
+                                            children: [
+                                              Container(
+                                                width: 10,
+                                                height: 10,
+                                                decoration: BoxDecoration(
+                                                  color: card.isFrozen
+                                                      ? const Color(0xFF7CC8EB)
+                                                      : card.colorTheme.primary,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      card.label,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        color: card.isActive
+                                                            ? AstralithColors
+                                                                .pureWhite
+                                                            : AstralithColors
+                                                                .mutedDarkText,
+                                                        fontSize: 13.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      '•••• ${card.lastFour}${card.isFrozen ? ' · ${s.frozenBadge}' : ''}',
+                                                      style: const TextStyle(
+                                                        color: AstralithColors
+                                                            .mutedDarkText,
+                                                        fontSize: 11.5,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                CurrencyFormatter.formatInline(
+                                                  dispBal,
+                                                  currency:
+                                                      state.displayCurrency,
+                                                  languageCode:
+                                                      state.user.languageCode,
+                                                  compact: true,
+                                                ),
+                                                style:
+                                                    AstralithTheme.numericStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: card.isActive
+                                                      ? AstralithColors.pureWhite
+                                                      : AstralithColors
+                                                          .mutedDarkText,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              const AstralithIcon(
+                                                AwesomeIcon.arrowRight,
+                                                size: 15,
+                                                color: AstralithColors
+                                                    .mutedDarkText,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  }),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.separated(
+                          key: const ValueKey('expanded_card_stack_mode'),
+                          padding: const EdgeInsets.fromLTRB(20, 6, 20, 120),
+                          itemCount: state.cards.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 22),
+                          itemBuilder: (context, index) {
+                            final card = state.cards[index];
+                            final spentUsd = state.monthlySpendingForCard(card);
+                            return RepaintBoundary(
+                              child: _Glass3DWalletCardTile(
+                                card: card,
+                                holderName: state.user.name.toUpperCase(),
+                                displayCurrency: state.displayCurrency,
+                                languageCode: state.user.languageCode,
+                                monthlySpentInCardCurrency: spentUsd,
+                                frozenBadgeText: s.frozenBadge,
+                                freezeLabel:
+                                    card.isFrozen ? s.unfreeze : s.freeze,
+                                detailsLabel: s.details,
+                                settingsLabel: s.settings,
+                                limitWord: s.limitLabel,
+                                onFreeze: () {
+                                  AstralithHaptics.medium();
+                                  ref
+                                      .read(astralithProvider.notifier)
+                                      .toggleCardFreeze(card.id);
+                                },
+                                onDetails: () {
+                                  AstralithHaptics.light();
+                                  _showCardDetailsSheet(context, state, card);
+                                },
+                                onSettings: () {
+                                  AstralithHaptics.light();
+                                  _showCardSettingsSheet(
+                                    context,
+                                    ref,
+                                    card,
+                                    state,
+                                  );
+                                },
+                                onToggleActive: (_) {
+                                  AstralithHaptics.light();
+                                  ref
+                                      .read(astralithProvider.notifier)
+                                      .toggleCardActive(card.id);
+                                },
+                              ),
+                            );
+                          },
+                        ),
                 ),
               ),
             ],
