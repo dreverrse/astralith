@@ -246,15 +246,20 @@ final cloudSyncProvider =
 
 class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
   CloudSyncService get _service => ref.read(cloudSyncServiceProvider);
+  Future<void>? _initFuture;
 
   @override
   CloudSyncSnapshot build() {
-    _bootstrap();
+    _initFuture = _bootstrap();
     return const CloudSyncSnapshot(
       status: SyncStatus.unconfigured,
       isConfigured: false,
       isSignedIn: false,
     );
+  }
+
+  Future<void> ensureInitialized() async {
+    await (_initFuture ??= _bootstrap());
   }
 
   Future<void> _bootstrap() async {

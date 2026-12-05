@@ -60,6 +60,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     });
 
     final authService = ref.read(authServiceProvider);
+    await ref.read(cloudSyncProvider.notifier).ensureInitialized();
     final syncConfigured = ref.read(cloudSyncProvider).isConfigured;
     final result = await authService.signInWithGoogle(
       linkSupabase: syncConfigured,
