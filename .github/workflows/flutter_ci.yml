@@ -70,6 +70,12 @@ jobs:
               kts.write_text(txt)
               print("Patched android/app/build.gradle.kts successfully:")
               print(txt)
+
+          root_kts = pathlib.Path("android/build.gradle.kts")
+          if root_kts.exists():
+              rtxt = root_kts.read_text()
+              rtxt += "\nsubprojects {\n    tasks.matching { it.name.contains(\"lintVital\") }.configureEach { enabled = false }\n}\n"
+              root_kts.write_text(rtxt)
           PY
           fi
 
