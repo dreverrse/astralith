@@ -13,7 +13,9 @@ import '../security/pin_lock_screen.dart';
 import '../transfer/send_request_sheet.dart';
 import 'widgets/floating_pill_dock.dart';
 
-/// Main Gesture-First App Shell with continuous swipe parallax & smooth Auth/Lock switcher
+/// Ultra-smooth 60/120 FPS Gesture-First App Shell (v1.3.0)
+/// Keeps all 3 main tabs alive in memory (zero rebuild jank on swipe) and avoids
+/// offscreen Opacity saveLayer passes during horizontal scrolling.
 class AstralithShell extends ConsumerStatefulWidget {
   const AstralithShell({super.key});
 
@@ -25,6 +27,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
   late final PageController _pageController;
   final ValueNotifier<double> _pagePosition = ValueNotifier<double>(1.0);
   StreamSubscription<Uri?>? _widgetClickSub;
+  bool _isAnimatingToPage = false;
 
   @override
   void initState() {
@@ -94,31 +97,19 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
     super.dispose();
   }
 
-  void _animateToPage(int index) {
+  Future<void> _animateToPage(int index) async {
     ref.read(astralithProvider.notifier).setActiveTab(index);
-    if (_pageController.hasClients) {
-      _pageController.animateToPage(
+    if (!_pageController.hasClients) return;
+    _isAnimatingToPage = true;
+    try {
+      await _pageController.animateToPage(
         index,
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeOutQuart,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.fastOutSlowIn,
       );
+    } finally {
+      _isAnimatingToPage = false;
     }
-  }
-
-  Widget _buildParallaxPage(int index, Widget child) {
-    return ValueListenableBuilder<double>(
-      valueListenable: _pagePosition,
-      builder: (_, pos, c) {
-        final dist = (pos - index).abs().clamp(0.0, 1.0);
-        final scale = 1.0 - (dist * 0.04);
-        final opacity = 1.0 - (dist * 0.22);
-        return Transform.scale(
-          scale: scale,
-          child: Opacity(opacity: opacity, child: c),
-        );
-      },
-      child: child,
-    );
   }
 
   @override
@@ -155,19 +146,6 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
             mode: PinLockMode.unlock,
           );
         } else {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (_pageController.hasClients) {
-              final currentPage = _pageController.page?.round() ?? 1;
-              if (currentPage != state.activeTabIndex) {
-                _pageController.animateToPage(
-                  state.activeTabIndex,
-                  duration: const Duration(milliseconds: 380),
-                  curve: Curves.easeOutQuart,
-                );
-              }
-            }
-          });
-
           activeScreen = Scaffold(
             key: const ValueKey('main_shell'),
             backgroundColor: AstralithColors.obsidianBg,
@@ -175,22 +153,22 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
               children: [
                 PageView(
                   controller: _pageController,
-                  physics: const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics(),
-                  ),
+                  allowImplicitScrolling: true,
+                  physics: const ClampingScrollPhysics(),
                   onPageChanged: (index) {
-                    ref.read(astralithProvider.notifier).setActiveTab(index);
+                    if (!_isAnimatingToPage) {
+                      ref.read(astralithProvider.notifier).setActiveTab(index);
+                    }
                   },
                   children: [
-                    _buildParallaxPage(0, const InsightsScreen()),
-                    _buildParallaxPage(
-                      1,
-                      HomeScreen(
+                    const _KeepAliveTab(child: InsightsScreen()),
+                    _KeepAliveTab(
+                      child: HomeScreen(
                         onNavigateToCards: () => _animateToPage(2),
                         onNavigateToInsights: () => _animateToPage(0),
                       ),
                     ),
-                    _buildParallaxPage(2, const CardsScreen()),
+                    const _KeepAliveTab(child: CardsScreen()),
                   ],
                 ),
                 Positioned(
@@ -212,19 +190,34 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
         }
 
         return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 420),
-          switchInCurve: Curves.easeOutQuart,
+          duration: const Duration(milliseconds: 280),
+          switchInCurve: Curves.easeOutCubic,
           switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 0.96, end: 1.0).animate(animation),
-              child: child,
-            ),
-          ),
           child: activeScreen,
         );
       },
     );
+  }
+}
+
+/// Keeps each PageView tab mounted in memory so switching tabs is instantaneous.
+class _KeepAliveTab extends StatefulWidget {
+  const _KeepAliveTab({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAliveTab> createState() => _KeepAliveTabState();
+}
+
+class _KeepAliveTabState extends State<_KeepAliveTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return RepaintBoundary(child: widget.child);
   }
 }

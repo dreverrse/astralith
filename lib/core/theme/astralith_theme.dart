@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,6 +6,13 @@ import 'astralith_colors.dart';
 abstract final class AstralithTheme {
   static const double sheetRadius = 30.0;
   static const List<FontFeature> tabularFeatures = [FontFeature.tabularFigures()];
+
+  static String? _cachedFontFamily;
+
+  static String? get _fontFamily {
+    _cachedFontFamily ??= GoogleFonts.plusJakartaSans().fontFamily;
+    return _cachedFontFamily;
+  }
 
   static ThemeData buildDarkTheme() {
     final baseText = GoogleFonts.plusJakartaSansTextTheme(
@@ -43,7 +49,8 @@ abstract final class AstralithTheme {
     double? letterSpacing,
     double? height,
   }) {
-    return GoogleFonts.plusJakartaSans(
+    return TextStyle(
+      fontFamily: _fontFamily,
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
