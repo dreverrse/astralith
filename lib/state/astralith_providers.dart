@@ -301,6 +301,20 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
     state = await _service.clearGoogleSync();
   }
 
+  Future<void> disconnectSupabase() async {
+    state = await _service.disconnectSupabase();
+  }
+
+  Future<void> exportLocalBackup() async {
+    await _service.exportLocalBackup();
+  }
+
+  Future<int> importLocalBackupJson(String rawJson) async {
+    final count = await _service.importLocalBackupJson(rawJson);
+    await ref.read(astralithProvider.notifier).refreshFromLocalDb();
+    return count;
+  }
+
   Future<void> syncGoogleAccount(String email) async {
     state = state.copyWith(status: SyncStatus.syncing, clearError: true);
     final result = await _service.syncGoogleAccount(email);

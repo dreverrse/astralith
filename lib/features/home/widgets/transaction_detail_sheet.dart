@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/astralith_colors.dart';
 import '../../../core/theme/astralith_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../core/widgets/astralith_icon.dart';
 import '../../../core/widgets/merchant_avatar.dart';
 import '../../../data/models/transaction_record.dart';
@@ -56,9 +58,10 @@ class _TransactionDetailSheetState
     );
     _merchantCtrl = TextEditingController(text: widget.transaction.merchantName);
     _amountCtrl = TextEditingController(
-      text: displayCurrency == 'IDR'
-          ? displayAmt.round().toString()
-          : displayAmt.toStringAsFixed(2),
+      text: ThousandsSeparatorInputFormatter.formatInitial(
+        displayAmt,
+        isIdr: displayCurrency == 'IDR',
+      ),
     );
     _noteCtrl = TextEditingController(text: widget.transaction.note ?? '');
     _category = _categories.contains(widget.transaction.category)
@@ -279,6 +282,9 @@ class _TransactionDetailSheetState
                 controller: _amountCtrl,
                 label: 'Amount (${state.displayCurrency})',
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: const [
+                  ThousandsSeparatorInputFormatter(),
+                ],
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
@@ -325,8 +331,9 @@ class _TransactionDetailSheetState
                     flex: 2,
                     child: ElevatedButton(
                       onPressed: () async {
-                        final parsed = double.tryParse(
-                          _amountCtrl.text.replaceAll(',', '').trim(),
+                        final parsed =
+                            ThousandsSeparatorInputFormatter.parse(
+                          _amountCtrl.text,
                         );
                         if (parsed == null || parsed <= 0) {
                           AstralithHaptics.error();
@@ -437,17 +444,20 @@ class _LightField extends StatelessWidget {
     required this.controller,
     required this.label,
     this.keyboardType,
+    this.inputFormatters,
   });
 
   final TextEditingController controller;
   final String label;
   final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       style: const TextStyle(
         color: AstralithColors.expenseInk,
         fontSize: 15,

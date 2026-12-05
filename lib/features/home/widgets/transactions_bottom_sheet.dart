@@ -35,6 +35,11 @@ class TransactionsBottomSheet extends StatefulWidget {
 }
 
 class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
+  static const double _minSize = 0.44;
+  static const double _midSize = 0.48;
+  static const double _maxSize = 0.92;
+
+  final _sheetController = DraggableScrollableController();
   bool _showSearch = false;
   bool _showFilters = false;
   String _searchQuery = '';
@@ -44,8 +49,46 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
 
   @override
   void dispose() {
+    _sheetController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _handleHeaderVerticalDrag(DragUpdateDetails details) {
+    if (!_sheetController.isAttached) return;
+    final screenH = MediaQuery.of(context).size.height;
+    if (screenH <= 0) return;
+    final next = (_sheetController.size - (details.delta.dy / screenH))
+        .clamp(_minSize, _maxSize);
+    _sheetController.jumpTo(next);
+  }
+
+  void _handleHeaderDragEnd(DragEndDetails details) {
+    if (!_sheetController.isAttached) return;
+    final velocity = details.primaryVelocity ?? 0;
+    final target = velocity > 280
+        ? _midSize
+        : velocity < -280
+            ? _maxSize
+            : (_sheetController.size > ((_midSize + _maxSize) / 2)
+                ? _maxSize
+                : _midSize);
+    _sheetController.animateTo(
+      target,
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _toggleSheetSnap() {
+    if (!_sheetController.isAttached) return;
+    AstralithHaptics.light();
+    final target = _sheetController.size > 0.70 ? _midSize : _maxSize;
+    _sheetController.animateTo(
+      target,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   List<TransactionRecord> get _filtered {
@@ -75,11 +118,12 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
     final items = _filtered;
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.48,
-      minChildSize: 0.44,
-      maxChildSize: 0.92,
+      controller: _sheetController,
+      initialChildSize: _midSize,
+      minChildSize: _minSize,
+      maxChildSize: _maxSize,
       snap: true,
-      snapSizes: const [0.48, 0.92],
+      snapSizes: const [_midSize, _maxSize],
       builder: (context, scrollController) {
         return Container(
           decoration: const BoxDecoration(
@@ -97,53 +141,68 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
           ),
           child: Column(
             children: [
-              const SizedBox(height: 10),
-              // Subtle grab pill handle
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCDCE0),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              // Header: Filter/Sort (left), "Transactions" (center), Search (right)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: Row(
+              // Draggable & Tappable Top Handle + Header so sheet ALWAYS slides down even when empty
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onVerticalDragUpdate: _handleHeaderVerticalDrag,
+                onVerticalDragEnd: _handleHeaderDragEnd,
+                onTap: _toggleSheetSnap,
+                child: Column(
                   children: [
-                    _HeaderIconButton(
-                      icon: AwesomeIcon.filter,
-                      active: _showFilters || _typeFilter != null || _sortByHighest,
-                      onTap: () {
-                        AstralithHaptics.light();
-                        setState(() => _showFilters = !_showFilters);
-                      },
-                    ),
-                    Expanded(
-                      child: Text(
-                        s.transactions,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AstralithColors.expenseInk,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
+                    const SizedBox(height: 10),
+                    // Subtle grab pill handle
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDCDCE0),
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    _HeaderIconButton(
-                      icon: _showSearch ? AwesomeIcon.closeCircle : AwesomeIcon.search,
-                      active: _showSearch || _searchQuery.isNotEmpty,
-                      onTap: () {
-                        AstralithHaptics.light();
-                        setState(() {
-                          _showSearch = !_showSearch;
-                          if (!_showSearch) {
-                            _searchQuery = '';
-                            _searchController.clear();
-                          }
-                        });
-                      },
+                    // Header: Filter/Sort (left), "Transactions" (center), Search (right)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      child: Row(
+                        children: [
+                          _HeaderIconButton(
+                            icon: AwesomeIcon.filter,
+                            active: _showFilters ||
+                                _typeFilter != null ||
+                                _sortByHighest,
+                            onTap: () {
+                              AstralithHaptics.light();
+                              setState(() => _showFilters = !_showFilters);
+                            },
+                          ),
+                          Expanded(
+                            child: Text(
+                              s.transactions,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: AstralithColors.expenseInk,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          _HeaderIconButton(
+                            icon: _showSearch
+                                ? AwesomeIcon.closeCircle
+                                : AwesomeIcon.search,
+                            active: _showSearch || _searchQuery.isNotEmpty,
+                            onTap: () {
+                              AstralithHaptics.light();
+                              setState(() {
+                                _showSearch = !_showSearch;
+                                if (!_showSearch) {
+                                  _searchQuery = '';
+                                  _searchController.clear();
+                                }
+                              });
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -231,17 +290,40 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
               if (_showFilters) const SizedBox(height: 8),
               Expanded(
                 child: items.isEmpty
-                    ? Center(
-                        child: Text(
-                          s.noTransactions,
-                          style: const TextStyle(
-                            color: AstralithColors.secondaryGray,
-                            fontSize: 15,
+                    // Keep scrollController ALWAYS attached so DraggableScrollableSheet
+                    // can be dragged back down smoothly even when all transactions are deleted!
+                    ? ListView(
+                        controller: scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(20, 48, 20, 120),
+                        children: [
+                          Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const AstralithIcon(
+                                  AwesomeIcon.receipt,
+                                  size: 36,
+                                  color: AstralithColors.secondaryGray,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  s.noTransactions,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: AstralithColors.secondaryGray,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
                       )
                     : ListView.separated(
                         controller: scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(20, 6, 20, 110),
                         itemCount: items.length,
                         separatorBuilder: (_, __) => const Divider(

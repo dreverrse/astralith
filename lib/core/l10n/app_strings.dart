@@ -210,4 +210,24 @@ class AppStrings {
   String get syncedWithGoogle => isId ? 'Tersinkron dengan Google' : 'Synced with Google';
   String get googleSyncReady =>
       isId ? 'Akun Google tersinkron otomatis' : 'Google account synced automatically';
+
+  // v1.10: Local Backup (No Supabase Needed) & Supabase Management
+  String get localBackupTitle =>
+      isId ? 'Backup Lokal (Tanpa Supabase)' : 'Local Backup (No Supabase Needed)';
+  String get localBackupDesc => isId
+      ? 'Semua data sudah tersimpan terenkripsi di HP. Ekspor file .json untuk cadangan ke Google Drive / SDCard tanpa perlu Supabase.'
+      : 'All data is already encrypted locally on device. Export a .json backup to Google Drive / storage without needing Supabase.';
+  String get exportBackup => isId ? 'Ekspor Backup' : 'Export Backup';
+  String get restoreBackup => isId ? 'Pulihkan' : 'Restore';
+  String get pasteBackupHint => isId
+      ? 'Tempel isi file astralith_backup.json di sini...'
+      : 'Paste contents of astralith_backup.json here...';
+  String get backupRestored =>
+      isId ? 'Backup berhasil dipulihkan!' : 'Backup restored successfully!';
+  String get invalidBackup =>
+      isId ? 'Format JSON backup tidak valid' : 'Invalid backup JSON format';
+  String get optionalSupabase =>
+      isId ? 'Supabase Cloud (Opsional)' : 'Supabase Cloud (Optional)';
+  String get disconnectSupabase =>
+      isId ? 'Putuskan Supabase' : 'Disconnect Supabase';
 }

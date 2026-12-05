@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/utils/thousands_input_formatter.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_money_text.dart';
 import '../../data/models/recurring_bill.dart';
@@ -467,9 +469,10 @@ class _RecurringBillFormSheetState
         toCurrency: displayCurrency,
       );
       _amountCtrl = TextEditingController(
-        text: displayCurrency == 'IDR'
-            ? disp.round().toString()
-            : disp.toStringAsFixed(2),
+        text: ThousandsSeparatorInputFormatter.formatInitial(
+          disp,
+          isIdr: displayCurrency == 'IDR',
+        ),
       );
     } else {
       _amountCtrl = TextEditingController();
@@ -541,6 +544,9 @@ class _RecurringBillFormSheetState
               'Amount (${state.displayCurrency})',
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: const [
+                ThousandsSeparatorInputFormatter(),
+              ],
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
@@ -647,8 +653,8 @@ class _RecurringBillFormSheetState
             ElevatedButton(
               onPressed: () async {
                 final title = _titleCtrl.text.trim();
-                final amt = double.tryParse(
-                  _amountCtrl.text.replaceAll(',', '').trim(),
+                final amt = ThousandsSeparatorInputFormatter.parse(
+                  _amountCtrl.text,
                 );
                 if (title.isEmpty || amt == null || amt <= 0) {
                   AstralithHaptics.error();
@@ -721,10 +727,12 @@ class _RecurringBillFormSheetState
     TextEditingController ctrl,
     String label, {
     TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextField(
       controller: ctrl,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       style: const TextStyle(
         color: AstralithColors.expenseInk,
         fontWeight: FontWeight.w600,

@@ -40,7 +40,11 @@ class AstralithRepository {
 
   Future<void> insertCard(WalletCard card) async {
     final db = await _db;
-    await db.insert('cards', card.toMap());
+    await db.insert(
+      'cards',
+      card.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<void> updateCard(WalletCard card) async {
@@ -81,7 +85,11 @@ class AstralithRepository {
 
   Future<void> insertRecipient(Recipient recipient) async {
     final db = await _db;
-    await db.insert('recipients', recipient.toMap());
+    await db.insert(
+      'recipients',
+      recipient.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   // -------------------- TRANSACTIONS --------------------

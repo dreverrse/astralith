@@ -1,4 +1,6 @@
 import 'package:astralith/core/utils/inline_calculator.dart';
+import 'package:astralith/core/utils/thousands_input_formatter.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -34,6 +36,42 @@ void main() {
       expr = InlineCalculator.appendInput(expr, '5');
       expect(expr, '143+2.5');
       expect(InlineCalculator.evaluate(expr), 145.5);
+    });
+
+    test('formats calculator display and results with thousand separator dots', () {
+      expect(InlineCalculator.formatDisplay(''), '0');
+      expect(InlineCalculator.formatDisplay('1500000'), '1.500.000');
+      expect(InlineCalculator.formatDisplay('143000×2'), '143.000 × 2');
+      expect(InlineCalculator.formatDisplay('12500.5+3500'), '12.500,5 + 3.500');
+      expect(InlineCalculator.formatDisplayResult(286000.0), '286.000');
+      expect(InlineCalculator.formatDisplayResult(1250.5), '1.250,50');
+    });
+
+    test('ThousandsSeparatorInputFormatter inserts dots and parses back accurately', () {
+      const formatter = ThousandsSeparatorInputFormatter();
+      final res1 = formatter.formatEditUpdate(
+        const TextEditingValue(text: ''),
+        const TextEditingValue(
+          text: '1500000',
+          selection: TextSelection.collapsed(offset: 7),
+        ),
+      );
+      expect(res1.text, '1.500.000');
+      expect(ThousandsSeparatorInputFormatter.parse(res1.text), 1500000.0);
+
+      final res2 = formatter.formatEditUpdate(
+        res1,
+        const TextEditingValue(
+          text: '1.500.000,75',
+          selection: TextSelection.collapsed(offset: 12),
+        ),
+      );
+      expect(res2.text, '1.500.000,75');
+      expect(ThousandsSeparatorInputFormatter.parse(res2.text), 1500000.75);
+      expect(
+        ThousandsSeparatorInputFormatter.formatInitial(2500000, isIdr: true),
+        '2.500.000',
+      );
     });
   });
 }

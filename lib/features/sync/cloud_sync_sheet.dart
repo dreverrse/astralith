@@ -22,6 +22,115 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _isSignUpMode = false;
+  bool _showSupabaseForm = false;
+  bool _isBackingUp = false;
+
+  Future<void> _handleExportBackup(BuildContext context) async {
+    if (_isBackingUp) return;
+    setState(() => _isBackingUp = true);
+    try {
+      AstralithHaptics.medium();
+      await ref.read(cloudSyncProvider.notifier).exportLocalBackup();
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$e'),
+            backgroundColor: AstralithColors.errorRed,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isBackingUp = false);
+    }
+  }
+
+  Future<void> _showRestoreDialog(BuildContext context, dynamic s) async {
+    final ctrl = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (dlgCtx) => AlertDialog(
+        backgroundColor: const Color(0xFF1F1F24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(
+          s.restoreBackup,
+          style: const TextStyle(
+            color: AstralithColors.pureWhite,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: TextField(
+          controller: ctrl,
+          maxLines: 6,
+          style: const TextStyle(
+            color: AstralithColors.pureWhite,
+            fontSize: 12.5,
+          ),
+          decoration: InputDecoration(
+            hintText: s.pasteBackupHint,
+            hintStyle: const TextStyle(color: AstralithColors.mutedDarkText),
+            filled: true,
+            fillColor: Colors.black.withOpacity(0.28),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dlgCtx).pop(),
+            child: Text(
+              s.cancel,
+              style: const TextStyle(color: AstralithColors.mutedDarkText),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              try {
+                await ref
+                    .read(cloudSyncProvider.notifier)
+                    .importLocalBackupJson(ctrl.text);
+                AstralithHaptics.success();
+                if (dlgCtx.mounted) Navigator.of(dlgCtx).pop();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(s.backupRestored),
+                      backgroundColor: AstralithColors.vibrantGreen,
+                    ),
+                  );
+                }
+              } catch (_) {
+                AstralithHaptics.error();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(s.invalidBackup),
+                      backgroundColor: AstralithColors.errorRed,
+                    ),
+                  );
+                }
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AstralithColors.vibrantGreen,
+              foregroundColor: AstralithColors.obsidianBg,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(
+              s.restoreBackup,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+  }
 
   @override
   void dispose() {
@@ -199,38 +308,213 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
               const SizedBox(height: 18),
             ],
 
-            if (!syncState.isConfigured) ...[
-              _darkInput(
-                _urlCtrl,
-                s.supabaseUrlLabel,
-                hint: 'https://xxxx.supabase.co',
+            // Local Backup & Restore (Works 100% WITHOUT Supabase!)
+            Container(
+              padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(
+                color: AstralithColors.glassFill,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AstralithColors.glassBorder),
               ),
-              const SizedBox(height: 10),
-              _darkInput(_keyCtrl, s.supabaseKeyLabel, hint: 'eyJhbGci...'),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: isBusy
-                    ? null
-                    : () async {
-                        AstralithHaptics.medium();
-                        await ref.read(cloudSyncProvider.notifier).configure(
-                              url: _urlCtrl.text,
-                              anonKey: _keyCtrl.text,
-                            );
-                      },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AstralithColors.pureWhite,
-                  foregroundColor: AstralithColors.obsidianBg,
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const AstralithIcon(
+                        AwesomeIcon.shieldTick,
+                        size: 19,
+                        color: AstralithColors.solarYellow,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          s.localBackupTitle,
+                          style: const TextStyle(
+                            color: AstralithColors.pureWhite,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    s.localBackupDesc,
+                    style: const TextStyle(
+                      color: AstralithColors.mutedDarkText,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: _isBackingUp
+                              ? null
+                              : () => _handleExportBackup(context),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AstralithColors.pureWhite,
+                            foregroundColor: AstralithColors.obsidianBg,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 12,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const AstralithIcon(
+                                  AwesomeIcon.exportDoc,
+                                  size: 16,
+                                  color: AstralithColors.obsidianBg,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  s.exportBackup,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => _showRestoreDialog(context, s),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AstralithColors.pureWhite,
+                            side: BorderSide(
+                              color: Colors.white.withOpacity(0.16),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 12,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const AstralithIcon(
+                                  AwesomeIcon.repeat,
+                                  size: 16,
+                                  color: AstralithColors.pureWhite,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  s.restoreBackup,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            if (!syncState.isConfigured) ...[
+              GestureDetector(
+                onTap: () {
+                  AstralithHaptics.light();
+                  setState(() => _showSupabaseForm = !_showSupabaseForm);
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.05),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AstralithColors.glassBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      const AstralithIcon(
+                        AwesomeIcon.cloudSync,
+                        size: 18,
+                        color: AstralithColors.skyCyan,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          s.optionalSupabase,
+                          style: const TextStyle(
+                            color: AstralithColors.pureWhite,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      AstralithIcon(
+                        _showSupabaseForm
+                            ? AwesomeIcon.arrowUp
+                            : AwesomeIcon.arrowDown,
+                        size: 16,
+                        color: AstralithColors.mutedDarkText,
+                      ),
+                    ],
                   ),
                 ),
-                child: Text(
-                  s.connectCloud,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
               ),
+              if (_showSupabaseForm) ...[
+                const SizedBox(height: 12),
+                _darkInput(
+                  _urlCtrl,
+                  s.supabaseUrlLabel,
+                  hint: 'https://xxxx.supabase.co',
+                ),
+                const SizedBox(height: 10),
+                _darkInput(_keyCtrl, s.supabaseKeyLabel, hint: 'eyJhbGci...'),
+                const SizedBox(height: 14),
+                ElevatedButton(
+                  onPressed: isBusy
+                      ? null
+                      : () async {
+                          AstralithHaptics.medium();
+                          await ref.read(cloudSyncProvider.notifier).configure(
+                                url: _urlCtrl.text,
+                                anonKey: _keyCtrl.text,
+                              );
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AstralithColors.pureWhite,
+                    foregroundColor: AstralithColors.obsidianBg,
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                  child: Text(
+                    s.connectCloud,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
             ] else if (!syncState.isSignedIn) ...[
               _darkInput(
                 _emailCtrl,
@@ -351,10 +635,12 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
               TextButton(
                 onPressed: () async {
                   AstralithHaptics.light();
-                  await ref.read(cloudSyncProvider.notifier).signOut();
+                  await ref
+                      .read(cloudSyncProvider.notifier)
+                      .disconnectSupabase();
                 },
                 child: Text(
-                  s.signOut,
+                  s.disconnectSupabase,
                   style: const TextStyle(
                     color: AstralithColors.errorRed,
                     fontWeight: FontWeight.w600,

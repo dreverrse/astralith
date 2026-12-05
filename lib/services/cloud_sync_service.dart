@@ -1,6 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/theme/astralith_colors.dart';
 import '../data/models/recipient.dart';
@@ -177,6 +182,115 @@ class CloudSyncService {
     );
   }
 
+  /// Clears stored Supabase URL/Key so user can reconfigure or switch back to local-only mode.
+  Future<CloudSyncSnapshot> disconnectSupabase() async {
+    try {
+      await _client?.auth.signOut();
+    } catch (_) {
+      // Non-fatal
+    }
+    try {
+      await _storage.delete(key: _kSupabaseUrl);
+      await _storage.delete(key: _kSupabaseAnonKey);
+      await _storage.delete(key: _kLastSyncedAt);
+    } catch (_) {
+      // Non-fatal
+    }
+    _initialized = false;
+    return initialize();
+  }
+
+  /// Exports a full portable JSON backup of cards, recipients, transactions & recurring bills
+  /// without requiring Supabase, and opens the system Share sheet (Google Drive / Downloads / etc.).
+  Future<String> exportLocalBackup() async {
+    final user = await _repository.getUserProfile();
+    final cards = await _repository.getCards();
+    final recipients = await _repository.getRecipients();
+    final txs = await _repository.getTransactions();
+    final bills = await _repository.getRecurringBills();
+
+    final payload = {
+      'app': 'Astralith',
+      'schemaVersion': 1,
+      'exportedAt': DateTime.now().toUtc().toIso8601String(),
+      'profile': {
+        'name': user.name,
+        'handle': user.handle,
+        'primary_currency': user.primaryCurrency,
+        'language_code': user.languageCode,
+      },
+      'cards': cards.map((c) => c.toMap()).toList(),
+      'recipients': recipients.map((r) => r.toMap()).toList(),
+      'transactions': txs.map((t) => t.toMap()).toList(),
+      'recurring_bills': bills.map((b) => b.toMap()).toList(),
+    };
+
+    final jsonText = const JsonEncoder.withIndent('  ').convert(payload);
+    final dir = await getTemporaryDirectory();
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    final file = File(p.join(dir.path, 'astralith_backup_$ts.json'));
+    await file.writeAsString(jsonText);
+
+    await Share.shareXFiles(
+      [XFile(file.path, mimeType: 'application/json')],
+      subject: 'Astralith Local Backup',
+      text: 'Astralith encrypted-vault backup JSON',
+    );
+    return jsonText;
+  }
+
+  /// Restores cards, recipients, transactions & recurring bills from a previously exported JSON backup.
+  Future<int> importLocalBackupJson(String rawJson) async {
+    final decoded = jsonDecode(rawJson.trim());
+    if (decoded is! Map<String, dynamic> || decoded['app'] != 'Astralith') {
+      throw const FormatException('Invalid Astralith backup JSON');
+    }
+
+    final localUser = await _repository.getUserProfile();
+    int restoredCount = 0;
+
+    final cardsList = (decoded['cards'] as List?) ?? const [];
+    for (final item in cardsList) {
+      if (item is Map<String, dynamic>) {
+        final mapped = Map<String, Object?>.from(item);
+        mapped['user_id'] = localUser.id;
+        await _repository.insertCard(WalletCard.fromMap(mapped));
+        restoredCount++;
+      }
+    }
+
+    final recList = (decoded['recipients'] as List?) ?? const [];
+    for (final item in recList) {
+      if (item is Map<String, dynamic>) {
+        final mapped = Map<String, Object?>.from(item);
+        mapped['user_id'] = localUser.id;
+        await _repository.insertRecipient(Recipient.fromMap(mapped));
+        restoredCount++;
+      }
+    }
+
+    final txList = (decoded['transactions'] as List?) ?? const [];
+    for (final item in txList) {
+      if (item is Map<String, dynamic>) {
+        final mapped = Map<String, Object?>.from(item);
+        mapped['user_id'] = localUser.id;
+        await _repository.insertTransactionRaw(TransactionRecord.fromMap(mapped));
+        restoredCount++;
+      }
+    }
+
+    final billsList = (decoded['recurring_bills'] as List?) ?? const [];
+    for (final item in billsList) {
+      if (item is Map<String, dynamic>) {
+        final mapped = Map<String, Object?>.from(item);
+        await _repository.insertRecurringBill(RecurringBill.fromMap(mapped));
+        restoredCount++;
+      }
+    }
+
+    return restoredCount;
+  }
+
   /// Configures Supabase credentials securely (must be HTTPS / TLS 1.3 per PRD 8.2).
   Future<CloudSyncSnapshot> configureAndInit({
     required String url,
@@ -322,6 +436,21 @@ class CloudSyncService {
     return results.any((r) => r != ConnectivityResult.none);
   }
 
+  /// Helper that scopes static seeded IDs per Supabase user so multiple users
+  /// on the same Supabase project never collide on primary key `id`.
+  static String _cloudId(String cloudUid, String localId) {
+    if (localId.startsWith('${cloudUid}_')) return localId;
+    return '${cloudUid}_$localId';
+  }
+
+  static String _localId(String cloudUid, String remoteId) {
+    final prefix = '${cloudUid}_';
+    if (remoteId.startsWith(prefix)) {
+      return remoteId.substring(prefix.length);
+    }
+    return remoteId;
+  }
+
   /// Bidirectional Offline-First Sync:
   /// 1. Pushes local SQLCipher records to Supabase via upsert.
   /// 2. Pulls remote records and merges any missing/newer entries into local DB.
@@ -361,24 +490,24 @@ class CloudSyncService {
       final localTxs = await _repository.getTransactions();
       final localBills = await _repository.getRecurringBills();
 
-      // 1. Push profile
+      // 1. Push profile (unique-safe handle)
       await client.from('profiles').upsert({
         'id': cloudUid,
         'name': localUser.name,
-        'handle': localUser.handle,
+        'handle': '${localUser.handle}_${cloudUid.substring(0, 6)}',
         'avatar_url': localUser.avatarUrl,
         'primary_currency': localUser.primaryCurrency,
         'language_code': localUser.languageCode,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       });
 
-      // 2. Push cards
+      // 2. Push cards (user-scoped IDs prevent multi-user seed collisions)
       if (localCards.isNotEmpty) {
         await client.from('cards').upsert(
           localCards
               .map(
                 (c) => {
-                  'id': c.id,
+                  'id': _cloudId(cloudUid, c.id),
                   'user_id': cloudUid,
                   'label': c.label,
                   'last_four': c.lastFour,
@@ -402,7 +531,7 @@ class CloudSyncService {
           localRecipients
               .map(
                 (r) => {
-                  'id': r.id,
+                  'id': _cloudId(cloudUid, r.id),
                   'user_id': cloudUid,
                   'name': r.name,
                   'handle': r.handle,
@@ -412,7 +541,9 @@ class CloudSyncService {
                   'color_theme': r.colorTheme.dbValue,
                   'is_own_account': r.isOwnAccount,
                   'is_frequent': r.isFrequent,
-                  'linked_card_id': r.linkedCardId,
+                  'linked_card_id': r.linkedCardId != null
+                      ? _cloudId(cloudUid, r.linkedCardId!)
+                      : null,
                   'updated_at': DateTime.now().toUtc().toIso8601String(),
                 },
               )
@@ -426,10 +557,12 @@ class CloudSyncService {
           localTxs
               .map(
                 (t) => {
-                  'id': t.id,
+                  'id': _cloudId(cloudUid, t.id),
                   'user_id': cloudUid,
-                  'card_id': t.cardId,
-                  'recipient_id': t.recipientId,
+                  'card_id': _cloudId(cloudUid, t.cardId),
+                  'recipient_id': t.recipientId != null
+                      ? _cloudId(cloudUid, t.recipientId!)
+                      : null,
                   'type': t.type.dbValue,
                   'amount': t.amount,
                   'currency': t.currency,
@@ -450,12 +583,12 @@ class CloudSyncService {
           localBills
               .map(
                 (b) => {
-                  'id': b.id,
+                  'id': _cloudId(cloudUid, b.id),
                   'user_id': cloudUid,
                   'title': b.title,
                   'amount': b.amount,
                   'currency': b.currency,
-                  'card_id': b.cardId,
+                  'card_id': _cloudId(cloudUid, b.cardId),
                   'due_day': b.dueDayOfMonth,
                   'category': b.category,
                   'frequency': b.frequency.dbValue,
@@ -510,7 +643,7 @@ class CloudSyncService {
     final remoteCards =
         await client.from('cards').select().eq('user_id', cloudUid);
     for (final row in remoteCards) {
-      final id = row['id'] as String;
+      final id = _localId(cloudUid, row['id'] as String);
       if (existingCardIds.contains(id)) continue;
       await _repository.insertCard(
         WalletCard(
@@ -535,8 +668,9 @@ class CloudSyncService {
     final remoteRecs =
         await client.from('recipients').select().eq('user_id', cloudUid);
     for (final row in remoteRecs) {
-      final id = row['id'] as String;
+      final id = _localId(cloudUid, row['id'] as String);
       if (existingRecIds.contains(id)) continue;
+      final rawLinked = row['linked_card_id'] as String?;
       await _repository.insertRecipient(
         Recipient(
           id: id,
@@ -549,7 +683,8 @@ class CloudSyncService {
           colorTheme: CardColorTheme.fromDb(row['color_theme'] as String?),
           isOwnAccount: (row['is_own_account'] as bool?) ?? false,
           isFrequent: (row['is_frequent'] as bool?) ?? false,
-          linkedCardId: row['linked_card_id'] as String?,
+          linkedCardId:
+              rawLinked != null ? _localId(cloudUid, rawLinked) : null,
         ),
       );
     }
@@ -559,14 +694,15 @@ class CloudSyncService {
     final remoteTxs =
         await client.from('transactions').select().eq('user_id', cloudUid);
     for (final row in remoteTxs) {
-      final id = row['id'] as String;
+      final id = _localId(cloudUid, row['id'] as String);
       if (existingTxIds.contains(id)) continue;
+      final rawRecId = row['recipient_id'] as String?;
       await _repository.insertTransactionRaw(
         TransactionRecord(
           id: id,
           userId: localUser.id,
-          cardId: row['card_id'] as String,
-          recipientId: row['recipient_id'] as String?,
+          cardId: _localId(cloudUid, row['card_id'] as String),
+          recipientId: rawRecId != null ? _localId(cloudUid, rawRecId) : null,
           type: TransactionType.fromDb(row['type'] as String?),
           amount: (row['amount'] as num).toDouble(),
           currency: (row['currency'] as String?) ?? 'USD',
@@ -585,7 +721,7 @@ class CloudSyncService {
     final remoteBills =
         await client.from('recurring_bills').select().eq('user_id', cloudUid);
     for (final row in remoteBills) {
-      final id = row['id'] as String;
+      final id = _localId(cloudUid, row['id'] as String);
       if (existingBillIds.contains(id)) continue;
       await _repository.insertRecurringBill(
         RecurringBill(
@@ -593,7 +729,7 @@ class CloudSyncService {
           title: row['title'] as String,
           amount: (row['amount'] as num).toDouble(),
           currency: (row['currency'] as String?) ?? 'USD',
-          cardId: row['card_id'] as String,
+          cardId: _localId(cloudUid, row['card_id'] as String),
           dueDayOfMonth: (row['due_day'] as int?) ?? 1,
           category: (row['category'] as String?) ?? 'Subscriptions',
           frequency: RecurringFrequency.fromDb(row['frequency'] as String?),

@@ -159,23 +159,102 @@ class InlineCalculator {
     return tokens;
   }
 
-  /// Formats expression nicely with thin spaces around operators: "143 × 2"
-  static String formatDisplay(String expression) {
-    if (expression.isEmpty) return '0.00';
-    return expression
-        .replaceAll('+', ' + ')
-        .replaceAll('-', ' − ')
-        .replaceAll('×', ' × ')
-        .replaceAll('÷', ' ÷ ')
-        .replaceAll('*', ' × ')
-        .replaceAll('/', ' ÷ ');
+  /// Adds thousand separator dots to an integer digit string: "1500000" -> "1.500.000"
+  static String _groupDigits(String digits, String thousandSep) {
+    if (digits.length <= 3) return digits;
+    final buf = StringBuffer();
+    final rem = digits.length % 3;
+    for (int i = 0; i < digits.length; i++) {
+      if (i > 0 && (i - rem) % 3 == 0) {
+        buf.write(thousandSep);
+      }
+      buf.write(digits[i]);
+    }
+    return buf.toString();
   }
 
-  /// Formats evaluated result concisely: 286.0 -> "286", 286.5 -> "286.50"
+  static String _formatOperand(
+    String operand, {
+    required String thousandSep,
+    required String decimalSep,
+  }) {
+    if (operand.isEmpty) return '';
+    final dotIdx = operand.indexOf('.');
+    if (dotIdx == -1) {
+      return _groupDigits(operand, thousandSep);
+    }
+    final intPart = operand.substring(0, dotIdx);
+    final decPart = operand.substring(dotIdx + 1);
+    return '${_groupDigits(intPart, thousandSep)}$decimalSep$decPart';
+  }
+
+  /// Formats expression nicely with thousand dots & spaces around operators:
+  /// "1500000" -> "1.500.000", "143000×2" -> "143.000 × 2", "1250.5" -> "1.250,5"
+  static String formatDisplay(
+    String expression, {
+    String thousandSep = '.',
+    String decimalSep = ',',
+  }) {
+    if (expression.isEmpty) return '0';
+    final buf = StringBuffer();
+    final numBuf = StringBuffer();
+
+    for (int i = 0; i < expression.length; i++) {
+      final ch = expression[i];
+      if (operators.contains(ch)) {
+        if (numBuf.isNotEmpty) {
+          buf.write(
+            _formatOperand(
+              numBuf.toString(),
+              thousandSep: thousandSep,
+              decimalSep: decimalSep,
+            ),
+          );
+          numBuf.clear();
+        }
+        final opStr = switch (ch) {
+          '+' => ' + ',
+          '-' => ' − ',
+          '×' || '*' => ' × ',
+          '÷' || '/' => ' ÷ ',
+          _ => ' $ch ',
+        };
+        buf.write(opStr);
+      } else if (ch != ' ') {
+        numBuf.write(ch);
+      }
+    }
+    if (numBuf.isNotEmpty) {
+      buf.write(
+        _formatOperand(
+          numBuf.toString(),
+          thousandSep: thousandSep,
+          decimalSep: decimalSep,
+        ),
+      );
+    }
+    return buf.toString();
+  }
+
+  /// Formats evaluated result concisely for internal expression replacement: 286.0 -> "286", 286.5 -> "286.50"
   static String formatCompactResult(double value) {
     if (value == value.roundToDouble()) {
       return value.toInt().toString();
     }
     return value.toStringAsFixed(2);
+  }
+
+  /// Formats evaluated result with thousand separator dots for display pills: 286000.0 -> "286.000"
+  static String formatDisplayResult(
+    double value, {
+    String thousandSep = '.',
+    String decimalSep = ',',
+  }) {
+    final compact = formatCompactResult(value);
+    return _formatOperand(
+      compact,
+      thousandSep: thousandSep,
+      decimalSep: decimalSep,
+    );
   }
 }

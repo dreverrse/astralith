@@ -517,7 +517,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                                 ],
                               ),
                               child: Text(
-                                '= ${InlineCalculator.formatCompactResult(evaluated)}',
+                                '= ${InlineCalculator.formatDisplayResult(evaluated)}',
                                 style: AstralithTheme.numericStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
@@ -651,7 +651,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 5),
             child: _NumpadPillButton(
-              label: key,
+              label: key == '.' ? ',' : key,
               isBackspace: key == 'BACKSPACE',
               onTap: () => _onNumpadInput(key),
               onLongPress: key == 'BACKSPACE'

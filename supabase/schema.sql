@@ -10,7 +10,7 @@ create extension if not exists "pgcrypto";
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   name text not null,
-  handle text not null unique,
+  handle text not null,
   avatar_url text,
   primary_currency text not null default 'USD',
   language_code text not null default 'en',
@@ -98,26 +98,31 @@ alter table public.recipients enable row level security;
 alter table public.transactions enable row level security;
 alter table public.recurring_bills enable row level security;
 
+drop policy if exists "Users manage own profile" on public.profiles;
 create policy "Users manage own profile"
   on public.profiles for all
   using (auth.uid() = id)
   with check (auth.uid() = id);
 
+drop policy if exists "Users manage own cards" on public.cards;
 create policy "Users manage own cards"
   on public.cards for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users manage own recipients" on public.recipients;
 create policy "Users manage own recipients"
   on public.recipients for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users manage own transactions" on public.transactions;
 create policy "Users manage own transactions"
   on public.transactions for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users manage own recurring bills" on public.recurring_bills;
 create policy "Users manage own recurring bills"
   on public.recurring_bills for all
   using (auth.uid() = user_id)

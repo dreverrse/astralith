@@ -1,11 +1,13 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/utils/thousands_input_formatter.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_money_text.dart';
@@ -1091,6 +1093,9 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                     label: '${s.initialBalance} (${state.displayCurrency})',
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: const [
+                      ThousandsSeparatorInputFormatter(),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1110,6 +1115,9 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
               label: '${s.monthlyBudget} (${state.displayCurrency})',
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: const [
+                ThousandsSeparatorInputFormatter(),
+              ],
             ),
             const SizedBox(height: 16),
             Text(
@@ -1164,9 +1172,10 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                   return;
                 }
                 final bal =
-                    double.tryParse(_balanceCtrl.text.replaceAll(',', '')) ?? 0;
+                    ThousandsSeparatorInputFormatter.parse(_balanceCtrl.text) ??
+                        0;
                 final lim =
-                    double.tryParse(_limitCtrl.text.replaceAll(',', ''));
+                    ThousandsSeparatorInputFormatter.parse(_limitCtrl.text);
                 AstralithHaptics.medium();
                 await ref.read(astralithProvider.notifier).addCard(
                       label: label,
@@ -1233,9 +1242,10 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
         : null;
     _limitCtrl = TextEditingController(
       text: limitDisplay != null
-          ? (displayCurrency == 'IDR'
-              ? limitDisplay.round().toString()
-              : limitDisplay.toStringAsFixed(0))
+          ? ThousandsSeparatorInputFormatter.formatInitial(
+              limitDisplay,
+              isIdr: displayCurrency == 'IDR',
+            )
           : '',
     );
     _theme = widget.card.colorTheme;
@@ -1299,6 +1309,9 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
               label: '${s.monthlyBudget} (${state.displayCurrency})',
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: const [
+                ThousandsSeparatorInputFormatter(),
+              ],
             ),
             const SizedBox(height: 16),
             Text(
@@ -1348,7 +1361,7 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
             ElevatedButton(
               onPressed: () async {
                 final limit =
-                    double.tryParse(_limitCtrl.text.replaceAll(',', ''));
+                    ThousandsSeparatorInputFormatter.parse(_limitCtrl.text);
                 AstralithHaptics.medium();
                 await ref.read(astralithProvider.notifier).updateCardSettings(
                       cardId: widget.card.id,
@@ -1407,6 +1420,7 @@ class _SheetTextField extends StatelessWidget {
     this.hint,
     this.keyboardType,
     this.maxLength,
+    this.inputFormatters,
   });
 
   final TextEditingController controller;
@@ -1414,6 +1428,7 @@ class _SheetTextField extends StatelessWidget {
   final String? hint;
   final TextInputType? keyboardType;
   final int? maxLength;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
@@ -1421,6 +1436,7 @@ class _SheetTextField extends StatelessWidget {
       controller: controller,
       keyboardType: keyboardType,
       maxLength: maxLength,
+      inputFormatters: inputFormatters,
       style: const TextStyle(
         color: AstralithColors.expenseInk,
         fontSize: 15,
