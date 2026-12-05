@@ -1,0 +1,527 @@
+import 'dart:async';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/theme/astralith_colors.dart';
+import '../data/models/recipient.dart';
+import '../data/models/recurring_bill.dart';
+import '../data/models/transaction_record.dart';
+import '../data/models/user_profile.dart';
+import '../data/models/wallet_card.dart';
+import '../data/repositories/astralith_repository.dart';
+
+enum SyncStatus { idle, syncing, synced, offline, error, unconfigured }
+
+class CloudSyncSnapshot {
+  const CloudSyncSnapshot({
+    required this.status,
+    required this.isConfigured,
+    required this.isSignedIn,
+    this.userEmail,
+    this.lastSyncedAt,
+    this.errorMessage,
+  });
+
+  final SyncStatus status;
+  final bool isConfigured;
+  final bool isSignedIn;
+  final String? userEmail;
+  final DateTime? lastSyncedAt;
+  final String? errorMessage;
+
+  CloudSyncSnapshot copyWith({
+    SyncStatus? status,
+    bool? isConfigured,
+    bool? isSignedIn,
+    String? userEmail,
+    bool clearUserEmail = false,
+    DateTime? lastSyncedAt,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return CloudSyncSnapshot(
+      status: status ?? this.status,
+      isConfigured: isConfigured ?? this.isConfigured,
+      isSignedIn: isSignedIn ?? this.isSignedIn,
+      userEmail: clearUserEmail ? null : (userEmail ?? this.userEmail),
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
+}
+
+/// Offline-First Supabase Cloud Sync & Backup Service (PRD Phase 3 & Section 8.1)
+class CloudSyncService {
+  CloudSyncService({required AstralithRepository repository})
+      : _repository = repository;
+
+  final AstralithRepository _repository;
+  static const _storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  );
+
+  static const _kSupabaseUrl = 'astralith_supabase_url';
+  static const _kSupabaseAnonKey = 'astralith_supabase_anon_key';
+  static const _kLastSyncedAt = 'astralith_last_synced_ms';
+
+  static const String _envUrl = String.fromEnvironment('SUPABASE_URL');
+  static const String _envAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+
+  bool _initialized = false;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+
+  bool get isConfigured => _initialized;
+
+  SupabaseClient? get _client => _initialized ? Supabase.instance.client : null;
+
+  User? get currentAuthUser => _client?.auth.currentUser;
+
+  /// Initializes Supabase from --dart-define env vars or stored credentials.
+  Future<CloudSyncSnapshot> initialize() async {
+    String url = _envUrl;
+    String anonKey = _envAnonKey;
+
+    if (url.isEmpty || anonKey.isEmpty) {
+      url = (await _storage.read(key: _kSupabaseUrl)) ?? '';
+      anonKey = (await _storage.read(key: _kSupabaseAnonKey)) ?? '';
+    }
+
+    if (url.isEmpty || anonKey.isEmpty) {
+      return const CloudSyncSnapshot(
+        status: SyncStatus.unconfigured,
+        isConfigured: false,
+        isSignedIn: false,
+      );
+    }
+
+    return configureAndInit(url: url, anonKey: anonKey, persist: false);
+  }
+
+  /// Configures Supabase credentials securely (must be HTTPS / TLS 1.3 per PRD 8.2).
+  Future<CloudSyncSnapshot> configureAndInit({
+    required String url,
+    required String anonKey,
+    bool persist = true,
+  }) async {
+    final cleanUrl = url.trim();
+    final cleanKey = anonKey.trim();
+    if (!cleanUrl.startsWith('https://')) {
+      return const CloudSyncSnapshot(
+        status: SyncStatus.error,
+        isConfigured: false,
+        isSignedIn: false,
+        errorMessage: 'Cloud endpoint must use HTTPS / TLS 1.3.',
+      );
+    }
+
+    try {
+      if (!_initialized) {
+        await Supabase.initialize(url: cleanUrl, anonKey: cleanKey);
+        _initialized = true;
+      }
+      if (persist) {
+        await _storage.write(key: _kSupabaseUrl, value: cleanUrl);
+        await _storage.write(key: _kSupabaseAnonKey, value: cleanKey);
+      }
+      final lastMs = int.tryParse(
+        (await _storage.read(key: _kLastSyncedAt)) ?? '',
+      );
+      final authUser = currentAuthUser;
+      return CloudSyncSnapshot(
+        status: SyncStatus.idle,
+        isConfigured: true,
+        isSignedIn: authUser != null,
+        userEmail: authUser?.email,
+        lastSyncedAt: lastMs != null
+            ? DateTime.fromMillisecondsSinceEpoch(lastMs)
+            : null,
+      );
+    } catch (e) {
+      return CloudSyncSnapshot(
+        status: SyncStatus.error,
+        isConfigured: _initialized,
+        isSignedIn: currentAuthUser != null,
+        errorMessage: e.toString(),
+      );
+    }
+  }
+
+  Future<CloudSyncSnapshot> signIn({
+    required String email,
+    required String password,
+  }) async {
+    final client = _client;
+    if (client == null) {
+      return const CloudSyncSnapshot(
+        status: SyncStatus.unconfigured,
+        isConfigured: false,
+        isSignedIn: false,
+      );
+    }
+    try {
+      final res = await client.auth.signInWithPassword(
+        email: email.trim(),
+        password: password,
+      );
+      return CloudSyncSnapshot(
+        status: SyncStatus.idle,
+        isConfigured: true,
+        isSignedIn: res.user != null,
+        userEmail: res.user?.email,
+      );
+    } catch (e) {
+      return CloudSyncSnapshot(
+        status: SyncStatus.error,
+        isConfigured: true,
+        isSignedIn: false,
+        errorMessage: e.toString(),
+      );
+    }
+  }
+
+  Future<CloudSyncSnapshot> signUp({
+    required String email,
+    required String password,
+  }) async {
+    final client = _client;
+    if (client == null) {
+      return const CloudSyncSnapshot(
+        status: SyncStatus.unconfigured,
+        isConfigured: false,
+        isSignedIn: false,
+      );
+    }
+    try {
+      final res = await client.auth.signUp(
+        email: email.trim(),
+        password: password,
+      );
+      return CloudSyncSnapshot(
+        status: SyncStatus.idle,
+        isConfigured: true,
+        isSignedIn: res.user != null,
+        userEmail: res.user?.email,
+      );
+    } catch (e) {
+      return CloudSyncSnapshot(
+        status: SyncStatus.error,
+        isConfigured: true,
+        isSignedIn: false,
+        errorMessage: e.toString(),
+      );
+    }
+  }
+
+  Future<CloudSyncSnapshot> signOut() async {
+    await _client?.auth.signOut();
+    return CloudSyncSnapshot(
+      status: SyncStatus.idle,
+      isConfigured: _initialized,
+      isSignedIn: false,
+    );
+  }
+
+  /// Watches network status and triggers automatic sync when device comes back online.
+  void startAutoSyncListener(Future<void> Function() onOnlineSync) {
+    _connectivitySub?.cancel();
+    _connectivitySub = Connectivity().onConnectivityChanged.listen((results) {
+      final hasNetwork =
+          results.any((r) => r != ConnectivityResult.none);
+      if (hasNetwork && _initialized && currentAuthUser != null) {
+        onOnlineSync();
+      }
+    });
+  }
+
+  void dispose() {
+    _connectivitySub?.cancel();
+  }
+
+  Future<bool> hasInternetConnection() async {
+    final results = await Connectivity().checkConnectivity();
+    return results.any((r) => r != ConnectivityResult.none);
+  }
+
+  /// Bidirectional Offline-First Sync:
+  /// 1. Pushes local SQLCipher records to Supabase via upsert.
+  /// 2. Pulls remote records and merges any missing/newer entries into local DB.
+  Future<CloudSyncSnapshot> syncNow() async {
+    final client = _client;
+    final authUser = currentAuthUser;
+    if (client == null) {
+      return const CloudSyncSnapshot(
+        status: SyncStatus.unconfigured,
+        isConfigured: false,
+        isSignedIn: false,
+      );
+    }
+    if (authUser == null) {
+      return const CloudSyncSnapshot(
+        status: SyncStatus.idle,
+        isConfigured: true,
+        isSignedIn: false,
+      );
+    }
+
+    final online = await hasInternetConnection();
+    if (!online) {
+      return CloudSyncSnapshot(
+        status: SyncStatus.offline,
+        isConfigured: true,
+        isSignedIn: true,
+        userEmail: authUser.email,
+      );
+    }
+
+    try {
+      final cloudUid = authUser.id;
+      final localUser = await _repository.getUserProfile();
+      final localCards = await _repository.getCards();
+      final localRecipients = await _repository.getRecipients();
+      final localTxs = await _repository.getTransactions();
+      final localBills = await _repository.getRecurringBills();
+
+      // 1. Push profile
+      await client.from('profiles').upsert({
+        'id': cloudUid,
+        'name': localUser.name,
+        'handle': localUser.handle,
+        'avatar_url': localUser.avatarUrl,
+        'primary_currency': localUser.primaryCurrency,
+        'language_code': localUser.languageCode,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      });
+
+      // 2. Push cards
+      if (localCards.isNotEmpty) {
+        await client.from('cards').upsert(
+          localCards
+              .map(
+                (c) => {
+                  'id': c.id,
+                  'user_id': cloudUid,
+                  'label': c.label,
+                  'last_four': c.lastFour,
+                  'color_theme': c.colorTheme.dbValue,
+                  'balance': c.balance,
+                  'currency': c.currency,
+                  'monthly_limit': c.monthlyLimit,
+                  'is_frozen': c.isFrozen,
+                  'is_active': c.isActive,
+                  'created_at': c.createdAt.toUtc().toIso8601String(),
+                  'updated_at': DateTime.now().toUtc().toIso8601String(),
+                },
+              )
+              .toList(),
+        );
+      }
+
+      // 3. Push recipients
+      if (localRecipients.isNotEmpty) {
+        await client.from('recipients').upsert(
+          localRecipients
+              .map(
+                (r) => {
+                  'id': r.id,
+                  'user_id': cloudUid,
+                  'name': r.name,
+                  'handle': r.handle,
+                  'avatar_url': r.avatarUrl,
+                  'bank_name': r.bankName,
+                  'account_last_four': r.accountLastFour,
+                  'color_theme': r.colorTheme.dbValue,
+                  'is_own_account': r.isOwnAccount,
+                  'is_frequent': r.isFrequent,
+                  'linked_card_id': r.linkedCardId,
+                  'updated_at': DateTime.now().toUtc().toIso8601String(),
+                },
+              )
+              .toList(),
+        );
+      }
+
+      // 4. Push transactions
+      if (localTxs.isNotEmpty) {
+        await client.from('transactions').upsert(
+          localTxs
+              .map(
+                (t) => {
+                  'id': t.id,
+                  'user_id': cloudUid,
+                  'card_id': t.cardId,
+                  'recipient_id': t.recipientId,
+                  'type': t.type.dbValue,
+                  'amount': t.amount,
+                  'currency': t.currency,
+                  'merchant_name': t.merchantName,
+                  'category': t.category,
+                  'note': t.note,
+                  'status': t.status.dbValue,
+                  'created_at': t.createdAt.toUtc().toIso8601String(),
+                },
+              )
+              .toList(),
+        );
+      }
+
+      // 5. Push recurring bills
+      if (localBills.isNotEmpty) {
+        await client.from('recurring_bills').upsert(
+          localBills
+              .map(
+                (b) => {
+                  'id': b.id,
+                  'user_id': cloudUid,
+                  'title': b.title,
+                  'amount': b.amount,
+                  'currency': b.currency,
+                  'card_id': b.cardId,
+                  'due_day': b.dueDayOfMonth,
+                  'category': b.category,
+                  'frequency': b.frequency.dbValue,
+                  'is_active': b.isActive,
+                  'auto_post': b.autoPost,
+                  'last_posted_month': b.lastPostedMonth,
+                  'updated_at': DateTime.now().toUtc().toIso8601String(),
+                },
+              )
+              .toList(),
+        );
+      }
+
+      // 6. Pull remote items missing locally (multi-device merge)
+      await _pullMissingFromCloud(
+        client: client,
+        cloudUid: cloudUid,
+        localUser: localUser,
+      );
+
+      final now = DateTime.now();
+      await _storage.write(
+        key: _kLastSyncedAt,
+        value: now.millisecondsSinceEpoch.toString(),
+      );
+
+      return CloudSyncSnapshot(
+        status: SyncStatus.synced,
+        isConfigured: true,
+        isSignedIn: true,
+        userEmail: authUser.email,
+        lastSyncedAt: now,
+      );
+    } catch (e) {
+      return CloudSyncSnapshot(
+        status: SyncStatus.error,
+        isConfigured: true,
+        isSignedIn: true,
+        userEmail: authUser.email,
+        errorMessage: e.toString(),
+      );
+    }
+  }
+
+  Future<void> _pullMissingFromCloud({
+    required SupabaseClient client,
+    required String cloudUid,
+    required UserProfile localUser,
+  }) async {
+    final existingCardIds =
+        (await _repository.getCards()).map((e) => e.id).toSet();
+    final remoteCards =
+        await client.from('cards').select().eq('user_id', cloudUid);
+    for (final row in remoteCards) {
+      final id = row['id'] as String;
+      if (existingCardIds.contains(id)) continue;
+      await _repository.insertCard(
+        WalletCard(
+          id: id,
+          userId: localUser.id,
+          label: row['label'] as String,
+          lastFour: row['last_four'] as String,
+          colorTheme: CardColorTheme.fromDb(row['color_theme'] as String?),
+          balance: (row['balance'] as num).toDouble(),
+          currency: (row['currency'] as String?) ?? 'USD',
+          monthlyLimit: (row['monthly_limit'] as num?)?.toDouble(),
+          isFrozen: (row['is_frozen'] as bool?) ?? false,
+          isActive: (row['is_active'] as bool?) ?? true,
+          createdAt: DateTime.tryParse((row['created_at'] as String?) ?? '') ??
+              DateTime.now(),
+        ),
+      );
+    }
+
+    final existingRecIds =
+        (await _repository.getRecipients()).map((e) => e.id).toSet();
+    final remoteRecs =
+        await client.from('recipients').select().eq('user_id', cloudUid);
+    for (final row in remoteRecs) {
+      final id = row['id'] as String;
+      if (existingRecIds.contains(id)) continue;
+      await _repository.insertRecipient(
+        Recipient(
+          id: id,
+          userId: localUser.id,
+          name: row['name'] as String,
+          handle: row['handle'] as String?,
+          avatarUrl: row['avatar_url'] as String?,
+          bankName: (row['bank_name'] as String?) ?? 'Astralith',
+          accountLastFour: (row['account_last_four'] as String?) ?? '0000',
+          colorTheme: CardColorTheme.fromDb(row['color_theme'] as String?),
+          isOwnAccount: (row['is_own_account'] as bool?) ?? false,
+          isFrequent: (row['is_frequent'] as bool?) ?? false,
+          linkedCardId: row['linked_card_id'] as String?,
+        ),
+      );
+    }
+
+    final existingTxIds =
+        (await _repository.getTransactions()).map((e) => e.id).toSet();
+    final remoteTxs =
+        await client.from('transactions').select().eq('user_id', cloudUid);
+    for (final row in remoteTxs) {
+      final id = row['id'] as String;
+      if (existingTxIds.contains(id)) continue;
+      await _repository.insertTransactionRaw(
+        TransactionRecord(
+          id: id,
+          userId: localUser.id,
+          cardId: row['card_id'] as String,
+          recipientId: row['recipient_id'] as String?,
+          type: TransactionType.fromDb(row['type'] as String?),
+          amount: (row['amount'] as num).toDouble(),
+          currency: (row['currency'] as String?) ?? 'USD',
+          merchantName: row['merchant_name'] as String,
+          category: (row['category'] as String?) ?? 'General',
+          note: row['note'] as String?,
+          status: TransactionStatus.fromDb(row['status'] as String?),
+          createdAt: DateTime.tryParse((row['created_at'] as String?) ?? '') ??
+              DateTime.now(),
+        ),
+      );
+    }
+
+    final existingBillIds =
+        (await _repository.getRecurringBills()).map((e) => e.id).toSet();
+    final remoteBills =
+        await client.from('recurring_bills').select().eq('user_id', cloudUid);
+    for (final row in remoteBills) {
+      final id = row['id'] as String;
+      if (existingBillIds.contains(id)) continue;
+      await _repository.insertRecurringBill(
+        RecurringBill(
+          id: id,
+          title: row['title'] as String,
+          amount: (row['amount'] as num).toDouble(),
+          currency: (row['currency'] as String?) ?? 'USD',
+          cardId: row['card_id'] as String,
+          dueDayOfMonth: (row['due_day'] as int?) ?? 1,
+          category: (row['category'] as String?) ?? 'Subscriptions',
+          frequency: RecurringFrequency.fromDb(row['frequency'] as String?),
+          isActive: (row['is_active'] as bool?) ?? true,
+          autoPost: (row['auto_post'] as bool?) ?? true,
+          lastPostedMonth: row['last_posted_month'] as String?,
+        ),
+      );
+    }
+  }
+}

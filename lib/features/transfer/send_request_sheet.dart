@@ -1,0 +1,901 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/theme/astralith_colors.dart';
+import '../../core/theme/astralith_theme.dart';
+import '../../core/utils/currency_formatter.dart';
+import '../../core/utils/haptics.dart';
+import '../../core/utils/inline_calculator.dart';
+import '../../core/widgets/merchant_avatar.dart';
+import '../../data/models/recipient.dart';
+import '../../data/models/transaction_record.dart';
+import '../../data/models/wallet_card.dart';
+import '../../state/astralith_providers.dart';
+import 'transaction_success_screen.dart';
+import 'widgets/swipe_to_confirm_wrapper.dart';
+
+enum TransferMode { send, request, cashExpense, cashIncome }
+
+/// Pure-white Send / Request & Built-in Inline Calculator Sheet (PRD Sections 5.4 & 6)
+class SendRequestSheet extends ConsumerStatefulWidget {
+  const SendRequestSheet({
+    super.key,
+    required this.initialMode,
+    this.recipient,
+  });
+
+  final TransferMode initialMode;
+  final Recipient? recipient;
+
+  @override
+  ConsumerState<SendRequestSheet> createState() => _SendRequestSheetState();
+}
+
+class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
+    with SingleTickerProviderStateMixin {
+  late TransferMode _mode;
+  String _expression = '';
+  String? _selectedCardId;
+  String _category = 'Transfer';
+  final _noteCtrl = TextEditingController();
+  bool _showNoteField = false;
+  double _swipeProgress = 0.0;
+  bool _alreadyBuzzedInsufficient = false;
+
+  late final AnimationController _handAnimController;
+  late final Animation<double> _handSlideAnim;
+
+  static const _quickCategories = [
+    'Transfer',
+    'Food & Dining',
+    'Transport',
+    'Tech & Gear',
+    'Subscriptions',
+    'Cash',
+    'Freelance',
+    'General',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _mode = widget.initialMode;
+    if (_mode == TransferMode.cashExpense || _mode == TransferMode.cashIncome) {
+      _category = 'Cash';
+    }
+
+    final state = ref.read(astralithProvider).valueOrNull;
+    if (state != null && state.cards.isNotEmpty) {
+      // Pick first non-frozen active card as default
+      final preferred = state.cards.firstWhere(
+        (c) => !c.isFrozen && c.isActive,
+        orElse: () => state.cards.firstWhere(
+          (c) => !c.isFrozen,
+          orElse: () => state.cards.first,
+        ),
+      );
+      _selectedCardId = preferred.id;
+    }
+
+    _handAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat(reverse: true);
+    _handSlideAnim = Tween<double>(begin: 0, end: 10).animate(
+      CurvedAnimation(parent: _handAnimController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _handAnimController.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  bool get _isCashFlow =>
+      _mode == TransferMode.cashExpense || _mode == TransferMode.cashIncome;
+
+  bool get _isOutgoing =>
+      _mode == TransferMode.send || _mode == TransferMode.cashExpense;
+
+  void _onNumpadInput(String token) {
+    AstralithHaptics.light();
+    setState(() {
+      _expression = InlineCalculator.appendInput(_expression, token);
+    });
+  }
+
+  void _applyCalculatedResult(double value) {
+    AstralithHaptics.medium();
+    setState(() {
+      _expression = InlineCalculator.formatCompactResult(value);
+    });
+  }
+
+  Future<void> _confirmAndCommit(
+    AstralithState state,
+    WalletCard selectedCard,
+    double finalAmount,
+  ) async {
+    final s = state.strings;
+    final rec = widget.recipient;
+
+    final TransactionType txType;
+    final String merchantName;
+    final String statusLabel;
+
+    if (_mode == TransferMode.cashExpense) {
+      txType = TransactionType.expense;
+      merchantName =
+          _noteCtrl.text.trim().isNotEmpty ? _noteCtrl.text.trim() : 'Cash Expense';
+      statusLabel = s.cashExpenseLogged;
+    } else if (_mode == TransferMode.cashIncome) {
+      txType = TransactionType.income;
+      merchantName =
+          _noteCtrl.text.trim().isNotEmpty ? _noteCtrl.text.trim() : 'Cash Income';
+      statusLabel = s.cashIncomeLogged;
+    } else if (_mode == TransferMode.request) {
+      txType = TransactionType.income;
+      merchantName = rec?.name ?? 'Request';
+      statusLabel = s.requestedFrom(rec?.firstName ?? 'Contact');
+    } else if (rec != null && rec.isOwnAccount) {
+      txType = TransactionType.transfer;
+      merchantName = rec.name;
+      statusLabel = s.transferredTo(rec.name);
+    } else {
+      txType = TransactionType.expense;
+      merchantName = rec?.name ?? 'Transfer';
+      statusLabel = s.sentTo(rec?.firstName ?? 'Contact');
+    }
+
+    final budgetAlert = await ref.read(astralithProvider.notifier).commitTransaction(
+          sourceCardId: selectedCard.id,
+          amountInDisplayCurrency: finalAmount,
+          type: txType,
+          merchantName: merchantName,
+          category: _category,
+          recipientId: rec?.id,
+          destinationCardId: rec?.linkedCardId,
+          note: _noteCtrl.text.trim(),
+        );
+
+    if (!mounted) return;
+
+    String? warningBanner;
+    if (budgetAlert != null) {
+      final pct = (budgetAlert.ratio * 100).round();
+      warningBanner =
+          '${budgetAlert.card.label}: ${budgetAlert.isExceeded ? s.budgetExceeded100 : s.budgetWarning80} ($pct%)';
+    }
+
+    Navigator.of(context).push(
+      RadialRevealPageRoute(
+        centerAlignment: const Alignment(0.0, -0.15),
+        builder: (_) => TransactionSuccessScreen(
+          amount: finalAmount,
+          currency: state.displayCurrency,
+          statusLabel: statusLabel,
+          tapToCloseLabel: s.tapAnywhereToClose,
+          budgetWarningBanner: warningBanner,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(astralithProvider).valueOrNull;
+    if (state == null || state.cards.isEmpty) return const SizedBox.shrink();
+
+    final s = state.strings;
+    final selectedCard = state.cardsById[_selectedCardId] ?? state.cards.first;
+    final availableDisplay = CurrencyFormatter.convert(
+      amount: selectedCard.balance,
+      fromCurrency: selectedCard.currency,
+      toCurrency: state.displayCurrency,
+    );
+
+    final isDivZero = InlineCalculator.isDivisionByZero(_expression);
+    final evaluated = isDivZero ? null : InlineCalculator.evaluate(_expression);
+    final hasOp = InlineCalculator.hasOperator(_expression);
+    final effectiveAmount = (evaluated != null && evaluated > 0) ? evaluated : 0.0;
+
+    final isFrozenBlocked = _isOutgoing && selectedCard.isFrozen;
+    final isInsufficient =
+        _isOutgoing && effectiveAmount > availableDisplay + 0.001;
+
+    if (isInsufficient && !_alreadyBuzzedInsufficient) {
+      _alreadyBuzzedInsufficient = true;
+      AstralithHaptics.error();
+    } else if (!isInsufficient) {
+      _alreadyBuzzedInsufficient = false;
+    }
+
+    final canConfirm =
+        effectiveAmount > 0 && !isInsufficient && !isFrozenBlocked && !isDivZero;
+
+    final crossedConfirm = _swipeProgress >= 0.60;
+    final symbol = CurrencyFormatter.compactSymbolFor(state.displayCurrency);
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: 56,
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: SwipeToConfirmSheet(
+          enabled: canConfirm,
+          onProgressChanged: (p) => setState(() => _swipeProgress = p),
+          onConfirmed: () =>
+              _confirmAndCommit(state, selectedCard, effectiveAmount),
+          child: Container(
+            decoration: const BoxDecoration(
+              color: AstralithColors.pureWhite,
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(AstralithTheme.sheetRadius),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x3D000000),
+                  blurRadius: 28,
+                  offset: Offset(0, -8),
+                ),
+              ],
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Handle
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDCDCE0),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // 1. Top Mode Switcher (Send / Request OR Cash Expense / Cash Income)
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: AstralithColors.softGrayPill,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: _isCashFlow
+                        ? [
+                            _ModePill(
+                              label: s.logCashExpense,
+                              selected: _mode == TransferMode.cashExpense,
+                              onTap: () {
+                                AstralithHaptics.light();
+                                setState(() => _mode = TransferMode.cashExpense);
+                              },
+                            ),
+                            _ModePill(
+                              label: s.logCashIncome,
+                              selected: _mode == TransferMode.cashIncome,
+                              onTap: () {
+                                AstralithHaptics.light();
+                                setState(() => _mode = TransferMode.cashIncome);
+                              },
+                            ),
+                          ]
+                        : [
+                            _ModePill(
+                              label: s.send,
+                              selected: _mode == TransferMode.send,
+                              onTap: () {
+                                AstralithHaptics.light();
+                                setState(() => _mode = TransferMode.send);
+                              },
+                            ),
+                            _ModePill(
+                              label: s.request,
+                              selected: _mode == TransferMode.request,
+                              onTap: () {
+                                AstralithHaptics.light();
+                                setState(() => _mode = TransferMode.request);
+                              },
+                            ),
+                          ],
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // 2. Context Selector Dropdown: "Pavlo · 7642 USD ▾"
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    GestureDetector(
+                      onTap: () {
+                        AstralithHaptics.light();
+                        _showCardPicker(context, state);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AstralithColors.softGrayPill,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: selectedCard.colorTheme.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${widget.recipient?.firstName ?? selectedCard.label} · ${selectedCard.lastFour} ${state.displayCurrency}',
+                              style: const TextStyle(
+                                color: AstralithColors.expenseInk,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: AstralithColors.expenseInk,
+                              size: 18,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () {
+                        AstralithHaptics.light();
+                        setState(() => _showNoteField = !_showNoteField);
+                      },
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: _showNoteField || _noteCtrl.text.isNotEmpty
+                              ? AstralithColors.expenseInk
+                              : AstralithColors.softGrayPill,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.edit_note_rounded,
+                          size: 18,
+                          color: _showNoteField || _noteCtrl.text.isNotEmpty
+                              ? AstralithColors.pureWhite
+                              : AstralithColors.expenseInk,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                if (_showNoteField) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _noteCtrl,
+                          style: const TextStyle(
+                            color: AstralithColors.expenseInk,
+                            fontSize: 13.5,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: s.addNoteHint,
+                            hintStyle: const TextStyle(
+                              color: AstralithColors.secondaryGray,
+                              fontSize: 13,
+                            ),
+                            isDense: true,
+                            filled: true,
+                            fillColor: AstralithColors.softGrayPill,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      DropdownButtonHideUnderline(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: AstralithColors.softGrayPill,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: DropdownButton<String>(
+                            value: _category,
+                            dropdownColor: AstralithColors.pureWhite,
+                            style: const TextStyle(
+                              color: AstralithColors.expenseInk,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            items: _quickCategories
+                                .map(
+                                  (c) => DropdownMenuItem(
+                                    value: c,
+                                    child: Text(c),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) setState(() => _category = v);
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+
+                const SizedBox(height: 22),
+
+                // 3. Large Nominal Display + Right-edge Recipient Mini Avatar
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const SizedBox(width: 34),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '$symbol ${InlineCalculator.formatDisplay(_expression)}',
+                          textAlign: TextAlign.center,
+                          style: AstralithTheme.numericStyle(
+                            fontSize: 44,
+                            fontWeight: FontWeight.w800,
+                            color: crossedConfirm
+                                ? AstralithColors.vibrantGreen
+                                : isInsufficient
+                                    ? AstralithColors.errorRed
+                                    : AstralithColors.expenseInk,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 34,
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 220),
+                        opacity: canConfirm ? 1.0 : 0.0,
+                        child: MerchantAvatar(
+                          name: widget.recipient?.name ?? selectedCard.label,
+                          size: 32,
+                          dotColor: selectedCard.colorTheme.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 8),
+
+                // 4. Real-time Inline Calculator Result Pill (= 286)
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  child: (hasOp && evaluated != null && !isDivZero)
+                      ? Padding(
+                          key: ValueKey('pill_$evaluated'),
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: GestureDetector(
+                            onTap: () => _applyCalculatedResult(evaluated),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AstralithColors.expenseInk,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                '= ${InlineCalculator.formatCompactResult(evaluated)}',
+                                style: AstralithTheme.numericStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AstralithColors.pureWhite,
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      : const SizedBox(height: 6),
+                ),
+
+                // Available Balance Subtext (Red if insufficient, Warning if frozen)
+                Text(
+                  isFrozenBlocked
+                      ? s.cardFrozenWarning
+                      : isInsufficient
+                          ? '${s.insufficientBalance} · ${s.available} ${CurrencyFormatter.formatInline(availableDisplay, currency: state.displayCurrency)}'
+                          : '${s.available} ${CurrencyFormatter.formatInline(availableDisplay, currency: state.displayCurrency)}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: (isInsufficient || isFrozenBlocked)
+                        ? AstralithColors.errorRed
+                        : AstralithColors.secondaryGray,
+                    fontSize: 13.5,
+                    fontWeight: (isInsufficient || isFrozenBlocked)
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                  ),
+                ),
+
+                const SizedBox(height: 14),
+
+                // Swipe-right-to-confirm hint banner with animated hand icon
+                AnimatedOpacity(
+                  duration: const Duration(milliseconds: 220),
+                  opacity: canConfirm ? 1.0 : 0.28,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: crossedConfirm
+                          ? AstralithColors.vibrantGreen.withOpacity(0.14)
+                          : AstralithColors.softGrayPill,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedBuilder(
+                          animation: _handSlideAnim,
+                          builder: (_, child) => Transform.translate(
+                            offset: Offset(
+                              canConfirm ? _handSlideAnim.value : 0,
+                              0,
+                            ),
+                            child: child,
+                          ),
+                          child: Icon(
+                            Icons.swipe_right_rounded,
+                            size: 18,
+                            color: crossedConfirm
+                                ? AstralithColors.vibrantGreen
+                                : AstralithColors.expenseInk,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          crossedConfirm
+                              ? s.releaseToConfirm
+                              : s.swipeRightToConfirm,
+                          style: TextStyle(
+                            color: crossedConfirm
+                                ? AstralithColors.vibrantGreen
+                                : AstralithColors.expenseInk,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // 5. Inline Arithmetic Operator Row (+, −, ×, ÷)
+                Row(
+                  children: ['+', '-', '×', '÷'].map((op) {
+                    return Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        child: _NumpadPillButton(
+                          label: op == '-' ? '−' : op,
+                          isOperator: true,
+                          onTap: () => _onNumpadInput(op),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+
+                const SizedBox(height: 10),
+
+                // 6. Custom Soft-Gray Pill Numpad (0-9, ., backspace)
+                _buildNumpadRow(['1', '2', '3']),
+                const SizedBox(height: 8),
+                _buildNumpadRow(['4', '5', '6']),
+                const SizedBox(height: 8),
+                _buildNumpadRow(['7', '8', '9']),
+                const SizedBox(height: 8),
+                _buildNumpadRow(['.', '0', 'BACKSPACE']),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNumpadRow(List<String> keys) {
+    return Row(
+      children: keys.map((key) {
+        return Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            child: _NumpadPillButton(
+              label: key,
+              isBackspace: key == 'BACKSPACE',
+              onTap: () => _onNumpadInput(key),
+              onLongPress: key == 'BACKSPACE'
+                  ? () {
+                      AstralithHaptics.medium();
+                      setState(() => _expression = '');
+                    }
+                  : null,
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  void _showCardPicker(BuildContext context, AstralithState state) {
+    final s = state.strings;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AstralithColors.pureWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AstralithTheme.sheetRadius),
+        ),
+      ),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDCDCE0),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  s.chooseWallet,
+                  style: const TextStyle(
+                    color: AstralithColors.expenseInk,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                // Quick Currency Switcher right inside context selector (PRD 5.4.2)
+                GestureDetector(
+                  onTap: () {
+                    final next =
+                        state.displayCurrency == 'USD' ? 'IDR' : 'USD';
+                    ref
+                        .read(astralithProvider.notifier)
+                        .setPrimaryCurrency(next);
+                    Navigator.of(context).pop();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AstralithColors.softGrayPill,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      '${state.displayCurrency} ⇄',
+                      style: const TextStyle(
+                        color: AstralithColors.expenseInk,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            ...state.cards.map((card) {
+              // PRD Section 6: Frozen cards cannot be chosen as Send source
+              final blocked = _isOutgoing && card.isFrozen;
+              final bal = CurrencyFormatter.convert(
+                amount: card.balance,
+                fromCurrency: card.currency,
+                toCurrency: state.displayCurrency,
+              );
+              final isSelected = card.id == _selectedCardId;
+              return Opacity(
+                opacity: blocked ? 0.45 : 1.0,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                  leading: Container(
+                    width: 40,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: card.colorTheme.primary,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    alignment: Alignment.center,
+                    child: blocked
+                        ? Icon(
+                            Icons.ac_unit_rounded,
+                            size: 16,
+                            color: card.colorTheme.onCard,
+                          )
+                        : Text(
+                            card.lastFour.substring(2),
+                            style: TextStyle(
+                              color: card.colorTheme.onCard,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                  ),
+                  title: Text(
+                    '${card.label} · ${card.lastFour}',
+                    style: const TextStyle(
+                      color: AstralithColors.expenseInk,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: Text(
+                    blocked
+                        ? s.frozenBadge
+                        : CurrencyFormatter.formatInline(
+                            bal,
+                            currency: state.displayCurrency,
+                          ),
+                    style: TextStyle(
+                      color: blocked
+                          ? AstralithColors.errorRed
+                          : AstralithColors.secondaryGray,
+                      fontSize: 12.5,
+                      fontWeight: blocked ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                  trailing: isSelected
+                      ? const Icon(
+                          Icons.check_circle_rounded,
+                          color: AstralithColors.vibrantGreen,
+                        )
+                      : null,
+                  onTap: blocked
+                      ? () => AstralithHaptics.error()
+                      : () {
+                          AstralithHaptics.light();
+                          setState(() => _selectedCardId = card.id);
+                          Navigator.of(context).pop();
+                        },
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ModePill extends StatelessWidget {
+  const _ModePill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? AstralithColors.pureWhite : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.08),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected
+                ? AstralithColors.expenseInk
+                : AstralithColors.secondaryGray,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NumpadPillButton extends StatelessWidget {
+  const _NumpadPillButton({
+    required this.label,
+    required this.onTap,
+    this.onLongPress,
+    this.isOperator = false,
+    this.isBackspace = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final bool isOperator;
+  final bool isBackspace;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: isOperator
+          ? const Color(0xFFEBEBF0)
+          : AstralithColors.softGrayPill,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        borderRadius: BorderRadius.circular(24),
+        splashColor: AstralithColors.softGrayPressed,
+        child: SizedBox(
+          height: isOperator ? 42 : 52,
+          child: Center(
+            child: isBackspace
+                ? const Icon(
+                    Icons.backspace_outlined,
+                    color: AstralithColors.expenseInk,
+                    size: 21,
+                  )
+                : Text(
+                    label,
+                    style: AstralithTheme.numericStyle(
+                      fontSize: isOperator ? 20 : 22,
+                      fontWeight: isOperator ? FontWeight.w700 : FontWeight.w600,
+                      color: AstralithColors.expenseInk,
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}

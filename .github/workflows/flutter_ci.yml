@@ -1,0 +1,64 @@
+name: Astralith Flutter CI & APK Build
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Analyze, Test & Build Installable APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Bootstrap Gradle & iOS runner files (preserving custom native configs)
+        run: |
+          if [ ! -f android/build.gradle ] && [ ! -f android/build.gradle.kts ]; then
+            mkdir -p /tmp/astralith_custom_native
+            cp android/app/src/main/AndroidManifest.xml /tmp/astralith_custom_native/
+            cp -r android/app/src/main/kotlin /tmp/astralith_custom_native/
+            cp -r android/app/src/main/res /tmp/astralith_custom_native/
+            cp ios/Runner/Info.plist /tmp/astralith_custom_native/
+            flutter create --platforms=android,ios --org com.astralith .
+            cp /tmp/astralith_custom_native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+            rm -rf android/app/src/main/kotlin
+            cp -r /tmp/astralith_custom_native/kotlin android/app/src/main/kotlin
+            cp -r /tmp/astralith_custom_native/res/* android/app/src/main/res/
+            cp /tmp/astralith_custom_native/Info.plist ios/Runner/Info.plist
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run Flutter Analyzer
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run Unit Tests
+        run: flutter test --coverage
+
+      - name: Build Installable Release APK (60/120 FPS AOT)
+        run: flutter build apk --release
+
+      - name: Upload Installable Astralith APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: astralith-android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30

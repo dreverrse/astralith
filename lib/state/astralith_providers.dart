@@ -1,0 +1,782 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+import '../core/l10n/app_strings.dart';
+import '../core/theme/astralith_colors.dart';
+import '../core/utils/currency_formatter.dart';
+import '../data/models/recipient.dart';
+import '../data/models/recurring_bill.dart';
+import '../data/models/transaction_record.dart';
+import '../data/models/user_profile.dart';
+import '../data/models/wallet_card.dart';
+import '../data/repositories/astralith_repository.dart';
+import '../services/cloud_sync_service.dart';
+import '../services/home_widget_service.dart';
+import '../services/security_service.dart';
+
+class BudgetAlert {
+  const BudgetAlert({
+    required this.card,
+    required this.spentInCardCurrency,
+    required this.limitInCardCurrency,
+    required this.ratio,
+  });
+
+  final WalletCard card;
+  final double spentInCardCurrency;
+  final double limitInCardCurrency;
+  final double ratio;
+
+  bool get isExceeded => ratio >= 1.0;
+  bool get isWarning => ratio >= 0.8 && ratio < 1.0;
+}
+
+class AstralithState {
+  const AstralithState({
+    required this.user,
+    required this.cards,
+    required this.recipients,
+    required this.transactions,
+    required this.recurringBills,
+    required this.isLocked,
+    this.activeTabIndex = 1, // 0 = Insights, 1 = Home (default), 2 = Cards
+  });
+
+  final UserProfile user;
+  final List<WalletCard> cards;
+  final List<Recipient> recipients;
+  final List<TransactionRecord> transactions;
+  final List<RecurringBill> recurringBills;
+  final bool isLocked;
+  final int activeTabIndex;
+
+  String get displayCurrency => user.primaryCurrency;
+  AppStrings get strings => AppStrings.of(user.languageCode);
+
+  Map<String, WalletCard> get cardsById => {for (final c in cards) c.id: c};
+
+  /// Aggregate balance across all ACTIVE cards converted to displayCurrency.
+  double get totalActiveBalance {
+    double sum = 0;
+    for (final c in cards) {
+      if (!c.isActive) continue;
+      sum += CurrencyFormatter.convert(
+        amount: c.balance,
+        fromCurrency: c.currency,
+        toCurrency: displayCurrency,
+      );
+    }
+    return sum;
+  }
+
+  /// Current calendar month spending converted to displayCurrency.
+  double get currentMonthSpending {
+    final now = DateTime.now();
+    double sum = 0;
+    for (final tx in transactions) {
+      if (tx.type != TransactionType.expense) continue;
+      if (tx.createdAt.year == now.year && tx.createdAt.month == now.month) {
+        sum += CurrencyFormatter.convert(
+          amount: tx.amount,
+          fromCurrency: tx.currency,
+          toCurrency: displayCurrency,
+        );
+      }
+    }
+    return sum;
+  }
+
+  /// Monthly recurring bill commitment in displayCurrency (active bills only).
+  double get monthlyRecurringCommitment {
+    double sum = 0;
+    for (final bill in recurringBills) {
+      if (!bill.isActive) continue;
+      final base = CurrencyFormatter.convert(
+        amount: bill.amount,
+        fromCurrency: bill.currency,
+        toCurrency: displayCurrency,
+      );
+      switch (bill.frequency) {
+        case RecurringFrequency.weekly:
+          sum += base * 4;
+          break;
+        case RecurringFrequency.monthly:
+          sum += base;
+          break;
+        case RecurringFrequency.yearly:
+          sum += base / 12;
+          break;
+      }
+    }
+    return sum;
+  }
+
+  /// Monthly spending per card in card's own currency.
+  double monthlySpendingForCard(WalletCard card) {
+    final now = DateTime.now();
+    double sum = 0;
+    for (final tx in transactions) {
+      if (tx.cardId != card.id || tx.type != TransactionType.expense) continue;
+      if (tx.createdAt.year == now.year && tx.createdAt.month == now.month) {
+        sum += CurrencyFormatter.convert(
+          amount: tx.amount,
+          fromCurrency: tx.currency,
+          toCurrency: card.currency,
+        );
+      }
+    }
+    return sum;
+  }
+
+  /// Budget alerts for cards hitting >= 80% or >= 100% monthly limit (PRD 5.6.2).
+  List<BudgetAlert> get budgetAlerts {
+    final alerts = <BudgetAlert>[];
+    for (final card in cards) {
+      final limit = card.monthlyLimit;
+      if (limit == null || limit <= 0) continue;
+      final spent = monthlySpendingForCard(card);
+      final ratio = spent / limit;
+      if (ratio >= 0.8) {
+        alerts.add(
+          BudgetAlert(
+            card: card,
+            spentInCardCurrency: spent,
+            limitInCardCurrency: limit,
+            ratio: ratio,
+          ),
+        );
+      }
+    }
+    return alerts;
+  }
+
+  /// Unique top merchants from current-month expenses for the Spending cluster.
+  List<TransactionRecord> get topSpendingItems {
+    final now = DateTime.now();
+    final seen = <String>{};
+    final result = <TransactionRecord>[];
+    final expenses = transactions
+        .where(
+          (tx) =>
+              tx.type == TransactionType.expense &&
+              tx.createdAt.year == now.year &&
+              tx.createdAt.month == now.month,
+        )
+        .toList()
+      ..sort((a, b) => b.amount.compareTo(a.amount));
+
+    for (final tx in expenses) {
+      if (seen.add(tx.merchantName)) {
+        result.add(tx);
+      }
+    }
+    return result;
+  }
+
+  AstralithState copyWith({
+    UserProfile? user,
+    List<WalletCard>? cards,
+    List<Recipient>? recipients,
+    List<TransactionRecord>? transactions,
+    List<RecurringBill>? recurringBills,
+    bool? isLocked,
+    int? activeTabIndex,
+  }) {
+    return AstralithState(
+      user: user ?? this.user,
+      cards: cards ?? this.cards,
+      recipients: recipients ?? this.recipients,
+      transactions: transactions ?? this.transactions,
+      recurringBills: recurringBills ?? this.recurringBills,
+      isLocked: isLocked ?? this.isLocked,
+      activeTabIndex: activeTabIndex ?? this.activeTabIndex,
+    );
+  }
+}
+
+final repositoryProvider = Provider<AstralithRepository>((ref) {
+  return AstralithRepository();
+});
+
+final securityServiceProvider = Provider<SecurityService>((ref) {
+  return SecurityService();
+});
+
+final homeWidgetServiceProvider = Provider<HomeWidgetService>((ref) {
+  return HomeWidgetService();
+});
+
+final cloudSyncServiceProvider = Provider<CloudSyncService>((ref) {
+  final service = CloudSyncService(repository: ref.read(repositoryProvider));
+  ref.onDispose(service.dispose);
+  return service;
+});
+
+final cloudSyncProvider =
+    NotifierProvider<CloudSyncNotifier, CloudSyncSnapshot>(
+  CloudSyncNotifier.new,
+);
+
+class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
+  CloudSyncService get _service => ref.read(cloudSyncServiceProvider);
+
+  @override
+  CloudSyncSnapshot build() {
+    _bootstrap();
+    return const CloudSyncSnapshot(
+      status: SyncStatus.unconfigured,
+      isConfigured: false,
+      isSignedIn: false,
+    );
+  }
+
+  Future<void> _bootstrap() async {
+    final snapshot = await _service.initialize();
+    state = snapshot;
+    _service.startAutoSyncListener(() async {
+      await syncNow();
+    });
+  }
+
+  Future<void> configure({
+    required String url,
+    required String anonKey,
+  }) async {
+    state = state.copyWith(status: SyncStatus.syncing, clearError: true);
+    state = await _service.configureAndInit(url: url, anonKey: anonKey);
+  }
+
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) async {
+    state = state.copyWith(status: SyncStatus.syncing, clearError: true);
+    final result = await _service.signIn(email: email, password: password);
+    state = result;
+    if (result.isSignedIn) {
+      await syncNow();
+    }
+  }
+
+  Future<void> signUp({
+    required String email,
+    required String password,
+  }) async {
+    state = state.copyWith(status: SyncStatus.syncing, clearError: true);
+    final result = await _service.signUp(email: email, password: password);
+    state = result;
+    if (result.isSignedIn) {
+      await syncNow();
+    }
+  }
+
+  Future<void> signOut() async {
+    state = await _service.signOut();
+  }
+
+  Future<void> syncNow() async {
+    if (!state.isConfigured || !state.isSignedIn) return;
+    state = state.copyWith(status: SyncStatus.syncing, clearError: true);
+    final result = await _service.syncNow();
+    state = result;
+    if (result.status == SyncStatus.synced) {
+      await ref.read(astralithProvider.notifier).refreshFromLocalDb();
+    }
+  }
+}
+
+final astralithProvider =
+    AsyncNotifierProvider<AstralithNotifier, AstralithState>(
+  AstralithNotifier.new,
+);
+
+class AstralithNotifier extends AsyncNotifier<AstralithState> {
+  static const _uuid = Uuid();
+
+  AstralithRepository get _repo => ref.read(repositoryProvider);
+  SecurityService get _security => ref.read(securityServiceProvider);
+  HomeWidgetService get _homeWidget => ref.read(homeWidgetServiceProvider);
+
+  @override
+  Future<AstralithState> build() async {
+    await _homeWidget.initialize();
+    await _processDueRecurringBills();
+
+    final user = await _repo.getUserProfile();
+    final cards = await _repo.getCards();
+    final recipients = await _repo.getRecipients();
+    final transactions = await _repo.getTransactions();
+    final bills = await _repo.getRecurringBills();
+
+    final loaded = AstralithState(
+      user: user,
+      cards: cards,
+      recipients: recipients,
+      transactions: transactions,
+      recurringBills: bills,
+      isLocked: user.hasPin,
+      activeTabIndex: 1,
+    );
+
+    _homeWidget.syncState(loaded);
+    return loaded;
+  }
+
+  /// Auto-posts any active recurring bills that are due this billing month.
+  /// Respects frozen cards and insufficient balance safeguards.
+  Future<int> _processDueRecurringBills() async {
+    final now = DateTime.now();
+    final user = await _repo.getUserProfile();
+    final cards = await _repo.getCards();
+    final cardsById = {for (final c in cards) c.id: c};
+    final bills = await _repo.getRecurringBills();
+
+    int postedCount = 0;
+    for (final bill in bills) {
+      if (!bill.isDueForAutoPost(now)) continue;
+      final card = cardsById[bill.cardId];
+      if (card == null || card.isFrozen) continue;
+
+      final billAmountInCardCurrency = CurrencyFormatter.convert(
+        amount: bill.amount,
+        fromCurrency: bill.currency,
+        toCurrency: card.currency,
+      );
+      if (card.balance < billAmountInCardCurrency) continue;
+
+      final record = TransactionRecord(
+        id: _uuid.v4(),
+        userId: user.id,
+        cardId: card.id,
+        type: TransactionType.expense,
+        amount: billAmountInCardCurrency,
+        currency: card.currency,
+        merchantName: bill.title,
+        category: bill.category,
+        note: 'Auto-posted recurring bill',
+        status: TransactionStatus.completed,
+        createdAt: now,
+      );
+
+      await _repo.recordTransaction(record: record);
+      await _repo.updateRecurringBill(
+        bill.copyWith(lastPostedMonth: RecurringBill.monthKey(now)),
+      );
+      cardsById[card.id] =
+          card.copyWith(balance: card.balance - billAmountInCardCurrency);
+      postedCount++;
+    }
+    return postedCount;
+  }
+
+  Future<void> refreshFromLocalDb() => _reload();
+
+  Future<void> refreshHomeWidget() async {
+    final current = state.valueOrNull;
+    if (current != null) {
+      await _homeWidget.syncState(current);
+    }
+  }
+
+  Future<void> _reload({int? preserveTab, bool? preserveLocked}) async {
+    final current = state.valueOrNull;
+    final user = await _repo.getUserProfile();
+    final cards = await _repo.getCards();
+    final recipients = await _repo.getRecipients();
+    final transactions = await _repo.getTransactions();
+    final bills = await _repo.getRecurringBills();
+
+    final nextState = AstralithState(
+      user: user,
+      cards: cards,
+      recipients: recipients,
+      transactions: transactions,
+      recurringBills: bills,
+      isLocked: preserveLocked ?? current?.isLocked ?? false,
+      activeTabIndex: preserveTab ?? current?.activeTabIndex ?? 1,
+    );
+
+    state = AsyncData(nextState);
+    _homeWidget.syncState(nextState);
+  }
+
+  void setActiveTab(int index) {
+    final current = state.valueOrNull;
+    if (current == null || current.activeTabIndex == index) return;
+    state = AsyncData(current.copyWith(activeTabIndex: index));
+  }
+
+  void unlockApp() {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(current.copyWith(isLocked: false));
+  }
+
+  void lockApp() {
+    final current = state.valueOrNull;
+    if (current == null || !current.user.hasPin) return;
+    state = AsyncData(current.copyWith(isLocked: true));
+  }
+
+  // -------------------- USER SETTINGS --------------------
+  Future<void> setLanguage(String languageCode) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final updated = current.user.copyWith(languageCode: languageCode);
+    await _repo.updateUserProfile(updated);
+    final next = current.copyWith(user: updated);
+    state = AsyncData(next);
+    _homeWidget.syncState(next);
+  }
+
+  Future<void> setPrimaryCurrency(String currency) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final updated = current.user.copyWith(primaryCurrency: currency);
+    await _repo.updateUserProfile(updated);
+    final next = current.copyWith(user: updated);
+    state = AsyncData(next);
+    _homeWidget.syncState(next);
+  }
+
+  Future<void> updateProfileName(String name, String handle) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final updated = current.user.copyWith(name: name, handle: handle);
+    await _repo.updateUserProfile(updated);
+    state = AsyncData(current.copyWith(user: updated));
+  }
+
+  Future<void> setPin(String pin) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final hash = _security.hashPin(pin);
+    final updated = current.user.copyWith(pinHash: hash);
+    await _repo.updateUserProfile(updated);
+    state = AsyncData(current.copyWith(user: updated));
+  }
+
+  Future<void> disablePin() async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final updated = current.user.copyWith(
+      clearPinHash: true,
+      biometricEnabled: false,
+    );
+    await _repo.updateUserProfile(updated);
+    state = AsyncData(current.copyWith(user: updated, isLocked: false));
+  }
+
+  Future<void> setBiometricEnabled(bool enabled) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final updated = current.user.copyWith(biometricEnabled: enabled);
+    await _repo.updateUserProfile(updated);
+    state = AsyncData(current.copyWith(user: updated));
+  }
+
+  // -------------------- CARDS / WALLETS --------------------
+  Future<void> toggleCardActive(String cardId) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final card = current.cardsById[cardId];
+    if (card == null) return;
+    await _repo.updateCard(card.copyWith(isActive: !card.isActive));
+    await _reload();
+  }
+
+  Future<void> toggleCardFreeze(String cardId) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final card = current.cardsById[cardId];
+    if (card == null) return;
+    await _repo.updateCard(card.copyWith(isFrozen: !card.isFrozen));
+    await _reload();
+  }
+
+  Future<void> addCard({
+    required String label,
+    required String lastFour,
+    required CardColorTheme colorTheme,
+    required double initialBalanceDisplayCurrency,
+    double? monthlyLimitDisplayCurrency,
+  }) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+
+    final balanceUsd = CurrencyFormatter.convert(
+      amount: initialBalanceDisplayCurrency,
+      fromCurrency: current.displayCurrency,
+      toCurrency: 'USD',
+    );
+    final limitUsd = monthlyLimitDisplayCurrency != null &&
+            monthlyLimitDisplayCurrency > 0
+        ? CurrencyFormatter.convert(
+            amount: monthlyLimitDisplayCurrency,
+            fromCurrency: current.displayCurrency,
+            toCurrency: 'USD',
+          )
+        : null;
+
+    final cardId = _uuid.v4();
+    final newCard = WalletCard(
+      id: cardId,
+      userId: current.user.id,
+      label: label.trim(),
+      lastFour: lastFour.padLeft(4, '0').substring(0, 4),
+      colorTheme: colorTheme,
+      balance: balanceUsd,
+      currency: 'USD',
+      monthlyLimit: limitUsd,
+      isFrozen: false,
+      isActive: true,
+      createdAt: DateTime.now(),
+    );
+    await _repo.insertCard(newCard);
+
+    await _repo.insertRecipient(
+      Recipient(
+        id: _uuid.v4(),
+        userId: current.user.id,
+        name: newCard.label,
+        handle: '@my-${newCard.lastFour}',
+        bankName: 'Astralith',
+        accountLastFour: newCard.lastFour,
+        colorTheme: newCard.colorTheme,
+        isOwnAccount: true,
+        isFrequent: false,
+        linkedCardId: cardId,
+      ),
+    );
+    await _reload();
+  }
+
+  Future<void> updateCardSettings({
+    required String cardId,
+    required String label,
+    required CardColorTheme colorTheme,
+    double? monthlyLimitDisplayCurrency,
+  }) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final card = current.cardsById[cardId];
+    if (card == null) return;
+
+    final limitUsd = monthlyLimitDisplayCurrency != null &&
+            monthlyLimitDisplayCurrency > 0
+        ? CurrencyFormatter.convert(
+            amount: monthlyLimitDisplayCurrency,
+            fromCurrency: current.displayCurrency,
+            toCurrency: 'USD',
+          )
+        : null;
+
+    await _repo.updateCard(
+      card.copyWith(
+        label: label.trim(),
+        colorTheme: colorTheme,
+        monthlyLimit: limitUsd,
+        clearMonthlyLimit: limitUsd == null,
+      ),
+    );
+    await _reload();
+  }
+
+  Future<void> deleteCard(String cardId) async {
+    final current = state.valueOrNull;
+    if (current == null || current.cards.length <= 1) return;
+    await _repo.deleteCard(cardId);
+    await _reload();
+  }
+
+  // -------------------- RECIPIENTS --------------------
+  Future<void> addRecipient({
+    required String name,
+    String? handle,
+    required String bankName,
+    required String lastFour,
+    required CardColorTheme colorTheme,
+    bool isOwnAccount = false,
+    bool isFrequent = true,
+  }) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final recipient = Recipient(
+      id: _uuid.v4(),
+      userId: current.user.id,
+      name: name.trim(),
+      handle: handle != null && handle.trim().isNotEmpty
+          ? (handle.startsWith('@') ? handle.trim() : '@${handle.trim()}')
+          : null,
+      bankName: bankName.trim().isEmpty ? 'Astralith' : bankName.trim(),
+      accountLastFour: lastFour.padLeft(4, '0').substring(0, 4),
+      colorTheme: colorTheme,
+      isOwnAccount: isOwnAccount,
+      isFrequent: isFrequent,
+    );
+    await _repo.insertRecipient(recipient);
+    await _reload();
+  }
+
+  // -------------------- TRANSACTIONS --------------------
+  Future<BudgetAlert?> commitTransaction({
+    required String sourceCardId,
+    required double amountInDisplayCurrency,
+    required TransactionType type,
+    required String merchantName,
+    required String category,
+    String? recipientId,
+    String? destinationCardId,
+    String? note,
+  }) async {
+    final current = state.valueOrNull;
+    if (current == null) return null;
+
+    final amountUsd = CurrencyFormatter.convert(
+      amount: amountInDisplayCurrency,
+      fromCurrency: current.displayCurrency,
+      toCurrency: 'USD',
+    );
+
+    final record = TransactionRecord(
+      id: _uuid.v4(),
+      userId: current.user.id,
+      cardId: sourceCardId,
+      recipientId: recipientId,
+      type: type,
+      amount: amountUsd,
+      currency: 'USD',
+      merchantName: merchantName,
+      category: category,
+      note: note != null && note.trim().isNotEmpty ? note.trim() : null,
+      status: TransactionStatus.completed,
+      createdAt: DateTime.now(),
+    );
+
+    await _repo.recordTransaction(
+      record: record,
+      destinationCardId: destinationCardId,
+    );
+    await _reload(preserveTab: 1);
+
+    final updatedState = state.valueOrNull;
+    if (updatedState == null) return null;
+    for (final alert in updatedState.budgetAlerts) {
+      if (alert.card.id == sourceCardId) return alert;
+    }
+    return null;
+  }
+
+  Future<void> updateTransaction({
+    required TransactionRecord previous,
+    required String merchantName,
+    required String category,
+    required double amountInDisplayCurrency,
+    String? note,
+  }) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final amountUsd = CurrencyFormatter.convert(
+      amount: amountInDisplayCurrency,
+      fromCurrency: current.displayCurrency,
+      toCurrency: 'USD',
+    );
+
+    final updated = previous.copyWith(
+      merchantName: merchantName.trim(),
+      category: category,
+      amount: amountUsd,
+      note: note != null && note.trim().isNotEmpty ? note.trim() : null,
+      clearNote: note == null || note.trim().isEmpty,
+    );
+    await _repo.updateTransaction(previous: previous, updated: updated);
+    await _reload();
+  }
+
+  Future<void> deleteTransaction(TransactionRecord record) async {
+    await _repo.deleteTransaction(record);
+    await _reload();
+  }
+
+  // -------------------- RECURRING BILLS (PHASE 3) --------------------
+  Future<void> addRecurringBill({
+    required String title,
+    required double amountInDisplayCurrency,
+    required String cardId,
+    required int dueDayOfMonth,
+    required String category,
+    required RecurringFrequency frequency,
+    required bool autoPost,
+  }) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+
+    final amountUsd = CurrencyFormatter.convert(
+      amount: amountInDisplayCurrency,
+      fromCurrency: current.displayCurrency,
+      toCurrency: 'USD',
+    );
+
+    final bill = RecurringBill(
+      id: _uuid.v4(),
+      title: title.trim(),
+      amount: amountUsd,
+      currency: 'USD',
+      cardId: cardId,
+      dueDayOfMonth: dueDayOfMonth.clamp(1, 28),
+      category: category,
+      frequency: frequency,
+      isActive: true,
+      autoPost: autoPost,
+    );
+    await _repo.insertRecurringBill(bill);
+    await _reload();
+  }
+
+  Future<void> updateRecurringBill(RecurringBill updated) async {
+    await _repo.updateRecurringBill(updated);
+    await _reload();
+  }
+
+  Future<void> deleteRecurringBill(String billId) async {
+    await _repo.deleteRecurringBill(billId);
+    await _reload();
+  }
+
+  /// Manually pays & logs a recurring bill right now, marking current month paid.
+  /// Returns false if the linked card is frozen or lacks sufficient funds.
+  Future<bool> payRecurringBillNow(RecurringBill bill) async {
+    final current = state.valueOrNull;
+    if (current == null) return false;
+    final card = current.cardsById[bill.cardId];
+    if (card == null || card.isFrozen) return false;
+
+    final amountCardCurrency = CurrencyFormatter.convert(
+      amount: bill.amount,
+      fromCurrency: bill.currency,
+      toCurrency: card.currency,
+    );
+    if (card.balance < amountCardCurrency) return false;
+
+    final now = DateTime.now();
+    final record = TransactionRecord(
+      id: _uuid.v4(),
+      userId: current.user.id,
+      cardId: card.id,
+      type: TransactionType.expense,
+      amount: amountCardCurrency,
+      currency: card.currency,
+      merchantName: bill.title,
+      category: bill.category,
+      note: 'Recurring bill payment',
+      status: TransactionStatus.completed,
+      createdAt: now,
+    );
+
+    await _repo.recordTransaction(record: record);
+    await _repo.updateRecurringBill(
+      bill.copyWith(lastPostedMonth: RecurringBill.monthKey(now)),
+    );
+    await _reload();
+    return true;
+  }
+}

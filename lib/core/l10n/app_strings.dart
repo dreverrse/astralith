@@ -1,0 +1,157 @@
+/// Bilingual EN / ID Localization Dictionary (PRD Multi-language ready)
+class AppStrings {
+  const AppStrings._(this.lang);
+
+  final String lang; // 'en' | 'id'
+  bool get isId => lang == 'id';
+
+  static AppStrings of(String langCode) => AppStrings._(langCode);
+
+  // Navigation
+  String get navInsights => isId ? 'Analitik' : 'Insights';
+  String get navHome => isId ? 'Beranda' : 'Home';
+  String get navCards => isId ? 'Kartu' : 'Cards';
+
+  // Home Dashboard
+  String get totalBalance => isId ? 'Total saldo' : 'Total balance';
+  String get send => isId ? 'Kirim' : 'Send';
+  String get request => isId ? 'Minta' : 'Request';
+  String get spending => isId ? 'Pengeluaran' : 'Spending';
+  String get transactions => isId ? 'Transaksi' : 'Transactions';
+  String get searchTransactions => isId ? 'Cari transaksi...' : 'Search transactions...';
+  String get noTransactions => isId ? 'Belum ada transaksi' : 'No transactions yet';
+  String get filterAll => isId ? 'Semua' : 'All';
+  String get filterExpense => isId ? 'Keluar' : 'Expense';
+  String get filterIncome => isId ? 'Masuk' : 'Income';
+  String get filterTransfer => isId ? 'Transfer' : 'Transfer';
+  String get sortNewest => isId ? 'Terbaru' : 'Newest';
+  String get sortHighest => isId ? 'Terbesar' : 'Highest';
+
+  // Cards / Wallets
+  String get cards => isId ? 'Kartu' : 'Cards';
+  String get addWallet => isId ? '+ Tambah Kantong' : 'Order a card';
+  String get freeze => isId ? 'Bekukan' : 'Freeze';
+  String get unfreeze => isId ? 'Aktifkan' : 'Unfreeze';
+  String get frozenBadge => isId ? 'DIBEKUKAN' : 'FROZEN';
+  String get details => isId ? 'Detail' : 'Details';
+  String get settings => isId ? 'Pengaturan' : 'Settings';
+  String get includedInTotal => isId ? 'Hitung di Total Saldo' : 'Include in Total Balance';
+  String get monthlyBudget => isId ? 'Batas Bulanan' : 'Monthly Limit';
+  String get cardLabel => isId ? 'Nama Kartu / Kantong' : 'Card / Wallet Name';
+  String get initialBalance => isId ? 'Saldo Awal' : 'Initial Balance';
+  String get lastFourDigits => isId ? '4 Digit Terakhir' : 'Last 4 Digits';
+  String get selectColor => isId ? 'Warna Tema' : 'Color Theme';
+  String get createWallet => isId ? 'Buat Kartu' : 'Create Wallet';
+  String get saveChanges => isId ? 'Simpan Perubahan' : 'Save Changes';
+  String get deleteCard => isId ? 'Hapus Kartu' : 'Delete Card';
+
+  // Recipients
+  String get recipients => isId ? 'Penerima' : 'Recipients';
+  String get add => isId ? 'Tambah' : 'Add';
+  String get allTab => isId ? 'Semua' : 'All';
+  String get myAccountsTab => isId ? 'Rekening Saya' : 'My accounts';
+  String get searchContacts => isId ? 'Cari nama atau bank...' : 'Search name or bank...';
+  String get addRecipientTitle => isId ? 'Tambah Penerima Baru' : 'Add New Recipient';
+  String get fullName => isId ? 'Nama Lengkap' : 'Full Name';
+  String get handleLabel => isId ? 'Handle (@username)' : 'Handle (@username)';
+  String get bankName => isId ? 'Nama Bank / E-Wallet' : 'Bank / Wallet Name';
+
+  // Send / Request Calculator Sheet
+  String get available => isId ? 'Tersedia' : 'Available';
+  String get insufficientBalance => isId ? 'Saldo tidak mencukupi' : 'Insufficient balance';
+  String get cardFrozenWarning => isId ? 'Kartu dibekukan — pilih kartu lain' : 'Card is frozen — select another card';
+  String get swipeRightToConfirm => isId ? 'Geser kanan untuk konfirmasi' : 'Swipe right to confirm';
+  String get releaseToConfirm => isId ? 'Lepas untuk kirim!' : 'Release to confirm!';
+  String get chooseWallet => isId ? 'Pilih Kartu Sumber' : 'Select Source Card';
+  String get addNoteHint => isId ? 'Tambah catatan (opsional)...' : 'Add note (optional)...';
+
+  // Success Screen
+  String sentTo(String name) => isId ? 'Terkirim ke $name' : 'Sent to $name';
+  String requestedFrom(String name) => isId ? 'Diminta dari $name' : 'Requested from $name';
+  String transferredTo(String name) => isId ? 'Dipindahkan ke $name' : 'Transferred to $name';
+  String get cashExpenseLogged => isId ? 'Pengeluaran tunai dicatat' : 'Cash expense logged';
+  String get cashIncomeLogged => isId ? 'Pemasukan tunai dicatat' : 'Cash income logged';
+  String get tapAnywhereToClose => isId ? 'Ketuk di mana saja untuk menutup' : 'Tap anywhere to close';
+
+  // Insights & Money Management
+  String get insightsTitle => isId ? 'Analitik & Anggaran' : 'Insights';
+  String get periodWeekly => isId ? 'Mingguan' : 'Weekly';
+  String get periodMonthly => isId ? 'Bulanan' : 'Monthly';
+  String get periodYearly => isId ? 'Tahunan' : 'Yearly';
+  String get spendingBreakdown => isId ? 'Rincian Pengeluaran' : 'Spending Breakdown';
+  String get spendingByCard => isId ? 'Pengeluaran per Kartu' : 'Spending by Card';
+  String get budgetLimits => isId ? 'Batas Anggaran Kartu' : 'Card Budget Limits';
+  String get quickCashLogging => isId ? 'Catat Tunai Cepat' : 'Quick Cash Logging';
+  String get logCashExpense => isId ? 'Catat Keluar' : 'Cash Expense';
+  String get logCashIncome => isId ? 'Catat Masuk' : 'Cash Income';
+  String get exportData => isId ? 'Ekspor Laporan' : 'Export Report';
+  String get exportCsv => isId ? 'Unduh CSV' : 'Export CSV';
+  String get exportPdf => isId ? 'Unduh PDF' : 'Export PDF';
+  String get budgetWarning80 => isId ? 'Mendekati batas (80%+)' : 'Nearing limit (80%+)';
+  String get budgetExceeded100 => isId ? 'Melebihi batas (100%+)' : 'Limit exceeded (100%+)';
+
+  // Profile, Settings, Security & Notifications
+  String get profileSettings => isId ? 'Profil & Pengaturan' : 'Profile & Settings';
+  String get language => isId ? 'Bahasa' : 'Language';
+  String get currency => isId ? 'Mata Uang Utama' : 'Primary Currency';
+  String get security => isId ? 'Keamanan' : 'Security';
+  String get pinLock => isId ? 'Kunci PIN 6-Digit' : '6-Digit PIN Lock';
+  String get biometricLock => isId ? 'Biometrik (Sidik Jari / Face ID)' : 'Biometrics (Fingerprint / Face ID)';
+  String get enterPin => isId ? 'Masukkan PIN 6 Digit' : 'Enter 6-Digit PIN';
+  String get createPin => isId ? 'Buat PIN 6 Digit' : 'Create 6-Digit PIN';
+  String get confirmPin => isId ? 'Konfirmasi PIN 6 Digit' : 'Confirm 6-Digit PIN';
+  String get wrongPin => isId ? 'PIN salah, coba lagi' : 'Incorrect PIN, try again';
+  String get notifications => isId ? 'Notifikasi & Pengingat' : 'Notifications & Alerts';
+  String get upcomingBills => isId ? 'Tagihan Berulang Mendatang' : 'Upcoming Recurring Bills';
+  String get budgetAlerts => isId ? 'Peringatan Anggaran' : 'Budget Alerts';
+  String get noAlerts => isId ? 'Semua anggaran dalam batas aman' : 'All card budgets are healthy';
+  String get transactionDetails => isId ? 'Detail Transaksi' : 'Transaction Details';
+  String get editTransaction => isId ? 'Edit Transaksi' : 'Edit Transaction';
+  String get deleteTransaction => isId ? 'Hapus Transaksi' : 'Delete Transaction';
+  String get category => isId ? 'Kategori' : 'Category';
+  String get note => isId ? 'Catatan' : 'Note';
+  String get cancel => isId ? 'Batal' : 'Cancel';
+  String get delete => isId ? 'Hapus' : 'Delete';
+  String get save => isId ? 'Simpan' : 'Save';
+
+  // Phase 3: Cloud Sync & Backup
+  String get cloudSync => isId ? 'Sinkronisasi Cloud & Backup' : 'Cloud Sync & Backup';
+  String get cloudSyncSubtitle => isId
+      ? 'Sinkronkan data terenkripsi antar perangkat via Supabase'
+      : 'Sync encrypted data across devices via Supabase';
+  String get syncNow => isId ? 'Sinkronkan Sekarang' : 'Sync Now';
+  String get syncing => isId ? 'Menyinkronkan...' : 'Syncing...';
+  String get synced => isId ? 'Tersinkronisasi' : 'Synced';
+  String get offlineMode => isId ? 'Mode Offline (Tersimpan Lokal)' : 'Offline Mode (Saved Locally)';
+  String get notConfigured => isId ? 'Belum Dikonfigurasi' : 'Not Configured';
+  String get signIn => isId ? 'Masuk' : 'Sign In';
+  String get signUp => isId ? 'Daftar Akun' : 'Create Account';
+  String get signOut => isId ? 'Keluar' : 'Sign Out';
+  String get supabaseUrlLabel => isId ? 'Supabase Project URL (HTTPS)' : 'Supabase Project URL (HTTPS)';
+  String get supabaseKeyLabel => isId ? 'Supabase Anon Key' : 'Supabase Anon Key';
+  String get connectCloud => isId ? 'Hubungkan Supabase' : 'Connect Supabase';
+
+  // Phase 3: Recurring Bills
+  String get recurringBills => isId ? 'Tagihan Berulang' : 'Recurring Bills';
+  String get recurringSubtitle => isId
+      ? 'Kelola langganan & auto-catat tagihan bulanan'
+      : 'Manage subscriptions & auto-post monthly bills';
+  String get addBill => isId ? '+ Tambah Tagihan' : '+ Add Bill';
+  String get billTitle => isId ? 'Nama Tagihan / Langganan' : 'Bill / Subscription Name';
+  String get dueDayLabel => isId ? 'Tanggal Jatuh Tempo (1-28)' : 'Due Day of Month (1-28)';
+  String get autoPostLabel => isId ? 'Auto-Catat Saat Jatuh Tempo' : 'Auto-Post on Due Date';
+  String get payNow => isId ? 'Catat Sekarang' : 'Pay Now';
+  String get paidThisMonth => isId ? 'Lunas bulan ini' : 'Paid this month';
+  String dueInDays(int days) => days == 0
+      ? (isId ? 'Jatuh tempo hari ini' : 'Due today')
+      : (isId ? 'Dalam $days hari' : 'Due in $days days');
+  String get monthlyCommitment => isId ? 'Komitmen Bulanan' : 'Monthly Commitment';
+  String get manageBills => isId ? 'Kelola' : 'Manage';
+
+  // Phase 3: Home Screen Widget
+  String get homeWidgetTitle => isId ? 'Widget Layar Utama' : 'Home Screen Widget';
+  String get homeWidgetSynced => isId
+      ? 'Data widget layar utama diperbarui'
+      : 'Home screen widget updated';
+  String get refreshWidget => isId ? 'Perbarui Widget' : 'Refresh Widget';
+}

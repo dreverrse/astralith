@@ -1,0 +1,418 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import '../../../core/theme/astralith_colors.dart';
+import '../../../core/theme/astralith_theme.dart';
+import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/merchant_avatar.dart';
+import '../../../data/models/transaction_record.dart';
+import '../../../state/astralith_providers.dart';
+
+/// Transaction Detail, Edit & Delete Sheet (PRD Section 5.1.4 & Fase 2)
+class TransactionDetailSheet extends ConsumerStatefulWidget {
+  const TransactionDetailSheet({
+    super.key,
+    required this.transaction,
+  });
+
+  final TransactionRecord transaction;
+
+  @override
+  ConsumerState<TransactionDetailSheet> createState() =>
+      _TransactionDetailSheetState();
+}
+
+class _TransactionDetailSheetState
+    extends ConsumerState<TransactionDetailSheet> {
+  bool _isEditing = false;
+  late TextEditingController _merchantCtrl;
+  late TextEditingController _amountCtrl;
+  late TextEditingController _noteCtrl;
+  late String _category;
+
+  static const _categories = [
+    'Food & Dining',
+    'Transport',
+    'Tech & Gear',
+    'Subscriptions',
+    'Travel',
+    'Transfer',
+    'Freelance',
+    'Cash',
+    'General',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    final state = ref.read(astralithProvider).valueOrNull;
+    final displayCurrency = state?.displayCurrency ?? 'USD';
+    final displayAmt = CurrencyFormatter.convert(
+      amount: widget.transaction.amount,
+      fromCurrency: widget.transaction.currency,
+      toCurrency: displayCurrency,
+    );
+    _merchantCtrl = TextEditingController(text: widget.transaction.merchantName);
+    _amountCtrl = TextEditingController(
+      text: displayCurrency == 'IDR'
+          ? displayAmt.round().toString()
+          : displayAmt.toStringAsFixed(2),
+    );
+    _noteCtrl = TextEditingController(text: widget.transaction.note ?? '');
+    _category = _categories.contains(widget.transaction.category)
+        ? widget.transaction.category
+        : 'General';
+  }
+
+  @override
+  void dispose() {
+    _merchantCtrl.dispose();
+    _amountCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(astralithProvider).valueOrNull;
+    if (state == null) return const SizedBox.shrink();
+
+    final s = state.strings;
+    final tx = widget.transaction;
+    final card = state.cardsById[tx.cardId];
+    final isIncome = tx.type == TransactionType.income;
+    final displayAmount = CurrencyFormatter.convert(
+      amount: tx.amount,
+      fromCurrency: tx.currency,
+      toCurrency: state.displayCurrency,
+    );
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: AstralithColors.pureWhite,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AstralithTheme.sheetRadius),
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        14,
+        24,
+        MediaQuery.of(context).viewInsets.bottom + 28,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDCDCE0),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                MerchantAvatar(
+                  name: tx.merchantName,
+                  category: tx.category,
+                  dotColor: card?.colorTheme.primary,
+                  size: 52,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _isEditing ? s.editTransaction : tx.merchantName,
+                        style: const TextStyle(
+                          color: AstralithColors.expenseInk,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        DateFormat('dd MMM yyyy · HH:mm').format(tx.createdAt),
+                        style: const TextStyle(
+                          color: AstralithColors.secondaryGray,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  CurrencyFormatter.formatTransactionRow(
+                    displayAmount,
+                    currency: state.displayCurrency,
+                    isIncome: isIncome,
+                  ),
+                  style: AstralithTheme.numericStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: isIncome
+                        ? AstralithColors.vibrantGreen
+                        : AstralithColors.expenseInk,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            if (!_isEditing) ...[
+              _InfoRow(
+                label: s.cards,
+                value: card != null
+                    ? '${card.label} · •••• ${card.lastFour}'
+                    : tx.cardId,
+                dotColor: card?.colorTheme.primary,
+              ),
+              _InfoRow(label: s.category, value: tx.category),
+              _InfoRow(
+                label: s.note,
+                value: (tx.note != null && tx.note!.isNotEmpty) ? tx.note! : '—',
+              ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        AstralithHaptics.light();
+                        setState(() => _isEditing = true);
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AstralithColors.expenseInk,
+                        side: const BorderSide(color: Color(0xFFDCDCE0)),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      icon: const Icon(Icons.edit_rounded, size: 18),
+                      label: Text(
+                        s.editTransaction,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        AstralithHaptics.medium();
+                        await ref
+                            .read(astralithProvider.notifier)
+                            .deleteTransaction(tx);
+                        if (context.mounted) Navigator.of(context).pop();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AstralithColors.errorRed.withOpacity(0.12),
+                        foregroundColor: AstralithColors.errorRed,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                      label: Text(
+                        s.delete,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ] else ...[
+              _LightField(controller: _merchantCtrl, label: 'Merchant'),
+              const SizedBox(height: 12),
+              _LightField(
+                controller: _amountCtrl,
+                label: 'Amount (${state.displayCurrency})',
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: _category,
+                dropdownColor: AstralithColors.pureWhite,
+                style: const TextStyle(
+                  color: AstralithColors.expenseInk,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
+                decoration: InputDecoration(
+                  labelText: s.category,
+                  labelStyle: const TextStyle(color: AstralithColors.secondaryGray),
+                  filled: true,
+                  fillColor: AstralithColors.softGrayPill,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                items: _categories
+                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => _category = v);
+                },
+              ),
+              const SizedBox(height: 12),
+              _LightField(controller: _noteCtrl, label: s.note),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => setState(() => _isEditing = false),
+                      child: Text(
+                        s.cancel,
+                        style: const TextStyle(color: AstralithColors.secondaryGray),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        final parsed = double.tryParse(
+                          _amountCtrl.text.replaceAll(',', '').trim(),
+                        );
+                        if (parsed == null || parsed <= 0) {
+                          AstralithHaptics.error();
+                          return;
+                        }
+                        AstralithHaptics.medium();
+                        await ref.read(astralithProvider.notifier).updateTransaction(
+                              previous: tx,
+                              merchantName: _merchantCtrl.text.trim().isEmpty
+                                  ? tx.merchantName
+                                  : _merchantCtrl.text.trim(),
+                              category: _category,
+                              amountInDisplayCurrency: parsed,
+                              note: _noteCtrl.text,
+                            );
+                        if (context.mounted) Navigator.of(context).pop();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AstralithColors.expenseInk,
+                        foregroundColor: AstralithColors.pureWhite,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      child: Text(
+                        s.saveChanges,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.label,
+    required this.value,
+    this.dotColor,
+  });
+
+  final String label;
+  final String value;
+  final Color? dotColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AstralithColors.sheetDivider)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: AstralithColors.secondaryGray,
+              fontSize: 14,
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (dotColor != null) ...[
+                Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 7),
+              ],
+              Text(
+                value,
+                style: const TextStyle(
+                  color: AstralithColors.expenseInk,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LightField extends StatelessWidget {
+  const _LightField({
+    required this.controller,
+    required this.label,
+    this.keyboardType,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final TextInputType? keyboardType;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      keyboardType: keyboardType,
+      style: const TextStyle(
+        color: AstralithColors.expenseInk,
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+      ),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(color: AstralithColors.secondaryGray),
+        filled: true,
+        fillColor: AstralithColors.softGrayPill,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+}
