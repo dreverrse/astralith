@@ -180,4 +180,11 @@ class AppStrings {
       : 'Enter a valid email & password (min 6 characters)';
   String get connectedViaGoogle =>
       isId ? 'Terhubung dengan Google' : 'Connected with Google';
+  String get pressBackAgainToExit => isId
+      ? 'Tekan kembali sekali lagi untuk keluar'
+      : 'Press back again to exit Astralith';
+  String get totalIncome => isId ? 'Pemasukan' : 'Income';
+  String get netCashflow => isId ? 'Arus Kas Bersih' : 'Net Flow';
+  String get tapCategoryHint =>
+      isId ? 'Ketuk kategori untuk detail' : 'Tap a category to inspect';
 }

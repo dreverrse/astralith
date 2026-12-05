@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/astralith_colors.dart';
+import '../../core/utils/haptics.dart';
 import '../../core/widgets/astralith_page_route.dart';
 import '../../state/astralith_providers.dart';
 import '../auth/login_screen.dart';
@@ -13,9 +15,9 @@ import '../security/pin_lock_screen.dart';
 import '../transfer/send_request_sheet.dart';
 import 'widgets/floating_pill_dock.dart';
 
-/// Ultra-smooth 60/120 FPS Gesture-First App Shell (v1.3.0)
-/// Keeps all 3 main tabs alive in memory (zero rebuild jank on swipe) and avoids
-/// offscreen Opacity saveLayer passes during horizontal scrolling.
+/// Ultra-smooth 60/120 FPS Gesture-First App Shell with Smart Android Back Handling (v1.4.0)
+/// - Back on Insights/Cards returns smoothly to Home instead of closing the app.
+/// - Back on Home requires double-back within 2 seconds to exit.
 class AstralithShell extends ConsumerStatefulWidget {
   const AstralithShell({super.key});
 
@@ -28,6 +30,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
   final ValueNotifier<double> _pagePosition = ValueNotifier<double>(1.0);
   StreamSubscription<Uri?>? _widgetClickSub;
   bool _isAnimatingToPage = false;
+  DateTime? _lastBackPressedAt;
 
   @override
   void initState() {
@@ -112,6 +115,49 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
     }
   }
 
+  void _handleBackNavigation(AstralithState state) {
+    // 1. If on Insights (0) or Cards (2), smoothly return to Home (1)
+    if (state.activeTabIndex != 1) {
+      AstralithHaptics.light();
+      _animateToPage(1);
+      return;
+    }
+
+    // 2. If already on Home (1), require double-back within 2 seconds to exit
+    final now = DateTime.now();
+    if (_lastBackPressedAt == null ||
+        now.difference(_lastBackPressedAt!) > const Duration(seconds: 2)) {
+      _lastBackPressedAt = now;
+      AstralithHaptics.light();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              state.strings.pressBackAgainToExit,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AstralithColors.pureWhite,
+                fontWeight: FontWeight.w600,
+                fontSize: 13.5,
+              ),
+            ),
+            duration: const Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: const Color(0xEE232327),
+            margin: const EdgeInsets.fromLTRB(44, 0, 44, 92),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+              side: BorderSide(color: Colors.white.withOpacity(0.14)),
+            ),
+          ),
+        );
+      return;
+    }
+
+    SystemNavigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final asyncState = ref.watch(astralithProvider);
@@ -146,45 +192,55 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
             mode: PinLockMode.unlock,
           );
         } else {
-          activeScreen = Scaffold(
+          activeScreen = PopScope(
             key: const ValueKey('main_shell'),
-            backgroundColor: AstralithColors.obsidianBg,
-            body: Stack(
-              children: [
-                PageView(
-                  controller: _pageController,
-                  allowImplicitScrolling: true,
-                  physics: const ClampingScrollPhysics(),
-                  onPageChanged: (index) {
-                    if (!_isAnimatingToPage) {
-                      ref.read(astralithProvider.notifier).setActiveTab(index);
-                    }
-                  },
-                  children: [
-                    const _KeepAliveTab(child: InsightsScreen()),
-                    _KeepAliveTab(
-                      child: HomeScreen(
-                        onNavigateToCards: () => _animateToPage(2),
-                        onNavigateToInsights: () => _animateToPage(0),
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) {
+                _handleBackNavigation(state);
+              }
+            },
+            child: Scaffold(
+              backgroundColor: AstralithColors.obsidianBg,
+              body: Stack(
+                children: [
+                  PageView(
+                    controller: _pageController,
+                    allowImplicitScrolling: true,
+                    physics: const ClampingScrollPhysics(),
+                    onPageChanged: (index) {
+                      if (!_isAnimatingToPage) {
+                        ref
+                            .read(astralithProvider.notifier)
+                            .setActiveTab(index);
+                      }
+                    },
+                    children: [
+                      const _KeepAliveTab(child: InsightsScreen()),
+                      _KeepAliveTab(
+                        child: HomeScreen(
+                          onNavigateToCards: () => _animateToPage(2),
+                          onNavigateToInsights: () => _animateToPage(0),
+                        ),
+                      ),
+                      const _KeepAliveTab(child: CardsScreen()),
+                    ],
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: ValueListenableBuilder<double>(
+                      valueListenable: _pagePosition,
+                      builder: (_, pos, __) => FloatingPillDock(
+                        activeIndex: state.activeTabIndex,
+                        pagePosition: pos,
+                        onSelect: _animateToPage,
                       ),
                     ),
-                    const _KeepAliveTab(child: CardsScreen()),
-                  ],
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: ValueListenableBuilder<double>(
-                    valueListenable: _pagePosition,
-                    builder: (_, pos, __) => FloatingPillDock(
-                      activeIndex: state.activeTabIndex,
-                      pagePosition: pos,
-                      onSelect: _animateToPage,
-                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         }
