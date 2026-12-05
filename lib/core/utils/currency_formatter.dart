@@ -6,17 +6,25 @@ class MoneyParts {
     required this.prefixSymbol,
     required this.integerPart,
     required this.decimalPart,
+    this.suffixUnit = '',
   });
 
   final String sign;
   final String prefixSymbol;
   final String integerPart;
   final String decimalPart;
+  final String suffixUnit;
 }
 
-/// Multi-currency formatter supporting USD & IDR (PRD Section 3.2 & Multi-currency)
+/// Multi-currency formatter supporting USD & IDR with bilingual compact units:
+/// - Indonesian ('id'): jt (10^6), M (10^9), T (10^12)
+/// - English ('en'): M (10^6), B (10^9), T (10^12)
 abstract final class CurrencyFormatter {
   static const double usdToIdrRate = 16000.0;
+
+  static const double _million = 1e6;
+  static const double _billion = 1e9;
+  static const double _trillion = 1e12;
 
   static String symbolFor(String currency) {
     return currency.toUpperCase() == 'IDR' ? 'Rp ' : '\$ ';
@@ -40,16 +48,66 @@ abstract final class CurrencyFormatter {
     return amount;
   }
 
+  static ({double scaled, String unit})? _compactScale(
+    double absVal, {
+    required String languageCode,
+  }) {
+    final isId = languageCode.toLowerCase() == 'id';
+    if (absVal >= _trillion) {
+      return (scaled: absVal / _trillion, unit: ' T');
+    }
+    if (absVal >= _billion) {
+      return (scaled: absVal / _billion, unit: isId ? ' M' : ' B');
+    }
+    if (absVal >= _million) {
+      return (scaled: absVal / _million, unit: isId ? ' jt' : ' M');
+    }
+    return null;
+  }
+
+  static String _trimTrailingZeros(String twoDec) {
+    if (twoDec == '00') return '';
+    if (twoDec.endsWith('0')) return twoDec.substring(0, 1);
+    return twoDec;
+  }
+
   static MoneyParts splitParts(
     double amount, {
     required String currency,
+    String languageCode = 'en',
+    bool compact = false,
     bool showSign = false,
     bool showDecimals = true,
   }) {
     final isIdr = currency.toUpperCase() == 'IDR';
+    final isIdLang = languageCode.toLowerCase() == 'id';
     final isNeg = amount < 0;
     final absVal = amount.abs();
     final sign = isNeg ? '-' : (showSign && absVal > 0 ? '+' : '');
+    final prefix = isIdr ? 'Rp ' : '\$ ';
+
+    if (compact) {
+      final scaledInfo = _compactScale(absVal, languageCode: languageCode);
+      if (scaledInfo != null) {
+        final scaled = scaledInfo.scaled;
+        final intPart = scaled.truncate();
+        final frac = ((scaled - intPart) * 100).round();
+        final adjustedInt = frac >= 100 ? intPart + 1 : intPart;
+        final adjustedFrac = frac >= 100 ? 0 : frac;
+        final trimmedDec =
+            _trimTrailingZeros(adjustedFrac.toString().padLeft(2, '0'));
+        final sep = isIdLang ? ',' : '.';
+
+        return MoneyParts(
+          sign: sign,
+          prefixSymbol: prefix,
+          integerPart: NumberFormat('#,##0', isIdLang ? 'id_ID' : 'en_US')
+              .format(adjustedInt),
+          decimalPart: trimmedDec.isEmpty ? '' : '$sep$trimmedDec',
+          suffixUnit: scaledInfo.unit,
+        );
+      }
+    }
 
     if (isIdr) {
       final formatter = NumberFormat('#,##0', 'id_ID');
@@ -83,15 +141,28 @@ abstract final class CurrencyFormatter {
     );
   }
 
-  /// Formats transaction row amount matching PRD Section 5.1 style:
-  /// Expense: "-60 $" or "-Rp 960.000", Income: "2 000 $" or "+Rp 32.000.000"
+  /// Formats transaction row amount (compacts values >= 1M cleanly into jt/M/B/T).
   static String formatTransactionRow(
     double amount, {
     required String currency,
     required bool isIncome,
+    String languageCode = 'en',
+    bool compact = true,
   }) {
     final isIdr = currency.toUpperCase() == 'IDR';
     final absVal = amount.abs();
+
+    if (compact && absVal >= _million) {
+      final parts = splitParts(
+        absVal,
+        currency: currency,
+        languageCode: languageCode,
+        compact: true,
+      );
+      final body =
+          '${parts.prefixSymbol}${parts.integerPart}${parts.decimalPart}${parts.suffixUnit}';
+      return isIncome ? '+$body' : '-$body';
+    }
 
     if (isIdr) {
       final numStr = NumberFormat('#,##0', 'id_ID').format(absVal.round());
@@ -106,7 +177,22 @@ abstract final class CurrencyFormatter {
     return isIncome ? '$spaced \$' : '-$spaced \$';
   }
 
-  static String formatInline(double amount, {required String currency}) {
+  static String formatInline(
+    double amount, {
+    required String currency,
+    String languageCode = 'en',
+    bool compact = false,
+  }) {
+    if (compact && amount.abs() >= _million) {
+      final parts = splitParts(
+        amount,
+        currency: currency,
+        languageCode: languageCode,
+        compact: true,
+      );
+      return '${parts.sign}${parts.prefixSymbol}${parts.integerPart}${parts.decimalPart}${parts.suffixUnit}';
+    }
+
     final isIdr = currency.toUpperCase() == 'IDR';
     if (isIdr) {
       return 'Rp ${NumberFormat('#,##0', 'id_ID').format(amount.round())}';

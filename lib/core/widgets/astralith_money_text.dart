@@ -4,12 +4,14 @@ import '../theme/astralith_theme.dart';
 import '../utils/currency_formatter.dart';
 
 /// Displays tabular money typography with smooth animated rolling numbers
-/// where integer digits are bold and decimal digits (.43) are smaller and dimmed (PRD 3.2).
+/// and optional bilingual compact suffixes (ID: jt/M/T, EN: M/B/T).
 class AstralithMoneyText extends StatelessWidget {
   const AstralithMoneyText({
     super.key,
     required this.amount,
     required this.currency,
+    this.languageCode = 'en',
+    this.compact = false,
     this.fontSize = 42,
     this.decimalScale = 0.62,
     this.color = AstralithColors.pureWhite,
@@ -18,11 +20,13 @@ class AstralithMoneyText extends StatelessWidget {
     this.showSign = false,
     this.showDecimals = true,
     this.animate = true,
-    this.duration = const Duration(milliseconds: 520),
+    this.duration = const Duration(milliseconds: 420),
   });
 
   final double amount;
   final String currency;
+  final String languageCode;
+  final bool compact;
   final double fontSize;
   final double decimalScale;
   final Color color;
@@ -37,6 +41,8 @@ class AstralithMoneyText extends StatelessWidget {
     final parts = CurrencyFormatter.splitParts(
       value,
       currency: currency,
+      languageCode: languageCode,
+      compact: compact,
       showSign: showSign,
       showDecimals: showDecimals,
     );
@@ -57,7 +63,7 @@ class AstralithMoneyText extends StatelessWidget {
             TextSpan(
               text: parts.prefixSymbol,
               style: AstralithTheme.numericStyle(
-                fontSize: fontSize * 0.78,
+                fontSize: fontSize * 0.74,
                 fontWeight: FontWeight.w600,
                 color: color.withOpacity(0.85),
               ),
@@ -79,6 +85,15 @@ class AstralithMoneyText extends StatelessWidget {
                 color: decimalColor,
               ),
             ),
+          if (parts.suffixUnit.isNotEmpty)
+            TextSpan(
+              text: parts.suffixUnit,
+              style: AstralithTheme.numericStyle(
+                fontSize: fontSize * 0.72,
+                fontWeight: FontWeight.w700,
+                color: color.withOpacity(0.92),
+              ),
+            ),
         ],
       ),
       maxLines: 1,
@@ -93,7 +108,7 @@ class AstralithMoneyText extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: amount),
       duration: duration,
-      curve: Curves.easeOutExpo,
+      curve: Curves.easeOutCubic,
       builder: (_, animatedValue, __) => _buildFormatted(animatedValue),
     );
   }

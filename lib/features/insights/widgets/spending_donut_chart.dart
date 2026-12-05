@@ -25,6 +25,7 @@ class SpendingDonutChart extends StatelessWidget {
     required this.segments,
     required this.totalAmount,
     required this.currency,
+    this.languageCode = 'en',
     required this.centerSubtitle,
     this.selectedIndex,
     this.onTapCenter,
@@ -33,6 +34,7 @@ class SpendingDonutChart extends StatelessWidget {
   final List<DonutSegment> segments;
   final double totalAmount;
   final String currency;
+  final String languageCode;
   final String centerSubtitle;
   final int? selectedIndex;
   final VoidCallback? onTapCenter;
@@ -127,6 +129,8 @@ class SpendingDonutChart extends StatelessWidget {
                             CurrencyFormatter.formatInline(
                               displayValue,
                               currency: currency,
+                              languageCode: languageCode,
+                              compact: true,
                             ),
                             style: AstralithTheme.numericStyle(
                               fontSize: 17,

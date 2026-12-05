@@ -12,6 +12,7 @@ class SpendingSummaryWidget extends StatelessWidget {
     required this.label,
     required this.monthlySpending,
     required this.currency,
+    this.languageCode = 'en',
     required this.topMerchants,
     required this.onTap,
   });
@@ -19,6 +20,7 @@ class SpendingSummaryWidget extends StatelessWidget {
   final String label;
   final double monthlySpending;
   final String currency;
+  final String languageCode;
   final List<TransactionRecord> topMerchants;
   final VoidCallback onTap;
 
@@ -67,6 +69,8 @@ class SpendingSummaryWidget extends StatelessWidget {
                             CurrencyFormatter.formatInline(
                               animatedVal,
                               currency: currency,
+                              languageCode: languageCode,
+                              compact: true,
                             ),
                             style: AstralithTheme.numericStyle(
                               fontSize: 21,

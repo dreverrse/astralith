@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
+import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_money_text.dart';
@@ -226,10 +227,46 @@ class HomeScreen extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(height: 6),
-                            AstralithMoneyText(
-                              amount: state.totalActiveBalance,
-                              currency: state.displayCurrency,
-                              fontSize: 38,
+                            GestureDetector(
+                              onTap: () {
+                                if (state.totalActiveBalance.abs() >= 1e6) {
+                                  AstralithHaptics.light();
+                                  ScaffoldMessenger.of(context)
+                                    ..hideCurrentSnackBar()
+                                    ..showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          '${s.totalBalance}: ${CurrencyFormatter.formatInline(state.totalActiveBalance, currency: state.displayCurrency)}',
+                                          textAlign: TextAlign.center,
+                                          style: AstralithTheme.numericStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        duration: const Duration(seconds: 2),
+                                        behavior: SnackBarBehavior.floating,
+                                        backgroundColor: const Color(0xEE232327),
+                                        margin: const EdgeInsets.fromLTRB(
+                                          36,
+                                          0,
+                                          36,
+                                          92,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(22),
+                                        ),
+                                      ),
+                                    );
+                                }
+                              },
+                              child: AstralithMoneyText(
+                                amount: state.totalActiveBalance,
+                                currency: state.displayCurrency,
+                                languageCode: state.user.languageCode,
+                                compact: true,
+                                fontSize: 38,
+                              ),
                             ),
                             const SizedBox(height: 16),
                             Wrap(
@@ -295,6 +332,7 @@ class HomeScreen extends ConsumerWidget {
                   label: s.spending,
                   monthlySpending: state.currentMonthSpending,
                   currency: state.displayCurrency,
+                  languageCode: state.user.languageCode,
                   topMerchants: state.topSpendingItems,
                   onTap: () {
                     AstralithHaptics.light();
@@ -310,6 +348,7 @@ class HomeScreen extends ConsumerWidget {
             transactions: state.transactions,
             cardsById: state.cardsById,
             displayCurrency: state.displayCurrency,
+            languageCode: state.user.languageCode,
             strings: s,
             onTapTransaction: (tx) {
               showModalBottomSheet(

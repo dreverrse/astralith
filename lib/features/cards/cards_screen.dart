@@ -60,7 +60,7 @@ class CardsScreen extends ConsumerWidget {
                             ),
                           ),
                           Text(
-                            '${state.cards.where((c) => c.isActive).length}/${state.cards.length} active · ${CurrencyFormatter.formatInline(state.totalActiveBalance, currency: state.displayCurrency)}',
+                            '${state.cards.where((c) => c.isActive).length}/${state.cards.length} active · ${CurrencyFormatter.formatInline(state.totalActiveBalance, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -116,6 +116,7 @@ class CardsScreen extends ConsumerWidget {
                         card: card,
                         holderName: state.user.name.toUpperCase(),
                         displayCurrency: state.displayCurrency,
+                        languageCode: state.user.languageCode,
                         monthlySpentInCardCurrency: spentUsd,
                         frozenBadgeText: s.frozenBadge,
                         freezeLabel: card.isFrozen ? s.unfreeze : s.freeze,
@@ -355,6 +356,7 @@ class _Glass3DWalletCardTile extends StatelessWidget {
     required this.card,
     required this.holderName,
     required this.displayCurrency,
+    this.languageCode = 'en',
     required this.monthlySpentInCardCurrency,
     required this.frozenBadgeText,
     required this.freezeLabel,
@@ -369,6 +371,7 @@ class _Glass3DWalletCardTile extends StatelessWidget {
   final WalletCard card;
   final String holderName;
   final String displayCurrency;
+  final String languageCode;
   final double monthlySpentInCardCurrency;
   final String frozenBadgeText;
   final String freezeLabel;
@@ -567,6 +570,8 @@ class _Glass3DWalletCardTile extends StatelessWidget {
                             child: AstralithMoneyText(
                               amount: displayBalance,
                               currency: displayCurrency,
+                              languageCode: languageCode,
+                              compact: true,
                               fontSize: 30,
                               color: AstralithColors.pureWhite,
                               decimalColor: Colors.white.withOpacity(0.55),

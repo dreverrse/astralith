@@ -16,6 +16,7 @@ class TransactionsBottomSheet extends StatefulWidget {
     required this.transactions,
     required this.cardsById,
     required this.displayCurrency,
+    this.languageCode = 'en',
     required this.strings,
     required this.onTapTransaction,
   });
@@ -23,6 +24,7 @@ class TransactionsBottomSheet extends StatefulWidget {
   final List<TransactionRecord> transactions;
   final Map<String, WalletCard> cardsById;
   final String displayCurrency;
+  final String languageCode;
   final AppStrings strings;
   final ValueChanged<TransactionRecord> onTapTransaction;
 
@@ -303,6 +305,7 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                                       displayAmount,
                                       currency: widget.displayCurrency,
                                       isIncome: isIncome,
+                                      languageCode: widget.languageCode,
                                     ),
                                     style: AstralithTheme.numericStyle(
                                       fontSize: 15.5,

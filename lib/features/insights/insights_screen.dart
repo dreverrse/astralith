@@ -188,6 +188,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                       label: s.totalIncome,
                       amount: totalPeriodIncome,
                       currency: state.displayCurrency,
+                      languageCode: state.user.languageCode,
                       accentColor: AstralithColors.vibrantGreen,
                       icon: Icons.south_west_rounded,
                     ),
@@ -198,6 +199,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                       label: s.spending,
                       amount: totalPeriodSpend,
                       currency: state.displayCurrency,
+                      languageCode: state.user.languageCode,
                       accentColor: AstralithColors.solarYellow,
                       icon: Icons.north_east_rounded,
                     ),
@@ -218,6 +220,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                         segments: donutSegments,
                         totalAmount: totalPeriodSpend,
                         currency: state.displayCurrency,
+                        languageCode: state.user.languageCode,
                         centerSubtitle: s.spending,
                         selectedIndex: _selectedCategoryIndex,
                         onTapCenter: () {
@@ -308,6 +311,8 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                                       CurrencyFormatter.formatInline(
                                         seg.value,
                                         currency: state.displayCurrency,
+                                        languageCode: state.user.languageCode,
+                                        compact: true,
                                       ),
                                       style: AstralithTheme.numericStyle(
                                         fontSize: 13,
@@ -517,10 +522,12 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                               Flexible(
                                 child: Text(
                                   limitDisplay != null
-                                      ? '${CurrencyFormatter.formatInline(spentDisplay, currency: state.displayCurrency)} / ${CurrencyFormatter.formatInline(limitDisplay, currency: state.displayCurrency)}'
+                                      ? '${CurrencyFormatter.formatInline(spentDisplay, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)} / ${CurrencyFormatter.formatInline(limitDisplay, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}'
                                       : CurrencyFormatter.formatInline(
                                           spentDisplay,
                                           currency: state.displayCurrency,
+                                          languageCode: state.user.languageCode,
+                                          compact: true,
                                         ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -580,6 +587,8 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                                 CurrencyFormatter.formatInline(
                                   amt,
                                   currency: state.displayCurrency,
+                                  languageCode: state.user.languageCode,
+                                  compact: true,
                                 ),
                                 style: AstralithTheme.numericStyle(
                                   fontSize: 12.5,
@@ -747,6 +756,7 @@ class _CashflowCard extends StatelessWidget {
     required this.label,
     required this.amount,
     required this.currency,
+    this.languageCode = 'en',
     required this.accentColor,
     required this.icon,
   });
@@ -754,6 +764,7 @@ class _CashflowCard extends StatelessWidget {
   final String label;
   final double amount;
   final String currency;
+  final String languageCode;
   final Color accentColor;
   final IconData icon;
 
@@ -801,7 +812,12 @@ class _CashflowCard extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    CurrencyFormatter.formatInline(amount, currency: currency),
+                    CurrencyFormatter.formatInline(
+                      amount,
+                      currency: currency,
+                      languageCode: languageCode,
+                      compact: true,
+                    ),
                     style: AstralithTheme.numericStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
