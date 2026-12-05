@@ -359,7 +359,7 @@ abstract final class WalletBrandRegistry {
       id: 'ledger',
       displayName: 'Ledger',
       category: WalletBrandCategory.crypto,
-      keywords: ['ledger', 'trezor', 'cold wallet', 'crypto'],
+      keywords: ['ledger', 'trezor', 'cold wallet'],
       gradient: [Color(0xFF36363D), Color(0xFF1E1E24), Color(0xFF111114)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'L',
@@ -453,23 +453,37 @@ abstract final class WalletBrandRegistry {
       all.where((b) => b.category == category).toList();
 
   /// Matches a card/wallet label to a known E-Wallet, Crypto Wallet, or Bank brand.
-  /// Returns null for generic wallets (so they use their custom color theme).
+  /// Prefers the longest keyword match (e.g. "Phantom SOL" -> Phantom over SOL),
+  /// with earliest position as tie-breaker and word-boundary checks for short keywords.
   static WalletBrand? match(String label) {
     final normalized = label.trim().toLowerCase();
     if (normalized.isEmpty) return null;
 
-    // Sort matches by longest keyword first to prevent e.g. 'bri' matching inside 'fabric'
-    // or 'ton' matching inside 'button' — enforce word-boundary checks for short keywords!
+    WalletBrand? bestBrand;
+    int bestLen = -1;
+    int bestIndex = 1 << 30;
+
     for (final brand in all) {
       for (final kw in brand.keywords) {
+        int matchIdx = -1;
         if (kw.length <= 3) {
           final reg = RegExp('(^|[^a-z0-9])${RegExp.escape(kw)}([^a-z0-9]|\$)');
-          if (reg.hasMatch(normalized)) return brand;
+          final m = reg.firstMatch(normalized);
+          if (m != null) matchIdx = m.start;
         } else {
-          if (normalized.contains(kw)) return brand;
+          matchIdx = normalized.indexOf(kw);
+        }
+
+        if (matchIdx != -1) {
+          if (kw.length > bestLen ||
+              (kw.length == bestLen && matchIdx < bestIndex)) {
+            bestLen = kw.length;
+            bestIndex = matchIdx;
+            bestBrand = brand;
+          }
         }
       }
     }
-    return null;
+    return bestBrand;
   }
 }
