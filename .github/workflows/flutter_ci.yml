@@ -33,6 +33,7 @@ jobs:
           if [ ! -f android/build.gradle ] && [ ! -f android/build.gradle.kts ]; then
             mkdir -p /tmp/astralith_custom_native
             cp android/app/src/main/AndroidManifest.xml /tmp/astralith_custom_native/
+            cp android/app/proguard-rules.pro /tmp/astralith_custom_native/
             cp -r android/app/src/main/kotlin /tmp/astralith_custom_native/
             cp -r android/app/src/main/res /tmp/astralith_custom_native/
             cp ios/Runner/Info.plist /tmp/astralith_custom_native/
@@ -40,10 +41,31 @@ jobs:
             rm -f test/widget_test.dart
             git checkout -- pubspec.yaml analysis_options.yaml README.md lib/ test/
             cp /tmp/astralith_custom_native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+            cp /tmp/astralith_custom_native/proguard-rules.pro android/app/proguard-rules.pro
             rm -rf android/app/src/main/kotlin
             cp -r /tmp/astralith_custom_native/kotlin android/app/src/main/kotlin
             cp -r /tmp/astralith_custom_native/res/* android/app/src/main/res/
             cp /tmp/astralith_custom_native/Info.plist ios/Runner/Info.plist
+
+            # Configure release build to prevent R8 from stripping SQLCipher/SecureStorage/HomeWidget JNI bindings
+            python3 - << 'PY'
+          import pathlib, re
+          kts = pathlib.Path("android/app/build.gradle.kts")
+          if kts.exists():
+              txt = kts.read_text()
+              replacement = (
+                  "release {\n"
+                  "            signingConfig = signingConfigs.getByName(\"debug\")\n"
+                  "            isMinifyEnabled = false\n"
+                  "            isShrinkResources = false\n"
+                  "            proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")\n"
+                  "        }"
+              )
+              txt = re.sub(r"release\s*\{[^}]*\}", replacement, txt, count=1, flags=re.S)
+              kts.write_text(txt)
+              print("Patched android/app/build.gradle.kts successfully:")
+              print(txt)
+          PY
           fi
 
       - name: Install dependencies

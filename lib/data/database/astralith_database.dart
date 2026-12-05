@@ -19,7 +19,10 @@ class AstralithDatabase {
   static const _dbVersion = 2;
 
   static const _secureStorage = FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    aOptions: AndroidOptions(
+      encryptedSharedPreferences: true,
+      resetOnError: true,
+    ),
   );
 
   Database? _database;

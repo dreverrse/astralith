@@ -17,6 +17,7 @@ android/local.properties
 android/key.properties
 *.jks
 *.keystore
+*.apk
 
 # iOS / macOS
 ios/Pods/

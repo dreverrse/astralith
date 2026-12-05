@@ -57,7 +57,10 @@ class CloudSyncService {
 
   final AstralithRepository _repository;
   static const _storage = FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    aOptions: AndroidOptions(
+      encryptedSharedPreferences: true,
+      resetOnError: true,
+    ),
   );
 
   static const _kSupabaseUrl = 'astralith_supabase_url';
@@ -82,8 +85,13 @@ class CloudSyncService {
     String anonKey = _envAnonKey;
 
     if (url.isEmpty || anonKey.isEmpty) {
-      url = (await _storage.read(key: _kSupabaseUrl)) ?? '';
-      anonKey = (await _storage.read(key: _kSupabaseAnonKey)) ?? '';
+      try {
+        url = (await _storage.read(key: _kSupabaseUrl)) ?? '';
+        anonKey = (await _storage.read(key: _kSupabaseAnonKey)) ?? '';
+      } catch (_) {
+        url = '';
+        anonKey = '';
+      }
     }
 
     if (url.isEmpty || anonKey.isEmpty) {
