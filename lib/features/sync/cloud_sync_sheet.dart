@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/astralith_icon.dart';
 import '../../services/cloud_sync_service.dart';
 import '../../state/astralith_providers.dart';
 
@@ -71,8 +72,8 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
             const SizedBox(height: 16),
             Row(
               children: [
-                const Icon(
-                  Icons.cloud_sync_rounded,
+                const AstralithIcon(
+                  AwesomeIcon.cloudSync,
                   color: AstralithColors.skyCyan,
                   size: 26,
                 ),
@@ -259,7 +260,11 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                           color: AstralithColors.obsidianBg,
                         ),
                       )
-                    : const Icon(Icons.sync_rounded, size: 20),
+                    : const AstralithIcon(
+                        AwesomeIcon.repeat,
+                        size: 20,
+                        color: AstralithColors.obsidianBg,
+                      ),
                 label: Text(
                   isBusy ? s.syncing : s.syncNow,
                   style: const TextStyle(fontWeight: FontWeight.w800),

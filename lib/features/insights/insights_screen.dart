@@ -5,6 +5,7 @@ import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
+import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_page_route.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../data/models/transaction_record.dart';
@@ -190,7 +191,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                       currency: state.displayCurrency,
                       languageCode: state.user.languageCode,
                       accentColor: AstralithColors.vibrantGreen,
-                      icon: Icons.south_west_rounded,
+                      icon: AwesomeIcon.receive,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -201,7 +202,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                       currency: state.displayCurrency,
                       languageCode: state.user.languageCode,
                       accentColor: AstralithColors.solarYellow,
-                      icon: Icons.north_east_rounded,
+                      icon: AwesomeIcon.send,
                     ),
                   ),
                 ],
@@ -367,9 +368,10 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        icon: const Icon(
-                          Icons.remove_circle_outline_rounded,
+                        icon: const AstralithIcon(
+                          AwesomeIcon.minusCircle,
                           size: 17,
+                          color: AstralithColors.obsidianBg,
                         ),
                         label: Flexible(
                           child: Text(
@@ -406,9 +408,10 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                             ),
                           ),
                         ),
-                        icon: const Icon(
-                          Icons.add_circle_outline_rounded,
+                        icon: const AstralithIcon(
+                          AwesomeIcon.addCircle,
                           size: 17,
+                          color: AstralithColors.vibrantGreen,
                         ),
                         label: Flexible(
                           child: Text(
@@ -639,8 +642,9 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                             color: AstralithColors.solarYellow.withOpacity(0.14),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            Icons.autorenew_rounded,
+                          alignment: Alignment.center,
+                          child: const AstralithIcon(
+                            AwesomeIcon.repeat,
                             color: AstralithColors.solarYellow,
                             size: 21,
                           ),
@@ -673,8 +677,9 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                             ],
                           ),
                         ),
-                        const Icon(
-                          Icons.chevron_right_rounded,
+                        const AstralithIcon(
+                          AwesomeIcon.arrowRight,
+                          size: 18,
                           color: AstralithColors.mutedDarkText,
                         ),
                       ],
@@ -705,7 +710,11 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        icon: const Icon(Icons.table_chart_rounded, size: 17),
+                        icon: const AstralithIcon(
+                          AwesomeIcon.exportCsv,
+                          size: 17,
+                          color: AstralithColors.pureWhite,
+                        ),
                         label: Text(
                           s.exportCsv,
                           maxLines: 1,
@@ -730,8 +739,11 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        icon:
-                            const Icon(Icons.picture_as_pdf_rounded, size: 17),
+                        icon: const AstralithIcon(
+                          AwesomeIcon.exportDoc,
+                          size: 17,
+                          color: AstralithColors.pureWhite,
+                        ),
                         label: Text(
                           s.exportPdf,
                           maxLines: 1,
@@ -766,7 +778,7 @@ class _CashflowCard extends StatelessWidget {
   final String currency;
   final String languageCode;
   final Color accentColor;
-  final IconData icon;
+  final AwesomeIcon icon;
 
   @override
   Widget build(BuildContext context) {
@@ -790,7 +802,8 @@ class _CashflowCard extends StatelessWidget {
               color: accentColor.withOpacity(0.16),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 17, color: accentColor),
+            alignment: Alignment.center,
+            child: AstralithIcon(icon, size: 17, color: accentColor),
           ),
           const SizedBox(width: 10),
           Expanded(

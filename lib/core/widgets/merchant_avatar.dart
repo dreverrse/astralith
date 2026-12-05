@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/astralith_colors.dart';
+import 'astralith_icon.dart';
 
 /// Circular merchant/recipient badge with optional wallet color-coded dot (PRD 1.3 & 5.1)
 class MerchantAvatar extends StatelessWidget {
@@ -22,28 +23,28 @@ class MerchantAvatar extends StatelessWidget {
   final Color? foregroundColor;
   final Color? borderColor;
 
-  static IconData? iconForCategoryOrMerchant(String name, String? category) {
+  static AwesomeIcon? iconForCategoryOrMerchant(String name, String? category) {
     final lower = '${name.toLowerCase()} ${(category ?? '').toLowerCase()}';
-    if (lower.contains('apple') || lower.contains('tech')) return Icons.devices_rounded;
-    if (lower.contains('coffee') || lower.contains('starbucks')) return Icons.coffee_rounded;
+    if (lower.contains('apple') || lower.contains('tech')) return AwesomeIcon.devices;
+    if (lower.contains('coffee') || lower.contains('starbucks')) return AwesomeIcon.coffee;
     if (lower.contains('food') || lower.contains('grocer') || lower.contains('dining')) {
-      return Icons.restaurant_rounded;
+      return AwesomeIcon.bag;
     }
     if (lower.contains('uber') || lower.contains('transport') || lower.contains('transit')) {
-      return Icons.directions_car_rounded;
+      return AwesomeIcon.car;
     }
     if (lower.contains('airbnb') || lower.contains('travel') || lower.contains('flight')) {
-      return Icons.flight_takeoff_rounded;
+      return AwesomeIcon.airplane;
     }
     if (lower.contains('cloud') || lower.contains('saas') || lower.contains('spotify') || lower.contains('sub')) {
-      return Icons.subscriptions_rounded;
+      return AwesomeIcon.repeat;
     }
     if (lower.contains('freelance') || lower.contains('studio') || lower.contains('salary') || lower.contains('income')) {
-      return Icons.arrow_downward_rounded;
+      return AwesomeIcon.arrowDown;
     }
-    if (lower.contains('cash')) return Icons.payments_rounded;
+    if (lower.contains('cash')) return AwesomeIcon.money;
     if (lower.contains('transfer') || lower.contains('vault') || lower.contains('pocket')) {
-      return Icons.swap_horiz_rounded;
+      return AwesomeIcon.swap;
     }
     return null;
   }
@@ -92,7 +93,7 @@ class MerchantAvatar extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: icon != null
-                ? Icon(icon, color: fg, size: size * 0.46)
+                ? AstralithIcon(icon, color: fg, size: size * 0.46)
                 : Text(
                     _initials,
                     style: TextStyle(

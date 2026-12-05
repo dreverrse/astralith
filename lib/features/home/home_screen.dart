@@ -5,6 +5,7 @@ import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
+import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_money_text.dart';
 import '../../core/widgets/astralith_page_route.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
@@ -112,8 +113,8 @@ class HomeScreen extends ConsumerWidget {
                                       ),
                                       if (state.user.isGoogleUser) ...[
                                         const SizedBox(width: 5),
-                                        const Icon(
-                                          Icons.verified_rounded,
+                                        const AstralithIcon(
+                                          AwesomeIcon.verify,
                                           color: AstralithColors.skyCyan,
                                           size: 14,
                                         ),
@@ -156,12 +157,13 @@ class HomeScreen extends ConsumerWidget {
                                 color: AstralithColors.glassBorder,
                               ),
                             ),
-                            child: Icon(
+                            alignment: Alignment.center,
+                            child: AstralithIcon(
                               unreadCount > 0
-                                  ? Icons.notifications_active_outlined
-                                  : Icons.notifications_none_rounded,
+                                  ? AwesomeIcon.notificationBing
+                                  : AwesomeIcon.notification,
                               color: AstralithColors.pureWhite,
-                              size: 22,
+                              size: 21,
                             ),
                           ),
                           if (unreadCount > 0)
@@ -276,7 +278,7 @@ class HomeScreen extends ConsumerWidget {
                                 // "Send" white pill + arrow icon
                                 _QuickActionPill(
                                   label: s.send,
-                                  icon: Icons.arrow_upward_rounded,
+                                  icon: AwesomeIcon.send,
                                   isPrimary: true,
                                   onTap: () {
                                     AstralithHaptics.light();
@@ -292,7 +294,7 @@ class HomeScreen extends ConsumerWidget {
                                 // "Request" translucent gray pill
                                 _QuickActionPill(
                                   label: s.request,
-                                  icon: Icons.arrow_downward_rounded,
+                                  icon: AwesomeIcon.receive,
                                   isPrimary: false,
                                   onTap: () {
                                     AstralithHaptics.light();
@@ -405,7 +407,7 @@ class _QuickActionPill extends StatelessWidget {
   });
 
   final String label;
-  final IconData icon;
+  final AwesomeIcon icon;
   final bool isPrimary;
   final VoidCallback onTap;
 
@@ -428,7 +430,7 @@ class _QuickActionPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
+              AstralithIcon(
                 icon,
                 size: 16,
                 color: isPrimary
@@ -505,7 +507,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
           const SizedBox(height: 8),
           SmoothSegmentedControl(
             labels: const ['English', 'Indonesia'],
-            icons: const [Icons.language_rounded, Icons.translate_rounded],
+            awesomeIcons: const [AwesomeIcon.global, AwesomeIcon.translate],
             selectedIndex: state.user.languageCode == 'id' ? 1 : 0,
             onChanged: (i) => notifier.setLanguage(i == 1 ? 'id' : 'en'),
           ),
@@ -523,7 +525,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
           const SizedBox(height: 8),
           SmoothSegmentedControl(
             labels: const ['USD (\$)', 'IDR (Rp)'],
-            icons: const [Icons.attach_money_rounded, Icons.payments_outlined],
+            awesomeIcons: const [AwesomeIcon.dollar, AwesomeIcon.money],
             selectedIndex: state.user.primaryCurrency == 'IDR' ? 1 : 0,
             onChanged: (i) => notifier.setPrimaryCurrency(i == 1 ? 'IDR' : 'USD'),
           ),
@@ -604,8 +606,9 @@ class _ProfileSettingsSheet extends ConsumerWidget {
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(
-                    Icons.cloud_sync_rounded,
+                  leading: const AstralithIcon(
+                    AwesomeIcon.cloudSync,
+                    size: 22,
                     color: AstralithColors.skyCyan,
                   ),
                   title: Text(
@@ -627,8 +630,9 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                       fontSize: 12,
                     ),
                   ),
-                  trailing: const Icon(
-                    Icons.chevron_right_rounded,
+                  trailing: const AstralithIcon(
+                    AwesomeIcon.arrowRight,
+                    size: 18,
                     color: AstralithColors.mutedDarkText,
                   ),
                   onTap: () {
@@ -644,8 +648,9 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                 ),
                 const Divider(height: 1, color: AstralithColors.glassBorder),
                 ListTile(
-                  leading: const Icon(
-                    Icons.logout_rounded,
+                  leading: const AstralithIcon(
+                    AwesomeIcon.logout,
+                    size: 22,
                     color: AstralithColors.errorRed,
                   ),
                   title: Text(

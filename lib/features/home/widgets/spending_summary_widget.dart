@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/astralith_colors.dart';
 import '../../../core/theme/astralith_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/astralith_icon.dart';
 import '../../../core/widgets/merchant_avatar.dart';
 import '../../../data/models/transaction_record.dart';
 
@@ -131,10 +132,10 @@ class SpendingSummaryWidget extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            Icon(
-              Icons.chevron_right_rounded,
+            AstralithIcon(
+              AwesomeIcon.arrowRight,
               color: Colors.white.withOpacity(0.45),
-              size: 20,
+              size: 18,
             ),
           ],
         ),

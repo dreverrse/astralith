@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/astralith_icon.dart';
 import '../../state/astralith_providers.dart';
 
 enum PinLockMode { unlock, setup }
@@ -143,8 +144,9 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
                 child: widget.mode == PinLockMode.setup
                     ? IconButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(
-                          Icons.close_rounded,
+                        icon: const AstralithIcon(
+                          AwesomeIcon.closeCircle,
+                          size: 22,
                           color: AstralithColors.pureWhite,
                         ),
                       )
@@ -163,8 +165,9 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
                     ],
                   ),
                 ),
-                child: const Icon(
-                  Icons.lock_rounded,
+                alignment: Alignment.center,
+                child: const AstralithIcon(
+                  AwesomeIcon.lock,
                   color: AstralithColors.obsidianBg,
                   size: 28,
                 ),
@@ -230,8 +233,8 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
                             (state?.user.biometricEnabled ?? false))
                         ? _PinKeyButton(
                             onTap: _tryBiometricUnlock,
-                            child: const Icon(
-                              Icons.fingerprint_rounded,
+                            child: const AstralithIcon(
+                              AwesomeIcon.fingerprint,
                               color: AstralithColors.solarYellow,
                               size: 28,
                             ),
@@ -252,8 +255,8 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
                   Expanded(
                     child: _PinKeyButton(
                       onTap: _onBackspace,
-                      child: const Icon(
-                        Icons.backspace_outlined,
+                      child: const AstralithIcon(
+                        AwesomeIcon.backspace,
                         color: AstralithColors.pureWhite,
                         size: 22,
                       ),

@@ -5,6 +5,7 @@ import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_page_route.dart';
 import '../../data/models/transaction_record.dart';
 import '../../state/astralith_providers.dart';
@@ -89,8 +90,8 @@ class NotificationsSheet extends ConsumerWidget {
           // Header with unread badge + Mark all read action
           Row(
             children: [
-              const Icon(
-                Icons.notifications_active_rounded,
+              const AstralithIcon(
+                AwesomeIcon.notificationBing,
                 color: AstralithColors.solarYellow,
                 size: 22,
               ),
@@ -160,8 +161,8 @@ class NotificationsSheet extends ConsumerWidget {
               child: Center(
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.done_all_rounded,
+                    AstralithIcon(
+                      AwesomeIcon.tickCircle,
                       size: 40,
                       color: AstralithColors.vibrantGreen.withOpacity(0.85),
                     ),
@@ -202,7 +203,7 @@ class NotificationsSheet extends ConsumerWidget {
                           background: _dismissBg(),
                           child: _NotificationTile(
                             isUnread: isUnread,
-                            icon: Icons.warning_amber_rounded,
+                            icon: AwesomeIcon.warning,
                             iconColor: accent,
                             title:
                                 '${alert.card.label} (•••• ${alert.card.lastFour})',
@@ -265,7 +266,7 @@ class NotificationsSheet extends ConsumerWidget {
                           background: _dismissBg(),
                           child: _NotificationTile(
                             isUnread: isUnread,
-                            icon: Icons.autorenew_rounded,
+                            icon: AwesomeIcon.repeat,
                             iconColor: card?.colorTheme.primary ??
                                 AstralithColors.skyCyan,
                             title: bill.title,
@@ -341,8 +342,8 @@ class NotificationsSheet extends ConsumerWidget {
                           child: _NotificationTile(
                             isUnread: isUnread,
                             icon: isIncome
-                                ? Icons.south_west_rounded
-                                : Icons.north_east_rounded,
+                                ? AwesomeIcon.receive
+                                : AwesomeIcon.send,
                             iconColor: isIncome
                                 ? AstralithColors.vibrantGreen
                                 : AstralithColors.skyCyan,
@@ -397,8 +398,9 @@ class NotificationsSheet extends ConsumerWidget {
         borderRadius: BorderRadius.circular(18),
       ),
       alignment: Alignment.centerRight,
-      child: const Icon(
-        Icons.delete_outline_rounded,
+      child: const AstralithIcon(
+        AwesomeIcon.trash,
+        size: 20,
         color: AstralithColors.errorRed,
       ),
     );
@@ -439,7 +441,7 @@ class _NotificationTile extends StatelessWidget {
   });
 
   final bool isUnread;
-  final IconData icon;
+  final AwesomeIcon icon;
   final Color iconColor;
   final String title;
   final String subtitle;
@@ -478,7 +480,8 @@ class _NotificationTile extends StatelessWidget {
                         color: iconColor.withOpacity(0.16),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(icon, color: iconColor, size: 19),
+                      alignment: Alignment.center,
+                      child: AstralithIcon(icon, color: iconColor, size: 19),
                     ),
                     if (isUnread)
                       Positioned(

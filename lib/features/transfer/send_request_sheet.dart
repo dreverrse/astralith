@@ -5,6 +5,7 @@ import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/utils/inline_calculator.dart';
+import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/merchant_avatar.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/spring_pressable.dart';
@@ -269,14 +270,14 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                     labels: _isCashFlow
                         ? [s.logCashExpense, s.logCashIncome]
                         : [s.send, s.request],
-                    icons: _isCashFlow
+                    awesomeIcons: _isCashFlow
                         ? const [
-                            Icons.remove_circle_outline_rounded,
-                            Icons.add_circle_outline_rounded,
+                            AwesomeIcon.minusCircle,
+                            AwesomeIcon.addCircle,
                           ]
                         : const [
-                            Icons.north_east_rounded,
-                            Icons.south_west_rounded,
+                            AwesomeIcon.send,
+                            AwesomeIcon.receive,
                           ],
                     selectedIndex: _isCashFlow
                         ? (_mode == TransferMode.cashIncome ? 1 : 0)
@@ -337,10 +338,10 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                               ),
                             ),
                             const SizedBox(width: 4),
-                            const Icon(
-                              Icons.keyboard_arrow_down_rounded,
+                            const AstralithIcon(
+                              AwesomeIcon.arrowDown,
                               color: AstralithColors.expenseInk,
-                              size: 18,
+                              size: 16,
                             ),
                           ],
                         ),
@@ -361,9 +362,10 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                               : AstralithColors.softGrayPill,
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(
-                          Icons.edit_note_rounded,
-                          size: 18,
+                        alignment: Alignment.center,
+                        child: AstralithIcon(
+                          AwesomeIcon.note,
+                          size: 17,
                           color: _showNoteField || _noteCtrl.text.isNotEmpty
                               ? AstralithColors.pureWhite
                               : AstralithColors.expenseInk,
@@ -569,9 +571,9 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                             ),
                             child: child,
                           ),
-                          child: Icon(
-                            Icons.swipe_right_rounded,
-                            size: 18,
+                          child: AstralithIcon(
+                            AwesomeIcon.arrowRight,
+                            size: 17,
                             color: crossedConfirm
                                 ? AstralithColors.vibrantGreen
                                 : AstralithColors.expenseInk,
@@ -746,8 +748,8 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                     ),
                     alignment: Alignment.center,
                     child: blocked
-                        ? Icon(
-                            Icons.ac_unit_rounded,
+                        ? AstralithIcon(
+                            AwesomeIcon.snow,
                             size: 16,
                             color: card.colorTheme.onCard,
                           )
@@ -783,8 +785,9 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                     ),
                   ),
                   trailing: isSelected
-                      ? const Icon(
-                          Icons.check_circle_rounded,
+                      ? const AstralithIcon(
+                          AwesomeIcon.tickCircle,
+                          size: 22,
                           color: AstralithColors.vibrantGreen,
                         )
                       : null,
@@ -836,8 +839,8 @@ class _NumpadPillButton extends StatelessWidget {
         ),
         alignment: Alignment.center,
         child: isBackspace
-            ? const Icon(
-                Icons.backspace_outlined,
+            ? const AstralithIcon(
+                AwesomeIcon.backspace,
                 color: AstralithColors.expenseInk,
                 size: 21,
               )

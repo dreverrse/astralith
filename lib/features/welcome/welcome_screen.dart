@@ -1,9 +1,11 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
+import '../../core/widgets/astralith_icon.dart';
 
 /// Branded Astralith Welcome Page shown immediately on app launch (replaces cold spinner, v1.6.0).
 class WelcomeScreen extends StatefulWidget {
@@ -90,8 +92,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                 ],
                               ),
                             ),
-                            child: const Icon(
-                              Icons.auto_awesome_rounded,
+                            alignment: Alignment.center,
+                            child: const AstralithIcon(
+                              AwesomeIcon.sparkle,
                               color: AstralithColors.obsidianBg,
                               size: 19,
                             ),
@@ -132,8 +135,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
-                                    Icons.translate_rounded,
+                                  const AstralithIcon(
+                                    AwesomeIcon.translate,
                                     size: 14,
                                     color: AstralithColors.pureWhite,
                                   ),
@@ -259,21 +262,21 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                         children: [
                           Expanded(
                             child: _FeatureChip(
-                              icon: Icons.account_balance_wallet_rounded,
+                              icon: AwesomeIcon.wallet,
                               label: s.welcomeFeatWallets,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: _FeatureChip(
-                              icon: Icons.calculate_rounded,
+                              icon: AwesomeIcon.calculator,
                               label: s.welcomeFeatCalc,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: _FeatureChip(
-                              icon: Icons.verified_user_rounded,
+                              icon: AwesomeIcon.shieldTick,
                               label: s.welcomeFeatVault,
                             ),
                           ),
@@ -331,9 +334,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  const Icon(
-                                    Icons.arrow_forward_rounded,
+                                  const AstralithIcon(
+                                    AwesomeIcon.arrowRight,
                                     size: 20,
+                                    color: AstralithColors.obsidianBg,
                                   ),
                                 ],
                               ),
@@ -424,10 +428,13 @@ class _WelcomeGlassCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const Icon(
-                  Icons.contactless_rounded,
-                  size: 16,
-                  color: Colors.white54,
+                Transform.rotate(
+                  angle: pi / 2,
+                  child: const AstralithIcon(
+                    AwesomeIcon.wifi,
+                    size: 15,
+                    color: Colors.white54,
+                  ),
                 ),
               ],
             ),
@@ -472,7 +479,7 @@ class _FeatureChip extends StatelessWidget {
     required this.label,
   });
 
-  final IconData icon;
+  final AwesomeIcon icon;
   final String label;
 
   @override
@@ -486,7 +493,7 @@ class _FeatureChip extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(icon, size: 20, color: AstralithColors.solarYellow),
+          AstralithIcon(icon, size: 20, color: AstralithColors.solarYellow),
           const SizedBox(height: 6),
           Text(
             label,

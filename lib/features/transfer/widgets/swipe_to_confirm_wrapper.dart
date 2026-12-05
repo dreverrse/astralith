@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import '../../../core/theme/astralith_colors.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/astralith_icon.dart';
 
 /// Physics-based Swipe-Right-to-Confirm wrapper for the white calculator sheet (PRD 5.4.6 & 6).
 /// - Tracks horizontal drag rightward when enabled.
@@ -123,10 +124,10 @@ class _SwipeToConfirmSheetState extends State<SwipeToConfirmSheet>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      AstralithIcon(
                         progress >= _confirmThreshold
-                            ? Icons.check_circle_rounded
-                            : Icons.arrow_forward_rounded,
+                            ? AwesomeIcon.tickCircle
+                            : AwesomeIcon.arrowRight,
                         color: AstralithColors.pureWhite,
                         size: 38,
                       ),

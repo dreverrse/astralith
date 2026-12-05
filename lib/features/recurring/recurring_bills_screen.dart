@@ -4,6 +4,7 @@ import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_money_text.dart';
 import '../../data/models/recurring_bill.dart';
 import '../../data/models/wallet_card.dart';
@@ -49,8 +50,9 @@ class RecurringBillsScreen extends ConsumerWidget {
                         shape: BoxShape.circle,
                         border: Border.all(color: AstralithColors.glassBorder),
                       ),
-                      child: const Icon(
-                        Icons.arrow_back_ios_new_rounded,
+                      alignment: Alignment.center,
+                      child: const AstralithIcon(
+                        AwesomeIcon.arrowLeft,
                         color: AstralithColors.pureWhite,
                         size: 18,
                       ),
@@ -187,8 +189,9 @@ class RecurringBillsScreen extends ConsumerWidget {
                                     .withOpacity(0.18),
                                 shape: BoxShape.circle,
                               ),
-                              child: Icon(
-                                Icons.autorenew_rounded,
+                              alignment: Alignment.center,
+                              child: AstralithIcon(
+                                AwesomeIcon.repeat,
                                 color: card?.colorTheme.primary ??
                                     AstralithColors.skyCyan,
                                 size: 22,
@@ -263,10 +266,8 @@ class RecurringBillsScreen extends ConsumerWidget {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
-                                      bill.autoPost
-                                          ? Icons.bolt_rounded
-                                          : Icons.bolt_outlined,
+                                    AstralithIcon(
+                                      AwesomeIcon.sparkle,
                                       size: 14,
                                       color: bill.autoPost
                                           ? AstralithColors.mintEmerald
@@ -336,8 +337,8 @@ class RecurringBillsScreen extends ConsumerWidget {
                                   existing: bill,
                                 );
                               },
-                              icon: const Icon(
-                                Icons.edit_outlined,
+                              icon: const AstralithIcon(
+                                AwesomeIcon.edit,
                                 color: AstralithColors.mutedDarkText,
                                 size: 19,
                               ),
@@ -350,8 +351,8 @@ class RecurringBillsScreen extends ConsumerWidget {
                                     .read(astralithProvider.notifier)
                                     .deleteRecurringBill(bill.id);
                               },
-                              icon: const Icon(
-                                Icons.delete_outline_rounded,
+                              icon: const AstralithIcon(
+                                AwesomeIcon.trash,
                                 color: AstralithColors.errorRed,
                                 size: 19,
                               ),

@@ -5,6 +5,7 @@ import '../../../core/theme/astralith_colors.dart';
 import '../../../core/theme/astralith_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/astralith_icon.dart';
 import '../../../core/widgets/merchant_avatar.dart';
 import '../../../data/models/transaction_record.dart';
 import '../../../state/astralith_providers.dart';
@@ -196,7 +197,11 @@ class _TransactionDetailSheetState
                           borderRadius: BorderRadius.circular(18),
                         ),
                       ),
-                      icon: const Icon(Icons.edit_rounded, size: 18),
+                      icon: const AstralithIcon(
+                        AwesomeIcon.edit,
+                        size: 18,
+                        color: AstralithColors.expenseInk,
+                      ),
                       label: Text(
                         s.editTransaction,
                         style: const TextStyle(fontWeight: FontWeight.w600),
@@ -222,7 +227,11 @@ class _TransactionDetailSheetState
                           borderRadius: BorderRadius.circular(18),
                         ),
                       ),
-                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                      icon: const AstralithIcon(
+                        AwesomeIcon.trash,
+                        size: 18,
+                        color: AstralithColors.errorRed,
+                      ),
                       label: Text(
                         s.delete,
                         style: const TextStyle(fontWeight: FontWeight.w700),

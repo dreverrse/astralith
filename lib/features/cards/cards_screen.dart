@@ -7,6 +7,7 @@ import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
+import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_money_text.dart';
 import '../../core/widgets/merchant_avatar.dart';
 import '../../data/models/transaction_record.dart';
@@ -382,21 +383,21 @@ class _Glass3DWalletCardTile extends StatelessWidget {
   final VoidCallback onSettings;
   final ValueChanged<bool> onToggleActive;
 
-  IconData _walletIconForLabel(String label) {
+  AwesomeIcon _walletIconForLabel(String label) {
     final l = label.toLowerCase();
     if (l.contains('daily') || l.contains('shop') || l.contains('need')) {
-      return Icons.shopping_bag_rounded;
+      return AwesomeIcon.bag;
     }
     if (l.contains('sub') || l.contains('bill') || l.contains('stream')) {
-      return Icons.subscriptions_rounded;
+      return AwesomeIcon.repeat;
     }
     if (l.contains('travel') || l.contains('trip') || l.contains('flight')) {
-      return Icons.flight_takeoff_rounded;
+      return AwesomeIcon.airplane;
     }
     if (l.contains('save') || l.contains('vault') || l.contains('tabung')) {
-      return Icons.savings_rounded;
+      return AwesomeIcon.money;
     }
-    return Icons.account_balance_wallet_rounded;
+    return AwesomeIcon.wallet;
   }
 
   @override
@@ -491,7 +492,8 @@ class _Glass3DWalletCardTile extends StatelessWidget {
                                       width: 0.9,
                                     ),
                                   ),
-                                  child: Icon(
+                                  alignment: Alignment.center,
+                                  child: AstralithIcon(
                                     _walletIconForLabel(card.label),
                                     size: 18,
                                     color: accent,
@@ -539,10 +541,13 @@ class _Glass3DWalletCardTile extends StatelessWidget {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                Icons.contactless_rounded,
-                                size: 19,
-                                color: Colors.white.withOpacity(0.65),
+                              Transform.rotate(
+                                angle: pi / 2,
+                                child: AstralithIcon(
+                                  AwesomeIcon.wifi,
+                                  size: 17,
+                                  color: Colors.white.withOpacity(0.68),
+                                ),
                               ),
                               const SizedBox(width: 8),
                               SizedBox(
@@ -733,7 +738,7 @@ class _Glass3DWalletCardTile extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 _CardActionCircle(
-                                  icon: Icons.ac_unit_rounded,
+                                  icon: AwesomeIcon.snow,
                                   tooltip: freezeLabel,
                                   accent: accent,
                                   active: card.isFrozen,
@@ -741,7 +746,7 @@ class _Glass3DWalletCardTile extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 8),
                                 _CardActionCircle(
-                                  icon: Icons.receipt_long_rounded,
+                                  icon: AwesomeIcon.receipt,
                                   tooltip: detailsLabel,
                                   accent: accent,
                                   active: false,
@@ -749,7 +754,7 @@ class _Glass3DWalletCardTile extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 8),
                                 _CardActionCircle(
-                                  icon: Icons.tune_rounded,
+                                  icon: AwesomeIcon.settings,
                                   tooltip: settingsLabel,
                                   accent: accent,
                                   active: false,
@@ -760,12 +765,12 @@ class _Glass3DWalletCardTile extends StatelessWidget {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                AstralithIcon(
                                   card.isActive
-                                      ? Icons.visibility_rounded
-                                      : Icons.visibility_off_rounded,
-                                  size: 15,
-                                  color: Colors.white.withOpacity(0.60),
+                                      ? AwesomeIcon.eye
+                                      : AwesomeIcon.eyeSlash,
+                                  size: 16,
+                                  color: Colors.white.withOpacity(0.65),
                                 ),
                                 const SizedBox(width: 4),
                                 Transform.scale(
@@ -809,7 +814,7 @@ class _CardActionCircle extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final AwesomeIcon icon;
   final String tooltip;
   final Color accent;
   final bool active;
@@ -828,12 +833,14 @@ class _CardActionCircle extends StatelessWidget {
           child: SizedBox(
             width: 36,
             height: 36,
-            child: Icon(
-              icon,
-              size: 18,
-              color: active
-                  ? AstralithColors.obsidianBg
-                  : AstralithColors.pureWhite,
+            child: Center(
+              child: AstralithIcon(
+                icon,
+                size: 18,
+                color: active
+                    ? AstralithColors.obsidianBg
+                    : AstralithColors.pureWhite,
+              ),
             ),
           ),
         ),
@@ -1130,9 +1137,13 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                             )
                           : null,
                     ),
+                    alignment: Alignment.center,
                     child: selected
-                        ? Icon(Icons.check_rounded,
-                            color: theme.onCard, size: 22)
+                        ? AstralithIcon(
+                            AwesomeIcon.tickCircle,
+                            color: theme.onCard,
+                            size: 22,
+                          )
                         : null,
                   ),
                 );
@@ -1315,9 +1326,13 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
                             )
                           : null,
                     ),
+                    alignment: Alignment.center,
                     child: selected
-                        ? Icon(Icons.check_rounded,
-                            color: theme.onCard, size: 22)
+                        ? AstralithIcon(
+                            AwesomeIcon.tickCircle,
+                            color: theme.onCard,
+                            size: 22,
+                          )
                         : null,
                   ),
                 );

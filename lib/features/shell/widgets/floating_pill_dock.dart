@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/astralith_colors.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/astralith_icon.dart';
 import '../../../core/widgets/spring_pressable.dart';
 
 /// Ultra-fast 120 FPS Floating Bottom Pill Dock without heavy BackdropFilter readback lag.
@@ -74,7 +75,8 @@ class FloatingPillDock extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _DockIcon(
-                        icon: Icons.grid_view_rounded,
+                        activeIcon: AwesomeIcon.insights,
+                        inactiveIcon: AwesomeIcon.insightsLinear,
                         proximity: (1.0 - (pos - 0.0).abs()).clamp(0.0, 1.0),
                         onTap: () {
                           AstralithHaptics.light();
@@ -83,7 +85,8 @@ class FloatingPillDock extends StatelessWidget {
                       ),
                       const SizedBox(width: _itemGap),
                       _DockIcon(
-                        icon: Icons.home_rounded,
+                        activeIcon: AwesomeIcon.home,
+                        inactiveIcon: AwesomeIcon.homeLinear,
                         proximity: (1.0 - (pos - 1.0).abs()).clamp(0.0, 1.0),
                         onTap: () {
                           AstralithHaptics.light();
@@ -92,7 +95,8 @@ class FloatingPillDock extends StatelessWidget {
                       ),
                       const SizedBox(width: _itemGap),
                       _DockIcon(
-                        icon: Icons.credit_card_rounded,
+                        activeIcon: AwesomeIcon.cards,
+                        inactiveIcon: AwesomeIcon.cardsLinear,
                         proximity: (1.0 - (pos - 2.0).abs()).clamp(0.0, 1.0),
                         onTap: () {
                           AstralithHaptics.light();
@@ -113,19 +117,21 @@ class FloatingPillDock extends StatelessWidget {
 
 class _DockIcon extends StatelessWidget {
   const _DockIcon({
-    required this.icon,
+    required this.activeIcon,
+    required this.inactiveIcon,
     required this.proximity,
     required this.onTap,
   });
 
-  final IconData icon;
+  final AwesomeIcon activeIcon;
+  final AwesomeIcon inactiveIcon;
   final double proximity;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final iconColor = Color.lerp(
-      Colors.white.withOpacity(0.62),
+      Colors.white.withOpacity(0.68),
       AstralithColors.obsidianBg,
       proximity,
     )!;
@@ -137,7 +143,11 @@ class _DockIcon extends StatelessWidget {
         width: FloatingPillDock._itemWidth,
         height: FloatingPillDock._itemHeight,
         child: Center(
-          child: Icon(icon, size: 24, color: iconColor),
+          child: AstralithIcon(
+            proximity >= 0.5 ? activeIcon : inactiveIcon,
+            size: 23,
+            color: iconColor,
+          ),
         ),
       ),
     );

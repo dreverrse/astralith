@@ -5,6 +5,7 @@ import '../../../core/theme/astralith_colors.dart';
 import '../../../core/theme/astralith_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/astralith_icon.dart';
 import '../../../core/widgets/merchant_avatar.dart';
 import '../../../data/models/transaction_record.dart';
 import '../../../data/models/wallet_card.dart';
@@ -112,7 +113,7 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                 child: Row(
                   children: [
                     _HeaderIconButton(
-                      icon: Icons.tune_rounded,
+                      icon: AwesomeIcon.filter,
                       active: _showFilters || _typeFilter != null || _sortByHighest,
                       onTap: () {
                         AstralithHaptics.light();
@@ -131,7 +132,7 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                       ),
                     ),
                     _HeaderIconButton(
-                      icon: _showSearch ? Icons.close_rounded : Icons.search_rounded,
+                      icon: _showSearch ? AwesomeIcon.closeCircle : AwesomeIcon.search,
                       active: _showSearch || _searchQuery.isNotEmpty,
                       onTap: () {
                         AstralithHaptics.light();
@@ -164,10 +165,13 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                         color: AstralithColors.secondaryGray,
                         fontSize: 14,
                       ),
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        color: AstralithColors.secondaryGray,
-                        size: 20,
+                      prefixIcon: const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: AstralithIcon(
+                          AwesomeIcon.search,
+                          color: AstralithColors.secondaryGray,
+                          size: 18,
+                        ),
                       ),
                       filled: true,
                       fillColor: AstralithColors.softGrayPill,
@@ -217,7 +221,7 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                       _FilterChipPill(
                         label: _sortByHighest ? s.sortHighest : s.sortNewest,
                         selected: _sortByHighest,
-                        icon: Icons.swap_vert_rounded,
+                        icon: AwesomeIcon.swap,
                         onTap: () =>
                             setState(() => _sortByHighest = !_sortByHighest),
                       ),
@@ -337,7 +341,7 @@ class _HeaderIconButton extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final AwesomeIcon icon;
   final bool active;
   final VoidCallback onTap;
 
@@ -354,7 +358,8 @@ class _HeaderIconButton extends StatelessWidget {
               : AstralithColors.softGrayPill,
           shape: BoxShape.circle,
         ),
-        child: Icon(
+        alignment: Alignment.center,
+        child: AstralithIcon(
           icon,
           size: 19,
           color: active ? AstralithColors.pureWhite : AstralithColors.expenseInk,
@@ -375,7 +380,7 @@ class _FilterChipPill extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final IconData? icon;
+  final AwesomeIcon? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -396,8 +401,8 @@ class _FilterChipPill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(
-                icon,
+              AstralithIcon(
+                icon!,
                 size: 14,
                 color: selected
                     ? AstralithColors.pureWhite

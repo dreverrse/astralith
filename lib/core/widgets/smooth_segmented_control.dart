@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/astralith_colors.dart';
 import '../utils/haptics.dart';
+import 'astralith_icon.dart';
 
 /// Smooth physically-sliding Segmented Control (v1.6.0).
 /// Used for Send/Request, All/My accounts, Weekly/Monthly/Yearly, Sign In/Sign Up,
@@ -12,6 +13,7 @@ class SmoothSegmentedControl extends StatelessWidget {
     required this.selectedIndex,
     required this.onChanged,
     this.icons,
+    this.awesomeIcons,
     this.isLightSurface = false,
     this.height = 44,
     this.padding = 4,
@@ -21,6 +23,7 @@ class SmoothSegmentedControl extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onChanged;
   final List<IconData>? icons;
+  final List<AwesomeIcon>? awesomeIcons;
   final bool isLightSurface;
   final double height;
   final double padding;
@@ -99,7 +102,17 @@ class SmoothSegmentedControl extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              if (icons != null && i < icons!.length) ...[
+                              if (awesomeIcons != null &&
+                                  i < awesomeIcons!.length) ...[
+                                AstralithIcon(
+                                  awesomeIcons![i],
+                                  size: 15,
+                                  color: selected
+                                      ? selectedTextColor
+                                      : unselectedTextColor,
+                                ),
+                                const SizedBox(width: 5),
+                              ] else if (icons != null && i < icons!.length) ...[
                                 Icon(
                                   icons![i],
                                   size: 15,

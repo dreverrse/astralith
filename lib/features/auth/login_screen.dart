@@ -5,6 +5,7 @@ import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
+import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/spring_pressable.dart';
 import '../../core/widgets/staggered_slide_fade.dart';
@@ -170,9 +171,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   labelText: 'Google Email (e.g. name@gmail.com)',
                   labelStyle:
                       const TextStyle(color: AstralithColors.secondaryGray),
-                  prefixIcon: const Icon(
-                    Icons.mail_outline_rounded,
-                    color: AstralithColors.secondaryGray,
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.all(13),
+                    child: AstralithIcon(
+                      AwesomeIcon.mail,
+                      size: 19,
+                      color: AstralithColors.secondaryGray,
+                    ),
                   ),
                   filled: true,
                   fillColor: AstralithColors.softGrayPill,
@@ -194,9 +199,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   labelText: s.fullName,
                   labelStyle:
                       const TextStyle(color: AstralithColors.secondaryGray),
-                  prefixIcon: const Icon(
-                    Icons.person_outline_rounded,
-                    color: AstralithColors.secondaryGray,
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.all(13),
+                    child: AstralithIcon(
+                      AwesomeIcon.user,
+                      size: 19,
+                      color: AstralithColors.secondaryGray,
+                    ),
                   ),
                   filled: true,
                   fillColor: AstralithColors.softGrayPill,
@@ -374,8 +383,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                 ],
                               ),
                             ),
-                            child: const Icon(
-                              Icons.auto_awesome_rounded,
+                            alignment: Alignment.center,
+                            child: const AstralithIcon(
+                              AwesomeIcon.sparkle,
                               color: AstralithColors.obsidianBg,
                               size: 19,
                             ),
@@ -628,7 +638,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                     child: _GlassField(
                                       controller: _nameCtrl,
                                       label: s.fullName,
-                                      icon: Icons.person_outline_rounded,
+                                      icon: AwesomeIcon.user,
                                     ),
                                   )
                                 : const SizedBox.shrink(),
@@ -637,23 +647,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           _GlassField(
                             controller: _emailCtrl,
                             label: s.emailAddress,
-                            icon: Icons.mail_outline_rounded,
+                            icon: AwesomeIcon.mail,
                             keyboardType: TextInputType.emailAddress,
                           ),
                           const SizedBox(height: 10),
                           _GlassField(
                             controller: _passwordCtrl,
                             label: s.password,
-                            icon: Icons.lock_outline_rounded,
+                            icon: AwesomeIcon.lock,
                             obscureText: _obscurePassword,
                             suffix: IconButton(
                               onPressed: () => setState(
                                 () => _obscurePassword = !_obscurePassword,
                               ),
-                              icon: Icon(
+                              icon: AstralithIcon(
                                 _obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
+                                    ? AwesomeIcon.eye
+                                    : AwesomeIcon.eyeSlash,
                                 color: AstralithColors.mutedDarkText,
                                 size: 20,
                               ),
@@ -813,7 +823,7 @@ class _GlassField extends StatelessWidget {
 
   final TextEditingController controller;
   final String label;
-  final IconData icon;
+  final AwesomeIcon icon;
   final TextInputType? keyboardType;
   final bool obscureText;
   final Widget? suffix;
@@ -835,7 +845,14 @@ class _GlassField extends StatelessWidget {
           color: AstralithColors.mutedDarkText,
           fontSize: 13.5,
         ),
-        prefixIcon: Icon(icon, color: AstralithColors.mutedDarkText, size: 20),
+        prefixIcon: Padding(
+          padding: const EdgeInsets.all(13),
+          child: AstralithIcon(
+            icon,
+            color: AstralithColors.mutedDarkText,
+            size: 19,
+          ),
+        ),
         suffixIcon: suffix,
         filled: true,
         fillColor: Colors.black.withOpacity(0.26),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/merchant_avatar.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../data/models/recipient.dart';
@@ -103,8 +104,9 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                         shape: BoxShape.circle,
                         border: Border.all(color: AstralithColors.glassBorder),
                       ),
-                      child: const Icon(
-                        Icons.arrow_back_ios_new_rounded,
+                      alignment: Alignment.center,
+                      child: const AstralithIcon(
+                        AwesomeIcon.arrowLeft,
                         color: AstralithColors.pureWhite,
                         size: 18,
                       ),
@@ -245,9 +247,9 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                               isLightSurface: true,
                               height: 44,
                               labels: [s.allTab, s.myAccountsTab],
-                              icons: const [
-                                Icons.people_outline_rounded,
-                                Icons.account_balance_wallet_outlined,
+                              awesomeIcons: const [
+                                AwesomeIcon.people,
+                                AwesomeIcon.wallet,
                               ],
                               selectedIndex: _segmentIndex,
                               onChanged: (idx) =>
@@ -275,10 +277,11 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                                     : AstralithColors.softGrayPill,
                                 shape: BoxShape.circle,
                               ),
-                              child: Icon(
+                              alignment: Alignment.center,
+                              child: AstralithIcon(
                                 _showSearch
-                                    ? Icons.close_rounded
-                                    : Icons.search_rounded,
+                                    ? AwesomeIcon.closeCircle
+                                    : AwesomeIcon.search,
                                 size: 20,
                                 color: _showSearch
                                     ? AstralithColors.pureWhite
@@ -307,10 +310,13 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                               color: AstralithColors.secondaryGray,
                               fontSize: 14,
                             ),
-                            prefixIcon: const Icon(
-                              Icons.search_rounded,
-                              color: AstralithColors.secondaryGray,
-                              size: 20,
+                            prefixIcon: const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: AstralithIcon(
+                                AwesomeIcon.search,
+                                color: AstralithColors.secondaryGray,
+                                size: 18,
+                              ),
                             ),
                             filled: true,
                             fillColor: AstralithColors.softGrayPill,
@@ -377,8 +383,9 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                                         ],
                                       ),
                                     ),
-                                    const Icon(
-                                      Icons.chevron_right_rounded,
+                                    const AstralithIcon(
+                                      AwesomeIcon.arrowRight,
+                                      size: 18,
                                       color: AstralithColors.secondaryGray,
                                     ),
                                   ],
@@ -537,8 +544,13 @@ class _AddRecipientModalState extends ConsumerState<_AddRecipientModal> {
                             )
                           : null,
                     ),
+                    alignment: Alignment.center,
                     child: sel
-                        ? Icon(Icons.check_rounded, color: t.onCard, size: 20)
+                        ? AstralithIcon(
+                            AwesomeIcon.tickCircle,
+                            color: t.onCard,
+                            size: 20,
+                          )
                         : null,
                   ),
                 );

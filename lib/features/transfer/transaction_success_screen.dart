@@ -4,6 +4,7 @@ import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/astralith_icon.dart';
 
 /// Full-screen Vibrant Green Transaction Success Screen with celebratory particle burst (PRD 5.5)
 class TransactionSuccessScreen extends StatefulWidget {
@@ -112,8 +113,8 @@ class _TransactionSuccessScreenState extends State<TransactionSuccessScreen>
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
-                                Icons.warning_amber_rounded,
+                              const AstralithIcon(
+                                AwesomeIcon.warning,
                                 color: AstralithColors.pureWhite,
                                 size: 18,
                               ),
@@ -150,17 +151,12 @@ class _TransactionSuccessScreenState extends State<TransactionSuccessScreen>
                                   color: AstralithColors.pureWhite,
                                   width: 3,
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.white.withOpacity(0.32),
-                                    blurRadius: 28,
-                                  ),
-                                ],
                               ),
-                              child: const Icon(
-                                Icons.check_rounded,
+                              alignment: Alignment.center,
+                              child: const AstralithIcon(
+                                AwesomeIcon.tickCircle,
                                 color: AstralithColors.pureWhite,
-                                size: 54,
+                                size: 52,
                               ),
                             ),
                           ),
