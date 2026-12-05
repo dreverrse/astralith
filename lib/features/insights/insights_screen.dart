@@ -6,6 +6,7 @@ import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_page_route.dart';
+import '../../core/widgets/smooth_segmented_control.dart';
 import '../../data/models/transaction_record.dart';
 import '../../services/export_service.dart';
 import '../../state/astralith_providers.dart';
@@ -167,42 +168,14 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
               ),
               const SizedBox(height: 14),
 
-              // Clean Glassmorphic Period Selector
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1C1C20),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white.withOpacity(0.10)),
-                ),
-                child: Row(
-                  children: [
-                    _PeriodPill(
-                      label: s.periodWeekly,
-                      selected: _period == InsightsPeriod.weekly,
-                      onTap: () => setState(() {
-                        _period = InsightsPeriod.weekly;
-                        _selectedCategoryIndex = null;
-                      }),
-                    ),
-                    _PeriodPill(
-                      label: s.periodMonthly,
-                      selected: _period == InsightsPeriod.monthly,
-                      onTap: () => setState(() {
-                        _period = InsightsPeriod.monthly;
-                        _selectedCategoryIndex = null;
-                      }),
-                    ),
-                    _PeriodPill(
-                      label: s.periodYearly,
-                      selected: _period == InsightsPeriod.yearly,
-                      onTap: () => setState(() {
-                        _period = InsightsPeriod.yearly;
-                        _selectedCategoryIndex = null;
-                      }),
-                    ),
-                  ],
-                ),
+              // Smooth Sliding Period Selector (Weekly / Monthly / Yearly)
+              SmoothSegmentedControl(
+                labels: [s.periodWeekly, s.periodMonthly, s.periodYearly],
+                selectedIndex: _period.index,
+                onChanged: (idx) => setState(() {
+                  _period = InsightsPeriod.values[idx];
+                  _selectedCategoryIndex = null;
+                }),
               ),
 
               const SizedBox(height: 14),
@@ -882,52 +855,6 @@ class _CleanGradientBar extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _PeriodPill extends StatelessWidget {
-  const _PeriodPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          AstralithHaptics.light();
-          onTap();
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? AstralithColors.pureWhite : Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: selected
-                  ? AstralithColors.obsidianBg
-                  : AstralithColors.mutedDarkText,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

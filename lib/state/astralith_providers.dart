@@ -11,7 +11,6 @@ import '../data/models/wallet_card.dart';
 import '../data/repositories/astralith_repository.dart';
 import '../services/auth_service.dart';
 import '../services/cloud_sync_service.dart';
-import '../services/home_widget_service.dart';
 import '../services/security_service.dart';
 
 class BudgetAlert {
@@ -40,6 +39,8 @@ class AstralithState {
     required this.recurringBills,
     required this.isLocked,
     this.activeTabIndex = 1, // 0 = Insights, 1 = Home (default), 2 = Cards
+    this.readNotificationIds = const {},
+    this.dismissedNotificationIds = const {},
   });
 
   final UserProfile user;
@@ -49,6 +50,8 @@ class AstralithState {
   final List<RecurringBill> recurringBills;
   final bool isLocked;
   final int activeTabIndex;
+  final Set<String> readNotificationIds;
+  final Set<String> dismissedNotificationIds;
 
   String get displayCurrency => user.primaryCurrency;
   AppStrings get strings => AppStrings.of(user.languageCode);
@@ -173,6 +176,22 @@ class AstralithState {
     return result;
   }
 
+  /// Active notification IDs (budget alerts + unpaid bills + latest 3 transactions).
+  List<String> get activeNotificationIds {
+    final now = DateTime.now();
+    final ids = <String>[
+      for (final a in budgetAlerts) 'budget_${a.card.id}',
+      for (final b in recurringBills)
+        if (b.isActive && !b.isPaidForDate(now)) 'bill_${b.id}',
+      for (final tx in transactions.take(3)) 'tx_${tx.id}',
+    ];
+    return ids.where((id) => !dismissedNotificationIds.contains(id)).toList();
+  }
+
+  int get unreadNotificationCount => activeNotificationIds
+      .where((id) => !readNotificationIds.contains(id))
+      .length;
+
   AstralithState copyWith({
     UserProfile? user,
     List<WalletCard>? cards,
@@ -181,6 +200,8 @@ class AstralithState {
     List<RecurringBill>? recurringBills,
     bool? isLocked,
     int? activeTabIndex,
+    Set<String>? readNotificationIds,
+    Set<String>? dismissedNotificationIds,
   }) {
     return AstralithState(
       user: user ?? this.user,
@@ -190,6 +211,9 @@ class AstralithState {
       recurringBills: recurringBills ?? this.recurringBills,
       isLocked: isLocked ?? this.isLocked,
       activeTabIndex: activeTabIndex ?? this.activeTabIndex,
+      readNotificationIds: readNotificationIds ?? this.readNotificationIds,
+      dismissedNotificationIds:
+          dismissedNotificationIds ?? this.dismissedNotificationIds,
     );
   }
 }
@@ -204,10 +228,6 @@ final securityServiceProvider = Provider<SecurityService>((ref) {
 
 final authServiceProvider = Provider<AuthService>((ref) {
   return AuthService();
-});
-
-final homeWidgetServiceProvider = Provider<HomeWidgetService>((ref) {
-  return HomeWidgetService();
 });
 
 final cloudSyncServiceProvider = Provider<CloudSyncService>((ref) {
@@ -299,11 +319,9 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
 
   AstralithRepository get _repo => ref.read(repositoryProvider);
   SecurityService get _security => ref.read(securityServiceProvider);
-  HomeWidgetService get _homeWidget => ref.read(homeWidgetServiceProvider);
 
   @override
   Future<AstralithState> build() async {
-    await _homeWidget.initialize();
     await _processDueRecurringBills();
 
     final user = await _repo.getUserProfile();
@@ -312,7 +330,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final transactions = await _repo.getTransactions();
     final bills = await _repo.getRecurringBills();
 
-    final loaded = AstralithState(
+    return AstralithState(
       user: user,
       cards: cards,
       recipients: recipients,
@@ -321,9 +339,6 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       isLocked: user.hasPin,
       activeTabIndex: 1,
     );
-
-    _homeWidget.syncState(loaded);
-    return loaded;
   }
 
   /// Auto-posts any active recurring bills that are due this billing month.
@@ -375,13 +390,6 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
 
   Future<void> refreshFromLocalDb() => _reload();
 
-  Future<void> refreshHomeWidget() async {
-    final current = state.valueOrNull;
-    if (current != null) {
-      await _homeWidget.syncState(current);
-    }
-  }
-
   Future<void> _reload({int? preserveTab, bool? preserveLocked}) async {
     final current = state.valueOrNull;
     final user = await _repo.getUserProfile();
@@ -398,10 +406,45 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       recurringBills: bills,
       isLocked: preserveLocked ?? current?.isLocked ?? false,
       activeTabIndex: preserveTab ?? current?.activeTabIndex ?? 1,
+      readNotificationIds: current?.readNotificationIds ?? const {},
+      dismissedNotificationIds: current?.dismissedNotificationIds ?? const {},
     );
 
     state = AsyncData(nextState);
-    _homeWidget.syncState(nextState);
+  }
+
+  void markNotificationRead(String id) {
+    final current = state.valueOrNull;
+    if (current == null || current.readNotificationIds.contains(id)) return;
+    state = AsyncData(
+      current.copyWith(
+        readNotificationIds: {...current.readNotificationIds, id},
+      ),
+    );
+  }
+
+  void markAllNotificationsRead() {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(
+      current.copyWith(
+        readNotificationIds: {
+          ...current.readNotificationIds,
+          ...current.activeNotificationIds,
+        },
+      ),
+    );
+  }
+
+  void dismissNotification(String id) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(
+      current.copyWith(
+        dismissedNotificationIds: {...current.dismissedNotificationIds, id},
+        readNotificationIds: {...current.readNotificationIds, id},
+      ),
+    );
   }
 
   void setActiveTab(int index) {
@@ -472,9 +515,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     if (current == null) return;
     final updated = current.user.copyWith(languageCode: languageCode);
     await _repo.updateUserProfile(updated);
-    final next = current.copyWith(user: updated);
-    state = AsyncData(next);
-    _homeWidget.syncState(next);
+    state = AsyncData(current.copyWith(user: updated));
   }
 
   Future<void> setPrimaryCurrency(String currency) async {
@@ -482,9 +523,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     if (current == null) return;
     final updated = current.user.copyWith(primaryCurrency: currency);
     await _repo.updateUserProfile(updated);
-    final next = current.copyWith(user: updated);
-    state = AsyncData(next);
-    _homeWidget.syncState(next);
+    state = AsyncData(current.copyWith(user: updated));
   }
 
   Future<void> updateProfileName(String name, String handle) async {

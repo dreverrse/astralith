@@ -1,0 +1,144 @@
+import 'package:flutter/material.dart';
+import '../theme/astralith_colors.dart';
+import '../utils/haptics.dart';
+
+/// Smooth physically-sliding Segmented Control (v1.6.0).
+/// Used for Send/Request, All/My accounts, Weekly/Monthly/Yearly, Sign In/Sign Up,
+/// Language & Currency toggles so switching is buttery smooth.
+class SmoothSegmentedControl extends StatelessWidget {
+  const SmoothSegmentedControl({
+    super.key,
+    required this.labels,
+    required this.selectedIndex,
+    required this.onChanged,
+    this.icons,
+    this.isLightSurface = false,
+    this.height = 44,
+    this.padding = 4,
+  });
+
+  final List<String> labels;
+  final int selectedIndex;
+  final ValueChanged<int> onChanged;
+  final List<IconData>? icons;
+  final bool isLightSurface;
+  final double height;
+  final double padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = labels.length;
+    final clampedIndex = selectedIndex.clamp(0, count - 1);
+
+    final trackColor = isLightSurface
+        ? AstralithColors.softGrayPill
+        : const Color(0xFF1C1C21);
+    final thumbColor = isLightSurface
+        ? AstralithColors.pureWhite
+        : AstralithColors.pureWhite;
+    final selectedTextColor = AstralithColors.obsidianBg;
+    final unselectedTextColor = isLightSurface
+        ? AstralithColors.secondaryGray
+        : AstralithColors.mutedDarkText;
+
+    return Container(
+      height: height,
+      padding: EdgeInsets.all(padding),
+      decoration: BoxDecoration(
+        color: trackColor,
+        borderRadius: BorderRadius.circular(height / 2),
+        border: isLightSurface
+            ? null
+            : Border.all(color: Colors.white.withOpacity(0.10)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemWidth = constraints.maxWidth / count;
+          return Stack(
+            children: [
+              // Physically sliding pill thumb
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                left: clampedIndex * itemWidth,
+                top: 0,
+                bottom: 0,
+                width: itemWidth,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: thumbColor,
+                    borderRadius: BorderRadius.circular((height - padding * 2) / 2),
+                    boxShadow: isLightSurface
+                        ? const [
+                            BoxShadow(
+                              color: Color(0x14000000),
+                              blurRadius: 6,
+                              offset: Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                ),
+              ),
+              Row(
+                children: List.generate(count, (i) {
+                  final selected = i == clampedIndex;
+                  return Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        if (i != clampedIndex) {
+                          AstralithHaptics.light();
+                          onChanged(i);
+                        }
+                      },
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (icons != null && i < icons!.length) ...[
+                                Icon(
+                                  icons![i],
+                                  size: 15,
+                                  color: selected
+                                      ? selectedTextColor
+                                      : unselectedTextColor,
+                                ),
+                                const SizedBox(width: 5),
+                              ],
+                              Flexible(
+                                child: AnimatedDefaultTextStyle(
+                                  duration: const Duration(milliseconds: 200),
+                                  curve: Curves.easeOutCubic,
+                                  style: TextStyle(
+                                    color: selected
+                                        ? selectedTextColor
+                                        : unselectedTextColor,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  child: Text(
+                                    labels[i],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

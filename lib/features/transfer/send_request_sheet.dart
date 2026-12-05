@@ -6,6 +6,7 @@ import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/utils/inline_calculator.dart';
 import '../../core/widgets/merchant_avatar.dart';
+import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/spring_pressable.dart';
 import '../../data/models/recipient.dart';
 import '../../data/models/transaction_record.dart';
@@ -259,52 +260,39 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                 ),
                 const SizedBox(height: 14),
 
-                // 1. Top Mode Switcher (Send / Request OR Cash Expense / Cash Income)
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: AstralithColors.softGrayPill,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: _isCashFlow
-                        ? [
-                            _ModePill(
-                              label: s.logCashExpense,
-                              selected: _mode == TransferMode.cashExpense,
-                              onTap: () {
-                                AstralithHaptics.light();
-                                setState(() => _mode = TransferMode.cashExpense);
-                              },
-                            ),
-                            _ModePill(
-                              label: s.logCashIncome,
-                              selected: _mode == TransferMode.cashIncome,
-                              onTap: () {
-                                AstralithHaptics.light();
-                                setState(() => _mode = TransferMode.cashIncome);
-                              },
-                            ),
+                // 1. Smooth Sliding Mode Switcher (Send <-> Request OR Cash Expense <-> Cash Income)
+                SizedBox(
+                  width: 248,
+                  child: SmoothSegmentedControl(
+                    isLightSurface: true,
+                    height: 42,
+                    labels: _isCashFlow
+                        ? [s.logCashExpense, s.logCashIncome]
+                        : [s.send, s.request],
+                    icons: _isCashFlow
+                        ? const [
+                            Icons.remove_circle_outline_rounded,
+                            Icons.add_circle_outline_rounded,
                           ]
-                        : [
-                            _ModePill(
-                              label: s.send,
-                              selected: _mode == TransferMode.send,
-                              onTap: () {
-                                AstralithHaptics.light();
-                                setState(() => _mode = TransferMode.send);
-                              },
-                            ),
-                            _ModePill(
-                              label: s.request,
-                              selected: _mode == TransferMode.request,
-                              onTap: () {
-                                AstralithHaptics.light();
-                                setState(() => _mode = TransferMode.request);
-                              },
-                            ),
+                        : const [
+                            Icons.north_east_rounded,
+                            Icons.south_west_rounded,
                           ],
+                    selectedIndex: _isCashFlow
+                        ? (_mode == TransferMode.cashIncome ? 1 : 0)
+                        : (_mode == TransferMode.request ? 1 : 0),
+                    onChanged: (idx) {
+                      setState(() {
+                        if (_isCashFlow) {
+                          _mode = idx == 1
+                              ? TransferMode.cashIncome
+                              : TransferMode.cashExpense;
+                        } else {
+                          _mode =
+                              idx == 1 ? TransferMode.request : TransferMode.send;
+                        }
+                      });
+                    },
                   ),
                 ),
 
@@ -811,52 +799,6 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
               );
             }),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ModePill extends StatelessWidget {
-  const _ModePill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? AstralithColors.pureWhite : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.08),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected
-                ? AstralithColors.expenseInk
-                : AstralithColors.secondaryGray,
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-          ),
         ),
       ),
     );

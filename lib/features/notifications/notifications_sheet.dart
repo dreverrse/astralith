@@ -1,0 +1,537 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import '../../core/theme/astralith_colors.dart';
+import '../../core/theme/astralith_theme.dart';
+import '../../core/utils/currency_formatter.dart';
+import '../../core/utils/haptics.dart';
+import '../../core/widgets/astralith_page_route.dart';
+import '../../data/models/transaction_record.dart';
+import '../../state/astralith_providers.dart';
+import '../home/widgets/transaction_detail_sheet.dart';
+import '../recurring/recurring_bills_screen.dart';
+
+/// Working Interactive Notification Center (v1.6.0):
+/// - Budget limit alerts (tap -> opens Insights)
+/// - Upcoming recurring bills (inline "Pay Now" button + "Manage" link)
+/// - Recent transaction activity (tap -> opens TransactionDetailSheet)
+/// - Mark all read & swipe-to-dismiss support
+class NotificationsSheet extends ConsumerWidget {
+  const NotificationsSheet({
+    super.key,
+    required this.onOpenInsights,
+  });
+
+  final VoidCallback onOpenInsights;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(astralithProvider).valueOrNull;
+    if (state == null) return const SizedBox.shrink();
+
+    final s = state.strings;
+    final notifier = ref.read(astralithProvider.notifier);
+    final now = DateTime.now();
+
+    final visibleBudgetAlerts = state.budgetAlerts
+        .where(
+          (a) => !state.dismissedNotificationIds.contains('budget_${a.card.id}'),
+        )
+        .toList();
+
+    final visibleBills = state.recurringBills
+        .where(
+          (b) =>
+              b.isActive &&
+              !b.isPaidForDate(now) &&
+              !state.dismissedNotificationIds.contains('bill_${b.id}'),
+        )
+        .toList();
+
+    final visibleTxs = state.transactions
+        .take(3)
+        .where(
+          (tx) => !state.dismissedNotificationIds.contains('tx_${tx.id}'),
+        )
+        .toList();
+
+    final hasAny = visibleBudgetAlerts.isNotEmpty ||
+        visibleBills.isNotEmpty ||
+        visibleTxs.isNotEmpty;
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: AstralithColors.charcoalBg,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AstralithTheme.sheetRadius),
+        ),
+      ),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.82,
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white24,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Header with unread badge + Mark all read action
+          Row(
+            children: [
+              const Icon(
+                Icons.notifications_active_rounded,
+                color: AstralithColors.solarYellow,
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        s.notifications,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AstralithColors.pureWhite,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (state.unreadNotificationCount > 0) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AstralithColors.solarYellow,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '${state.unreadNotificationCount}',
+                          style: const TextStyle(
+                            color: AstralithColors.obsidianBg,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (state.unreadNotificationCount > 0)
+                TextButton(
+                  onPressed: () {
+                    AstralithHaptics.light();
+                    notifier.markAllNotificationsRead();
+                  },
+                  child: Text(
+                    s.markAllRead,
+                    style: const TextStyle(
+                      color: AstralithColors.mintEmerald,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          if (!hasAny)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 36),
+              child: Center(
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.done_all_rounded,
+                      size: 40,
+                      color: AstralithColors.vibrantGreen.withOpacity(0.85),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      s.allCaughtUp,
+                      style: const TextStyle(
+                        color: AstralithColors.mutedDarkText,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 1. Budget Alerts
+                    if (visibleBudgetAlerts.isNotEmpty) ...[
+                      _SectionLabel(title: s.budgetAlerts),
+                      ...visibleBudgetAlerts.map((alert) {
+                        final id = 'budget_${alert.card.id}';
+                        final isUnread = !state.readNotificationIds.contains(id);
+                        final pct = (alert.ratio * 100).round();
+                        final accent = alert.isExceeded
+                            ? AstralithColors.errorRed
+                            : AstralithColors.warningAmber;
+
+                        return Dismissible(
+                          key: ValueKey(id),
+                          direction: DismissDirection.endToStart,
+                          onDismissed: (_) => notifier.dismissNotification(id),
+                          background: _dismissBg(),
+                          child: _NotificationTile(
+                            isUnread: isUnread,
+                            icon: Icons.warning_amber_rounded,
+                            iconColor: accent,
+                            title:
+                                '${alert.card.label} (•••• ${alert.card.lastFour})',
+                            subtitle:
+                                '${alert.isExceeded ? s.budgetExceeded100 : s.budgetWarning80} · $pct%',
+                            onTap: () {
+                              AstralithHaptics.light();
+                              notifier.markNotificationRead(id);
+                              Navigator.of(context).pop();
+                              onOpenInsights();
+                            },
+                          ),
+                        );
+                      }),
+                      const SizedBox(height: 12),
+                    ],
+
+                    // 2. Upcoming Recurring Bills with inline working Pay Now button
+                    if (visibleBills.isNotEmpty) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _SectionLabel(title: s.upcomingBills),
+                          GestureDetector(
+                            onTap: () {
+                              AstralithHaptics.light();
+                              Navigator.of(context).pop();
+                              Navigator.of(context).push(
+                                AstralithPageRoute(
+                                  builder: (_) => const RecurringBillsScreen(),
+                                ),
+                              );
+                            },
+                            child: Text(
+                              s.manageBills,
+                              style: const TextStyle(
+                                color: AstralithColors.solarYellow,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      ...visibleBills.map((bill) {
+                        final id = 'bill_${bill.id}';
+                        final isUnread = !state.readNotificationIds.contains(id);
+                        final card = state.cardsById[bill.cardId];
+                        final amt = CurrencyFormatter.convert(
+                          amount: bill.amount,
+                          fromCurrency: bill.currency,
+                          toCurrency: state.displayCurrency,
+                        );
+                        final daysLeft = bill.daysUntilDue(now);
+
+                        return Dismissible(
+                          key: ValueKey(id),
+                          direction: DismissDirection.endToStart,
+                          onDismissed: (_) => notifier.dismissNotification(id),
+                          background: _dismissBg(),
+                          child: _NotificationTile(
+                            isUnread: isUnread,
+                            icon: Icons.autorenew_rounded,
+                            iconColor: card?.colorTheme.primary ??
+                                AstralithColors.skyCyan,
+                            title: bill.title,
+                            subtitle:
+                                '${s.dueInDays(daysLeft)} · ${CurrencyFormatter.formatInline(amt, currency: state.displayCurrency)}',
+                            trailing: Material(
+                              color: AstralithColors.pureWhite,
+                              borderRadius: BorderRadius.circular(14),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () async {
+                                  AstralithHaptics.medium();
+                                  final ok =
+                                      await notifier.payRecurringBillNow(bill);
+                                  notifier.markNotificationRead(id);
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        ok
+                                            ? '${bill.title}: ${s.billPaidSuccess}'
+                                            : s.insufficientBalance,
+                                      ),
+                                      backgroundColor: ok
+                                          ? AstralithColors.vibrantGreen
+                                          : AstralithColors.errorRed,
+                                    ),
+                                  );
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  child: Text(
+                                    s.payNow,
+                                    style: const TextStyle(
+                                      color: AstralithColors.obsidianBg,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            onTap: () {
+                              AstralithHaptics.light();
+                              notifier.markNotificationRead(id);
+                            },
+                          ),
+                        );
+                      }),
+                      const SizedBox(height: 12),
+                    ],
+
+                    // 3. Recent Activity Alerts
+                    if (visibleTxs.isNotEmpty) ...[
+                      _SectionLabel(title: s.recentActivity),
+                      ...visibleTxs.map((tx) {
+                        final id = 'tx_${tx.id}';
+                        final isUnread = !state.readNotificationIds.contains(id);
+                        final isIncome = tx.type == TransactionType.income;
+                        final amt = CurrencyFormatter.convert(
+                          amount: tx.amount,
+                          fromCurrency: tx.currency,
+                          toCurrency: state.displayCurrency,
+                        );
+                        return Dismissible(
+                          key: ValueKey(id),
+                          direction: DismissDirection.endToStart,
+                          onDismissed: (_) => notifier.dismissNotification(id),
+                          background: _dismissBg(),
+                          child: _NotificationTile(
+                            isUnread: isUnread,
+                            icon: isIncome
+                                ? Icons.south_west_rounded
+                                : Icons.north_east_rounded,
+                            iconColor: isIncome
+                                ? AstralithColors.vibrantGreen
+                                : AstralithColors.skyCyan,
+                            title: tx.merchantName,
+                            subtitle:
+                                '${tx.category} · ${DateFormat('MMM d, HH:mm').format(tx.createdAt)}',
+                            trailing: Text(
+                              CurrencyFormatter.formatTransactionRow(
+                                amt,
+                                currency: state.displayCurrency,
+                                isIncome: isIncome,
+                              ),
+                              style: AstralithTheme.numericStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: isIncome
+                                    ? AstralithColors.vibrantGreen
+                                    : AstralithColors.pureWhite,
+                              ),
+                            ),
+                            onTap: () {
+                              AstralithHaptics.light();
+                              notifier.markNotificationRead(id);
+                              Navigator.of(context).pop();
+                              showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: Colors.transparent,
+                                builder: (_) =>
+                                    TransactionDetailSheet(transaction: tx),
+                              );
+                            },
+                          ),
+                        );
+                      }),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dismissBg() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(right: 18),
+      decoration: BoxDecoration(
+        color: AstralithColors.errorRed.withOpacity(0.22),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      alignment: Alignment.centerRight,
+      child: const Icon(
+        Icons.delete_outline_rounded,
+        color: AstralithColors.errorRed,
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8, top: 2),
+      child: Text(
+        title,
+        style: const TextStyle(
+          color: AstralithColors.mutedDarkText,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.4,
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationTile extends StatelessWidget {
+  const _NotificationTile({
+    required this.isUnread,
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.trailing,
+  });
+
+  final bool isUnread;
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: isUnread ? const Color(0xFF232329) : const Color(0xFF1A1A1F),
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: isUnread
+                    ? Colors.white.withOpacity(0.14)
+                    : Colors.white.withOpacity(0.06),
+              ),
+            ),
+            child: Row(
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: iconColor.withOpacity(0.16),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(icon, color: iconColor, size: 19),
+                    ),
+                    if (isUnread)
+                      Positioned(
+                        right: -1,
+                        top: -1,
+                        child: Container(
+                          width: 9,
+                          height: 9,
+                          decoration: const BoxDecoration(
+                            color: AstralithColors.solarYellow,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AstralithColors.pureWhite,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AstralithColors.mutedDarkText,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (trailing != null) ...[
+                  const SizedBox(width: 10),
+                  trailing!,
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,23 +1,21 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/utils/haptics.dart';
-import '../../core/widgets/astralith_page_route.dart';
 import '../../state/astralith_providers.dart';
 import '../auth/login_screen.dart';
 import '../cards/cards_screen.dart';
 import '../home/home_screen.dart';
 import '../insights/insights_screen.dart';
-import '../recipients/recipients_screen.dart';
 import '../security/pin_lock_screen.dart';
-import '../transfer/send_request_sheet.dart';
+import '../welcome/welcome_screen.dart';
 import 'widgets/floating_pill_dock.dart';
 
-/// Ultra-smooth 60/120 FPS Gesture-First App Shell with Smart Android Back Handling (v1.4.0)
-/// - Back on Insights/Cards returns smoothly to Home instead of closing the app.
-/// - Back on Home requires double-back within 2 seconds to exit.
+/// Ultra-smooth 60/120 FPS Gesture-First App Shell (v1.6.0):
+/// - Shows branded WelcomeScreen during initial boot & first-time onboarding (no cold spinner).
+/// - Smart Android Back handling (Insights/Cards -> Home; Home -> double-back to exit).
+/// - All 3 main tabs stay alive in memory for instant switching.
 class AstralithShell extends ConsumerStatefulWidget {
   const AstralithShell({super.key});
 
@@ -28,8 +26,8 @@ class AstralithShell extends ConsumerStatefulWidget {
 class _AstralithShellState extends ConsumerState<AstralithShell> {
   late final PageController _pageController;
   final ValueNotifier<double> _pagePosition = ValueNotifier<double>(1.0);
-  StreamSubscription<Uri?>? _widgetClickSub;
   bool _isAnimatingToPage = false;
+  bool _dismissedWelcome = false;
   DateTime? _lastBackPressedAt;
 
   @override
@@ -37,7 +35,6 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
     super.initState();
     _pageController = PageController(initialPage: 1);
     _pageController.addListener(_onPageScroll);
-    _setupHomeWidgetDeepLinks();
   }
 
   void _onPageScroll() {
@@ -46,54 +43,8 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
     }
   }
 
-  Future<void> _setupHomeWidgetDeepLinks() async {
-    final widgetService = ref.read(homeWidgetServiceProvider);
-    final initialUri = await widgetService.getInitialLaunchUri();
-    if (initialUri != null && mounted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _handleWidgetUri(initialUri);
-      });
-    }
-    _widgetClickSub = widgetService.widgetClicks.listen((uri) {
-      if (uri != null && mounted) {
-        _handleWidgetUri(uri);
-      }
-    });
-  }
-
-  void _handleWidgetUri(Uri uri) {
-    final state = ref.read(astralithProvider).valueOrNull;
-    if (state == null ||
-        !state.user.isAuthenticated ||
-        (state.isLocked && state.user.hasPin)) {
-      return;
-    }
-
-    final host = uri.host.toLowerCase();
-    if (host == 'quick-send') {
-      Navigator.of(context).push(
-        AstralithPageRoute(
-          builder: (_) => const RecipientsScreen(initialMode: TransferMode.send),
-        ),
-      );
-    } else if (host == 'quick-cash') {
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        barrierColor: Colors.black.withOpacity(0.55),
-        builder: (_) => const SendRequestSheet(
-          initialMode: TransferMode.cashExpense,
-        ),
-      );
-    } else if (host == 'open-cards') {
-      _animateToPage(2);
-    }
-  }
-
   @override
   void dispose() {
-    _widgetClickSub?.cancel();
     _pageController.removeListener(_onPageScroll);
     _pageController.dispose();
     _pagePosition.dispose();
@@ -116,14 +67,12 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
   }
 
   void _handleBackNavigation(AstralithState state) {
-    // 1. If on Insights (0) or Cards (2), smoothly return to Home (1)
     if (state.activeTabIndex != 1) {
       AstralithHaptics.light();
       _animateToPage(1);
       return;
     }
 
-    // 2. If already on Home (1), require double-back within 2 seconds to exit
     final now = DateTime.now();
     if (_lastBackPressedAt == null ||
         now.difference(_lastBackPressedAt!) > const Duration(seconds: 2)) {
@@ -163,11 +112,10 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
     final asyncState = ref.watch(astralithProvider);
 
     return asyncState.when(
-      loading: () => const Scaffold(
-        backgroundColor: AstralithColors.obsidianBg,
-        body: Center(
-          child: CircularProgressIndicator(color: AstralithColors.solarYellow),
-        ),
+      // Branded Welcome Page while local DB initializes (no cold loading spinner!)
+      loading: () => const WelcomeScreen(
+        key: ValueKey('welcome_boot'),
+        isBooting: true,
       ),
       error: (err, _) => Scaffold(
         backgroundColor: AstralithColors.obsidianBg,
@@ -185,7 +133,20 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
       data: (state) {
         final Widget activeScreen;
         if (!state.user.isAuthenticated) {
-          activeScreen = const LoginScreen(key: ValueKey('login_screen'));
+          if (!_dismissedWelcome) {
+            activeScreen = WelcomeScreen(
+              key: const ValueKey('welcome_ready'),
+              isBooting: false,
+              languageCode: state.user.languageCode,
+              onGetStarted: () => setState(() => _dismissedWelcome = true),
+              onToggleLanguage: () {
+                final next = state.user.languageCode == 'id' ? 'en' : 'id';
+                ref.read(astralithProvider.notifier).setLanguage(next);
+              },
+            );
+          } else {
+            activeScreen = const LoginScreen(key: ValueKey('login_screen'));
+          }
         } else if (state.isLocked && state.user.hasPin) {
           activeScreen = const PinLockScreen(
             key: ValueKey('pin_lock_screen'),
@@ -256,7 +217,6 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
   }
 }
 
-/// Keeps each PageView tab mounted in memory so switching tabs is instantaneous.
 class _KeepAliveTab extends StatefulWidget {
   const _KeepAliveTab({required this.child});
 

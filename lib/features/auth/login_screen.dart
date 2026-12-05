@@ -5,6 +5,7 @@ import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
+import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/spring_pressable.dart';
 import '../../core/widgets/staggered_slide_fade.dart';
 import '../../services/auth_service.dart';
@@ -605,43 +606,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // Sign In / Create Account Switcher
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.28),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: _AuthModeTab(
-                                    label: s.signIn,
-                                    selected: !_isSignUp,
-                                    onTap: () {
-                                      AstralithHaptics.light();
-                                      setState(() {
-                                        _isSignUp = false;
-                                        _errorText = null;
-                                      });
-                                    },
-                                  ),
-                                ),
-                                Expanded(
-                                  child: _AuthModeTab(
-                                    label: s.signUp,
-                                    selected: _isSignUp,
-                                    onTap: () {
-                                      AstralithHaptics.light();
-                                      setState(() {
-                                        _isSignUp = true;
-                                        _errorText = null;
-                                      });
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
+                          // Smooth Sliding Sign In / Create Account Switcher
+                          SmoothSegmentedControl(
+                            height: 42,
+                            labels: [s.signIn, s.signUp],
+                            selectedIndex: _isSignUp ? 1 : 0,
+                            onChanged: (idx) => setState(() {
+                              _isSignUp = idx == 1;
+                              _errorText = null;
+                            }),
                           ),
                           const SizedBox(height: 14),
 
@@ -823,47 +796,6 @@ class _MiniHeroCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _AuthModeTab extends StatelessWidget {
-  const _AuthModeTab({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(
-          color: selected
-              ? Colors.white.withOpacity(0.14)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected
-                ? AstralithColors.pureWhite
-                : AstralithColors.mutedDarkText,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
       ),
     );
   }

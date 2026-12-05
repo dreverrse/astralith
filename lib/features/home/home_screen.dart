@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
-import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_money_text.dart';
 import '../../core/widgets/astralith_page_route.dart';
+import '../../core/widgets/smooth_segmented_control.dart';
 import '../../services/cloud_sync_service.dart';
 import '../../state/astralith_providers.dart';
+import '../notifications/notifications_sheet.dart';
 import '../recipients/recipients_screen.dart';
-import '../recurring/recurring_bills_screen.dart';
 import '../security/pin_lock_screen.dart';
 import '../sync/cloud_sync_sheet.dart';
 import '../transfer/send_request_sheet.dart';
@@ -40,25 +40,11 @@ class HomeScreen extends ConsumerWidget {
     }
 
     final s = state.strings;
-    final hasAlerts =
-        state.budgetAlerts.isNotEmpty || state.recurringBills.isNotEmpty;
-
-    final primaryCardColor = state.cards.isNotEmpty
-        ? state.cards
-            .firstWhere((c) => c.isActive, orElse: () => state.cards.first)
-            .colorTheme
-            .primary
-        : AstralithColors.solarYellow;
+    final unreadCount = state.unreadNotificationCount;
 
     return Stack(
       children: [
-        Positioned.fill(
-          child: AmbientAuroraBackdrop(
-            primaryGlow: primaryCardColor,
-            secondaryGlow: AstralithColors.mintEmerald,
-            intensity: 0.13,
-          ),
-        ),
+        const Positioned.fill(child: AmbientAuroraBackdrop()),
         SafeArea(
           bottom: false,
           child: Column(
@@ -154,7 +140,7 @@ class HomeScreen extends ConsumerWidget {
                       behavior: HitTestBehavior.opaque,
                       onTap: () {
                         AstralithHaptics.light();
-                        _showNotificationsSheet(context, state);
+                        _showNotificationsSheet(context);
                       },
                       child: Stack(
                         clipBehavior: Clip.none,
@@ -169,28 +155,46 @@ class HomeScreen extends ConsumerWidget {
                                 color: AstralithColors.glassBorder,
                               ),
                             ),
-                            child: const Icon(
-                              Icons.notifications_none_rounded,
+                            child: Icon(
+                              unreadCount > 0
+                                  ? Icons.notifications_active_outlined
+                                  : Icons.notifications_none_rounded,
                               color: AstralithColors.pureWhite,
                               size: 22,
                             ),
                           ),
-                          if (hasAlerts)
+                          if (unreadCount > 0)
                             Positioned(
-                              right: 2,
-                              top: 2,
+                              right: -2,
+                              top: -2,
                               child: Container(
-                                width: 10,
-                                height: 10,
+                                constraints: const BoxConstraints(
+                                  minWidth: 18,
+                                  minHeight: 18,
+                                ),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 4),
                                 decoration: BoxDecoration(
                                   color: state.budgetAlerts
                                           .any((a) => a.isExceeded)
                                       ? AstralithColors.errorRed
                                       : AstralithColors.solarYellow,
-                                  shape: BoxShape.circle,
+                                  borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
                                     color: AstralithColors.obsidianBg,
                                     width: 1.5,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  unreadCount > 9 ? '9+' : '$unreadCount',
+                                  style: TextStyle(
+                                    color: state.budgetAlerts
+                                            .any((a) => a.isExceeded)
+                                        ? AstralithColors.pureWhite
+                                        : AstralithColors.obsidianBg,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                               ),
@@ -327,224 +331,13 @@ class HomeScreen extends ConsumerWidget {
     return (parts.first[0] + parts.last[0]).toUpperCase();
   }
 
-  void _showNotificationsSheet(BuildContext context, AstralithState state) {
-    final s = state.strings;
+  void _showNotificationsSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AstralithColors.charcoalBg,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AstralithTheme.sheetRadius),
-        ),
-      ),
-      builder: (_) => Padding(
-        padding: const EdgeInsets.fromLTRB(22, 14, 22, 28),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                s.notifications,
-                style: const TextStyle(
-                  color: AstralithColors.pureWhite,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                s.budgetAlerts,
-                style: const TextStyle(
-                  color: AstralithColors.mutedDarkText,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              if (state.budgetAlerts.isEmpty)
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AstralithColors.glassFill,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.check_circle_rounded,
-                        color: AstralithColors.vibrantGreen,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        s.noAlerts,
-                        style: const TextStyle(color: AstralithColors.pureWhite),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                ...state.budgetAlerts.map((alert) {
-                  final pct = (alert.ratio * 100).round();
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: (alert.isExceeded
-                              ? AstralithColors.errorRed
-                              : AstralithColors.warningAmber)
-                          .withOpacity(0.14),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: (alert.isExceeded
-                                ? AstralithColors.errorRed
-                                : AstralithColors.warningAmber)
-                            .withOpacity(0.4),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.warning_amber_rounded,
-                          color: alert.isExceeded
-                              ? AstralithColors.errorRed
-                              : AstralithColors.warningAmber,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${alert.card.label} (•••• ${alert.card.lastFour})',
-                                style: const TextStyle(
-                                  color: AstralithColors.pureWhite,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              Text(
-                                '${alert.isExceeded ? s.budgetExceeded100 : s.budgetWarning80} · $pct%',
-                                style: const TextStyle(
-                                  color: AstralithColors.mutedDarkText,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    s.upcomingBills,
-                    style: const TextStyle(
-                      color: AstralithColors.mutedDarkText,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const RecurringBillsScreen(),
-                        ),
-                      );
-                    },
-                    child: Text(
-                      s.manageBills,
-                      style: const TextStyle(
-                        color: AstralithColors.solarYellow,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ...state.recurringBills.map((bill) {
-                final card = state.cardsById[bill.cardId];
-                final amount = CurrencyFormatter.convert(
-                  amount: bill.amount,
-                  fromCurrency: bill.currency,
-                  toCurrency: state.displayCurrency,
-                );
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AstralithColors.glassFill,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: card?.colorTheme.primary ??
-                              AstralithColors.skyCyan,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              bill.title,
-                              style: const TextStyle(
-                                color: AstralithColors.pureWhite,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              'Day ${bill.dueDayOfMonth} · ${card?.label ?? ''}',
-                              style: const TextStyle(
-                                color: AstralithColors.mutedDarkText,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        CurrencyFormatter.formatInline(
-                          amount,
-                          currency: state.displayCurrency,
-                        ),
-                        style: AstralithTheme.numericStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-            ],
-          ),
-        ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => NotificationsSheet(
+        onOpenInsights: onNavigateToInsights,
       ),
     );
   }
@@ -661,7 +454,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
           ),
           const SizedBox(height: 18),
 
-          // Language Switcher (EN / ID)
+          // Smooth Responsive Language Switcher (English / Indonesia)
           Text(
             s.language,
             style: const TextStyle(
@@ -671,28 +464,15 @@ class _ProfileSettingsSheet extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _ChoiceTile(
-                  label: 'English (EN)',
-                  selected: state.user.languageCode == 'en',
-                  onTap: () => notifier.setLanguage('en'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _ChoiceTile(
-                  label: 'Bahasa Indonesia (ID)',
-                  selected: state.user.languageCode == 'id',
-                  onTap: () => notifier.setLanguage('id'),
-                ),
-              ),
-            ],
+          SmoothSegmentedControl(
+            labels: const ['English', 'Indonesia'],
+            icons: const [Icons.language_rounded, Icons.translate_rounded],
+            selectedIndex: state.user.languageCode == 'id' ? 1 : 0,
+            onChanged: (i) => notifier.setLanguage(i == 1 ? 'id' : 'en'),
           ),
           const SizedBox(height: 18),
 
-          // Currency Switcher (USD / IDR)
+          // Smooth Responsive Currency Switcher (USD / IDR)
           Text(
             s.currency,
             style: const TextStyle(
@@ -702,24 +482,11 @@ class _ProfileSettingsSheet extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _ChoiceTile(
-                  label: 'USD (\$)',
-                  selected: state.user.primaryCurrency == 'USD',
-                  onTap: () => notifier.setPrimaryCurrency('USD'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _ChoiceTile(
-                  label: 'IDR (Rp)',
-                  selected: state.user.primaryCurrency == 'IDR',
-                  onTap: () => notifier.setPrimaryCurrency('IDR'),
-                ),
-              ),
-            ],
+          SmoothSegmentedControl(
+            labels: const ['USD (\$)', 'IDR (Rp)'],
+            icons: const [Icons.attach_money_rounded, Icons.payments_outlined],
+            selectedIndex: state.user.primaryCurrency == 'IDR' ? 1 : 0,
+            onChanged: (i) => notifier.setPrimaryCurrency(i == 1 ? 'IDR' : 'USD'),
           ),
           const SizedBox(height: 20),
 
@@ -789,7 +556,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
 
-          // Phase 3: Cloud Sync & Home Widget Tiles
+          // Cloud Sync & Sign Out Tiles (Home Screen Widget removed)
           Container(
             decoration: BoxDecoration(
               color: AstralithColors.glassFill,
@@ -839,42 +606,6 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                 const Divider(height: 1, color: AstralithColors.glassBorder),
                 ListTile(
                   leading: const Icon(
-                    Icons.widgets_rounded,
-                    color: AstralithColors.solarYellow,
-                  ),
-                  title: Text(
-                    s.homeWidgetTitle,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  trailing: Text(
-                    s.refreshWidget,
-                    style: const TextStyle(
-                      color: AstralithColors.mintEmerald,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  onTap: () async {
-                    AstralithHaptics.medium();
-                    await notifier.refreshHomeWidget();
-                    if (context.mounted) {
-                      Navigator.of(context).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(s.homeWidgetSynced),
-                          backgroundColor: AstralithColors.darkSurfaceElevated,
-                        ),
-                      );
-                    }
-                  },
-                ),
-                const Divider(height: 1, color: AstralithColors.glassBorder),
-                ListTile(
-                  leading: const Icon(
                     Icons.logout_rounded,
                     color: AstralithColors.errorRed,
                   ),
@@ -889,6 +620,8 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                   subtitle: state.user.isGoogleUser
                       ? Text(
                           '${s.connectedViaGoogle} · ${state.user.email ?? ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: AstralithColors.mutedDarkText,
                             fontSize: 11.5,
@@ -906,53 +639,6 @@ class _ProfileSettingsSheet extends ConsumerWidget {
           ),
         ],
       ),
-      ),
-    );
-  }
-}
-
-class _ChoiceTile extends StatelessWidget {
-  const _ChoiceTile({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        AstralithHaptics.light();
-        onTap();
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 12),
-        decoration: BoxDecoration(
-          color: selected ? AstralithColors.pureWhite : AstralithColors.glassFill,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: selected
-                ? AstralithColors.pureWhite
-                : AstralithColors.glassBorder,
-          ),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: selected
-                ? AstralithColors.obsidianBg
-                : AstralithColors.pureWhite,
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
       ),
     );
   }

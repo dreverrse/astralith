@@ -148,13 +148,6 @@ class AppStrings {
   String get monthlyCommitment => isId ? 'Komitmen Bulanan' : 'Monthly Commitment';
   String get manageBills => isId ? 'Kelola' : 'Manage';
 
-  // Phase 3: Home Screen Widget
-  String get homeWidgetTitle => isId ? 'Widget Layar Utama' : 'Home Screen Widget';
-  String get homeWidgetSynced => isId
-      ? 'Data widget layar utama diperbarui'
-      : 'Home screen widget updated';
-  String get refreshWidget => isId ? 'Perbarui Widget' : 'Refresh Widget';
-
   // v1.2: Auth / Login with Google
   String get welcomeToAstralith =>
       isId ? 'Kelola uangmu\nsecepat gestur.' : 'Move money at\nthe speed of gesture.';
@@ -187,4 +180,21 @@ class AppStrings {
   String get netCashflow => isId ? 'Arus Kas Bersih' : 'Net Flow';
   String get tapCategoryHint =>
       isId ? 'Ketuk kategori untuk detail' : 'Tap a category to inspect';
+
+  // v1.6: Welcome Page & Working Notification Center
+  String get welcomeHeroTitle => isId
+      ? 'Keuangan modern\ndalam satu gestur.'
+      : 'Modern finance\nin one gesture.';
+  String get welcomeHeroSubtitle => isId
+      ? 'Atur kantong kartu 3D, hitung transaksi dengan kalkulator bawaan, dan pantau anggaran secara real-time.'
+      : 'Organize 3D wallet cards, calculate expenses inline, and track budgets offline-first.';
+  String get getStarted => isId ? 'Mulai Sekarang' : 'Get Started';
+  String get welcomeFeatWallets => isId ? 'Kartu 3D' : '3D Wallets';
+  String get welcomeFeatCalc => isId ? 'Kalkulator' : 'Inline Calc';
+  String get welcomeFeatVault => isId ? 'Terenkripsi' : 'Encrypted';
+  String get markAllRead => isId ? 'Tandai dibaca' : 'Mark all read';
+  String get allCaughtUp => isId ? 'Semua notifikasi sudah dibaca' : 'You are all caught up';
+  String get recentActivity => isId ? 'Aktivitas Terbaru' : 'Recent Activity';
+  String get billPaidSuccess => isId ? 'Tagihan berhasil dicatat!' : 'Bill paid & logged!';
+  String get quickSend => isId ? 'Kirim' : 'Send';
 }

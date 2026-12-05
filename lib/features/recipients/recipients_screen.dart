@@ -5,6 +5,7 @@ import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/merchant_avatar.dart';
+import '../../core/widgets/smooth_segmented_control.dart';
 import '../../data/models/recipient.dart';
 import '../../state/astralith_providers.dart';
 import '../transfer/send_request_sheet.dart';
@@ -234,42 +235,23 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    // Segmented Control + Search Icon
+                    // Smooth Sliding Segmented Control + Search Icon
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
                       child: Row(
                         children: [
                           Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: AstralithColors.softGrayPill,
-                                borderRadius: BorderRadius.circular(24),
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: _SegmentButton(
-                                      label: s.allTab,
-                                      selected: _segmentIndex == 0,
-                                      onTap: () {
-                                        AstralithHaptics.light();
-                                        setState(() => _segmentIndex = 0);
-                                      },
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: _SegmentButton(
-                                      label: s.myAccountsTab,
-                                      selected: _segmentIndex == 1,
-                                      onTap: () {
-                                        AstralithHaptics.light();
-                                        setState(() => _segmentIndex = 1);
-                                      },
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            child: SmoothSegmentedControl(
+                              isLightSurface: true,
+                              height: 44,
+                              labels: [s.allTab, s.myAccountsTab],
+                              icons: const [
+                                Icons.people_outline_rounded,
+                                Icons.account_balance_wallet_outlined,
+                              ],
+                              selectedIndex: _segmentIndex,
+                              onChanged: (idx) =>
+                                  setState(() => _segmentIndex = idx),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -341,62 +323,70 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                       ),
 
                     Expanded(
-                      child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                        itemCount: filtered.length,
-                        separatorBuilder: (_, __) => const Divider(
-                          height: 1,
-                          indent: 58,
-                          color: AstralithColors.sheetDivider,
-                        ),
-                        itemBuilder: (context, index) {
-                          final rec = filtered[index];
-                          return InkWell(
-                            onTap: () => _openSendRequestSheet(rec),
-                            borderRadius: BorderRadius.circular(16),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              child: Row(
-                                children: [
-                                  MerchantAvatar(
-                                    name: rec.name,
-                                    dotColor: rec.colorTheme.primary,
-                                    size: 44,
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          rec.name,
-                                          style: const TextStyle(
-                                            color: AstralithColors.expenseInk,
-                                            fontSize: 15.5,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          rec.accountSummary,
-                                          style: const TextStyle(
-                                            color: AstralithColors.secondaryGray,
-                                            fontSize: 13,
-                                          ),
-                                        ),
-                                      ],
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        child: ListView.separated(
+                          key: ValueKey('rec_tab_$_segmentIndex'),
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                          itemCount: filtered.length,
+                          separatorBuilder: (_, __) => const Divider(
+                            height: 1,
+                            indent: 58,
+                            color: AstralithColors.sheetDivider,
+                          ),
+                          itemBuilder: (context, index) {
+                            final rec = filtered[index];
+                            return InkWell(
+                              onTap: () => _openSendRequestSheet(rec),
+                              borderRadius: BorderRadius.circular(16),
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 12),
+                                child: Row(
+                                  children: [
+                                    MerchantAvatar(
+                                      name: rec.name,
+                                      dotColor: rec.colorTheme.primary,
+                                      size: 44,
                                     ),
-                                  ),
-                                  const Icon(
-                                    Icons.chevron_right_rounded,
-                                    color: AstralithColors.secondaryGray,
-                                  ),
-                                ],
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            rec.name,
+                                            style: const TextStyle(
+                                              color: AstralithColors.expenseInk,
+                                              fontSize: 15.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            rec.accountSummary,
+                                            style: const TextStyle(
+                                              color:
+                                                  AstralithColors.secondaryGray,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(
+                                      Icons.chevron_right_rounded,
+                                      color: AstralithColors.secondaryGray,
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ],
@@ -415,53 +405,6 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const _AddRecipientModal(),
-    );
-  }
-}
-
-class _SegmentButton extends StatelessWidget {
-  const _SegmentButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? AstralithColors.pureWhite : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.08),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected
-                ? AstralithColors.expenseInk
-                : AstralithColors.secondaryGray,
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
     );
   }
 }
