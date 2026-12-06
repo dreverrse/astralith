@@ -23,7 +23,14 @@ import 'widgets/astralith_glass_wallet.dart';
 /// Cards / Wallets Screen featuring the interactive "Astralith Glass Wallet"
 /// with seamless expand/collapse into the vertical Card Stack View (v1.11.0).
 class CardsScreen extends ConsumerStatefulWidget {
-  const CardsScreen({super.key});
+  const CardsScreen({
+    super.key,
+    this.addCardKey,
+    this.glassWalletKey,
+  });
+
+  final Key? addCardKey;
+  final Key? glassWalletKey;
 
   @override
   ConsumerState<CardsScreen> createState() => _CardsScreenState();
@@ -134,6 +141,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                       const SizedBox(width: 8),
                     ],
                     Material(
+                      key: widget.addCardKey,
                       color: AstralithColors.pureWhite,
                       borderRadius: BorderRadius.circular(24),
                       child: InkWell(
@@ -185,6 +193,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                           child: Column(
                             children: [
                               AstralithGlassWallet(
+                                key: widget.glassWalletKey,
                                 cards: state.cards,
                                 totalActiveBalance: state.totalActiveBalance,
                                 displayCurrency: state.displayCurrency,

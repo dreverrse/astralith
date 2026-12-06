@@ -20,6 +20,7 @@ class TransactionsBottomSheet extends StatefulWidget {
     this.languageCode = 'en',
     required this.strings,
     required this.onTapTransaction,
+    this.headerKey,
   });
 
   final List<TransactionRecord> transactions;
@@ -28,6 +29,7 @@ class TransactionsBottomSheet extends StatefulWidget {
   final String languageCode;
   final AppStrings strings;
   final ValueChanged<TransactionRecord> onTapTransaction;
+  final Key? headerKey;
 
   @override
   State<TransactionsBottomSheet> createState() =>
@@ -143,6 +145,7 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
             children: [
               // Draggable & Tappable Top Handle + Header so sheet ALWAYS slides down even when empty
               GestureDetector(
+                key: widget.headerKey,
                 behavior: HitTestBehavior.opaque,
                 onVerticalDragUpdate: _handleHeaderVerticalDrag,
                 onVerticalDragEnd: _handleHeaderDragEnd,

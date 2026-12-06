@@ -32,6 +32,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
   bool _didAutoCheckUpdates = false;
   bool _didCheckTutorial = false;
   bool _showTutorial = false;
+  final TutorialTargets _tutorialTargets = TutorialTargets();
   DateTime? _lastUpdateCheckAt;
   DateTime? _lastBackPressedAt;
 
@@ -260,15 +261,30 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                       }
                     },
                     children: [
-                      const _KeepAliveTab(child: InsightsScreen()),
+                      _KeepAliveTab(
+                        child: InsightsScreen(
+                          toolsKey: _tutorialTargets.insightsToolsKey,
+                        ),
+                      ),
                       _KeepAliveTab(
                         child: HomeScreen(
                           onNavigateToCards: () => _animateToPage(2),
                           onNavigateToInsights: () => _animateToPage(0),
                           onReplayTutorial: _replayTutorial,
+                          profileKey: _tutorialTargets.homeProfileKey,
+                          scanKey: _tutorialTargets.homeScanKey,
+                          quickActionsKey:
+                              _tutorialTargets.homeQuickActionsKey,
+                          transactionsHeaderKey:
+                              _tutorialTargets.homeTransactionsKey,
                         ),
                       ),
-                      const _KeepAliveTab(child: CardsScreen()),
+                      _KeepAliveTab(
+                        child: CardsScreen(
+                          addCardKey: _tutorialTargets.cardsAddKey,
+                          glassWalletKey: _tutorialTargets.cardsDeckKey,
+                        ),
+                      ),
                     ],
                   ),
                   Positioned(
@@ -281,6 +297,8 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                         activeIndex: state.activeTabIndex,
                         pagePosition: pos,
                         onSelect: _animateToPage,
+                        insightsTabKey: _tutorialTargets.dockInsightsKey,
+                        cardsTabKey: _tutorialTargets.dockCardsKey,
                       ),
                     ),
                   ),
@@ -288,6 +306,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                     Positioned.fill(
                       child: AppTutorialOverlay(
                         languageCode: state.user.languageCode,
+                        targets: _tutorialTargets,
                         onSwitchTab: _animateToPage,
                         onFinish: _completeTutorial,
                       ),

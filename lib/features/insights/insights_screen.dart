@@ -22,7 +22,12 @@ enum InsightsPeriod { weekly, monthly, yearly }
 
 /// Clean, Responsive Glassmorphic & Gradient Insights Screen (ZERO neon glow, v1.5.0)
 class InsightsScreen extends ConsumerStatefulWidget {
-  const InsightsScreen({super.key});
+  const InsightsScreen({
+    super.key,
+    this.toolsKey,
+  });
+
+  final Key? toolsKey;
 
   @override
   ConsumerState<InsightsScreen> createState() => _InsightsScreenState();
@@ -225,6 +230,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
 
               // Financial Tools: Savings Goals, Debts & Receivables, Offline OCR Receipt Scanner
               Row(
+                key: widget.toolsKey,
                 children: [
                   Expanded(
                     child: _FinancialToolCard(

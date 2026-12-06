@@ -33,11 +33,19 @@ class HomeScreen extends ConsumerWidget {
     required this.onNavigateToCards,
     required this.onNavigateToInsights,
     this.onReplayTutorial,
+    this.profileKey,
+    this.scanKey,
+    this.quickActionsKey,
+    this.transactionsHeaderKey,
   });
 
   final VoidCallback onNavigateToCards;
   final VoidCallback onNavigateToInsights;
   final VoidCallback? onReplayTutorial;
+  final Key? profileKey;
+  final Key? scanKey;
+  final Key? quickActionsKey;
+  final Key? transactionsHeaderKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,6 +77,7 @@ class HomeScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: GestureDetector(
+                        key: profileKey,
                         behavior: HitTestBehavior.opaque,
                         onTap: () {
                           AstralithHaptics.light();
@@ -130,6 +139,7 @@ class HomeScreen extends ConsumerWidget {
                     Tooltip(
                       message: s.scanReceipt,
                       child: GestureDetector(
+                        key: scanKey,
                         behavior: HitTestBehavior.opaque,
                         onTap: () {
                           AstralithHaptics.light();
@@ -367,6 +377,7 @@ class HomeScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 16),
                             Wrap(
+                              key: quickActionsKey,
                               spacing: 8,
                               runSpacing: 8,
                               children: [
@@ -447,6 +458,7 @@ class HomeScreen extends ConsumerWidget {
             displayCurrency: state.displayCurrency,
             languageCode: state.user.languageCode,
             strings: s,
+            headerKey: transactionsHeaderKey,
             onTapTransaction: (tx) {
               showModalBottomSheet(
                 context: context,

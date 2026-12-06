@@ -12,11 +12,15 @@ class FloatingPillDock extends StatelessWidget {
     required this.activeIndex,
     required this.onSelect,
     this.pagePosition,
+    this.insightsTabKey,
+    this.cardsTabKey,
   });
 
   final int activeIndex;
   final ValueChanged<int> onSelect;
   final double? pagePosition;
+  final Key? insightsTabKey;
+  final Key? cardsTabKey;
 
   static const double _itemWidth = 58.0;
   static const double _itemGap = 8.0;
@@ -75,6 +79,7 @@ class FloatingPillDock extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _DockIcon(
+                        key: insightsTabKey,
                         activeIcon: AwesomeIcon.insights,
                         inactiveIcon: AwesomeIcon.insightsLinear,
                         proximity: (1.0 - (pos - 0.0).abs()).clamp(0.0, 1.0),
@@ -95,6 +100,7 @@ class FloatingPillDock extends StatelessWidget {
                       ),
                       const SizedBox(width: _itemGap),
                       _DockIcon(
+                        key: cardsTabKey,
                         activeIcon: AwesomeIcon.cards,
                         inactiveIcon: AwesomeIcon.cardsLinear,
                         proximity: (1.0 - (pos - 2.0).abs()).clamp(0.0, 1.0),
@@ -117,6 +123,7 @@ class FloatingPillDock extends StatelessWidget {
 
 class _DockIcon extends StatelessWidget {
   const _DockIcon({
+    super.key,
     required this.activeIcon,
     required this.inactiveIcon,
     required this.proximity,
