@@ -52,6 +52,50 @@ Rp 135.000
       expect(parsed.totalAmount, 135000.0);
       expect(parsed.category, 'Transport');
     });
+
+    test('parses long multi-item Alfamart receipt without confusing items for merchant or skipping TOTAL ITEM', () {
+      const sample = '''
+PT. SUMBER ALFARIA TRIJAYA TBK
+Jl. Raya Margonda No. 118
+NPWP: 01.336.238.9-054.000
+06/12/2026 19:45:12  KASIR: RINA
+================================
+INDOMIE GORENG 85GR  2  6.400
+ULTRA MILK COKLAT 250ML  2  13.000
+AQUA 600ML  3  12.000
+BERAS SANIA 5KG  1  74.500
+MINYAK GORENG 2L  1  36.000
+TELUR AYAM 1KG  1  29.000
+ROTI TAWAR SARI ROTI  1  14.600
+--------------------------------
+TOTAL ITEM 11   Rp 185.500,-
+TUNAI           Rp 200.000
+KEMBALI         Rp  14.500
+''';
+      final parsed = ReceiptScannerService.parseReceiptText(sample);
+      expect(parsed.merchantName, 'Alfamart');
+      expect(parsed.totalAmount, 185500.0);
+      expect(parsed.detectedItemCount, greaterThanOrEqualTo(6));
+      expect(parsed.category, 'Food & Dining');
+    });
+
+    test('parses Indomaret HARGA JUAL & TOTAL (INC. PPN) multi-item receipt', () {
+      const sample = '''
+PT INDOMARCO PRISMATAMA
+JL. GATOT SUBROTO NO. 10
+TELP 021-5551234
+NO. STRUK: 8992761136017
+KOPI KENANGAN MANTAN 220ML  2  19.000
+CHITATO SAPI PANGGANG 68GR  1  11.500
+TEH PUCUK HARUM 350ML  3  12.000
+HARGA JUAL      42.500
+TOTAL BELANJA (INC. PPN)   42.500
+QRIS            42.500
+''';
+      final parsed = ReceiptScannerService.parseReceiptText(sample);
+      expect(parsed.merchantName, 'Indomaret');
+      expect(parsed.totalAmount, 42500.0);
+    });
   });
 
   group('SavingsGoal & DebtRecord models', () {
