@@ -280,4 +280,34 @@ class AppStrings {
   String get dataClearedSuccess =>
       isId ? 'Semua data berhasil dibersihkan!' : 'All data cleared cleanly!';
   String get resetNow => isId ? 'Bersihkan Sekarang' : 'Clear Now';
+
+  // v1.16: In-App Auto-Updater
+  String get appUpdates => isId ? 'Pembaruan Aplikasi' : 'App Updates';
+  String get checkForUpdates => isId ? 'Cek Pembaruan' : 'Check for Updates';
+  String get checkingUpdates =>
+      isId ? 'Memeriksa versi terbaru...' : 'Checking for latest version...';
+  String get updateAvailable =>
+      isId ? 'Pembaruan Tersedia' : 'Update Available';
+  String get upToDateTitle =>
+      isId ? 'Sudah Versi Terbaru' : 'You Are Up to Date';
+  String get upToDateDesc => isId
+      ? 'Astralith kamu sudah menggunakan versi terbaru.'
+      : 'Your Astralith app is already on the latest version.';
+  String get updateUnavailableDesc => isId
+      ? 'Belum ada feed rilis publik yang terdeteksi. Pastikan koneksi internet aktif atau tabel app_releases sudah disiapkan di Supabase.'
+      : 'No public release feed detected yet. Check your internet connection or configure app_releases in Supabase.';
+  String get downloadAndInstall =>
+      isId ? 'Unduh & Pasang Sekarang' : 'Download & Install Now';
+  String get downloadingUpdate =>
+      isId ? 'Mengunduh pembaruan...' : 'Downloading update...';
+  String get openInBrowser =>
+      isId ? 'Unduh via Browser' : 'Open in Browser';
+  String get later => isId ? 'Nanti Saja' : 'Later';
+  String get whatsNew => isId ? 'Apa yang Baru' : "What's New";
+  String get installPermissionNeeded => isId
+      ? 'Aktifkan izin "Pasang aplikasi tidak dikenal" untuk Astralith di Pengaturan, lalu ketuk Unduh & Pasang sekali lagi.'
+      : 'Enable "Install unknown apps" permission for Astralith in Settings, then tap Download & Install again.';
+  String get installerLaunched => isId
+      ? 'Installer Android dibuka — ketuk Update/Pasang untuk menyelesaikan.'
+      : 'Android installer launched — tap Update/Install to finish.';
 }

@@ -127,3 +127,22 @@ create policy "Users manage own recurring bills"
   on public.recurring_bills for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- 6. App Releases (In-App Auto-Updater feed — readable by all clients, writable only by service role/dashboard)
+create table if not exists public.app_releases (
+  id uuid primary key default gen_random_uuid(),
+  version text not null unique,
+  build_number integer not null,
+  download_url text not null,
+  changelog_id text not null default '',
+  changelog_en text not null default '',
+  is_mandatory boolean not null default false,
+  published_at timestamptz not null default now()
+);
+
+alter table public.app_releases enable row level security;
+
+drop policy if exists "Public can read app releases" on public.app_releases;
+create policy "Public can read app releases"
+  on public.app_releases for select
+  using (true);

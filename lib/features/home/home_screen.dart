@@ -18,6 +18,7 @@ import '../recipients/recipients_screen.dart';
 import '../security/pin_lock_screen.dart';
 import '../sync/cloud_sync_sheet.dart';
 import '../transfer/send_request_sheet.dart';
+import '../update/app_update_sheet.dart';
 import 'widgets/peeking_card_stack.dart';
 import 'widgets/spending_summary_widget.dart';
 import 'widgets/transaction_detail_sheet.dart';
@@ -950,6 +951,85 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                       isScrollControlled: true,
                       backgroundColor: Colors.transparent,
                       builder: (_) => const CloudSyncSheet(),
+                    );
+                  },
+                ),
+                const Divider(height: 1, color: AstralithColors.glassBorder),
+                Builder(
+                  builder: (_) {
+                    final updateState = ref.watch(appUpdateProvider);
+                    final hasUpdate = updateState.hasUpdate;
+                    final latestVer = updateState.lastResult?.release?.version;
+                    return ListTile(
+                      leading: AstralithIcon(
+                        AwesomeIcon.sparkle,
+                        size: 22,
+                        color: hasUpdate
+                            ? AstralithColors.vibrantGreen
+                            : AstralithColors.solarYellow,
+                      ),
+                      title: Text(
+                        s.appUpdates,
+                        style: const TextStyle(
+                          color: AstralithColors.pureWhite,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        hasUpdate && latestVer != null
+                            ? '${s.updateAvailable} · v$latestVer'
+                            : 'v${updateState.installedVersion} · ${s.checkForUpdates}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: hasUpdate
+                              ? AstralithColors.vibrantGreen
+                              : AstralithColors.mutedDarkText,
+                          fontSize: 12,
+                          fontWeight:
+                              hasUpdate ? FontWeight.w700 : FontWeight.w400,
+                        ),
+                      ),
+                      trailing: hasUpdate
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AstralithColors.vibrantGreen
+                                    .withOpacity(0.18),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Text(
+                                'NEW',
+                                style: TextStyle(
+                                  color: AstralithColors.vibrantGreen,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            )
+                          : const AstralithIcon(
+                              AwesomeIcon.arrowRight,
+                              size: 18,
+                              color: AstralithColors.mutedDarkText,
+                            ),
+                      onTap: () {
+                        AstralithHaptics.light();
+                        final rootNav = Navigator.of(context);
+                        rootNav.pop();
+                        ref.read(appUpdateProvider.notifier).checkForUpdates(
+                              languageCode: state.user.languageCode,
+                            );
+                        showModalBottomSheet(
+                          context: rootNav.context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (_) => const AppUpdateSheet(),
+                        );
+                      },
                     );
                   },
                 ),

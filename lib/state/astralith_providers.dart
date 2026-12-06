@@ -13,6 +13,7 @@ import '../data/models/transaction_record.dart';
 import '../data/models/user_profile.dart';
 import '../data/models/wallet_card.dart';
 import '../data/repositories/astralith_repository.dart';
+import '../services/app_update_service.dart';
 import '../services/auth_service.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/security_service.dart';
@@ -233,6 +234,85 @@ final securityServiceProvider = Provider<SecurityService>((ref) {
 final authServiceProvider = Provider<AuthService>((ref) {
   return AuthService();
 });
+
+final appUpdateServiceProvider = Provider<AppUpdateService>((ref) {
+  return AppUpdateService();
+});
+
+class AppUpdateState {
+  const AppUpdateState({
+    this.installedVersion = AppUpdateService.fallbackAppVersion,
+    this.installedBuild = AppUpdateService.fallbackBuildNumber,
+    this.isChecking = false,
+    this.lastResult,
+    this.dismissedVersion,
+  });
+
+  final String installedVersion;
+  final int installedBuild;
+  final bool isChecking;
+  final UpdateCheckResult? lastResult;
+  final String? dismissedVersion;
+
+  bool get hasUpdate => lastResult?.hasUpdate ?? false;
+
+  AppUpdateState copyWith({
+    String? installedVersion,
+    int? installedBuild,
+    bool? isChecking,
+    UpdateCheckResult? lastResult,
+    String? dismissedVersion,
+  }) {
+    return AppUpdateState(
+      installedVersion: installedVersion ?? this.installedVersion,
+      installedBuild: installedBuild ?? this.installedBuild,
+      isChecking: isChecking ?? this.isChecking,
+      lastResult: lastResult ?? this.lastResult,
+      dismissedVersion: dismissedVersion ?? this.dismissedVersion,
+    );
+  }
+}
+
+final appUpdateProvider =
+    NotifierProvider<AppUpdateNotifier, AppUpdateState>(
+  AppUpdateNotifier.new,
+);
+
+class AppUpdateNotifier extends Notifier<AppUpdateState> {
+  AppUpdateService get _service => ref.read(appUpdateServiceProvider);
+
+  @override
+  AppUpdateState build() {
+    Future<void>.microtask(_loadInstalledVersion);
+    return const AppUpdateState();
+  }
+
+  Future<void> _loadInstalledVersion() async {
+    final info = await _service.getInstalledVersion();
+    state = state.copyWith(
+      installedVersion: info.version,
+      installedBuild: info.buildNumber,
+    );
+  }
+
+  Future<UpdateCheckResult> checkForUpdates({
+    required String languageCode,
+  }) async {
+    state = state.copyWith(isChecking: true);
+    final res = await _service.checkForUpdate(languageCode: languageCode);
+    state = state.copyWith(
+      installedVersion: res.installedVersion,
+      installedBuild: res.installedBuild,
+      isChecking: false,
+      lastResult: res,
+    );
+    return res;
+  }
+
+  void dismissVersion(String version) {
+    state = state.copyWith(dismissedVersion: version);
+  }
+}
 
 final cloudSyncServiceProvider = Provider<CloudSyncService>((ref) {
   final service = CloudSyncService(repository: ref.read(repositoryProvider));

@@ -4,16 +4,21 @@ import android.accounts.AccountManager
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
+import android.provider.Settings
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 // FlutterFragmentActivity is required by local_auth for BiometricPrompt on Android
 class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val GOOGLE_ACCOUNT_CHANNEL = "com.astralith/google_account"
         private const val FILE_PICKER_CHANNEL = "com.astralith/file_picker"
+        private const val APP_UPDATER_CHANNEL = "com.astralith/app_updater"
         private const val REQUEST_PICK_GOOGLE_ACCOUNT = 9401
         private const val REQUEST_PICK_JSON_FILE = 9402
     }
@@ -95,6 +100,101 @@ class MainActivity : FlutterFragmentActivity() {
                                 "message" to (e.message ?: "File picker unavailable")
                             )
                         )
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            APP_UPDATER_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getAppVersion" -> {
+                    try {
+                        @Suppress("DEPRECATION")
+                        val info = packageManager.getPackageInfo(packageName, 0)
+                        val versionName = info.versionName ?: "1.0.0"
+                        val buildNumber = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            info.longVersionCode
+                        } else {
+                            @Suppress("DEPRECATION")
+                            info.versionCode.toLong()
+                        }
+                        result.success(
+                            mapOf(
+                                "version" to versionName,
+                                "buildNumber" to buildNumber
+                            )
+                        )
+                    } catch (e: Exception) {
+                        result.success(
+                            mapOf(
+                                "version" to "1.16.0",
+                                "buildNumber" to 22L
+                            )
+                        )
+                    }
+                }
+                "installApk" -> {
+                    val filePath = call.argument<String>("filePath")
+                    if (filePath.isNullOrBlank()) {
+                        result.success(mapOf("status" to "error", "message" to "Missing APK path"))
+                        return@setMethodCallHandler
+                    }
+                    val apkFile = File(filePath)
+                    if (!apkFile.exists()) {
+                        result.success(mapOf("status" to "error", "message" to "APK file not found"))
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                            !packageManager.canRequestPackageInstalls()
+                        ) {
+                            val permIntent = Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:$packageName")
+                            ).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(permIntent)
+                            result.success(mapOf("status" to "permission_required"))
+                            return@setMethodCallHandler
+                        }
+
+                        val authority = "$packageName.astralith.updater.fileprovider"
+                        val contentUri = FileProvider.getUriForFile(this, authority, apkFile)
+                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(contentUri, "application/vnd.android.package-archive")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(installIntent)
+                        result.success(mapOf("status" to "launched"))
+                    } catch (e: Exception) {
+                        result.success(
+                            mapOf(
+                                "status" to "error",
+                                "message" to (e.message ?: "Unable to launch APK installer")
+                            )
+                        )
+                    }
+                }
+                "openUrl" -> {
+                    val url = call.argument<String>("url")
+                    if (url.isNullOrBlank()) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(browserIntent)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
                     }
                 }
                 else -> result.notImplemented()

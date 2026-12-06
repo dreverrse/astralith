@@ -35,6 +35,9 @@ jobs:
             cp android/app/src/main/AndroidManifest.xml /tmp/astralith_custom_native/
             cp android/app/proguard-rules.pro /tmp/astralith_custom_native/
             cp -r android/app/src/main/kotlin /tmp/astralith_custom_native/
+            if [ -d android/app/src/main/res/xml ]; then
+              cp -r android/app/src/main/res/xml /tmp/astralith_custom_native/res_xml
+            fi
             cp ios/Runner/Info.plist /tmp/astralith_custom_native/
             flutter create --platforms=android,ios --org com.astralith .
             rm -f test/widget_test.dart
@@ -43,6 +46,10 @@ jobs:
             cp /tmp/astralith_custom_native/proguard-rules.pro android/app/proguard-rules.pro
             rm -rf android/app/src/main/kotlin
             cp -r /tmp/astralith_custom_native/kotlin android/app/src/main/kotlin
+            if [ -d /tmp/astralith_custom_native/res_xml ]; then
+              mkdir -p android/app/src/main/res
+              cp -r /tmp/astralith_custom_native/res_xml android/app/src/main/res/xml
+            fi
             cp /tmp/astralith_custom_native/Info.plist ios/Runner/Info.plist
 
             # Configure release build to prevent R8 from stripping SQLCipher/SecureStorage/HomeWidget JNI bindings

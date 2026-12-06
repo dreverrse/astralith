@@ -9,6 +9,7 @@ import '../cards/cards_screen.dart';
 import '../home/home_screen.dart';
 import '../insights/insights_screen.dart';
 import '../security/pin_lock_screen.dart';
+import '../update/app_update_sheet.dart';
 import '../welcome/welcome_screen.dart';
 import 'widgets/floating_pill_dock.dart';
 
@@ -28,7 +29,33 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
   final ValueNotifier<double> _pagePosition = ValueNotifier<double>(1.0);
   bool _isAnimatingToPage = false;
   bool _dismissedWelcome = false;
+  bool _didAutoCheckUpdates = false;
   DateTime? _lastBackPressedAt;
+
+  void _maybeAutoCheckUpdates(AstralithState state) {
+    if (_didAutoCheckUpdates || !state.user.isAuthenticated) return;
+    _didAutoCheckUpdates = true;
+    Future<void>.delayed(const Duration(seconds: 2), () async {
+      if (!mounted) return;
+      final res = await ref
+          .read(appUpdateProvider.notifier)
+          .checkForUpdates(languageCode: state.user.languageCode);
+      if (!mounted) return;
+      final dismissed = ref.read(appUpdateProvider).dismissedVersion;
+      if (res.hasUpdate &&
+          res.release != null &&
+          res.release!.version != dismissed) {
+        showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          isDismissible: !res.release!.isMandatory,
+          enableDrag: !res.release!.isMandatory,
+          backgroundColor: Colors.transparent,
+          builder: (_) => const AppUpdateSheet(),
+        );
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -131,6 +158,9 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
         ),
       ),
       data: (state) {
+        if (state.user.isAuthenticated && !state.isLocked) {
+          _maybeAutoCheckUpdates(state);
+        }
         final Widget activeScreen;
         if (!state.user.isAuthenticated) {
           if (!_dismissedWelcome) {
