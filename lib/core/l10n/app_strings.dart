@@ -365,4 +365,10 @@ class AppStrings {
   String get appTutorialSubtitle => isId
       ? 'Lihat tur interaktif cara pakai Astralith'
       : 'Replay interactive Astralith walkthrough';
+
+  // v2.2.2: Home Pull-to-Refresh
+  String get homeRefreshed =>
+      isId ? 'Beranda diperbarui' : 'Dashboard refreshed';
+  String get homeSyncedRefresh =>
+      isId ? 'Beranda & Cloud tersinkronisasi' : 'Synced & refreshed';
 }

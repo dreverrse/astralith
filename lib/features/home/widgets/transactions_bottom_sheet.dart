@@ -21,6 +21,7 @@ class TransactionsBottomSheet extends StatefulWidget {
     required this.strings,
     required this.onTapTransaction,
     this.headerKey,
+    this.onPullDownRefresh,
   });
 
   final List<TransactionRecord> transactions;
@@ -30,6 +31,7 @@ class TransactionsBottomSheet extends StatefulWidget {
   final AppStrings strings;
   final ValueChanged<TransactionRecord> onTapTransaction;
   final Key? headerKey;
+  final Future<void> Function()? onPullDownRefresh;
 
   @override
   State<TransactionsBottomSheet> createState() =>
@@ -65,9 +67,24 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
     _sheetController.jumpTo(next);
   }
 
+  bool _isRefreshing = false;
+
   void _handleHeaderDragEnd(DragEndDetails details) {
     if (!_sheetController.isAttached) return;
     final velocity = details.primaryVelocity ?? 0;
+    final atRest = _sheetController.size <= _midSize + 0.03;
+
+    // Pulling down while the sheet is already resting triggers Home refresh!
+    if (atRest &&
+        (velocity > 260 || _sheetController.size <= _minSize + 0.015) &&
+        widget.onPullDownRefresh != null &&
+        !_isRefreshing) {
+      _isRefreshing = true;
+      widget.onPullDownRefresh!().whenComplete(() {
+        if (mounted) _isRefreshing = false;
+      });
+    }
+
     final target = velocity > 280
         ? _midSize
         : velocity < -280

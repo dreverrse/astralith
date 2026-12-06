@@ -26,7 +26,7 @@ class AppTutorialStorage {
       resetOnError: true,
     ),
   );
-  static const _key = 'astralith_onboarding_tour_seen_v2';
+  static const _key = 'astralith_onboarding_tour_seen_v3';
 
   static Future<bool> hasSeen() async {
     try {
@@ -66,6 +66,7 @@ class _CoachStep {
     this.padding = const EdgeInsets.all(8),
     this.borderRadius = 20,
     this.maxCutoutHeight,
+    this.ensureVerticalVisible = false,
   });
 
   final int tabIndex; // 0 = Insights, 1 = Home, 2 = Cards
@@ -84,6 +85,7 @@ class _CoachStep {
   final EdgeInsets padding;
   final double borderRadius;
   final double? maxCutoutHeight;
+  final bool ensureVerticalVisible;
 }
 
 /// True Interactive Spotlight Coach-Mark Walkthrough (v2.2.1)
@@ -273,6 +275,7 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
         actionHintEn: 'Tap tools row',
         padding: const EdgeInsets.all(8),
         borderRadius: 22,
+        ensureVerticalVisible: true,
       ),
       _CoachStep(
         tabIndex: 1,
@@ -337,18 +340,28 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
 
     if (!mounted) return;
 
-    // Ensure scrollable targets (like Insights tools row) are visible
-    final ctx = step.targetKey.currentContext;
-    if (ctx != null) {
-      try {
-        await Scrollable.ensureVisible(
-          ctx,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          alignment: 0.25,
-        );
-      } catch (_) {
-        // Not inside a Scrollable — ignore
+    // Only auto-scroll VERTICAL scrollables (like Insights ListView).
+    // NEVER call Scrollable.ensureVisible on horizontal PageView ancestors,
+    // which would otherwise shift right-aligned icons (e.g. Scan Struk) off-position!
+    if (step.ensureVerticalVisible) {
+      final ctx = step.targetKey.currentContext;
+      if (ctx != null) {
+        final scrollable = Scrollable.maybeOf(ctx);
+        final isVertical = scrollable != null &&
+            (scrollable.axisDirection == AxisDirection.down ||
+                scrollable.axisDirection == AxisDirection.up);
+        if (isVertical) {
+          try {
+            await Scrollable.ensureVisible(
+              ctx,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              alignment: 0.25,
+            );
+          } catch (_) {
+            // Safe fallback
+          }
+        }
       }
     }
 
@@ -366,20 +379,25 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
 
   Future<Rect> _measureTargetRect(_CoachStep step) async {
     final screen = MediaQuery.sizeOf(context);
-    for (int attempt = 0; attempt < 6; attempt++) {
+    for (int attempt = 0; attempt < 8; attempt++) {
       if (!mounted) break;
       final ctx = step.targetKey.currentContext;
       final renderObj = ctx?.findRenderObject();
+      final overlayObj = context.findRenderObject();
+      final overlayBox = overlayObj is RenderBox ? overlayObj : null;
       if (renderObj is RenderBox && renderObj.attached && renderObj.hasSize) {
-        final offset = renderObj.localToGlobal(Offset.zero);
+        final offset = renderObj.localToGlobal(
+          Offset.zero,
+          ancestor: overlayBox,
+        );
         final size = renderObj.size;
         if (size.width > 4 && size.height > 4) {
           final clampedH = step.maxCutoutHeight != null
               ? math.min(size.height, step.maxCutoutHeight!)
               : size.height;
           final raw = Rect.fromLTWH(offset.dx, offset.dy, size.width, clampedH);
-          // Wait if PageView is still sliding horizontally
-          if (raw.left >= -28 && raw.right <= screen.width + 28) {
+          // Wait until PageView finishes landing cleanly inside the viewport
+          if (raw.left >= -6 && raw.right <= screen.width + 6) {
             return _inflateAndClamp(raw, step.padding, screen);
           }
         }

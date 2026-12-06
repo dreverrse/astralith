@@ -63,13 +63,25 @@ class HomeScreen extends ConsumerWidget {
     return Stack(
       children: [
         const Positioned.fill(child: AmbientAuroraBackdrop()),
-        SafeArea(
-          left: false,
-          right: false,
-          bottom: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+        Positioned.fill(
+          child: SafeArea(
+            left: false,
+            right: false,
+            bottom: false,
+            child: RefreshIndicator(
+              color: AstralithColors.solarYellow,
+              backgroundColor: const Color(0xFF1F1F24),
+              displacement: 32,
+              edgeOffset: 4,
+              onRefresh: () => _handlePullToRefresh(context, ref, state),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                padding: const EdgeInsets.only(bottom: 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
               // 1. Top Bar: Profile Avatar (left) + Notification Bell (right)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
@@ -139,7 +151,6 @@ class HomeScreen extends ConsumerWidget {
                     Tooltip(
                       message: s.scanReceipt,
                       child: GestureDetector(
-                        key: scanKey,
                         behavior: HitTestBehavior.opaque,
                         onTap: () {
                           AstralithHaptics.light();
@@ -151,6 +162,7 @@ class HomeScreen extends ConsumerWidget {
                           );
                         },
                         child: Container(
+                          key: scanKey,
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
@@ -447,9 +459,12 @@ class HomeScreen extends ConsumerWidget {
                     onNavigateToInsights();
                   },
                 ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
+        ),
 
           // 4. Transactions Draggable Pure-White Bottom Sheet
           TransactionsBottomSheet(
@@ -459,6 +474,7 @@ class HomeScreen extends ConsumerWidget {
             languageCode: state.user.languageCode,
             strings: s,
             headerKey: transactionsHeaderKey,
+            onPullDownRefresh: () => _handlePullToRefresh(context, ref, state),
             onTapTransaction: (tx) {
               showModalBottomSheet(
                 context: context,
@@ -470,6 +486,83 @@ class HomeScreen extends ConsumerWidget {
           ),
       ],
     );
+  }
+
+  Future<void> _handlePullToRefresh(
+    BuildContext context,
+    WidgetRef ref,
+    AstralithState state,
+  ) async {
+    AstralithHaptics.light();
+    final started = DateTime.now();
+    final syncSnapshot = ref.read(cloudSyncProvider);
+    bool syncedCloud = false;
+
+    if (!state.user.isDemoMode &&
+        syncSnapshot.isConfigured &&
+        syncSnapshot.isSignedIn) {
+      try {
+        await ref.read(cloudSyncProvider.notifier).syncNow(
+              pushLocalAsSourceOfTruth: true,
+              pullRemote: false,
+            );
+        syncedCloud = ref.read(cloudSyncProvider).status == SyncStatus.synced;
+      } catch (_) {
+        // Keep local refresh resilient when offline
+      }
+    }
+
+    await ref.read(astralithProvider.notifier).refreshFromLocalDb();
+    ref
+        .read(appUpdateProvider.notifier)
+        .checkForUpdates(languageCode: state.user.languageCode);
+
+    final elapsed = DateTime.now().difference(started).inMilliseconds;
+    if (elapsed < 420) {
+      await Future<void>.delayed(Duration(milliseconds: 420 - elapsed));
+    }
+
+    AstralithHaptics.success();
+    if (!context.mounted) return;
+    final s = state.strings;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AstralithIcon(
+                AwesomeIcon.tickCircle,
+                size: 16,
+                color: AstralithColors.vibrantGreen,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  syncedCloud ? s.homeSyncedRefresh : s.homeRefreshed,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AstralithColors.pureWhite,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          duration: const Duration(milliseconds: 1600),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xEE1F1F25),
+          margin: const EdgeInsets.fromLTRB(56, 0, 56, 94),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(color: Colors.white.withOpacity(0.14)),
+          ),
+        ),
+      );
   }
 
   void _showNotificationsSheet(BuildContext context) {
