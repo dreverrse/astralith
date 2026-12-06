@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/theme/astralith_colors.dart';
+import '../data/database/astralith_database.dart';
 import '../data/models/recipient.dart';
 import '../data/models/recurring_bill.dart';
 import '../data/models/transaction_record.dart';
@@ -469,10 +470,17 @@ class CloudSyncService {
     return remoteId;
   }
 
-  /// Bidirectional Offline-First Sync:
-  /// 1. Pushes local SQLCipher records to Supabase via upsert.
-  /// 2. Pulls remote records and merges any missing/newer entries into local DB.
-  Future<CloudSyncSnapshot> syncNow() async {
+  /// Synchronizes local SQLCipher vault with Supabase:
+  /// 1. Propagates all local deletion tombstones to Supabase (never resurrects deleted data!).
+  /// 2. Upserts all current local records (profile, cards, recipients, transactions, bills).
+  /// 3. When [pushLocalAsSourceOfTruth] is true (default for manual sync & local writes),
+  ///    prunes any stale remote rows not present on this device so old cloud data never
+  ///    overwrites new local state.
+  /// 4. When [pullRemote] is true (used on fresh-device restore), pulls remote rows missing locally.
+  Future<CloudSyncSnapshot> syncNow({
+    bool pushLocalAsSourceOfTruth = true,
+    bool pullRemote = false,
+  }) async {
     final client = _client;
     final authUser = currentAuthUser;
     if (client == null) {
@@ -508,6 +516,37 @@ class CloudSyncService {
       final localTxs = await _repository.getTransactions();
       final localBills = await _repository.getRecurringBills();
 
+      // 0. Propagate local deletion tombstones to Supabase FIRST (reverse FK order)
+      final tombstones = await _repository.getDeletedRecords();
+      final tombstoneKeys = <String>{};
+      for (final table in const [
+        'transactions',
+        'recurring_bills',
+        'recipients',
+        'cards',
+      ]) {
+        final matching = tombstones
+            .where((row) => row['entity_type'] == table)
+            .toList();
+        for (final row in matching) {
+          final localId = row['entity_id'] as String;
+          tombstoneKeys.add('$table:$localId');
+          final cloudId = _cloudId(cloudUid, localId);
+          // Delete both scoped and legacy unscoped IDs safely
+          await client
+              .from(table)
+              .delete()
+              .eq('user_id', cloudUid)
+              .eq('id', cloudId);
+          await client
+              .from(table)
+              .delete()
+              .eq('user_id', cloudUid)
+              .eq('id', localId);
+          await _repository.clearDeletedRecord(table, localId);
+        }
+      }
+
       // 1. Push profile (unique-safe handle)
       await client.from('profiles').upsert({
         'id': cloudUid,
@@ -520,112 +559,124 @@ class CloudSyncService {
       });
 
       // 2. Push cards (user-scoped IDs prevent multi-user seed collisions)
+      final localCardCloudIds = <String>{};
       if (localCards.isNotEmpty) {
-        await client.from('cards').upsert(
-          localCards
-              .map(
-                (c) => {
-                  'id': _cloudId(cloudUid, c.id),
-                  'user_id': cloudUid,
-                  'label': c.label,
-                  'last_four': c.lastFour,
-                  'color_theme': c.colorTheme.dbValue,
-                  'balance': c.balance,
-                  'currency': c.currency,
-                  'monthly_limit': c.monthlyLimit,
-                  'is_frozen': c.isFrozen,
-                  'is_active': c.isActive,
-                  'created_at': c.createdAt.toUtc().toIso8601String(),
-                  'updated_at': DateTime.now().toUtc().toIso8601String(),
-                },
-              )
-              .toList(),
-        );
+        final payload = localCards.map((c) {
+          final cid = _cloudId(cloudUid, c.id);
+          localCardCloudIds.add(cid);
+          return {
+            'id': cid,
+            'user_id': cloudUid,
+            'label': c.label,
+            'last_four': c.lastFour,
+            'color_theme': c.colorTheme.dbValue,
+            'balance': c.balance,
+            'currency': c.currency,
+            'monthly_limit': c.monthlyLimit,
+            'is_frozen': c.isFrozen,
+            'is_active': c.isActive,
+            'created_at': c.createdAt.toUtc().toIso8601String(),
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          };
+        }).toList();
+        await client.from('cards').upsert(payload);
       }
 
       // 3. Push recipients
+      final localRecCloudIds = <String>{};
       if (localRecipients.isNotEmpty) {
-        await client.from('recipients').upsert(
-          localRecipients
-              .map(
-                (r) => {
-                  'id': _cloudId(cloudUid, r.id),
-                  'user_id': cloudUid,
-                  'name': r.name,
-                  'handle': r.handle,
-                  'avatar_url': r.avatarUrl,
-                  'bank_name': r.bankName,
-                  'account_last_four': r.accountLastFour,
-                  'color_theme': r.colorTheme.dbValue,
-                  'is_own_account': r.isOwnAccount,
-                  'is_frequent': r.isFrequent,
-                  'linked_card_id': r.linkedCardId != null
-                      ? _cloudId(cloudUid, r.linkedCardId!)
-                      : null,
-                  'updated_at': DateTime.now().toUtc().toIso8601String(),
-                },
-              )
-              .toList(),
-        );
+        final payload = localRecipients.map((r) {
+          final rid = _cloudId(cloudUid, r.id);
+          localRecCloudIds.add(rid);
+          return {
+            'id': rid,
+            'user_id': cloudUid,
+            'name': r.name,
+            'handle': r.handle,
+            'avatar_url': r.avatarUrl,
+            'bank_name': r.bankName,
+            'account_last_four': r.accountLastFour,
+            'color_theme': r.colorTheme.dbValue,
+            'is_own_account': r.isOwnAccount,
+            'is_frequent': r.isFrequent,
+            'linked_card_id': r.linkedCardId != null
+                ? _cloudId(cloudUid, r.linkedCardId!)
+                : null,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          };
+        }).toList();
+        await client.from('recipients').upsert(payload);
       }
 
       // 4. Push transactions
+      final localTxCloudIds = <String>{};
       if (localTxs.isNotEmpty) {
-        await client.from('transactions').upsert(
-          localTxs
-              .map(
-                (t) => {
-                  'id': _cloudId(cloudUid, t.id),
-                  'user_id': cloudUid,
-                  'card_id': _cloudId(cloudUid, t.cardId),
-                  'recipient_id': t.recipientId != null
-                      ? _cloudId(cloudUid, t.recipientId!)
-                      : null,
-                  'type': t.type.dbValue,
-                  'amount': t.amount,
-                  'currency': t.currency,
-                  'merchant_name': t.merchantName,
-                  'category': t.category,
-                  'note': t.note,
-                  'status': t.status.dbValue,
-                  'created_at': t.createdAt.toUtc().toIso8601String(),
-                },
-              )
-              .toList(),
-        );
+        final payload = localTxs.map((t) {
+          final tid = _cloudId(cloudUid, t.id);
+          localTxCloudIds.add(tid);
+          return {
+            'id': tid,
+            'user_id': cloudUid,
+            'card_id': _cloudId(cloudUid, t.cardId),
+            'recipient_id': t.recipientId != null
+                ? _cloudId(cloudUid, t.recipientId!)
+                : null,
+            'type': t.type.dbValue,
+            'amount': t.amount,
+            'currency': t.currency,
+            'merchant_name': t.merchantName,
+            'category': t.category,
+            'note': t.note,
+            'status': t.status.dbValue,
+            'created_at': t.createdAt.toUtc().toIso8601String(),
+          };
+        }).toList();
+        await client.from('transactions').upsert(payload);
       }
 
       // 5. Push recurring bills
+      final localBillCloudIds = <String>{};
       if (localBills.isNotEmpty) {
-        await client.from('recurring_bills').upsert(
-          localBills
-              .map(
-                (b) => {
-                  'id': _cloudId(cloudUid, b.id),
-                  'user_id': cloudUid,
-                  'title': b.title,
-                  'amount': b.amount,
-                  'currency': b.currency,
-                  'card_id': _cloudId(cloudUid, b.cardId),
-                  'due_day': b.dueDayOfMonth,
-                  'category': b.category,
-                  'frequency': b.frequency.dbValue,
-                  'is_active': b.isActive,
-                  'auto_post': b.autoPost,
-                  'last_posted_month': b.lastPostedMonth,
-                  'updated_at': DateTime.now().toUtc().toIso8601String(),
-                },
-              )
-              .toList(),
-        );
+        final payload = localBills.map((b) {
+          final bid = _cloudId(cloudUid, b.id);
+          localBillCloudIds.add(bid);
+          return {
+            'id': bid,
+            'user_id': cloudUid,
+            'title': b.title,
+            'amount': b.amount,
+            'currency': b.currency,
+            'card_id': _cloudId(cloudUid, b.cardId),
+            'due_day': b.dueDayOfMonth,
+            'category': b.category,
+            'frequency': b.frequency.dbValue,
+            'is_active': b.isActive,
+            'auto_post': b.autoPost,
+            'last_posted_month': b.lastPostedMonth,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          };
+        }).toList();
+        await client.from('recurring_bills').upsert(payload);
       }
 
-      // 6. Pull remote items missing locally (multi-device merge)
-      await _pullMissingFromCloud(
-        client: client,
-        cloudUid: cloudUid,
-        localUser: localUser,
-      );
+      // 6. Either prune stale remote rows (local is source of truth) OR pull remote items
+      if (pushLocalAsSourceOfTruth) {
+        await _pruneStaleRemoteRows(
+          client: client,
+          cloudUid: cloudUid,
+          keepTxIds: localTxCloudIds,
+          keepBillIds: localBillCloudIds,
+          keepRecIds: localRecCloudIds,
+          keepCardIds: localCardCloudIds,
+        );
+      } else if (pullRemote) {
+        await _pullMissingFromCloud(
+          client: client,
+          cloudUid: cloudUid,
+          localUser: localUser,
+          tombstoneKeys: tombstoneKeys,
+        );
+      }
 
       final now = DateTime.now();
       await _storage.write(
@@ -651,17 +702,53 @@ class CloudSyncService {
     }
   }
 
+  /// Removes stale remote rows in Supabase that no longer exist on the local device,
+  /// preventing deleted or old demo records from coming back on future syncs.
+  Future<void> _pruneStaleRemoteRows({
+    required SupabaseClient client,
+    required String cloudUid,
+    required Set<String> keepTxIds,
+    required Set<String> keepBillIds,
+    required Set<String> keepRecIds,
+    required Set<String> keepCardIds,
+  }) async {
+    Future<void> pruneTable(String table, Set<String> keepIds) async {
+      final remoteRows =
+          await client.from(table).select('id').eq('user_id', cloudUid);
+      for (final row in remoteRows) {
+        final id = row['id'] as String;
+        if (!keepIds.contains(id)) {
+          await client
+              .from(table)
+              .delete()
+              .eq('user_id', cloudUid)
+              .eq('id', id);
+        }
+      }
+    }
+
+    // Delete in reverse foreign-key order
+    await pruneTable('transactions', keepTxIds);
+    await pruneTable('recurring_bills', keepBillIds);
+    await pruneTable('recipients', keepRecIds);
+    await pruneTable('cards', keepCardIds);
+  }
+
   Future<void> _pullMissingFromCloud({
     required SupabaseClient client,
     required String cloudUid,
     required UserProfile localUser,
+    required Set<String> tombstoneKeys,
   }) async {
+    final demoRecSet = AstralithDatabase.legacyDemoRecipientIds.toSet();
+
     final existingCardIds =
         (await _repository.getCards()).map((e) => e.id).toSet();
     final remoteCards =
         await client.from('cards').select().eq('user_id', cloudUid);
     for (final row in remoteCards) {
       final id = _localId(cloudUid, row['id'] as String);
+      if (tombstoneKeys.contains('cards:$id')) continue;
       if (existingCardIds.contains(id)) continue;
       await _repository.insertCard(
         WalletCard(
@@ -687,6 +774,9 @@ class CloudSyncService {
         await client.from('recipients').select().eq('user_id', cloudUid);
     for (final row in remoteRecs) {
       final id = _localId(cloudUid, row['id'] as String);
+      if (demoRecSet.contains(id) || tombstoneKeys.contains('recipients:$id')) {
+        continue;
+      }
       if (existingRecIds.contains(id)) continue;
       final rawLinked = row['linked_card_id'] as String?;
       await _repository.insertRecipient(
@@ -713,6 +803,7 @@ class CloudSyncService {
         await client.from('transactions').select().eq('user_id', cloudUid);
     for (final row in remoteTxs) {
       final id = _localId(cloudUid, row['id'] as String);
+      if (tombstoneKeys.contains('transactions:$id')) continue;
       if (existingTxIds.contains(id)) continue;
       final rawRecId = row['recipient_id'] as String?;
       await _repository.insertTransactionRaw(
@@ -740,6 +831,7 @@ class CloudSyncService {
         await client.from('recurring_bills').select().eq('user_id', cloudUid);
     for (final row in remoteBills) {
       final id = _localId(cloudUid, row['id'] as String);
+      if (tombstoneKeys.contains('recurring_bills:$id')) continue;
       if (existingBillIds.contains(id)) continue;
       await _repository.insertRecurringBill(
         RecurringBill(

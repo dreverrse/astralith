@@ -16,7 +16,39 @@ class AstralithDatabase {
 
   static const _dbFileName = 'astralith_secure_v1.db';
   static const _dbKeyStorageKey = 'astralith_sqlcipher_key_v1';
-  static const _dbVersion = 3;
+  static const _dbVersion = 4;
+
+  static const List<String> legacyDemoRecipientIds = [
+    'rec-pavlo',
+    'rec-elena',
+    'rec-marcus',
+    'rec-nadia',
+    'rec-liam',
+    'rec-sara',
+    'own-ext-chase',
+  ];
+
+  static const List<String> legacySeededTxIds = [
+    'tx-001',
+    'tx-002',
+    'tx-003',
+    'tx-004',
+    'tx-005',
+    'tx-006',
+    'tx-007',
+  ];
+
+  static const List<String> legacySeededBillIds = [
+    'bill-001',
+    'bill-002',
+    'bill-003',
+  ];
+
+  static const List<String> legacySeededCardIds = [
+    'card-yellow-7642',
+    'card-green-4819',
+    'card-blue-9031',
+  ];
 
   static const _secureStorage = FlutterSecureStorage(
     aOptions: AndroidOptions(
@@ -90,8 +122,91 @@ class AstralithDatabase {
             'ALTER TABLE users ADD COLUMN is_authenticated INTEGER NOT NULL DEFAULT 0',
           );
         }
+        if (oldVersion < 4) {
+          await _createDeletedRecordsTable(db);
+          final nowMs = DateTime.now().millisecondsSinceEpoch;
+
+          // 1. Remove fake demo contacts & tombstone them so cloud sync removes them too
+          for (final demoId in legacyDemoRecipientIds) {
+            await db.delete('recipients', where: 'id = ?', whereArgs: [demoId]);
+            await db.insert(
+              'deleted_records',
+              {
+                'entity_type': 'recipients',
+                'entity_id': demoId,
+                'deleted_at': nowMs,
+              },
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
+
+          // 2. Tombstone any previously deleted seeded txs/cards/bills so cloud sync
+          // deletes them remotely instead of resurrecting old data
+          final existingTxRows = await db.query('transactions', columns: ['id']);
+          final existingTxIds =
+              existingTxRows.map((r) => r['id'] as String).toSet();
+          for (final txId in legacySeededTxIds) {
+            if (!existingTxIds.contains(txId)) {
+              await db.insert(
+                'deleted_records',
+                {
+                  'entity_type': 'transactions',
+                  'entity_id': txId,
+                  'deleted_at': nowMs,
+                },
+                conflictAlgorithm: ConflictAlgorithm.replace,
+              );
+            }
+          }
+
+          final existingCardRows = await db.query('cards', columns: ['id']);
+          final existingCardIds =
+              existingCardRows.map((r) => r['id'] as String).toSet();
+          for (final cardId in legacySeededCardIds) {
+            if (!existingCardIds.contains(cardId)) {
+              await db.insert(
+                'deleted_records',
+                {
+                  'entity_type': 'cards',
+                  'entity_id': cardId,
+                  'deleted_at': nowMs,
+                },
+                conflictAlgorithm: ConflictAlgorithm.replace,
+              );
+            }
+          }
+
+          final existingBillRows =
+              await db.query('recurring_bills', columns: ['id']);
+          final existingBillIds =
+              existingBillRows.map((r) => r['id'] as String).toSet();
+          for (final billId in legacySeededBillIds) {
+            if (!existingBillIds.contains(billId)) {
+              await db.insert(
+                'deleted_records',
+                {
+                  'entity_type': 'recurring_bills',
+                  'entity_id': billId,
+                  'deleted_at': nowMs,
+                },
+                conflictAlgorithm: ConflictAlgorithm.replace,
+              );
+            }
+          }
+        }
       },
     );
+  }
+
+  Future<void> _createDeletedRecordsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS deleted_records (
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        deleted_at INTEGER NOT NULL,
+        PRIMARY KEY (entity_type, entity_id)
+      )
+    ''');
   }
 
   Future<void> _createSchema(Database db) async {
@@ -183,6 +298,8 @@ class AstralithDatabase {
       )
     ''');
 
+    await _createDeletedRecordsTable(db);
+
     await db.execute(
       'CREATE INDEX idx_transactions_created_at ON transactions (created_at DESC)',
     );
@@ -253,80 +370,14 @@ class AstralithDatabase {
       await db.insert('cards', c.toMap());
     }
 
-    // Frequent Recipients + Own Accounts (PRD Section 5.3)
+    // Own Accounts only (linked to user's actual wallet cards for internal transfers;
+    // zero fake demo contacts so user adds only real recipients/merchants).
     final recipients = [
-      const Recipient(
-        id: 'rec-pavlo',
-        userId: userId,
-        name: 'Pavlo Kovalenko',
-        handle: '@pavlo',
-        bankName: 'Chase',
-        accountLastFour: '2983',
-        colorTheme: CardColorTheme.yellow,
-        isOwnAccount: false,
-        isFrequent: true,
-      ),
-      const Recipient(
-        id: 'rec-elena',
-        userId: userId,
-        name: 'Elena Rostova',
-        handle: '@elena',
-        bankName: 'Mastercard',
-        accountLastFour: '9283',
-        colorTheme: CardColorTheme.green,
-        isOwnAccount: false,
-        isFrequent: true,
-      ),
-      const Recipient(
-        id: 'rec-marcus',
-        userId: userId,
-        name: 'Marcus Chen',
-        handle: '@marcus',
-        bankName: 'Mercury',
-        accountLastFour: '5104',
-        colorTheme: CardColorTheme.blue,
-        isOwnAccount: false,
-        isFrequent: true,
-      ),
-      const Recipient(
-        id: 'rec-nadia',
-        userId: userId,
-        name: 'Nadia Putri',
-        handle: '@nadia',
-        bankName: 'BCA',
-        accountLastFour: '8821',
-        colorTheme: CardColorTheme.purple,
-        isOwnAccount: false,
-        isFrequent: true,
-      ),
-      const Recipient(
-        id: 'rec-liam',
-        userId: userId,
-        name: 'Liam Brooks',
-        handle: '@liam',
-        bankName: 'Revolut',
-        accountLastFour: '3347',
-        colorTheme: CardColorTheme.coral,
-        isOwnAccount: false,
-        isFrequent: true,
-      ),
-      const Recipient(
-        id: 'rec-sara',
-        userId: userId,
-        name: 'Sara Tanaka',
-        handle: '@sara',
-        bankName: 'Wise',
-        accountLastFour: '7710',
-        colorTheme: CardColorTheme.green,
-        isOwnAccount: false,
-        isFrequent: true,
-      ),
-      // Own Accounts for Internal Transfer ("My accounts" tab)
       const Recipient(
         id: 'own-chase-2983',
         userId: userId,
-        name: 'Digital card (Main)',
-        handle: '@my-digital',
+        name: 'Digital card',
+        handle: '@my-7642',
         bankName: 'Astralith',
         accountLastFour: '7642',
         colorTheme: CardColorTheme.yellow,
@@ -337,8 +388,8 @@ class AstralithDatabase {
       const Recipient(
         id: 'own-daily-4819',
         userId: userId,
-        name: 'Daily Needs Vault',
-        handle: '@my-daily',
+        name: 'Daily Needs',
+        handle: '@my-4819',
         bankName: 'Astralith',
         accountLastFour: '4819',
         colorTheme: CardColorTheme.green,
@@ -349,25 +400,14 @@ class AstralithDatabase {
       const Recipient(
         id: 'own-subs-9031',
         userId: userId,
-        name: 'Subscriptions Pocket',
-        handle: '@my-subs',
+        name: 'Subscriptions',
+        handle: '@my-9031',
         bankName: 'Astralith',
         accountLastFour: '9031',
         colorTheme: CardColorTheme.blue,
         isOwnAccount: true,
         isFrequent: false,
         linkedCardId: 'card-blue-9031',
-      ),
-      const Recipient(
-        id: 'own-ext-chase',
-        userId: userId,
-        name: 'Personal Checking',
-        handle: null,
-        bankName: 'Chase',
-        accountLastFour: '2983',
-        colorTheme: CardColorTheme.purple,
-        isOwnAccount: true,
-        isFrequent: false,
       ),
     ];
 
@@ -395,7 +435,6 @@ class AstralithDatabase {
         id: 'tx-002',
         userId: userId,
         cardId: 'card-green-4819',
-        recipientId: 'rec-pavlo',
         type: TransactionType.income,
         amount: 2000.00,
         currency: 'USD',

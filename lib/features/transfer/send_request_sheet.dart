@@ -62,21 +62,36 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
   void initState() {
     super.initState();
     _mode = widget.initialMode;
-    if (_mode == TransferMode.cashExpense || _mode == TransferMode.cashIncome) {
-      _category = 'Cash';
+    if (_mode == TransferMode.cashExpense) {
+      _category = 'Food & Dining';
+      _showNoteField = true;
+    } else if (_mode == TransferMode.cashIncome) {
+      _category = 'Freelance';
+      _showNoteField = true;
     }
 
     final state = ref.read(astralithProvider).valueOrNull;
     if (state != null && state.cards.isNotEmpty) {
-      // Pick first non-frozen active card as default
-      final preferred = state.cards.firstWhere(
-        (c) => !c.isFrozen && c.isActive,
-        orElse: () => state.cards.firstWhere(
-          (c) => !c.isFrozen,
-          orElse: () => state.cards.first,
-        ),
-      );
-      _selectedCardId = preferred.id;
+      final destCardId = widget.recipient?.linkedCardId;
+      if (_mode == TransferMode.request &&
+          widget.recipient?.isOwnAccount == true &&
+          destCardId != null &&
+          state.cardsById.containsKey(destCardId)) {
+        _selectedCardId = destCardId;
+      } else {
+        // Pick first non-frozen active card (preferring a different card when transferring between own wallets)
+        final preferred = state.cards.firstWhere(
+          (c) => !c.isFrozen && c.isActive && c.id != destCardId,
+          orElse: () => state.cards.firstWhere(
+            (c) => !c.isFrozen && c.id != destCardId,
+            orElse: () => state.cards.firstWhere(
+              (c) => !c.isFrozen,
+              orElse: () => state.cards.first,
+            ),
+          ),
+        );
+        _selectedCardId = preferred.id;
+      }
     }
 
     _handAnimController = AnimationController(
@@ -126,16 +141,27 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
     final TransactionType txType;
     final String merchantName;
     final String statusLabel;
+    String? destinationCardId;
 
     if (_mode == TransferMode.cashExpense) {
       txType = TransactionType.expense;
-      merchantName =
-          _noteCtrl.text.trim().isNotEmpty ? _noteCtrl.text.trim() : 'Cash Expense';
+      merchantName = _noteCtrl.text.trim().isNotEmpty
+          ? _noteCtrl.text.trim()
+          : _category;
       statusLabel = s.cashExpenseLogged;
     } else if (_mode == TransferMode.cashIncome) {
       txType = TransactionType.income;
-      merchantName =
-          _noteCtrl.text.trim().isNotEmpty ? _noteCtrl.text.trim() : 'Cash Income';
+      merchantName = _noteCtrl.text.trim().isNotEmpty
+          ? _noteCtrl.text.trim()
+          : _category;
+      statusLabel = s.cashIncomeLogged;
+    } else if (_mode == TransferMode.request &&
+        rec != null &&
+        rec.isOwnAccount) {
+      txType = TransactionType.income;
+      merchantName = _noteCtrl.text.trim().isNotEmpty
+          ? _noteCtrl.text.trim()
+          : 'Top Up ${selectedCard.label}';
       statusLabel = s.cashIncomeLogged;
     } else if (_mode == TransferMode.request) {
       txType = TransactionType.income;
@@ -143,8 +169,9 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
       statusLabel = s.requestedFrom(rec?.firstName ?? 'Contact');
     } else if (rec != null && rec.isOwnAccount) {
       txType = TransactionType.transfer;
-      merchantName = rec.name;
+      merchantName = '${selectedCard.label} → ${rec.name}';
       statusLabel = s.transferredTo(rec.name);
+      destinationCardId = rec.linkedCardId;
     } else {
       txType = TransactionType.expense;
       merchantName = rec?.name ?? 'Transfer';
@@ -158,7 +185,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
           merchantName: merchantName,
           category: _category,
           recipientId: rec?.id,
-          destinationCardId: rec?.linkedCardId,
+          destinationCardId: destinationCardId,
           note: _noteCtrl.text.trim(),
         );
 
@@ -205,6 +232,10 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
     final effectiveAmount = (evaluated != null && evaluated > 0) ? evaluated : 0.0;
 
     final isFrozenBlocked = _isOutgoing && selectedCard.isFrozen;
+    final isSameCardTransfer = _mode == TransferMode.send &&
+        widget.recipient?.isOwnAccount == true &&
+        widget.recipient?.linkedCardId != null &&
+        widget.recipient!.linkedCardId == selectedCard.id;
     final isInsufficient =
         _isOutgoing && effectiveAmount > availableDisplay + 0.001;
 
@@ -215,8 +246,11 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
       _alreadyBuzzedInsufficient = false;
     }
 
-    final canConfirm =
-        effectiveAmount > 0 && !isInsufficient && !isFrozenBlocked && !isDivZero;
+    final canConfirm = effectiveAmount > 0 &&
+        !isInsufficient &&
+        !isFrozenBlocked &&
+        !isSameCardTransfer &&
+        !isDivZero;
 
     final crossedConfirm = _swipeProgress >= 0.60;
     final symbol = CurrencyFormatter.compactSymbolFor(state.displayCurrency);
@@ -292,6 +326,22 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                         } else {
                           _mode =
                               idx == 1 ? TransferMode.request : TransferMode.send;
+                          final destId = widget.recipient?.linkedCardId;
+                          if (widget.recipient?.isOwnAccount == true &&
+                              destId != null) {
+                            if (_mode == TransferMode.request &&
+                                state.cardsById.containsKey(destId)) {
+                              _selectedCardId = destId;
+                            } else if (_mode == TransferMode.send &&
+                                _selectedCardId == destId) {
+                              final other = state.cards.where(
+                                (c) => !c.isFrozen && c.id != destId,
+                              );
+                              if (other.isNotEmpty) {
+                                _selectedCardId = other.first.id;
+                              }
+                            }
+                          }
                         }
                       });
                     },
@@ -333,7 +383,12 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
-                                  '${widget.recipient?.firstName ?? selectedCard.label} · ${selectedCard.lastFour} ${state.displayCurrency}',
+                                  widget.recipient != null
+                                      ? (_mode == TransferMode.request &&
+                                              widget.recipient!.isOwnAccount
+                                          ? '+ ${selectedCard.label} (${state.displayCurrency})'
+                                          : '${selectedCard.label} → ${widget.recipient!.firstName} (${state.displayCurrency})')
+                                      : '${selectedCard.label} · ${selectedCard.lastFour} ${state.displayCurrency}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -394,7 +449,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                             fontSize: 13.5,
                           ),
                           decoration: InputDecoration(
-                            hintText: s.addNoteHint,
+                            hintText: _isCashFlow ? s.txTitleHint : s.addNoteHint,
                             hintStyle: const TextStyle(
                               color: AstralithColors.secondaryGray,
                               fontSize: 13,
@@ -738,8 +793,12 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
             ),
             const SizedBox(height: 14),
             ...state.cards.map((card) {
-              // PRD Section 6: Frozen cards cannot be chosen as Send source
-              final blocked = _isOutgoing && card.isFrozen;
+              // PRD Section 6: Frozen cards cannot be chosen as Send source;
+              // own-account destination wallet cannot also be chosen as Send source.
+              final isSameDest = _mode == TransferMode.send &&
+                  widget.recipient?.isOwnAccount == true &&
+                  widget.recipient?.linkedCardId == card.id;
+              final blocked = (_isOutgoing && card.isFrozen) || isSameDest;
               final bal = CurrencyFormatter.convert(
                 amount: card.balance,
                 fromCurrency: card.currency,
@@ -758,7 +817,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                       borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
-                    child: blocked
+                    child: (_isOutgoing && card.isFrozen)
                         ? AstralithIcon(
                             AwesomeIcon.snow,
                             size: 16,
@@ -783,16 +842,18 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                     ),
                   ),
                   subtitle: Text(
-                    blocked
-                        ? s.frozenBadge
-                        : CurrencyFormatter.formatInline(
-                            bal,
-                            currency: state.displayCurrency,
-                            languageCode: state.user.languageCode,
-                            compact: true,
-                          ),
+                    isSameDest
+                        ? '→ ${widget.recipient?.name ?? ''}'
+                        : (_isOutgoing && card.isFrozen)
+                            ? s.frozenBadge
+                            : CurrencyFormatter.formatInline(
+                                bal,
+                                currency: state.displayCurrency,
+                                languageCode: state.user.languageCode,
+                                compact: true,
+                              ),
                     style: TextStyle(
-                      color: blocked
+                      color: (_isOutgoing && card.isFrozen)
                           ? AstralithColors.errorRed
                           : AstralithColors.secondaryGray,
                       fontSize: 12.5,

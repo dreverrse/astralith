@@ -70,7 +70,55 @@ class AstralithRepository {
 
   Future<void> deleteCard(String cardId) async {
     final db = await _db;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     await db.transaction((txn) async {
+      final linkedRecs = await txn.query(
+        'recipients',
+        columns: ['id'],
+        where: 'linked_card_id = ?',
+        whereArgs: [cardId],
+      );
+      for (final row in linkedRecs) {
+        final recId = row['id'] as String;
+        await txn.insert(
+          'deleted_records',
+          {'entity_type': 'recipients', 'entity_id': recId, 'deleted_at': nowMs},
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      final linkedTxs = await txn.query(
+        'transactions',
+        columns: ['id'],
+        where: 'card_id = ?',
+        whereArgs: [cardId],
+      );
+      for (final row in linkedTxs) {
+        final txId = row['id'] as String;
+        await txn.insert(
+          'deleted_records',
+          {'entity_type': 'transactions', 'entity_id': txId, 'deleted_at': nowMs},
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      final linkedBills = await txn.query(
+        'recurring_bills',
+        columns: ['id'],
+        where: 'card_id = ?',
+        whereArgs: [cardId],
+      );
+      for (final row in linkedBills) {
+        final billId = row['id'] as String;
+        await txn.insert(
+          'deleted_records',
+          {'entity_type': 'recurring_bills', 'entity_id': billId, 'deleted_at': nowMs},
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      await txn.insert(
+        'deleted_records',
+        {'entity_type': 'cards', 'entity_id': cardId, 'deleted_at': nowMs},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
       await txn.delete('recipients', where: 'linked_card_id = ?', whereArgs: [cardId]);
       await txn.delete('cards', where: 'id = ?', whereArgs: [cardId]);
     });
@@ -90,6 +138,28 @@ class AstralithRepository {
       recipient.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+    await db.delete(
+      'deleted_records',
+      where: 'entity_type = ? AND entity_id = ?',
+      whereArgs: ['recipients', recipient.id],
+    );
+  }
+
+  Future<void> deleteRecipient(String recipientId) async {
+    final db = await _db;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      await txn.delete('recipients', where: 'id = ?', whereArgs: [recipientId]);
+      await txn.insert(
+        'deleted_records',
+        {
+          'entity_type': 'recipients',
+          'entity_id': recipientId,
+          'deleted_at': nowMs,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
   }
 
   // -------------------- TRANSACTIONS --------------------
@@ -212,14 +282,24 @@ class AstralithRepository {
     });
   }
 
-  /// Atomically deletes a transaction and restores card balance.
+  /// Atomically deletes a transaction, restores card balance, and records sync tombstone.
   Future<void> deleteTransaction(TransactionRecord record) async {
     final db = await _db;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     await db.transaction((txn) async {
       await txn.delete(
         'transactions',
         where: 'id = ?',
         whereArgs: [record.id],
+      );
+      await txn.insert(
+        'deleted_records',
+        {
+          'entity_type': 'transactions',
+          'entity_id': record.id,
+          'deleted_at': nowMs,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
       );
 
       final cardRows = await txn.query(
@@ -280,6 +360,33 @@ class AstralithRepository {
 
   Future<void> deleteRecurringBill(String billId) async {
     final db = await _db;
-    await db.delete('recurring_bills', where: 'id = ?', whereArgs: [billId]);
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      await txn.delete('recurring_bills', where: 'id = ?', whereArgs: [billId]);
+      await txn.insert(
+        'deleted_records',
+        {
+          'entity_type': 'recurring_bills',
+          'entity_id': billId,
+          'deleted_at': nowMs,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
+  }
+
+  // -------------------- SYNC TOMBSTONES --------------------
+  Future<List<Map<String, Object?>>> getDeletedRecords() async {
+    final db = await _db;
+    return db.query('deleted_records');
+  }
+
+  Future<void> clearDeletedRecord(String entityType, String entityId) async {
+    final db = await _db;
+    await db.delete(
+      'deleted_records',
+      where: 'entity_type = ? AND entity_id = ?',
+      whereArgs: [entityType, entityId],
+    );
   }
 }

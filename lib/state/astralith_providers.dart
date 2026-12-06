@@ -363,7 +363,10 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
     }
   }
 
-  Future<void> syncNow() async {
+  Future<void> syncNow({
+    bool pushLocalAsSourceOfTruth = true,
+    bool pullRemote = false,
+  }) async {
     if (!state.isSignedIn) return;
     if (!state.isConfigured) {
       if (state.userEmail != null && state.userEmail!.isNotEmpty) {
@@ -372,11 +375,19 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
       return;
     }
     state = state.copyWith(status: SyncStatus.syncing, clearError: true);
-    final result = await _service.syncNow();
+    final result = await _service.syncNow(
+      pushLocalAsSourceOfTruth: pushLocalAsSourceOfTruth,
+      pullRemote: pullRemote,
+    );
     state = result;
-    if (result.status == SyncStatus.synced) {
+    if (result.status == SyncStatus.synced && pullRemote) {
       await ref.read(astralithProvider.notifier).refreshFromLocalDb();
     }
+  }
+
+  /// Pulls records saved in Supabase into this device (for restoring on a new phone).
+  Future<void> restoreFromCloud() async {
+    await syncNow(pushLocalAsSourceOfTruth: false, pullRemote: true);
   }
 }
 
@@ -614,6 +625,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final updated = current.user.copyWith(languageCode: languageCode);
     await _repo.updateUserProfile(updated);
     state = AsyncData(current.copyWith(user: updated));
+    _scheduleBackgroundCloudSync();
   }
 
   Future<void> setPrimaryCurrency(String currency) async {
@@ -622,6 +634,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final updated = current.user.copyWith(primaryCurrency: currency);
     await _repo.updateUserProfile(updated);
     state = AsyncData(current.copyWith(user: updated));
+    _scheduleBackgroundCloudSync();
   }
 
   /// Copies picked image into permanent app documents storage & persists to SQLCipher.
@@ -679,6 +692,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
             avatarUrl: updated.avatarUrl,
           );
     }
+    _scheduleBackgroundCloudSync();
   }
 
   Future<void> updateProfileName(String name, String handle) async {
@@ -702,6 +716,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
             avatarUrl: updated.avatarUrl,
           );
     }
+    _scheduleBackgroundCloudSync();
   }
 
   Future<void> setPin(String pin) async {
@@ -740,6 +755,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     if (card == null) return;
     await _repo.updateCard(card.copyWith(isActive: !card.isActive));
     await _reload();
+    _scheduleBackgroundCloudSync();
   }
 
   Future<void> toggleCardFreeze(String cardId) async {
@@ -749,6 +765,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     if (card == null) return;
     await _repo.updateCard(card.copyWith(isFrozen: !card.isFrozen));
     await _reload();
+    _scheduleBackgroundCloudSync();
   }
 
   Future<void> addCard({
@@ -806,6 +823,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       ),
     );
     await _reload();
+    _scheduleBackgroundCloudSync();
   }
 
   Future<void> updateCardSettings({
@@ -837,6 +855,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       ),
     );
     await _reload();
+    _scheduleBackgroundCloudSync();
   }
 
   Future<void> deleteCard(String cardId) async {
@@ -844,6 +863,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     if (current == null || current.cards.length <= 1) return;
     await _repo.deleteCard(cardId);
     await _reload();
+    _scheduleBackgroundCloudSync();
   }
 
   // -------------------- RECIPIENTS --------------------
@@ -873,9 +893,27 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     );
     await _repo.insertRecipient(recipient);
     await _reload();
+    _scheduleBackgroundCloudSync();
   }
 
-  // -------------------- TRANSACTIONS --------------------
+  Future<void> deleteRecipient(String recipientId) async {
+    await _repo.deleteRecipient(recipientId);
+    await _reload();
+    _scheduleBackgroundCloudSync();
+  }
+
+  /// Automatically pushes local changes to Supabase in the background whenever signed in.
+  void _scheduleBackgroundCloudSync() {
+    final sync = ref.read(cloudSyncProvider);
+    if (sync.isConfigured && sync.isSignedIn && sync.status != SyncStatus.syncing) {
+      Future<void>.microtask(() async {
+        await ref.read(cloudSyncProvider.notifier).syncNow(
+              pushLocalAsSourceOfTruth: true,
+              pullRemote: false,
+            );
+      });
+    }
+  }
   Future<BudgetAlert?> commitTransaction({
     required String sourceCardId,
     required double amountInDisplayCurrency,
@@ -910,11 +948,18 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       createdAt: DateTime.now(),
     );
 
+    if (type == TransactionType.transfer &&
+        destinationCardId != null &&
+        destinationCardId == sourceCardId) {
+      return null;
+    }
+
     await _repo.recordTransaction(
       record: record,
       destinationCardId: destinationCardId,
     );
     await _reload(preserveTab: 1);
+    _scheduleBackgroundCloudSync();
 
     final updatedState = state.valueOrNull;
     if (updatedState == null) return null;
@@ -948,11 +993,13 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     );
     await _repo.updateTransaction(previous: previous, updated: updated);
     await _reload();
+    _scheduleBackgroundCloudSync();
   }
 
   Future<void> deleteTransaction(TransactionRecord record) async {
     await _repo.deleteTransaction(record);
     await _reload();
+    _scheduleBackgroundCloudSync();
   }
 
   // -------------------- RECURRING BILLS (PHASE 3) --------------------
@@ -988,16 +1035,19 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     );
     await _repo.insertRecurringBill(bill);
     await _reload();
+    _scheduleBackgroundCloudSync();
   }
 
   Future<void> updateRecurringBill(RecurringBill updated) async {
     await _repo.updateRecurringBill(updated);
     await _reload();
+    _scheduleBackgroundCloudSync();
   }
 
   Future<void> deleteRecurringBill(String billId) async {
     await _repo.deleteRecurringBill(billId);
     await _reload();
+    _scheduleBackgroundCloudSync();
   }
 
   /// Manually pays & logs a recurring bill right now, marking current month paid.
@@ -1035,6 +1085,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       bill.copyWith(lastPostedMonth: RecurringBill.monthKey(now)),
     );
     await _reload();
+    _scheduleBackgroundCloudSync();
     return true;
   }
 }

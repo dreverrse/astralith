@@ -239,4 +239,25 @@ class AppStrings {
   String get limitAction => isId ? 'Batas' : 'Limit';
   String get tapCardToInspect =>
       isId ? 'Ketuk kartu untuk aksi cepat' : 'Tap any peeking card for quick actions';
+
+  // v1.14: Real Money Management Send/Request + Cloud Restore
+  String get quickExpenseTitle =>
+      isId ? 'Catat Pengeluaran Langsung' : 'Log Expense Directly';
+  String get quickExpenseSub =>
+      isId ? 'Makan, belanja, tagihan, transport, dll.' : 'Food, shopping, bills, transport, etc.';
+  String get quickIncomeTitle =>
+      isId ? 'Catat Pemasukan Langsung' : 'Log Income Directly';
+  String get quickIncomeSub =>
+      isId ? 'Gaji, freelance, bonus, penjualan, dll.' : 'Salary, freelance, bonus, sales, etc.';
+  String get contactsAndTargets =>
+      isId ? 'Kontak & Tujuan' : 'Contacts';
+  String get noContactsYet => isId
+      ? 'Belum ada kontak tersimpan.\nGunakan Catat Langsung di atas atau tambah kontak baru.'
+      : 'No saved contacts yet.\nUse Direct Entry above or tap Add to save a contact.';
+  String get txTitleHint =>
+      isId ? 'Nama transaksi (mis. Makan siang, Gaji)...' : 'Transaction title (e.g. Lunch, Salary)...';
+  String get restoreFromCloud =>
+      isId ? 'Ambil Data dari Cloud' : 'Restore from Cloud';
+  String get pushToCloud =>
+      isId ? 'Simpan Data HP ke Cloud' : 'Sync Device to Cloud';
 }

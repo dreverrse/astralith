@@ -630,7 +630,10 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                     ? null
                     : () async {
                         AstralithHaptics.medium();
-                        await ref.read(cloudSyncProvider.notifier).syncNow();
+                        await ref.read(cloudSyncProvider.notifier).syncNow(
+                              pushLocalAsSourceOfTruth: true,
+                              pullRemote: false,
+                            );
                       },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AstralithColors.vibrantGreen,
@@ -655,8 +658,36 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                         color: AstralithColors.obsidianBg,
                       ),
                 label: Text(
-                  isBusy ? s.syncing : s.syncNow,
+                  isBusy ? s.syncing : s.pushToCloud,
                   style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: isBusy
+                    ? null
+                    : () async {
+                        AstralithHaptics.medium();
+                        await ref
+                            .read(cloudSyncProvider.notifier)
+                            .restoreFromCloud();
+                      },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AstralithColors.pureWhite,
+                  side: BorderSide(color: Colors.white.withOpacity(0.18)),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                icon: const AstralithIcon(
+                  AwesomeIcon.cloudSync,
+                  size: 18,
+                  color: AstralithColors.skyCyan,
+                ),
+                label: Text(
+                  s.restoreFromCloud,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
               const SizedBox(height: 10),

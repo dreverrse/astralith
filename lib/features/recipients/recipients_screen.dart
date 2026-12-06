@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/utils/wallet_brand_registry.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/merchant_avatar.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
+import '../../core/widgets/wallet_brand_badge.dart';
 import '../../data/models/recipient.dart';
 import '../../state/astralith_providers.dart';
 import '../transfer/send_request_sheet.dart';
@@ -25,7 +27,7 @@ class RecipientsScreen extends ConsumerStatefulWidget {
 }
 
 class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
-  int _segmentIndex = 0; // 0 = All, 1 = My accounts
+  int _segmentIndex = 0; // 0 = My accounts (real wallets), 1 = Contacts (user-added)
   bool _showSearch = false;
   String _searchQuery = '';
   final _searchCtrl = TextEditingController();
@@ -34,6 +36,20 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
   void dispose() {
     _searchCtrl.dispose();
     super.dispose();
+  }
+
+  void _openDirectMoneyFlow() {
+    AstralithHaptics.light();
+    final directMode = widget.initialMode == TransferMode.request
+        ? TransferMode.cashIncome
+        : TransferMode.cashExpense;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.55),
+      builder: (_) => SendRequestSheet(initialMode: directMode),
+    );
   }
 
   void _openSendRequestSheet(Recipient recipient) {
@@ -61,6 +77,7 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
     }
 
     final s = state.strings;
+    final isRequestMode = widget.initialMode == TransferMode.request;
     final frequent = state.recipients
         .where((r) => r.isFrequent && !r.isOwnAccount)
         .take(6)
@@ -68,8 +85,8 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
 
     final q = _searchQuery.trim().toLowerCase();
     final filtered = state.recipients.where((r) {
-      if (_segmentIndex == 1 && !r.isOwnAccount) return false;
-      if (_segmentIndex == 0 && r.isOwnAccount) return false;
+      if (_segmentIndex == 0 && !r.isOwnAccount) return false;
+      if (_segmentIndex == 1 && r.isOwnAccount) return false;
       if (q.isNotEmpty) {
         return r.name.toLowerCase().contains(q) ||
             r.bankName.toLowerCase().contains(q) ||
@@ -115,7 +132,9 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      s.recipients,
+                      isRequestMode ? s.request : s.send,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AstralithColors.pureWhite,
                         fontSize: 26,
@@ -152,68 +171,150 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
               ),
             ),
 
-            // 2. Frequent Recipients 3 x 2 Grid
+            // 2. Direct Money Management Action Card (Log Expense / Log Income immediately!)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: frequent.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  mainAxisSpacing: 14,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.96,
-                ),
-                itemBuilder: (context, index) {
-                  final rec = frequent[index];
-                  return GestureDetector(
-                    onTap: () => _openSendRequestSheet(rec),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
+              child: Material(
+                color: const Color(0xFF1C1C22),
+                borderRadius: BorderRadius.circular(22),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(22),
+                  onTap: _openDirectMoneyFlow,
+                  child: Container(
+                    padding: const EdgeInsets.all(15),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(
+                        color: (isRequestMode
+                                ? AstralithColors.vibrantGreen
+                                : AstralithColors.solarYellow)
+                            .withOpacity(0.40),
+                      ),
+                    ),
+                    child: Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(2.5),
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
+                            color: (isRequestMode
+                                    ? AstralithColors.vibrantGreen
+                                    : AstralithColors.solarYellow)
+                                .withOpacity(0.18),
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: rec.colorTheme.primary.withOpacity(0.85),
-                              width: 2,
+                          ),
+                          alignment: Alignment.center,
+                          child: AstralithIcon(
+                            isRequestMode
+                                ? AwesomeIcon.addCircle
+                                : AwesomeIcon.minusCircle,
+                            size: 22,
+                            color: isRequestMode
+                                ? AstralithColors.vibrantGreen
+                                : AstralithColors.solarYellow,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isRequestMode
+                                    ? s.quickIncomeTitle
+                                    : s.quickExpenseTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AstralithColors.pureWhite,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                isRequestMode
+                                    ? s.quickIncomeSub
+                                    : s.quickExpenseSub,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AstralithColors.mutedDarkText,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const AstralithIcon(
+                          AwesomeIcon.arrowRight,
+                          size: 18,
+                          color: AstralithColors.pureWhite,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            // 2b. User's own saved frequent contacts (only shown if user actually added some!)
+            if (frequent.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: frequent.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    childAspectRatio: 1.0,
+                  ),
+                  itemBuilder: (context, index) {
+                    final rec = frequent[index];
+                    return GestureDetector(
+                      onTap: () => _openSendRequestSheet(rec),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(2.5),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: rec.colorTheme.primary.withOpacity(0.85),
+                                width: 2,
+                              ),
+                            ),
+                            child: MerchantAvatar(
+                              name: rec.name,
+                              size: 50,
+                              backgroundColor:
+                                  AstralithColors.darkSurfaceElevated,
                             ),
                           ),
-                          child: MerchantAvatar(
-                            name: rec.name,
-                            size: 54,
-                            backgroundColor: AstralithColors.darkSurfaceElevated,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          rec.firstName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AstralithColors.pureWhite,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (rec.handle != null)
+                          const SizedBox(height: 5),
                           Text(
-                            rec.handle!,
+                            rec.firstName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: AstralithColors.mutedDarkText,
-                              fontSize: 11,
+                              color: AstralithColors.pureWhite,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                      ],
-                    ),
-                  );
-                },
+                        ],
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
+            ],
 
             const SizedBox(height: 16),
 
@@ -246,10 +347,10 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                             child: SmoothSegmentedControl(
                               isLightSurface: true,
                               height: 44,
-                              labels: [s.allTab, s.myAccountsTab],
+                              labels: [s.myAccountsTab, s.contactsAndTargets],
                               awesomeIcons: const [
-                                AwesomeIcon.people,
                                 AwesomeIcon.wallet,
+                                AwesomeIcon.people,
                               ],
                               selectedIndex: _segmentIndex,
                               onChanged: (idx) =>
@@ -333,67 +434,165 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                         duration: const Duration(milliseconds: 220),
                         switchInCurve: Curves.easeOutCubic,
                         switchOutCurve: Curves.easeInCubic,
-                        child: ListView.separated(
-                          key: ValueKey('rec_tab_$_segmentIndex'),
-                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                          itemCount: filtered.length,
-                          separatorBuilder: (_, __) => const Divider(
-                            height: 1,
-                            indent: 58,
-                            color: AstralithColors.sheetDivider,
-                          ),
-                          itemBuilder: (context, index) {
-                            final rec = filtered[index];
-                            return InkWell(
-                              onTap: () => _openSendRequestSheet(rec),
-                              borderRadius: BorderRadius.circular(16),
-                              child: Padding(
+                        child: filtered.isEmpty
+                            ? Center(
+                                key: ValueKey('empty_tab_$_segmentIndex'),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(28),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const AstralithIcon(
+                                        AwesomeIcon.people,
+                                        size: 36,
+                                        color: AstralithColors.secondaryGray,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        s.noContactsYet,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          color: AstralithColors.secondaryGray,
+                                          fontSize: 13.5,
+                                          height: 1.4,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 14),
+                                      ElevatedButton(
+                                        onPressed: () {
+                                          AstralithHaptics.light();
+                                          _showAddRecipientSheet(context);
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor:
+                                              AstralithColors.expenseInk,
+                                          foregroundColor:
+                                              AstralithColors.pureWhite,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(18),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          s.addRecipientTitle,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : ListView.separated(
+                                key: ValueKey('rec_tab_$_segmentIndex'),
                                 padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
-                                child: Row(
-                                  children: [
-                                    MerchantAvatar(
-                                      name: rec.name,
-                                      dotColor: rec.colorTheme.primary,
-                                      size: 44,
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
+                                    const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, __) => const Divider(
+                                  height: 1,
+                                  indent: 58,
+                                  color: AstralithColors.sheetDivider,
+                                ),
+                                itemBuilder: (context, index) {
+                                  final rec = filtered[index];
+                                  final brand =
+                                      WalletBrandRegistry.match(rec.name);
+                                  final row = InkWell(
+                                    onTap: () => _openSendRequestSheet(rec),
+                                    borderRadius: BorderRadius.circular(16),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      child: Row(
                                         children: [
-                                          Text(
-                                            rec.name,
-                                            style: const TextStyle(
-                                              color: AstralithColors.expenseInk,
-                                              fontSize: 15.5,
-                                              fontWeight: FontWeight.w600,
+                                          if (brand != null)
+                                            WalletBrandBadge(
+                                              brand: brand,
+                                              size: 36,
+                                              onColoredSurface: false,
+                                            )
+                                          else
+                                            MerchantAvatar(
+                                              name: rec.name,
+                                              dotColor: rec.colorTheme.primary,
+                                              size: 44,
+                                            ),
+                                          const SizedBox(width: 14),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  rec.name,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    color: AstralithColors
+                                                        .expenseInk,
+                                                    fontSize: 15.5,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  rec.accountSummary,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    color: AstralithColors
+                                                        .secondaryGray,
+                                                    fontSize: 13,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            rec.accountSummary,
-                                            style: const TextStyle(
-                                              color:
-                                                  AstralithColors.secondaryGray,
-                                              fontSize: 13,
-                                            ),
+                                          const AstralithIcon(
+                                            AwesomeIcon.arrowRight,
+                                            size: 18,
+                                            color:
+                                                AstralithColors.secondaryGray,
                                           ),
                                         ],
                                       ),
                                     ),
-                                    const AstralithIcon(
-                                      AwesomeIcon.arrowRight,
-                                      size: 18,
-                                      color: AstralithColors.secondaryGray,
+                                  );
+
+                                  if (rec.isOwnAccount) return row;
+
+                                  return Dismissible(
+                                    key: ValueKey('rec_${rec.id}'),
+                                    direction: DismissDirection.endToStart,
+                                    onDismissed: (_) {
+                                      AstralithHaptics.medium();
+                                      ref
+                                          .read(astralithProvider.notifier)
+                                          .deleteRecipient(rec.id);
+                                    },
+                                    background: Container(
+                                      alignment: Alignment.centerRight,
+                                      padding:
+                                          const EdgeInsets.only(right: 18),
+                                      decoration: BoxDecoration(
+                                        color: AstralithColors.errorRed
+                                            .withOpacity(0.14),
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: const AstralithIcon(
+                                        AwesomeIcon.trash,
+                                        size: 20,
+                                        color: AstralithColors.errorRed,
+                                      ),
                                     ),
-                                  ],
-                                ),
+                                    child: row,
+                                  );
+                                },
                               ),
-                            );
-                          },
-                        ),
                       ),
                     ),
                   ],
