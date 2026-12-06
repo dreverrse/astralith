@@ -371,4 +371,35 @@ class AppStrings {
       isId ? 'Beranda diperbarui' : 'Dashboard refreshed';
   String get homeSyncedRefresh =>
       isId ? 'Beranda & Cloud tersinkronisasi' : 'Synced & refreshed';
+
+  // v2.2.3: Localized Transaction & Recurring Bill Category Names
+  /// Translates canonical stored category keys (e.g. 'Food & Dining') into
+  /// Bahasa Indonesia when [isId] is true, while keeping canonical keys in DB.
+  String categoryLabel(String rawCategory) {
+    final trimmed = rawCategory.trim();
+    if (!isId) return trimmed.isEmpty ? 'General' : trimmed;
+    return switch (trimmed.toLowerCase()) {
+      'food & dining' => 'Makanan & Minuman',
+      'transport' => 'Transportasi',
+      'shopping' => 'Belanja',
+      'utilities' => 'Listrik & Tagihan',
+      'tech & gear' => 'Teknologi & Internet',
+      'subscriptions' => 'Langganan',
+      'health' => 'Kesehatan',
+      'travel' => 'Perjalanan',
+      'transfer' => 'Transfer',
+      'freelance' => 'Freelance & Jasa',
+      'cash' => 'Tunai',
+      'income' => 'Pemasukan',
+      'salary' => 'Gaji',
+      'savings' => 'Tabungan',
+      'debt & loan' => 'Utang & Piutang',
+      'entertainment' => 'Hiburan',
+      'education' => 'Pendidikan',
+      'bills' => 'Tagihan',
+      'groceries' => 'Kebutuhan Harian',
+      'general' || '' => 'Umum',
+      _ => trimmed,
+    };
+  }
 }

@@ -116,7 +116,8 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
       if (_typeFilter != null && tx.type != _typeFilter) return false;
       if (q.isNotEmpty) {
         final matchName = tx.merchantName.toLowerCase().contains(q);
-        final matchCat = tx.category.toLowerCase().contains(q);
+        final matchCat = tx.category.toLowerCase().contains(q) ||
+            widget.strings.categoryLabel(tx.category).toLowerCase().contains(q);
         final matchNote = (tx.note ?? '').toLowerCase().contains(q);
         if (!matchName && !matchCat && !matchNote) return false;
       }
@@ -396,7 +397,7 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          '${tx.category} · ${DateFormat('MMM d, HH:mm').format(tx.createdAt)}',
+                                          '${s.categoryLabel(tx.category)} · ${DateFormat('MMM d, HH:mm').format(tx.createdAt)}',
                                           style: const TextStyle(
                                             color: AstralithColors.secondaryGray,
                                             fontSize: 12.5,

@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
+import '../core/l10n/app_strings.dart';
 import '../core/utils/currency_formatter.dart';
 import '../data/models/transaction_record.dart';
 import '../data/models/wallet_card.dart';
@@ -16,9 +17,32 @@ class ExportService {
     required List<TransactionRecord> transactions,
     required Map<String, WalletCard> cardsById,
     required String displayCurrency,
+    String languageCode = 'en',
   }) async {
+    final s = AppStrings.of(languageCode);
+    final isId = languageCode == 'id';
     final rows = <List<dynamic>>[
-      ['Date', 'Merchant', 'Category', 'Type', 'Wallet', 'Amount ($displayCurrency)', 'Note', 'Status'],
+      isId
+          ? [
+              'Tanggal',
+              'Merchant',
+              'Kategori',
+              'Jenis',
+              'Dompet',
+              'Nominal ($displayCurrency)',
+              'Catatan',
+              'Status',
+            ]
+          : [
+              'Date',
+              'Merchant',
+              'Category',
+              'Type',
+              'Wallet',
+              'Amount ($displayCurrency)',
+              'Note',
+              'Status',
+            ],
     ];
 
     final df = DateFormat('yyyy-MM-dd HH:mm');
@@ -32,7 +56,7 @@ class ExportService {
       rows.add([
         df.format(tx.createdAt),
         tx.merchantName,
-        tx.category,
+        s.categoryLabel(tx.category),
         tx.type.dbValue,
         card != null ? '${card.label} (**** ${card.lastFour})' : tx.cardId,
         tx.type == TransactionType.income
@@ -62,7 +86,10 @@ class ExportService {
     required Map<String, WalletCard> cardsById,
     required String displayCurrency,
     required double totalBalance,
+    String languageCode = 'en',
   }) async {
+    final s = AppStrings.of(languageCode);
+    final isId = languageCode == 'id';
     final pdf = pw.Document();
     final df = DateFormat('dd MMM yyyy, HH:mm');
 
@@ -145,7 +172,9 @@ class ExportService {
             headerDecoration: const pw.BoxDecoration(color: PdfColors.black),
             cellStyle: const pw.TextStyle(fontSize: 9),
             cellPadding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            headers: const ['Date', 'Merchant', 'Category', 'Wallet', 'Amount'],
+            headers: isId
+                ? const ['Tanggal', 'Merchant', 'Kategori', 'Dompet', 'Nominal']
+                : const ['Date', 'Merchant', 'Category', 'Wallet', 'Amount'],
             data: transactions.map((tx) {
               final card = cardsById[tx.cardId];
               final amt = CurrencyFormatter.convert(
@@ -156,12 +185,13 @@ class ExportService {
               return [
                 df.format(tx.createdAt),
                 tx.merchantName,
-                tx.category,
+                s.categoryLabel(tx.category),
                 card?.label ?? '-',
                 CurrencyFormatter.formatTransactionRow(
                   amt,
                   currency: displayCurrency,
                   isIncome: tx.type == TransactionType.income,
+                  languageCode: languageCode,
                 ),
               ];
             }).toList(),

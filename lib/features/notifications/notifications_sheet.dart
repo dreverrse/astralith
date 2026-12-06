@@ -445,7 +445,7 @@ class NotificationsSheet extends ConsumerWidget {
                                 : AstralithColors.skyCyan,
                             title: tx.merchantName,
                             subtitle:
-                                '${tx.category} · ${DateFormat('MMM d, HH:mm').format(tx.createdAt)}',
+                                '${s.categoryLabel(tx.category)} · ${DateFormat('MMM d, HH:mm').format(tx.createdAt)}',
                             trailing: Text(
                               CurrencyFormatter.formatTransactionRow(
                                 amt,

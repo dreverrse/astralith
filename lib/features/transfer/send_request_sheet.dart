@@ -51,10 +51,15 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
     'Transfer',
     'Food & Dining',
     'Transport',
+    'Shopping',
+    'Utilities',
     'Tech & Gear',
     'Subscriptions',
+    'Health',
+    'Travel',
     'Cash',
     'Freelance',
+    'Income',
     'General',
   ];
 
@@ -147,13 +152,13 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
       txType = TransactionType.expense;
       merchantName = _noteCtrl.text.trim().isNotEmpty
           ? _noteCtrl.text.trim()
-          : _category;
+          : s.categoryLabel(_category);
       statusLabel = s.cashExpenseLogged;
     } else if (_mode == TransferMode.cashIncome) {
       txType = TransactionType.income;
       merchantName = _noteCtrl.text.trim().isNotEmpty
           ? _noteCtrl.text.trim()
-          : _category;
+          : s.categoryLabel(_category);
       statusLabel = s.cashIncomeLogged;
     } else if (_mode == TransferMode.request &&
         rec != null &&
@@ -484,7 +489,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                                 .map(
                                   (c) => DropdownMenuItem(
                                     value: c,
-                                    child: Text(c),
+                                    child: Text(s.categoryLabel(c)),
                                   ),
                                 )
                                 .toList(),

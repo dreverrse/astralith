@@ -37,11 +37,17 @@ class _TransactionDetailSheetState
   static const _categories = [
     'Food & Dining',
     'Transport',
+    'Shopping',
+    'Utilities',
     'Tech & Gear',
     'Subscriptions',
+    'Health',
     'Travel',
     'Transfer',
     'Freelance',
+    'Income',
+    'Savings',
+    'Debt & Loan',
     'Cash',
     'General',
   ];
@@ -179,7 +185,7 @@ class _TransactionDetailSheetState
                     : tx.cardId,
                 dotColor: card?.colorTheme.primary,
               ),
-              _InfoRow(label: s.category, value: tx.category),
+              _InfoRow(label: s.category, value: s.categoryLabel(tx.category)),
               _InfoRow(
                 label: s.note,
                 value: (tx.note != null && tx.note!.isNotEmpty) ? tx.note! : '—',
@@ -306,7 +312,12 @@ class _TransactionDetailSheetState
                   ),
                 ),
                 items: _categories
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                    .map(
+                      (c) => DropdownMenuItem(
+                        value: c,
+                        child: Text(s.categoryLabel(c)),
+                      ),
+                    )
                     .toList(),
                 onChanged: (v) {
                   if (v != null) setState(() => _category = v);

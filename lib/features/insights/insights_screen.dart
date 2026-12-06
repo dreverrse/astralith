@@ -70,12 +70,14 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           cardsById: state.cardsById,
           displayCurrency: state.displayCurrency,
           totalBalance: state.totalActiveBalance,
+          languageCode: state.user.languageCode,
         );
       } else {
         await ExportService.exportCsv(
           transactions: filtered,
           cardsById: state.cardsById,
           displayCurrency: state.displayCurrency,
+          languageCode: state.user.languageCode,
         );
       }
     } catch (e) {
@@ -144,7 +146,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       final pair = _gradientPalette[i % _gradientPalette.length];
       donutSegments.add(
         DonutSegment(
-          label: sortedCategories[i].key,
+          label: s.categoryLabel(sortedCategories[i].key),
           value: sortedCategories[i].value,
           color: pair.$1,
           secondaryColor: pair.$2,

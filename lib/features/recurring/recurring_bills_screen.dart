@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -48,15 +49,7 @@ class _RecurringBillsScreenState extends ConsumerState<RecurringBillsScreen> {
   }
 
   static String _localizedCategory(String category, bool isId) {
-    if (!isId) return category;
-    return switch (category) {
-      'Subscriptions' => 'Langganan',
-      'Utilities' => 'Listrik & Air',
-      'Tech & Gear' => 'Internet & Cloud',
-      'Food & Dining' => 'Konsumsi',
-      'Transport' => 'Transportasi',
-      _ => 'Umum',
-    };
+    return AppStrings.of(isId ? 'id' : 'en').categoryLabel(category);
   }
 
   static String _localizedFrequency(RecurringFrequency f, bool isId) {

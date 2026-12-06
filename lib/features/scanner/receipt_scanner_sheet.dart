@@ -646,7 +646,7 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                                 (c) => DropdownMenuItem(
                                                   value: c,
                                                   child: Text(
-                                                    c,
+                                                    s.categoryLabel(c),
                                                     maxLines: 1,
                                                     overflow:
                                                         TextOverflow.ellipsis,
