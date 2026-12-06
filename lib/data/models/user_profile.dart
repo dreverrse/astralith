@@ -29,6 +29,7 @@ class UserProfile {
 
   bool get hasPin => pinHash != null && pinHash!.isNotEmpty;
   bool get isGoogleUser => authProvider == 'google';
+  bool get isDemoMode => authProvider == 'demo';
 
   UserProfile copyWith({
     String? name,

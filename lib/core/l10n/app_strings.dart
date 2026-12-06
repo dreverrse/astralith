@@ -163,7 +163,13 @@ class AppStrings {
   String get emailAddress => isId ? 'Alamat Email' : 'Email Address';
   String get password => isId ? 'Kata Sandi' : 'Password';
   String get continueAsGuest =>
-      isId ? 'Lanjut sebagai Tamu (Offline)' : 'Continue as Guest (Offline)';
+      isId ? 'Coba Tampilan Demo' : 'Try Demo Mode';
+  String get tryDemoMode => isId ? 'Coba Tampilan Demo' : 'Try Demo Mode';
+  String get demoModeActive =>
+      isId ? 'Mode Demo · Data contoh' : 'Demo Mode · Sample data';
+  String get exitDemoAndSignIn =>
+      isId ? 'Masuk / Daftar' : 'Sign In';
+  String get exitDemoMode => isId ? 'Keluar Mode Demo' : 'Exit Demo Mode';
   String get signOutAccount => isId ? 'Keluar dari Akun' : 'Sign Out';
   String get googlePickerTitle =>
       isId ? 'Pilih Akun Google' : 'Choose a Google Account';

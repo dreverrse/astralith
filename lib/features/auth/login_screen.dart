@@ -30,6 +30,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   bool _obscurePassword = true;
   bool _isLoadingGoogle = false;
   bool _isLoadingEmail = false;
+  bool _isLoadingDemo = false;
   String? _errorText;
   String? _infoText;
 
@@ -366,10 +367,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
   }
 
-  Future<void> _handleGuestLogin() async {
-    if (_isLoadingGoogle || _isLoadingEmail) return;
-    AstralithHaptics.light();
-    await ref.read(astralithProvider.notifier).continueAsGuest();
+  Future<void> _handleEnterDemo() async {
+    if (_isLoadingGoogle || _isLoadingEmail || _isLoadingDemo) return;
+    AstralithHaptics.medium();
+    setState(() {
+      _isLoadingDemo = true;
+      _errorText = null;
+      _infoText = null;
+    });
+    try {
+      await ref.read(astralithProvider.notifier).enterDemoMode();
+    } finally {
+      if (mounted) setState(() => _isLoadingDemo = false);
+    }
   }
 
   @override
@@ -1007,39 +1017,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
                               SizedBox(height: compactHeight ? 14 : 20),
 
-                              // 4. Footer: Offline Guest Mode + Privacy Policy
+                              // 4. Footer: Interactive Demo Mode + Privacy Policy
                               Column(
                                 children: [
                                   Material(
-                                    color: Colors.transparent,
+                                    color: Colors.white.withOpacity(0.05),
+                                    borderRadius: BorderRadius.circular(18),
                                     child: InkWell(
-                                      borderRadius: BorderRadius.circular(16),
-                                      onTap: _handleGuestLogin,
-                                      child: Padding(
+                                      borderRadius: BorderRadius.circular(18),
+                                      onTap: _handleEnterDemo,
+                                      child: Container(
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 9,
+                                          horizontal: 16,
+                                          vertical: 10,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          borderRadius:
+                                              BorderRadius.circular(18),
+                                          border: Border.all(
+                                            color:
+                                                Colors.white.withOpacity(0.12),
+                                          ),
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            AstralithIcon(
-                                              AwesomeIcon.shieldTick,
-                                              size: 15,
-                                              color:
-                                                  Colors.white.withOpacity(0.6),
-                                            ),
-                                            const SizedBox(width: 7),
+                                            if (_isLoadingDemo)
+                                              const SizedBox(
+                                                width: 14,
+                                                height: 14,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color:
+                                                      AstralithColors.pureWhite,
+                                                ),
+                                              )
+                                            else
+                                              const AstralithIcon(
+                                                AwesomeIcon.sparkle,
+                                                size: 15,
+                                                color:
+                                                    AstralithColors.solarYellow,
+                                              ),
+                                            const SizedBox(width: 8),
                                             Flexible(
                                               child: Text(
-                                                s.continueAsGuest,
+                                                s.tryDemoMode,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
                                                   color: Colors.white
-                                                      .withOpacity(0.75),
+                                                      .withOpacity(0.88),
                                                   fontSize: 13,
-                                                  fontWeight: FontWeight.w600,
+                                                  fontWeight: FontWeight.w700,
                                                 ),
                                               ),
                                             ),
@@ -1048,7 +1079,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 10),
                                   GestureDetector(
                                     onTap: () {
                                       AstralithHaptics.light();

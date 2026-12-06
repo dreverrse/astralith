@@ -865,8 +865,13 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
         : name.trim();
     final cleanEmail = email.trim();
     final prevEmail = (current.user.email ?? '').trim().toLowerCase();
+    final wasDemo = current.user.isDemoMode;
     final switchedAccount =
-        prevEmail.isNotEmpty && prevEmail != cleanEmail.toLowerCase();
+        wasDemo || (prevEmail.isNotEmpty && prevEmail != cleanEmail.toLowerCase());
+
+    if (wasDemo) {
+      await _repo.resetVaultToClean(includeStarterWallet: true);
+    }
 
     final resolvedAvatar = (avatarUrl != null && avatarUrl.trim().isNotEmpty)
         ? avatarUrl.trim()
@@ -906,15 +911,263 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     }
   }
 
-  Future<void> continueAsGuest() async {
+  Future<void> continueAsGuest() => enterDemoMode();
+
+  /// Launches an isolated interactive Demo Showcase populated with realistic sample data.
+  /// Demo data never syncs to Supabase and is wiped automatically when exiting or signing in.
+  Future<void> enterDemoMode() async {
     final current = state.valueOrNull;
     if (current == null) return;
+    final now = DateTime.now();
+    final isId = current.user.languageCode == 'id';
+    final demoCurrency = isId ? 'IDR' : current.user.primaryCurrency;
+
+    double idrToUsd(double idr) => CurrencyFormatter.convert(
+          amount: idr,
+          fromCurrency: 'IDR',
+          toCurrency: 'USD',
+        );
+
+    final uid = current.user.id;
+    final bcaCard = WalletCard(
+      id: 'demo-card-bca',
+      userId: uid,
+      label: 'BCA',
+      lastFour: '4821',
+      colorTheme: CardColorTheme.blue,
+      balance: idrToUsd(12450000),
+      currency: 'USD',
+      monthlyLimit: idrToUsd(6000000),
+      isFrozen: false,
+      isActive: true,
+      createdAt: now.subtract(const Duration(days: 60)),
+    );
+    final gopayCard = WalletCard(
+      id: 'demo-card-gopay',
+      userId: uid,
+      label: 'GoPay',
+      lastFour: '9034',
+      colorTheme: CardColorTheme.green,
+      balance: idrToUsd(1850000),
+      currency: 'USD',
+      monthlyLimit: idrToUsd(2500000),
+      isFrozen: false,
+      isActive: true,
+      createdAt: now.subtract(const Duration(days: 45)),
+    );
+    final mandiriCard = WalletCard(
+      id: 'demo-card-mandiri',
+      userId: uid,
+      label: 'Mandiri',
+      lastFour: '7712',
+      colorTheme: CardColorTheme.yellow,
+      balance: idrToUsd(4200000),
+      currency: 'USD',
+      monthlyLimit: idrToUsd(3500000),
+      isFrozen: false,
+      isActive: true,
+      createdAt: now.subtract(const Duration(days: 30)),
+    );
+
+    final demoTransactions = <TransactionRecord>[
+      TransactionRecord(
+        id: 'demo-tx-1',
+        userId: uid,
+        cardId: bcaCard.id,
+        type: TransactionType.income,
+        amount: idrToUsd(14500000),
+        currency: 'USD',
+        merchantName: isId ? 'Gaji Bulanan' : 'Monthly Salary',
+        category: 'Income',
+        note: isId ? 'Transfer payroll bulanan' : 'Monthly payroll',
+        status: TransactionStatus.completed,
+        createdAt: now.subtract(const Duration(days: 4, hours: 2)),
+      ),
+      TransactionRecord(
+        id: 'demo-tx-2',
+        userId: uid,
+        cardId: gopayCard.id,
+        type: TransactionType.expense,
+        amount: idrToUsd(38000),
+        currency: 'USD',
+        merchantName: 'Kopi Kenangan',
+        category: 'Food & Dining',
+        note: isId ? 'Es kopi susu pagi' : 'Morning iced latte',
+        status: TransactionStatus.completed,
+        createdAt: now.subtract(const Duration(hours: 3)),
+      ),
+      TransactionRecord(
+        id: 'demo-tx-3',
+        userId: uid,
+        cardId: gopayCard.id,
+        type: TransactionType.expense,
+        amount: idrToUsd(142500),
+        currency: 'USD',
+        merchantName: 'Indomaret Sudirman',
+        category: 'Food & Dining',
+        note: isId ? 'Scan struk (6 item)' : 'Scanned receipt (6 items)',
+        status: TransactionStatus.completed,
+        createdAt: now.subtract(const Duration(hours: 19)),
+      ),
+      TransactionRecord(
+        id: 'demo-tx-4',
+        userId: uid,
+        cardId: gopayCard.id,
+        type: TransactionType.expense,
+        amount: idrToUsd(54000),
+        currency: 'USD',
+        merchantName: 'GrabRide',
+        category: 'Transport',
+        note: isId ? 'Perjalanan ke kantor' : 'Office commute',
+        status: TransactionStatus.completed,
+        createdAt: now.subtract(const Duration(days: 1, hours: 6)),
+      ),
+      TransactionRecord(
+        id: 'demo-tx-5',
+        userId: uid,
+        cardId: bcaCard.id,
+        type: TransactionType.expense,
+        amount: idrToUsd(385000),
+        currency: 'USD',
+        merchantName: 'Wi-Fi IndiHome',
+        category: 'Utilities',
+        note: isId ? 'Tagihan internet bulanan' : 'Monthly fiber internet',
+        status: TransactionStatus.completed,
+        createdAt: now.subtract(const Duration(days: 2, hours: 4)),
+      ),
+      TransactionRecord(
+        id: 'demo-tx-6',
+        userId: uid,
+        cardId: mandiriCard.id,
+        type: TransactionType.expense,
+        amount: idrToUsd(249000),
+        currency: 'USD',
+        merchantName: 'Uniqlo Grand Indonesia',
+        category: 'Shopping',
+        note: isId ? 'Kaos harian' : 'Everyday essentials',
+        status: TransactionStatus.completed,
+        createdAt: now.subtract(const Duration(days: 3, hours: 1)),
+      ),
+      TransactionRecord(
+        id: 'demo-tx-7',
+        userId: uid,
+        cardId: gopayCard.id,
+        type: TransactionType.expense,
+        amount: idrToUsd(85000),
+        currency: 'USD',
+        merchantName: 'Solaria',
+        category: 'Food & Dining',
+        note: isId ? 'Makan siang' : 'Lunch',
+        status: TransactionStatus.completed,
+        createdAt: now.subtract(const Duration(days: 3, hours: 7)),
+      ),
+    ];
+
+    final demoGoals = <SavingsGoal>[
+      SavingsGoal(
+        id: 'demo-goal-1',
+        userId: uid,
+        title: isId ? 'Dana Darurat' : 'Emergency Fund',
+        targetAmount: idrToUsd(15000000),
+        savedAmount: idrToUsd(10200000),
+        currency: 'USD',
+        colorTheme: CardColorTheme.green,
+        iconName: 'shield',
+        deadline: now.add(const Duration(days: 120)),
+        createdAt: now.subtract(const Duration(days: 40)),
+      ),
+      SavingsGoal(
+        id: 'demo-goal-2',
+        userId: uid,
+        title: isId ? 'Laptop Kerja Baru' : 'New Work Laptop',
+        targetAmount: idrToUsd(18000000),
+        savedAmount: idrToUsd(6500000),
+        currency: 'USD',
+        colorTheme: CardColorTheme.blue,
+        iconName: 'devices',
+        deadline: now.add(const Duration(days: 180)),
+        createdAt: now.subtract(const Duration(days: 20)),
+      ),
+    ];
+
+    final demoDebts = <DebtRecord>[
+      DebtRecord(
+        id: 'demo-debt-1',
+        userId: uid,
+        personName: 'Budi Santoso',
+        type: DebtType.receivable,
+        totalAmount: idrToUsd(185000),
+        paidAmount: 0,
+        currency: 'USD',
+        dueDate: now.add(const Duration(days: 5)),
+        note: isId ? 'Patungan makan malam' : 'Dinner bill split',
+        isSettled: false,
+        createdAt: now.subtract(const Duration(days: 2)),
+      ),
+      DebtRecord(
+        id: 'demo-debt-2',
+        userId: uid,
+        personName: 'Raka Pratama',
+        type: DebtType.payable,
+        totalAmount: idrToUsd(450000),
+        paidAmount: idrToUsd(150000),
+        currency: 'USD',
+        dueDate: now.add(const Duration(days: 9)),
+        note: isId ? 'Tiket konser bulan ini' : 'Concert ticket split',
+        isSettled: false,
+        createdAt: now.subtract(const Duration(days: 6)),
+      ),
+    ];
+
+    final demoBills = <RecurringBill>[
+      RecurringBill(
+        id: 'demo-bill-1',
+        title: 'Wi-Fi IndiHome',
+        amount: idrToUsd(385000),
+        currency: 'USD',
+        cardId: bcaCard.id,
+        dueDayOfMonth: now.day.clamp(1, 28),
+        category: 'Tech & Gear',
+        frequency: RecurringFrequency.monthly,
+        isActive: true,
+        autoPost: true,
+        lastPostedMonth: RecurringBill.monthKey(now),
+      ),
+      RecurringBill(
+        id: 'demo-bill-2',
+        title: 'Spotify Family',
+        amount: idrToUsd(86900),
+        currency: 'USD',
+        cardId: gopayCard.id,
+        dueDayOfMonth: ((now.day + 4) % 27) + 1,
+        category: 'Subscriptions',
+        frequency: RecurringFrequency.monthly,
+        isActive: true,
+        autoPost: true,
+      ),
+    ];
+
+    await _repo.replaceVaultData(
+      cards: [bcaCard, gopayCard, mandiriCard],
+      recipients: const [],
+      transactions: demoTransactions,
+      bills: demoBills,
+      savingsGoals: demoGoals,
+      debtRecords: demoDebts,
+      primaryCurrency: demoCurrency,
+    );
+
     final updated = current.user.copyWith(
-      authProvider: 'guest',
+      name: isId ? 'Raka Pratama (Demo)' : 'Alex Demo',
+      handle: '@demo',
+      email: 'demo@astralith.app',
+      clearAvatarUrl: true,
+      authProvider: 'demo',
       isAuthenticated: true,
+      primaryCurrency: demoCurrency,
     );
     await _repo.updateUserProfile(updated);
-    state = AsyncData(current.copyWith(user: updated, activeTabIndex: 1));
+    await _reload(preserveTab: 1, preserveLocked: false);
   }
 
   Future<void> signOutAccount() async {
@@ -1233,6 +1486,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
 
   /// Automatically pushes local changes to Supabase in the background (debounced & queued).
   void _scheduleBackgroundCloudSync() {
+    if (state.valueOrNull?.user.isDemoMode == true) return;
     ref.read(cloudSyncProvider.notifier).schedulePushSync();
   }
   Future<BudgetAlert?> commitTransaction({

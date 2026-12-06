@@ -229,6 +229,74 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
 
+                // Demo Mode Compact Banner (1-tap exit to Login/Register)
+                if (state.user.isDemoMode)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AstralithColors.solarYellow.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AstralithColors.solarYellow.withOpacity(0.32),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const AstralithIcon(
+                            AwesomeIcon.sparkle,
+                            size: 14,
+                            color: AstralithColors.solarYellow,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              s.demoModeActive,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AstralithColors.solarYellow,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () async {
+                              AstralithHaptics.medium();
+                              await ref
+                                  .read(astralithProvider.notifier)
+                                  .signOutAccount();
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AstralithColors.pureWhite,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                s.exitDemoAndSignIn,
+                                style: const TextStyle(
+                                  color: AstralithColors.obsidianBg,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
                 // 2. Balance Hero Section + Peeking Card Stack flush against right screen edge
                 SizedBox(
                   width: double.infinity,
@@ -1288,37 +1356,40 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                               ),
                               child: Column(
                                 children: [
-                                  _SettingsActionRow(
-                                    icon: AwesomeIcon.cloudSync,
-                                    iconColor: AstralithColors.skyCyan,
-                                    title: s.cloudSync,
-                                    subtitle: syncState.isSignedIn
-                                        ? '${s.synced} · ${syncState.userEmail ?? state.user.email ?? ''}'
-                                        : (syncState.status ==
-                                                SyncStatus.unconfigured
-                                            ? s.notConfigured
-                                            : s.offlineMode),
-                                    subtitleColor: syncState.isSignedIn
-                                        ? AstralithColors.vibrantGreen
-                                        : null,
-                                    compact: compact,
-                                    onTap: () {
-                                      AstralithHaptics.light();
-                                      final rootNav = Navigator.of(context);
-                                      rootNav.pop();
-                                      showModalBottomSheet(
-                                        context: rootNav.context,
-                                        isScrollControlled: true,
-                                        backgroundColor: Colors.transparent,
-                                        builder: (_) => const CloudSyncSheet(),
-                                      );
-                                    },
-                                  ),
-                                  Divider(
-                                    height: 1,
-                                    indent: 58,
-                                    color: Colors.white.withOpacity(0.07),
-                                  ),
+                                  if (!state.user.isDemoMode) ...[
+                                    _SettingsActionRow(
+                                      icon: AwesomeIcon.cloudSync,
+                                      iconColor: AstralithColors.skyCyan,
+                                      title: s.cloudSync,
+                                      subtitle: syncState.isSignedIn
+                                          ? '${s.synced} · ${syncState.userEmail ?? state.user.email ?? ''}'
+                                          : (syncState.status ==
+                                                  SyncStatus.unconfigured
+                                              ? s.notConfigured
+                                              : s.offlineMode),
+                                      subtitleColor: syncState.isSignedIn
+                                          ? AstralithColors.vibrantGreen
+                                          : null,
+                                      compact: compact,
+                                      onTap: () {
+                                        AstralithHaptics.light();
+                                        final rootNav = Navigator.of(context);
+                                        rootNav.pop();
+                                        showModalBottomSheet(
+                                          context: rootNav.context,
+                                          isScrollControlled: true,
+                                          backgroundColor: Colors.transparent,
+                                          builder: (_) =>
+                                              const CloudSyncSheet(),
+                                        );
+                                      },
+                                    ),
+                                    Divider(
+                                      height: 1,
+                                      indent: 58,
+                                      color: Colors.white.withOpacity(0.07),
+                                    ),
+                                  ],
                                   Builder(
                                     builder: (_) {
                                       final updateState =
@@ -1433,12 +1504,20 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                 children: [
                                   _SettingsActionRow(
                                     icon: AwesomeIcon.logout,
-                                    iconColor: AstralithColors.novaCoral,
-                                    title: s.signOutAccount,
-                                    titleColor: AstralithColors.novaCoral,
-                                    subtitle: state.user.isGoogleUser
-                                        ? '${s.connectedViaGoogle} · ${state.user.email ?? ''}'
-                                        : null,
+                                    iconColor: state.user.isDemoMode
+                                        ? AstralithColors.solarYellow
+                                        : AstralithColors.novaCoral,
+                                    title: state.user.isDemoMode
+                                        ? s.exitDemoMode
+                                        : s.signOutAccount,
+                                    titleColor: state.user.isDemoMode
+                                        ? AstralithColors.solarYellow
+                                        : AstralithColors.novaCoral,
+                                    subtitle: state.user.isDemoMode
+                                        ? s.demoModeActive
+                                        : (state.user.isGoogleUser
+                                            ? '${s.connectedViaGoogle} · ${state.user.email ?? ''}'
+                                            : null),
                                     compact: compact,
                                     onTap: () async {
                                       AstralithHaptics.medium();
@@ -1446,26 +1525,28 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                       await notifier.signOutAccount();
                                     },
                                   ),
-                                  Divider(
-                                    height: 1,
-                                    indent: 58,
-                                    color: Colors.white.withOpacity(0.07),
-                                  ),
-                                  _SettingsActionRow(
-                                    icon: AwesomeIcon.trash,
-                                    iconColor: AstralithColors.errorRed,
-                                    title: s.deleteAccountPermanently,
-                                    titleColor: AstralithColors.errorRed,
-                                    compact: compact,
-                                    onTap: () {
-                                      AstralithHaptics.medium();
-                                      _confirmDeleteAccountPermanently(
-                                        context,
-                                        ref,
-                                        state,
-                                      );
-                                    },
-                                  ),
+                                  if (!state.user.isDemoMode) ...[
+                                    Divider(
+                                      height: 1,
+                                      indent: 58,
+                                      color: Colors.white.withOpacity(0.07),
+                                    ),
+                                    _SettingsActionRow(
+                                      icon: AwesomeIcon.trash,
+                                      iconColor: AstralithColors.errorRed,
+                                      title: s.deleteAccountPermanently,
+                                      titleColor: AstralithColors.errorRed,
+                                      compact: compact,
+                                      onTap: () {
+                                        AstralithHaptics.medium();
+                                        _confirmDeleteAccountPermanently(
+                                          context,
+                                          ref,
+                                          state,
+                                        );
+                                      },
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
