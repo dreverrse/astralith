@@ -248,6 +248,17 @@ class MainActivity : FlutterFragmentActivity() {
                     AstralithReminderReceiver.showNotification(this, title, body)
                     result.success(true)
                 }
+                "showUpdateNotification" -> {
+                    val title = call.argument<String>("title") ?: "Pembaruan Astralith Tersedia"
+                    val body = call.argument<String>("body") ?: "Ketuk untuk memperbarui Astralith ke versi terbaru."
+                    AstralithReminderReceiver.showNotification(
+                        this,
+                        title,
+                        body,
+                        AstralithReminderReceiver.UPDATE_NOTIFICATION_ID
+                    )
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }

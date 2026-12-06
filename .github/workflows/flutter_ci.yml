@@ -52,15 +52,42 @@ jobs:
             fi
             cp /tmp/astralith_custom_native/Info.plist ios/Runner/Info.plist
 
-            # Configure release build to prevent R8 from stripping SQLCipher/SecureStorage/HomeWidget JNI bindings
+            # Configure release build: permanent release keystore (when secrets present) + prevent R8 JNI stripping
             python3 - << 'PY'
           import pathlib, re
           kts = pathlib.Path("android/app/build.gradle.kts")
           if kts.exists():
               txt = kts.read_text()
+              imports_header = (
+                  "import java.util.Properties\n"
+                  "import java.io.FileInputStream\n\n"
+                  "val keystoreProperties = Properties()\n"
+                  "val keystorePropertiesFile = rootProject.file(\"key.properties\")\n"
+                  "if (keystorePropertiesFile.exists()) {\n"
+                  "    keystoreProperties.load(FileInputStream(keystorePropertiesFile))\n"
+                  "}\n\n"
+              )
+              if "keystorePropertiesFile" not in txt:
+                  txt = imports_header + txt
+
+              signing_block = (
+                  "    signingConfigs {\n"
+                  "        create(\"release\") {\n"
+                  "            if (keystorePropertiesFile.exists()) {\n"
+                  "                keyAlias = keystoreProperties.getProperty(\"keyAlias\")\n"
+                  "                keyPassword = keystoreProperties.getProperty(\"keyPassword\")\n"
+                  "                storeFile = file(keystoreProperties.getProperty(\"storeFile\"))\n"
+                  "                storePassword = keystoreProperties.getProperty(\"storePassword\")\n"
+                  "            }\n"
+                  "        }\n"
+                  "    }\n\n"
+                  "    buildTypes {"
+              )
+              txt = txt.replace("    buildTypes {", signing_block, 1)
+
               replacement = (
                   "release {\n"
-                  "            signingConfig = signingConfigs.getByName(\"debug\")\n"
+                  "            signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName(\"release\") else signingConfigs.getByName(\"debug\")\n"
                   "            isMinifyEnabled = false\n"
                   "            isShrinkResources = false\n"
                   "            proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")\n"
@@ -73,8 +100,7 @@ jobs:
               )
               txt = re.sub(r"release\s*\{[^}]*\}\s*\}", replacement + "\n    }", txt, count=1, flags=re.S)
               kts.write_text(txt)
-              print("Patched android/app/build.gradle.kts successfully:")
-              print(txt)
+              print("Patched android/app/build.gradle.kts successfully.")
 
           root_kts = pathlib.Path("android/build.gradle.kts")
           if root_kts.exists():
@@ -83,6 +109,23 @@ jobs:
               root_kts.write_text(rtxt)
           PY
           fi
+
+      - name: Decode Permanent Android Release Keystore
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 --decode > android/app/astralith-release.jks
+          cat <<EOF > android/key.properties
+          storePassword=$KEYSTORE_PASS
+          keyPassword=$KEY_PASS
+          keyAlias=$KEY_ALIAS
+          storeFile=astralith-release.jks
+          EOF
+          echo "Configured permanent release signing keystore."
 
       - name: Generate Astralith App Launcher Icons from assets/images/astralith_logo.jpg
         run: |
@@ -175,3 +218,59 @@ jobs:
           name: astralith-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
+
+      - name: Auto-Publish APK & version.json to Vercel Website Repo (dreverrse/astralith-web)
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.WEB_REPO_TOKEN != '' }}
+        env:
+          WEB_REPO_TOKEN: ${{ secrets.WEB_REPO_TOKEN }}
+        run: |
+          python3 - << 'PY'
+          import datetime, json, os, re, shutil, subprocess
+
+          pubspec = open("pubspec.yaml", encoding="utf-8").read()
+          m = re.search(r'^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)', pubspec, re.M)
+          if not m:
+              raise SystemExit("Could not parse version from pubspec.yaml")
+          version, build_num = m.group(1), int(m.group(2))
+
+          commit_msg = subprocess.check_output(["git", "log", "-1", "--pretty=%s"]).decode("utf-8").strip()
+          token = os.environ["WEB_REPO_TOKEN"].strip()
+          web_dir = "/tmp/astralith-web-deploy"
+          if os.path.exists(web_dir):
+              shutil.rmtree(web_dir)
+
+          subprocess.run(
+              ["git", "clone", "--depth", "1", f"https://x-access-token:{token}@github.com/dreverrse/astralith-web.git", web_dir],
+              check=True,
+          )
+
+          os.makedirs(os.path.join(web_dir, "public", "downloads"), exist_ok=True)
+          shutil.copyfile(
+              "build/app/outputs/flutter-apk/app-release.apk",
+              os.path.join(web_dir, "public", "downloads", "astralith-latest.apk"),
+          )
+
+          version_payload = {
+              "version": version,
+              "buildNumber": build_num,
+              "downloadUrl": f"https://astralith-web-theta.vercel.app/downloads/astralith-latest.apk?v={version}",
+              "changelogId": f"• Pembaruan Astralith v{version}\n• {commit_msg}",
+              "changelogEn": f"• Astralith v{version} release\n• {commit_msg}",
+              "isMandatory": False,
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+          }
+          with open(os.path.join(web_dir, "public", "version.json"), "w", encoding="utf-8") as f:
+              json.dump(version_payload, f, indent=2, ensure_ascii=False)
+              f.write("\n")
+
+          subprocess.run(["git", "-C", web_dir, "config", "user.name", "Astralith Release Bot"], check=True)
+          subprocess.run(["git", "-C", web_dir, "config", "user.email", "release-bot@astralith.app"], check=True)
+          subprocess.run(["git", "-C", web_dir, "add", "public/downloads/astralith-latest.apk", "public/version.json"], check=True)
+          diff = subprocess.run(["git", "-C", web_dir, "diff", "--cached", "--quiet"])
+          if diff.returncode != 0:
+              subprocess.run(["git", "-C", web_dir, "commit", "-m", f"release(v{version}+{build_num}): auto-publish signed APK & version.json"], check=True)
+              subprocess.run(["git", "-C", web_dir, "push", "origin", "main"], check=True)
+              print(f"Auto-published Astralith v{version}+{build_num} to dreverrse/astralith-web (Vercel auto-deploying)!")
+          else:
+              print("No changes to publish.")
+          PY

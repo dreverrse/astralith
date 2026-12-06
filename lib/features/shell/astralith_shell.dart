@@ -24,44 +24,68 @@ class AstralithShell extends ConsumerStatefulWidget {
   ConsumerState<AstralithShell> createState() => _AstralithShellState();
 }
 
-class _AstralithShellState extends ConsumerState<AstralithShell> {
+class _AstralithShellState extends ConsumerState<AstralithShell>
+    with WidgetsBindingObserver {
   late final PageController _pageController;
   final ValueNotifier<double> _pagePosition = ValueNotifier<double>(1.0);
   bool _isAnimatingToPage = false;
   bool _dismissedWelcome = false;
   bool _didAutoCheckUpdates = false;
+  DateTime? _lastUpdateCheckAt;
   DateTime? _lastBackPressedAt;
 
-  void _maybeAutoCheckUpdates(AstralithState state) {
-    if (_didAutoCheckUpdates || !state.user.isAuthenticated) return;
+  void _maybeAutoCheckUpdates(AstralithState state, {bool force = false}) {
+    if (!state.user.isAuthenticated) return;
+    if (!force && _didAutoCheckUpdates) return;
+    final now = DateTime.now();
+    if (force &&
+        _lastUpdateCheckAt != null &&
+        now.difference(_lastUpdateCheckAt!) < const Duration(hours: 2)) {
+      return;
+    }
     _didAutoCheckUpdates = true;
-    Future<void>.delayed(const Duration(seconds: 2), () async {
-      if (!mounted) return;
-      final res = await ref
-          .read(appUpdateProvider.notifier)
-          .checkForUpdates(languageCode: state.user.languageCode);
-      if (!mounted) return;
-      final dismissed = ref.read(appUpdateProvider).dismissedVersion;
-      if (res.hasUpdate &&
-          res.release != null &&
-          res.release!.version != dismissed) {
-        showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          isDismissible: !res.release!.isMandatory,
-          enableDrag: !res.release!.isMandatory,
-          backgroundColor: Colors.transparent,
-          builder: (_) => const AppUpdateSheet(),
-        );
-      }
-    });
+    _lastUpdateCheckAt = now;
+    Future<void>.delayed(
+      Duration(seconds: force ? 1 : 2),
+      () async {
+        if (!mounted) return;
+        final res = await ref
+            .read(appUpdateProvider.notifier)
+            .checkForUpdates(languageCode: state.user.languageCode);
+        if (!mounted) return;
+        final dismissed = ref.read(appUpdateProvider).dismissedVersion;
+        if (res.hasUpdate &&
+            res.release != null &&
+            res.release!.version != dismissed) {
+          showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            isDismissible: !res.release!.isMandatory,
+            enableDrag: !res.release!.isMandatory,
+            backgroundColor: Colors.transparent,
+            builder: (_) => const AppUpdateSheet(),
+          );
+        }
+      },
+    );
   }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pageController = PageController(initialPage: 1);
     _pageController.addListener(_onPageScroll);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
+    if (lifecycleState == AppLifecycleState.resumed) {
+      final current = ref.read(astralithProvider).valueOrNull;
+      if (current != null && current.user.isAuthenticated && !current.isLocked) {
+        _maybeAutoCheckUpdates(current, force: true);
+      }
+    }
   }
 
   void _onPageScroll() {
@@ -72,6 +96,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pageController.removeListener(_onPageScroll);
     _pageController.dispose();
     _pagePosition.dispose();

@@ -49,7 +49,8 @@ class HomeScreen extends ConsumerWidget {
     }
 
     final s = state.strings;
-    final unreadCount = state.unreadNotificationCount;
+    final hasAppUpdate = ref.watch(appUpdateProvider).hasUpdate;
+    final unreadCount = state.unreadNotificationCount + (hasAppUpdate ? 1 : 0);
 
     return Stack(
       children: [

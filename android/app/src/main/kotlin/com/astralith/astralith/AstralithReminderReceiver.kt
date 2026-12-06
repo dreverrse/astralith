@@ -21,6 +21,7 @@ class AstralithReminderReceiver : BroadcastReceiver() {
         const val EXTRA_RESCHEDULE = "reminder_reschedule"
         const val REQUEST_DAILY_ALARM = 9501
         const val NOTIFICATION_ID = 9502
+        const val UPDATE_NOTIFICATION_ID = 9503
 
         fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -36,14 +37,19 @@ class AstralithReminderReceiver : BroadcastReceiver() {
             }
         }
 
-        fun showNotification(context: Context, title: String, body: String) {
+        fun showNotification(
+            context: Context,
+            title: String,
+            body: String,
+            notificationId: Int = NOTIFICATION_ID
+        ) {
             ensureChannel(context)
             val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
             val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             val contentIntent = if (launchIntent != null) {
-                PendingIntent.getActivity(context, 0, launchIntent, pendingFlags)
+                PendingIntent.getActivity(context, notificationId, launchIntent, pendingFlags)
             } else {
                 null
             }
@@ -54,14 +60,14 @@ class AstralithReminderReceiver : BroadcastReceiver() {
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
                 .setAutoCancel(true)
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .apply {
                     if (contentIntent != null) setContentIntent(contentIntent)
                 }
                 .build()
 
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.notify(NOTIFICATION_ID, notification)
+            manager.notify(notificationId, notification)
         }
 
         fun scheduleNextDaily(

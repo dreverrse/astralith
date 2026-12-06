@@ -11,6 +11,7 @@ import '../../data/models/transaction_record.dart';
 import '../../state/astralith_providers.dart';
 import '../home/widgets/transaction_detail_sheet.dart';
 import '../recurring/recurring_bills_screen.dart';
+import '../update/app_update_sheet.dart';
 
 /// Working Interactive Notification Center (v1.6.0):
 /// - Budget limit alerts (tap -> opens Insights)
@@ -56,7 +57,12 @@ class NotificationsSheet extends ConsumerWidget {
         )
         .toList();
 
-    final hasAny = visibleBudgetAlerts.isNotEmpty ||
+    final updateState = ref.watch(appUpdateProvider);
+    final updateRelease = updateState.lastResult?.release;
+    final hasUpdate = updateState.hasUpdate && updateRelease != null;
+
+    final hasAny = hasUpdate ||
+        visibleBudgetAlerts.isNotEmpty ||
         visibleBills.isNotEmpty ||
         visibleTxs.isNotEmpty;
 
@@ -195,6 +201,85 @@ class NotificationsSheet extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // 0. App Update Alert (always shown at top when a new release is available)
+                    if (hasUpdate) ...[
+                      GestureDetector(
+                        onTap: () {
+                          AstralithHaptics.medium();
+                          final nav = Navigator.of(context);
+                          nav.pop();
+                          showModalBottomSheet<void>(
+                            context: nav.context,
+                            isScrollControlled: true,
+                            isDismissible: !updateRelease.isMandatory,
+                            enableDrag: !updateRelease.isMandatory,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) => const AppUpdateSheet(),
+                          );
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AstralithColors.vibrantGreen.withOpacity(0.14),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: AstralithColors.vibrantGreen.withOpacity(0.45),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: AstralithColors.vibrantGreen
+                                      .withOpacity(0.22),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                alignment: Alignment.center,
+                                child: const AstralithIcon(
+                                  AwesomeIcon.sparkle,
+                                  size: 20,
+                                  color: AstralithColors.vibrantGreen,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${s.updateAvailable} · v${updateRelease.version}',
+                                      style: const TextStyle(
+                                        color: AstralithColors.pureWhite,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      s.downloadAndInstall,
+                                      style: const TextStyle(
+                                        color: AstralithColors.vibrantGreen,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const AstralithIcon(
+                                AwesomeIcon.arrowRight,
+                                size: 18,
+                                color: AstralithColors.vibrantGreen,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+
                     // 1. Budget Alerts
                     if (visibleBudgetAlerts.isNotEmpty) ...[
                       _SectionLabel(title: s.budgetAlerts),

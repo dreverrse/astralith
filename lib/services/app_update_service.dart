@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -56,20 +57,34 @@ class ApkInstallResult {
   final String? message;
 }
 
-/// Dual-source In-App Self-Updater for Astralith:
-/// 1. Checks Supabase `public.app_releases` (works even while source repo is private).
-/// 2. Falls back to GitHub Releases API (`dreverrse/astralith` or custom `UPDATE_REPO`).
-/// 3. Downloads APK with live progress into app cache and launches native Android Installer.
+/// Multi-source In-App Self-Updater for Astralith:
+/// 1. Checks official Vercel feed (`https://astralith-web-theta.vercel.app/version.json`) FIRST — auto-updated on every CI build.
+/// 2. Falls back to Supabase `public.app_releases` table.
+/// 3. Falls back to public GitHub Releases API (`dreverrse/astralith-web`).
+/// 4. Sends a native Android status-bar notification once per new release & installs APK via FileProvider.
 class AppUpdateService {
-  static const String fallbackAppVersion = '2.0.0';
-  static const int fallbackBuildNumber = 23;
+  static const String fallbackAppVersion = '2.1.0';
+  static const int fallbackBuildNumber = 24;
+
+  static const String _vercelFeedUrl = String.fromEnvironment(
+    'UPDATE_FEED_URL',
+    defaultValue: 'https://astralith-web-theta.vercel.app/version.json',
+  );
 
   static const String _githubRepo = String.fromEnvironment(
     'UPDATE_REPO',
-    defaultValue: 'dreverrse/astralith',
+    defaultValue: 'dreverrse/astralith-web',
   );
 
   static const _channel = MethodChannel('com.astralith/app_updater');
+  static const _remindersChannel = MethodChannel('com.astralith/reminders');
+  static const _kNotifiedVersion = 'astralith_notified_update_ver';
+  static const _storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(
+      encryptedSharedPreferences: true,
+      resetOnError: true,
+    ),
+  );
 
   /// Parses semantic versions like "v1.16.0", "1.16.0+22", "1.2.3-beta" into [major, minor, patch].
   static List<int> parseSemver(String raw) {
@@ -132,7 +147,30 @@ class AppUpdateService {
   }) async {
     final installed = await getInstalledVersion();
 
-    // 1. Try Supabase public.app_releases first (works even for private GitHub repos)
+    // 1. Primary: Official Vercel version.json (auto-published by CI on every release)
+    final vercelRelease = await _fetchFromVercelJson(languageCode: languageCode);
+    if (vercelRelease != null) {
+      final newer = isNewerVersion(
+        currentVersion: installed.version,
+        remoteVersion: vercelRelease.version,
+        currentBuild: installed.buildNumber,
+        remoteBuild: vercelRelease.buildNumber,
+      );
+      if (newer) {
+        await notifyUpdateAvailableOnce(
+          release: vercelRelease,
+          languageCode: languageCode,
+        );
+      }
+      return UpdateCheckResult(
+        status: newer ? UpdateCheckStatus.available : UpdateCheckStatus.upToDate,
+        installedVersion: installed.version,
+        installedBuild: installed.buildNumber,
+        release: vercelRelease,
+      );
+    }
+
+    // 2. Fallback: Supabase public.app_releases
     final supaRelease = await _fetchFromSupabase(languageCode: languageCode);
     if (supaRelease != null) {
       final newer = isNewerVersion(
@@ -141,6 +179,12 @@ class AppUpdateService {
         currentBuild: installed.buildNumber,
         remoteBuild: supaRelease.buildNumber,
       );
+      if (newer) {
+        await notifyUpdateAvailableOnce(
+          release: supaRelease,
+          languageCode: languageCode,
+        );
+      }
       return UpdateCheckResult(
         status: newer ? UpdateCheckStatus.available : UpdateCheckStatus.upToDate,
         installedVersion: installed.version,
@@ -149,7 +193,7 @@ class AppUpdateService {
       );
     }
 
-    // 2. Fallback to public GitHub Releases API
+    // 3. Fallback: Public GitHub Releases API
     final ghRelease = await _fetchFromGitHub();
     if (ghRelease != null) {
       final newer = isNewerVersion(
@@ -158,6 +202,12 @@ class AppUpdateService {
         currentBuild: installed.buildNumber,
         remoteBuild: ghRelease.buildNumber,
       );
+      if (newer) {
+        await notifyUpdateAvailableOnce(
+          release: ghRelease,
+          languageCode: languageCode,
+        );
+      }
       return UpdateCheckResult(
         status: newer ? UpdateCheckStatus.available : UpdateCheckStatus.upToDate,
         installedVersion: installed.version,
@@ -173,6 +223,83 @@ class AppUpdateService {
     );
   }
 
+  /// Sends a native Android status-bar notification ONCE per newly published version.
+  Future<void> notifyUpdateAvailableOnce({
+    required AppReleaseInfo release,
+    required String languageCode,
+  }) async {
+    if (!Platform.isAndroid) return;
+    final verKey = '${release.version}+${release.buildNumber ?? 0}';
+    try {
+      final already = await _storage.read(key: _kNotifiedVersion);
+      if (already == verKey) return;
+      final isId = languageCode.toLowerCase() == 'id';
+      await _remindersChannel.invokeMethod<bool>('showUpdateNotification', {
+        'title': isId
+            ? 'Pembaruan Astralith v${release.version} Tersedia'
+            : 'Astralith v${release.version} Update Available',
+        'body': isId
+            ? 'Versi terbaru sudah siap. Ketuk untuk membuka Astralith dan pasang langsung.'
+            : 'A newer version is ready. Tap to open Astralith and install in one tap.',
+      });
+      await _storage.write(key: _kNotifiedVersion, value: verKey);
+    } catch (_) {
+      // Non-fatal
+    }
+  }
+
+  Future<AppReleaseInfo?> _fetchFromVercelJson({
+    required String languageCode,
+  }) async {
+    final httpClient = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final base = Uri.parse(_vercelFeedUrl);
+      final uri = base.replace(
+        queryParameters: {
+          ...base.queryParameters,
+          't': DateTime.now().millisecondsSinceEpoch.toString(),
+        },
+      );
+      final req = await httpClient.getUrl(uri);
+      req.headers.set(HttpHeaders.cacheControlHeader, 'no-cache');
+      req.headers.set(HttpHeaders.userAgentHeader, 'Astralith-App-Updater');
+      final res = await req.close().timeout(const Duration(seconds: 12));
+      if (res.statusCode != 200) return null;
+
+      final body = await res.transform(utf8.decoder).join();
+      final decoded = jsonDecode(body);
+      if (decoded is! Map<String, dynamic>) return null;
+
+      final version = ((decoded['version'] as String?) ?? '').trim();
+      final downloadUrl =
+          ((decoded['downloadUrl'] as String?) ?? '').replaceAll(RegExp(r'\s+'), '');
+      if (version.isEmpty || downloadUrl.isEmpty) return null;
+
+      final isId = languageCode.toLowerCase() == 'id';
+      final notesId = (decoded['changelogId'] as String?)?.trim() ?? '';
+      final notesEn = (decoded['changelogEn'] as String?)?.trim() ?? '';
+      final notes = isId
+          ? (notesId.isNotEmpty ? notesId : notesEn)
+          : (notesEn.isNotEmpty ? notesEn : notesId);
+
+      return AppReleaseInfo(
+        version: version.replaceFirst(RegExp(r'^[vV]'), ''),
+        buildNumber: (decoded['buildNumber'] as num?)?.toInt(),
+        downloadUrl: downloadUrl,
+        releaseNotes: notes,
+        isMandatory: (decoded['isMandatory'] as bool?) ?? false,
+        source: 'vercel',
+        publishedAt:
+            DateTime.tryParse((decoded['publishedAt'] as String?) ?? ''),
+      );
+    } catch (_) {
+      return null;
+    } finally {
+      httpClient.close(force: true);
+    }
+  }
+
   Future<AppReleaseInfo?> _fetchFromSupabase({
     required String languageCode,
   }) async {
@@ -186,7 +313,8 @@ class AppUpdateService {
       if (rows.isEmpty) return null;
       final row = rows.first;
       final version = ((row['version'] as String?) ?? '').trim();
-      final downloadUrl = ((row['download_url'] as String?) ?? '').trim();
+      final downloadUrl =
+          ((row['download_url'] as String?) ?? '').replaceAll(RegExp(r'\s+'), '');
       if (version.isEmpty || downloadUrl.isEmpty) return null;
 
       final isId = languageCode.toLowerCase() == 'id';
