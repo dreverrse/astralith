@@ -11,7 +11,10 @@ import '../../core/widgets/smooth_segmented_control.dart';
 import '../../data/models/transaction_record.dart';
 import '../../services/export_service.dart';
 import '../../state/astralith_providers.dart';
+import '../debts/debts_screen.dart';
+import '../goals/savings_goals_screen.dart';
 import '../recurring/recurring_bills_screen.dart';
+import '../scanner/receipt_scanner_sheet.dart';
 import '../transfer/send_request_sheet.dart';
 import 'widgets/spending_donut_chart.dart';
 
@@ -149,6 +152,11 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       _selectedCategoryIndex = null;
     }
 
+    final unpaidDebtsCount =
+        state.debtRecords.where((d) => !d.isSettled).length;
+    final totalOpenDebtsAmount =
+        state.totalPayableRemainingDisplay + state.totalReceivableRemainingDisplay;
+
     return Stack(
       children: [
         const Positioned.fill(child: AmbientAuroraBackdrop()),
@@ -157,20 +165,74 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
             children: [
-              // Title
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  s.insightsTitle,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    color: AstralithColors.pureWhite,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
+              // Title + 1-tap Scan Struk pill
+              Row(
+                children: [
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        s.insightsTitle,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: AstralithColors.pureWhite,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 10),
+                  Material(
+                    color: const Color(0xFF202025),
+                    borderRadius: BorderRadius.circular(22),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(22),
+                      onTap: () {
+                        AstralithHaptics.light();
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (_) => const ReceiptScannerSheet(),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: AstralithColors.solarYellow.withOpacity(0.32),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const AstralithIcon(
+                              AwesomeIcon.receipt,
+                              size: 16,
+                              color: AstralithColors.solarYellow,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              s.scanReceiptShort,
+                              style: const TextStyle(
+                                color: AstralithColors.pureWhite,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
 
@@ -211,6 +273,147 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                     ),
                   ),
                 ],
+              ),
+
+              const SizedBox(height: 14),
+
+              // Financial Tools: Savings Goals, Debts & Receivables, Offline OCR Receipt Scanner
+              Row(
+                children: [
+                  Expanded(
+                    child: _FinancialToolCard(
+                      title: s.savingsGoals,
+                      amountText: CurrencyFormatter.formatInline(
+                        state.totalSavingsSavedDisplay,
+                        currency: state.displayCurrency,
+                        languageCode: state.user.languageCode,
+                        compact: true,
+                      ),
+                      subtitle: s.activeGoalsCount(state.savingsGoals.length),
+                      icon: AwesomeIcon.sparkle,
+                      accentColor: AstralithColors.vibrantGreen,
+                      onTap: () {
+                        AstralithHaptics.light();
+                        Navigator.of(context).push(
+                          AstralithPageRoute(
+                            builder: (_) => const SavingsGoalsScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _FinancialToolCard(
+                      title: s.debtsAndLoans,
+                      amountText: CurrencyFormatter.formatInline(
+                        totalOpenDebtsAmount,
+                        currency: state.displayCurrency,
+                        languageCode: state.user.languageCode,
+                        compact: true,
+                      ),
+                      subtitle: s.activeDebtsCount(unpaidDebtsCount),
+                      icon: AwesomeIcon.people,
+                      accentColor: AstralithColors.skyCyan,
+                      onTap: () {
+                        AstralithHaptics.light();
+                        Navigator.of(context).push(
+                          AstralithPageRoute(
+                            builder: (_) => const DebtsScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 10),
+
+              // 1-Tap Offline OCR Receipt Scanner Bar
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () {
+                    AstralithHaptics.light();
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (_) => const ReceiptScannerSheet(),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 13,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF202025), Color(0xFF17171B)],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: AstralithColors.solarYellow.withOpacity(0.22),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: AstralithColors.solarYellow.withOpacity(0.14),
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: const AstralithIcon(
+                            AwesomeIcon.receipt,
+                            size: 19,
+                            color: AstralithColors.solarYellow,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                s.scanReceipt,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AstralithColors.pureWhite,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                s.scanReceiptSubtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AstralithColors.mutedDarkText,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const AstralithIcon(
+                          AwesomeIcon.arrowRight,
+                          size: 17,
+                          color: AstralithColors.mutedDarkText,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
 
               const SizedBox(height: 14),
@@ -989,6 +1192,108 @@ class _GlassSectionCard extends StatelessWidget {
           const SizedBox(height: 14),
           child,
         ],
+      ),
+    );
+  }
+}
+
+class _FinancialToolCard extends StatelessWidget {
+  const _FinancialToolCard({
+    required this.title,
+    required this.amountText,
+    required this.subtitle,
+    required this.icon,
+    required this.accentColor,
+    required this.onTap,
+  });
+
+  final String title;
+  final String amountText;
+  final String subtitle;
+  final AwesomeIcon icon;
+  final Color accentColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF202025), Color(0xFF17171B)],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withOpacity(0.10)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: accentColor.withOpacity(0.16),
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: AstralithIcon(icon, size: 17, color: accentColor),
+                  ),
+                  const Spacer(),
+                  const AstralithIcon(
+                    AwesomeIcon.arrowRight,
+                    size: 15,
+                    color: AstralithColors.mutedDarkText,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 11),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AstralithColors.pureWhite,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  amountText,
+                  maxLines: 1,
+                  style: AstralithTheme.numericStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: accentColor,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AstralithColors.mutedDarkText,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

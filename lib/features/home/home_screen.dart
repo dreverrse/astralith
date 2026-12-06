@@ -13,8 +13,6 @@ import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../../services/cloud_sync_service.dart';
 import '../../state/astralith_providers.dart';
-import '../debts/debts_screen.dart';
-import '../goals/savings_goals_screen.dart';
 import '../legal/privacy_policy_sheet.dart';
 import '../notifications/notifications_sheet.dart';
 import '../recipients/recipients_screen.dart';
@@ -126,7 +124,40 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: s.scanReceipt,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          AstralithHaptics.light();
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) => const ReceiptScannerSheet(),
+                          );
+                        },
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: AstralithColors.glassFill,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AstralithColors.glassBorder,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: const AstralithIcon(
+                            AwesomeIcon.receipt,
+                            color: AstralithColors.solarYellow,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () {
@@ -1035,101 +1066,6 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                           builder: (_) => const AppUpdateSheet(),
                         );
                       },
-                    );
-                  },
-                ),
-                const Divider(height: 1, color: AstralithColors.glassBorder),
-                // Smart Tools: Receipt Scanner, Savings Goals, Debts & Receivables
-                ListTile(
-                  leading: const AstralithIcon(
-                    AwesomeIcon.receipt,
-                    size: 22,
-                    color: AstralithColors.solarYellow,
-                  ),
-                  title: Text(
-                    s.scanReceipt,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  trailing: const AstralithIcon(
-                    AwesomeIcon.arrowRight,
-                    size: 18,
-                    color: AstralithColors.mutedDarkText,
-                  ),
-                  onTap: () {
-                    AstralithHaptics.light();
-                    final nav = Navigator.of(context);
-                    nav.pop();
-                    showModalBottomSheet(
-                      context: nav.context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (_) => const ReceiptScannerSheet(),
-                    );
-                  },
-                ),
-                const Divider(height: 1, color: AstralithColors.glassBorder),
-                ListTile(
-                  leading: const AstralithIcon(
-                    AwesomeIcon.sparkle,
-                    size: 22,
-                    color: AstralithColors.vibrantGreen,
-                  ),
-                  title: Text(
-                    s.savingsGoals,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  trailing: const AstralithIcon(
-                    AwesomeIcon.arrowRight,
-                    size: 18,
-                    color: AstralithColors.mutedDarkText,
-                  ),
-                  onTap: () {
-                    AstralithHaptics.light();
-                    final nav = Navigator.of(context);
-                    nav.pop();
-                    nav.push(
-                      MaterialPageRoute(
-                        builder: (_) => const SavingsGoalsScreen(),
-                      ),
-                    );
-                  },
-                ),
-                const Divider(height: 1, color: AstralithColors.glassBorder),
-                ListTile(
-                  leading: const AstralithIcon(
-                    AwesomeIcon.people,
-                    size: 22,
-                    color: AstralithColors.skyCyan,
-                  ),
-                  title: Text(
-                    s.debtsAndLoans,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  trailing: const AstralithIcon(
-                    AwesomeIcon.arrowRight,
-                    size: 18,
-                    color: AstralithColors.mutedDarkText,
-                  ),
-                  onTap: () {
-                    AstralithHaptics.light();
-                    final nav = Navigator.of(context);
-                    nav.pop();
-                    nav.push(
-                      MaterialPageRoute(
-                        builder: (_) => const DebtsScreen(),
-                      ),
                     );
                   },
                 ),

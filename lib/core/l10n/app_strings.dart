@@ -347,4 +347,9 @@ class AppStrings {
       : 'Remind to log daily expenses';
   String get testNotification => isId ? 'Tes Notifikasi' : 'Test Alert';
   String get reminderTime => isId ? 'Jam Pengingat' : 'Reminder Time';
+  String get financialTools => isId ? 'Alat Keuangan' : 'Financial Tools';
+  String activeGoalsCount(int n) =>
+      isId ? (n == 0 ? 'Belum ada target' : '$n target aktif') : (n == 0 ? 'No goals yet' : '$n active');
+  String activeDebtsCount(int n) =>
+      isId ? (n == 0 ? 'Semua lunas' : '$n belum lunas') : (n == 0 ? 'All settled' : '$n unpaid');
 }
