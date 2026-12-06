@@ -405,12 +405,8 @@ class HomeScreen extends ConsumerWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AstralithColors.charcoalBg,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AstralithTheme.sheetRadius),
-        ),
-      ),
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
       builder: (_) => const _ProfileSettingsSheet(),
     );
   }
@@ -707,574 +703,782 @@ class _ProfileSettingsSheet extends ConsumerWidget {
     final syncState = ref.watch(cloudSyncProvider);
     if (state == null) return const SizedBox.shrink();
     final s = state.strings;
+    final isId = state.user.languageCode == 'id';
     final notifier = ref.read(astralithProvider.notifier);
+    final screenHeight = MediaQuery.sizeOf(context).height;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 14, 22, 32),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white24,
-                borderRadius: BorderRadius.circular(2),
-              ),
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: screenHeight * 0.90,
+          maxWidth: 520,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF17171D), Color(0xFF0F0F13)],
+            ),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AstralithTheme.sheetRadius),
+            ),
+            border: Border(
+              top: BorderSide(color: Colors.white.withOpacity(0.14)),
             ),
           ),
-          const SizedBox(height: 18),
-          Text(
-            s.profileSettings,
-            style: const TextStyle(
-              color: AstralithColors.pureWhite,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 14),
+          child: SafeArea(
+            top: false,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 360;
+                final hPad = compact ? 16.0 : 20.0;
 
-          // Interactive Profile Card (Tap Avatar to Change Photo + Edit Name)
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AstralithColors.glassFill,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AstralithColors.glassBorder),
-            ),
-            child: Row(
-              children: [
-                GestureDetector(
-                  onTap: () {
-                    AstralithHaptics.light();
-                    _showPhotoPickerOptions(context, ref, state);
-                  },
-                  child: UserAvatar(
-                    name: state.user.name,
-                    avatarUrl: state.user.avatarUrl,
-                    size: 58,
-                    showEditBadge: true,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Pinned Drag Handle + Header Row
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(hPad, 12, hPad - 4, 10),
+                      child: Column(
                         children: [
-                          Flexible(
-                            child: Text(
-                              state.user.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AstralithColors.pureWhite,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.white24,
+                              borderRadius: BorderRadius.circular(2),
                             ),
                           ),
-                          if (state.user.isGoogleUser) ...[
-                            const SizedBox(width: 6),
-                            const AstralithIcon(
-                              AwesomeIcon.verify,
-                              size: 15,
-                              color: AstralithColors.skyCyan,
-                            ),
-                          ],
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    s.profileSettings,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: AstralithColors.pureWhite,
+                                      fontSize: compact ? 18.5 : 20,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.3,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Material(
+                                color: Colors.white.withOpacity(0.07),
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () {
+                                    AstralithHaptics.light();
+                                    Navigator.of(context).pop();
+                                  },
+                                  child: const SizedBox(
+                                    width: 36,
+                                    height: 36,
+                                    child: Center(
+                                      child: AstralithIcon(
+                                        AwesomeIcon.closeCircle,
+                                        size: 19,
+                                        color: AstralithColors.mutedDarkText,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        state.user.email ?? state.user.handle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AstralithColors.mutedDarkText,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      GestureDetector(
-                        onTap: () {
-                          AstralithHaptics.light();
-                          _showPhotoPickerOptions(context, ref, state);
-                        },
-                        child: Text(
-                          s.changePhoto,
-                          style: const TextStyle(
-                            color: AstralithColors.solarYellow,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: () {
-                    AstralithHaptics.light();
-                    _showEditNameDialog(context, ref, state);
-                  },
-                  icon: const AstralithIcon(
-                    AwesomeIcon.edit,
-                    size: 19,
-                    color: AstralithColors.mutedDarkText,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-
-          // Smooth Responsive Language Switcher (English / Indonesia)
-          Text(
-            s.language,
-            style: const TextStyle(
-              color: AstralithColors.mutedDarkText,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          SmoothSegmentedControl(
-            labels: const ['English', 'Indonesia'],
-            awesomeIcons: const [AwesomeIcon.global, AwesomeIcon.translate],
-            selectedIndex: state.user.languageCode == 'id' ? 1 : 0,
-            onChanged: (i) => notifier.setLanguage(i == 1 ? 'id' : 'en'),
-          ),
-          const SizedBox(height: 18),
-
-          // Smooth Responsive Currency Switcher (USD / IDR)
-          Text(
-            s.currency,
-            style: const TextStyle(
-              color: AstralithColors.mutedDarkText,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          SmoothSegmentedControl(
-            labels: const ['USD (\$)', 'IDR (Rp)'],
-            awesomeIcons: const [AwesomeIcon.dollar, AwesomeIcon.money],
-            selectedIndex: state.user.primaryCurrency == 'IDR' ? 1 : 0,
-            onChanged: (i) => notifier.setPrimaryCurrency(i == 1 ? 'IDR' : 'USD'),
-          ),
-          const SizedBox(height: 20),
-
-          // Security Section (PIN & Biometrics)
-          Text(
-            s.security,
-            style: const TextStyle(
-              color: AstralithColors.mutedDarkText,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            decoration: BoxDecoration(
-              color: AstralithColors.glassFill,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Column(
-              children: [
-                SwitchListTile(
-                  title: Text(
-                    s.pinLock,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
                     ),
-                  ),
-                  value: state.user.hasPin,
-                  activeColor: AstralithColors.vibrantGreen,
-                  onChanged: (enabled) async {
-                    AstralithHaptics.light();
-                    if (enabled) {
-                      Navigator.of(context).pop();
-                      await Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const PinLockScreen(
-                            mode: PinLockMode.setup,
-                          ),
-                        ),
-                      );
-                    } else {
-                      await notifier.disablePin();
-                    }
-                  },
-                ),
-                if (state.user.hasPin)
-                  SwitchListTile(
-                    title: Text(
-                      s.biometricLock,
-                      style: const TextStyle(
-                        color: AstralithColors.pureWhite,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    value: state.user.biometricEnabled,
-                    activeColor: AstralithColors.vibrantGreen,
-                    onChanged: (enabled) async {
-                      AstralithHaptics.light();
-                      await notifier.setBiometricEnabled(enabled);
-                    },
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
 
-          // Cloud Sync & Sign Out Tiles (Home Screen Widget removed)
-          Container(
-            decoration: BoxDecoration(
-              color: AstralithColors.glassFill,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const AstralithIcon(
-                    AwesomeIcon.cloudSync,
-                    size: 22,
-                    color: AstralithColors.skyCyan,
-                  ),
-                  title: Text(
-                    s.cloudSync,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
+                    Divider(
+                      height: 1,
+                      color: Colors.white.withOpacity(0.07),
                     ),
-                  ),
-                  subtitle: Text(
-                    syncState.isSignedIn
-                        ? '${s.synced} · ${syncState.userEmail ?? state.user.email ?? ''}'
-                        : (syncState.status == SyncStatus.unconfigured
-                            ? s.notConfigured
-                            : s.offlineMode),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: syncState.isSignedIn
-                          ? AstralithColors.vibrantGreen
-                          : AstralithColors.mutedDarkText,
-                      fontSize: 12,
-                      fontWeight: syncState.isSignedIn
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                    ),
-                  ),
-                  trailing: const AstralithIcon(
-                    AwesomeIcon.arrowRight,
-                    size: 18,
-                    color: AstralithColors.mutedDarkText,
-                  ),
-                  onTap: () {
-                    AstralithHaptics.light();
-                    Navigator.of(context).pop();
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (_) => const CloudSyncSheet(),
-                    );
-                  },
-                ),
-                const Divider(height: 1, color: AstralithColors.glassBorder),
-                Builder(
-                  builder: (_) {
-                    final updateState = ref.watch(appUpdateProvider);
-                    final hasUpdate = updateState.hasUpdate;
-                    final latestVer = updateState.lastResult?.release?.version;
-                    return ListTile(
-                      leading: AstralithIcon(
-                        AwesomeIcon.sparkle,
-                        size: 22,
-                        color: hasUpdate
-                            ? AstralithColors.vibrantGreen
-                            : AstralithColors.solarYellow,
-                      ),
-                      title: Text(
-                        s.appUpdates,
-                        style: const TextStyle(
-                          color: AstralithColors.pureWhite,
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      subtitle: Text(
-                        hasUpdate && latestVer != null
-                            ? '${s.updateAvailable} · v$latestVer'
-                            : 'v${updateState.installedVersion} · ${s.checkForUpdates}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: hasUpdate
-                              ? AstralithColors.vibrantGreen
-                              : AstralithColors.mutedDarkText,
-                          fontSize: 12,
-                          fontWeight:
-                              hasUpdate ? FontWeight.w700 : FontWeight.w400,
-                        ),
-                      ),
-                      trailing: hasUpdate
-                          ? Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
+
+                    // Smooth Scrollable Settings Body
+                    Flexible(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(hPad, 14, hPad, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // 1. Interactive Profile Card
+                            Container(
+                              padding: EdgeInsets.all(compact ? 12 : 14),
                               decoration: BoxDecoration(
-                                color: AstralithColors.vibrantGreen
-                                    .withOpacity(0.18),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Text(
-                                'NEW',
-                                style: TextStyle(
-                                  color: AstralithColors.vibrantGreen,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFF212128),
+                                    Color(0xFF17171C),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(22),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.11),
                                 ),
                               ),
-                            )
-                          : const AstralithIcon(
-                              AwesomeIcon.arrowRight,
-                              size: 18,
-                              color: AstralithColors.mutedDarkText,
-                            ),
-                      onTap: () {
-                        AstralithHaptics.light();
-                        final rootNav = Navigator.of(context);
-                        rootNav.pop();
-                        ref.read(appUpdateProvider.notifier).checkForUpdates(
-                              languageCode: state.user.languageCode,
-                            );
-                        showModalBottomSheet(
-                          context: rootNav.context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (_) => const AppUpdateSheet(),
-                        );
-                      },
-                    );
-                  },
-                ),
-                const Divider(height: 1, color: AstralithColors.glassBorder),
-                // Native Smart Daily Reminders
-                Builder(
-                  builder: (_) {
-                    final reminder = ref.watch(reminderProvider);
-                    return Column(
-                      children: [
-                        SwitchListTile(
-                          secondary: const AstralithIcon(
-                            AwesomeIcon.notificationBing,
-                            size: 22,
-                            color: AstralithColors.solarYellow,
-                          ),
-                          title: Text(
-                            s.smartReminders,
-                            style: const TextStyle(
-                              color: AstralithColors.pureWhite,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          subtitle: Text(
-                            reminder.enabled
-                                ? '${s.reminderTime}: ${reminder.formattedTime}'
-                                : s.smartRemindersDesc,
-                            style: const TextStyle(
-                              color: AstralithColors.mutedDarkText,
-                              fontSize: 12,
-                            ),
-                          ),
-                          value: reminder.enabled,
-                          activeColor: AstralithColors.vibrantGreen,
-                          onChanged: (enabled) async {
-                            AstralithHaptics.light();
-                            await ref.read(reminderProvider.notifier).toggle(
-                                  enabled,
-                                  languageCode: state.user.languageCode,
-                                );
-                          },
-                        ),
-                        if (reminder.enabled)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: () async {
-                                      final picked = await showTimePicker(
-                                        context: context,
-                                        initialTime: TimeOfDay(
-                                          hour: reminder.hour,
-                                          minute: reminder.minute,
-                                        ),
+                              child: Row(
+                                children: [
+                                  GestureDetector(
+                                    onTap: () {
+                                      AstralithHaptics.light();
+                                      _showPhotoPickerOptions(
+                                        context,
+                                        ref,
+                                        state,
                                       );
-                                      if (picked != null) {
-                                        await ref
-                                            .read(reminderProvider.notifier)
-                                            .setTime(
-                                              hour: picked.hour,
-                                              minute: picked.minute,
-                                              languageCode:
-                                                  state.user.languageCode,
+                                    },
+                                    child: UserAvatar(
+                                      name: state.user.name,
+                                      avatarUrl: state.user.avatarUrl,
+                                      size: compact ? 52 : 58,
+                                      showEditBadge: true,
+                                    ),
+                                  ),
+                                  SizedBox(width: compact ? 11 : 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                state.user.name,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  color:
+                                                      AstralithColors.pureWhite,
+                                                  fontSize: compact ? 15 : 16,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                            if (state.user.isGoogleUser) ...[
+                                              const SizedBox(width: 5),
+                                              const AstralithIcon(
+                                                AwesomeIcon.verify,
+                                                size: 15,
+                                                color: AstralithColors.skyCyan,
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          state.user.email ?? state.user.handle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color:
+                                                AstralithColors.mutedDarkText,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        GestureDetector(
+                                          onTap: () {
+                                            AstralithHaptics.light();
+                                            _showPhotoPickerOptions(
+                                              context,
+                                              ref,
+                                              state,
                                             );
+                                          },
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 9,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AstralithColors.solarYellow
+                                                  .withOpacity(0.14),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                            child: Text(
+                                              s.changePhoto,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color:
+                                                    AstralithColors.solarYellow,
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Material(
+                                    color: Colors.white.withOpacity(0.07),
+                                    borderRadius: BorderRadius.circular(13),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(13),
+                                      onTap: () {
+                                        AstralithHaptics.light();
+                                        _showEditNameDialog(
+                                          context,
+                                          ref,
+                                          state,
+                                        );
+                                      },
+                                      child: const SizedBox(
+                                        width: 40,
+                                        height: 40,
+                                        child: Center(
+                                          child: AstralithIcon(
+                                            AwesomeIcon.edit,
+                                            size: 18,
+                                            color: AstralithColors.pureWhite,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 18),
+
+                            // 2. Preferences Group (Language & Currency)
+                            _SettingsSectionLabel(
+                              text: isId ? 'Preferensi' : 'Preferences',
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: EdgeInsets.all(compact ? 12 : 14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF1A1A20),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.08),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    s.language,
+                                    style: const TextStyle(
+                                      color: AstralithColors.mutedDarkText,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  SmoothSegmentedControl(
+                                    height: 42,
+                                    labels: const ['English', 'Indonesia'],
+                                    awesomeIcons: const [
+                                      AwesomeIcon.global,
+                                      AwesomeIcon.translate,
+                                    ],
+                                    selectedIndex:
+                                        state.user.languageCode == 'id' ? 1 : 0,
+                                    onChanged: (i) => notifier
+                                        .setLanguage(i == 1 ? 'id' : 'en'),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    s.currency,
+                                    style: const TextStyle(
+                                      color: AstralithColors.mutedDarkText,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  SmoothSegmentedControl(
+                                    height: 42,
+                                    labels: const ['USD (\$)', 'IDR (Rp)'],
+                                    awesomeIcons: const [
+                                      AwesomeIcon.dollar,
+                                      AwesomeIcon.money,
+                                    ],
+                                    selectedIndex:
+                                        state.user.primaryCurrency == 'IDR'
+                                            ? 1
+                                            : 0,
+                                    onChanged: (i) =>
+                                        notifier.setPrimaryCurrency(
+                                      i == 1 ? 'IDR' : 'USD',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 18),
+
+                            // 3. Security & Reminders Group
+                            _SettingsSectionLabel(
+                              text: isId
+                                  ? 'Keamanan & Pengingat'
+                                  : 'Security & Reminders',
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF1A1A20),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.08),
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  _SettingsSwitchRow(
+                                    icon: AwesomeIcon.lock,
+                                    iconColor: AstralithColors.vibrantGreen,
+                                    title: s.pinLock,
+                                    value: state.user.hasPin,
+                                    compact: compact,
+                                    onChanged: (enabled) async {
+                                      AstralithHaptics.light();
+                                      if (enabled) {
+                                        final rootNav = Navigator.of(context);
+                                        rootNav.pop();
+                                        await rootNav.push(
+                                          MaterialPageRoute(
+                                            builder: (_) => const PinLockScreen(
+                                              mode: PinLockMode.setup,
+                                            ),
+                                          ),
+                                        );
+                                      } else {
+                                        await notifier.disablePin();
                                       }
                                     },
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor:
-                                          AstralithColors.pureWhite,
-                                      side: BorderSide(
-                                        color: Colors.white.withOpacity(0.16),
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      '${s.reminderTime} (${reminder.formattedTime})',
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                OutlinedButton(
-                                  onPressed: () async {
-                                    AstralithHaptics.light();
-                                    await ref
-                                        .read(reminderProvider.notifier)
-                                        .sendTest(
-                                          languageCode: state.user.languageCode,
-                                        );
-                                  },
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor:
-                                        AstralithColors.vibrantGreen,
-                                    side: BorderSide(
-                                      color: AstralithColors.vibrantGreen
-                                          .withOpacity(0.45),
+                                  if (state.user.hasPin) ...[
+                                    Divider(
+                                      height: 1,
+                                      indent: 58,
+                                      color: Colors.white.withOpacity(0.07),
                                     ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                    _SettingsSwitchRow(
+                                      icon: AwesomeIcon.fingerprint,
+                                      iconColor: AstralithColors.skyCyan,
+                                      title: s.biometricLock,
+                                      value: state.user.biometricEnabled,
+                                      compact: compact,
+                                      onChanged: (enabled) async {
+                                        AstralithHaptics.light();
+                                        await notifier
+                                            .setBiometricEnabled(enabled);
+                                      },
                                     ),
+                                  ],
+                                  Divider(
+                                    height: 1,
+                                    indent: 58,
+                                    color: Colors.white.withOpacity(0.07),
                                   ),
-                                  child: Text(
-                                    s.testNotification,
-                                    style: const TextStyle(fontSize: 12),
+                                  Builder(
+                                    builder: (_) {
+                                      final reminder =
+                                          ref.watch(reminderProvider);
+                                      return Column(
+                                        children: [
+                                          _SettingsSwitchRow(
+                                            icon: AwesomeIcon.notificationBing,
+                                            iconColor:
+                                                AstralithColors.solarYellow,
+                                            title: s.smartReminders,
+                                            subtitle: reminder.enabled
+                                                ? '${s.reminderTime}: ${reminder.formattedTime}'
+                                                : s.smartRemindersDesc,
+                                            value: reminder.enabled,
+                                            compact: compact,
+                                            onChanged: (enabled) async {
+                                              AstralithHaptics.light();
+                                              await ref
+                                                  .read(
+                                                    reminderProvider.notifier,
+                                                  )
+                                                  .toggle(
+                                                    enabled,
+                                                    languageCode:
+                                                        state.user.languageCode,
+                                                  );
+                                            },
+                                          ),
+                                          if (reminder.enabled)
+                                            Padding(
+                                              padding: EdgeInsets.fromLTRB(
+                                                compact ? 12 : 14,
+                                                0,
+                                                compact ? 12 : 14,
+                                                12,
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  Expanded(
+                                                    flex: 3,
+                                                    child: OutlinedButton(
+                                                      onPressed: () async {
+                                                        final picked =
+                                                            await showTimePicker(
+                                                          context: context,
+                                                          initialTime:
+                                                              TimeOfDay(
+                                                            hour: reminder.hour,
+                                                            minute:
+                                                                reminder.minute,
+                                                          ),
+                                                        );
+                                                        if (picked != null) {
+                                                          await ref
+                                                              .read(
+                                                                reminderProvider
+                                                                    .notifier,
+                                                              )
+                                                              .setTime(
+                                                                hour:
+                                                                    picked.hour,
+                                                                minute: picked
+                                                                    .minute,
+                                                                languageCode: state
+                                                                    .user
+                                                                    .languageCode,
+                                                              );
+                                                        }
+                                                      },
+                                                      style: OutlinedButton
+                                                          .styleFrom(
+                                                        foregroundColor:
+                                                            AstralithColors
+                                                                .pureWhite,
+                                                        side: BorderSide(
+                                                          color: Colors.white
+                                                              .withOpacity(
+                                                            0.16,
+                                                          ),
+                                                        ),
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 10,
+                                                          vertical: 10,
+                                                        ),
+                                                        shape:
+                                                            RoundedRectangleBorder(
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(12),
+                                                        ),
+                                                      ),
+                                                      child: FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        child: Text(
+                                                          '${s.reminderTime} (${reminder.formattedTime})',
+                                                          maxLines: 1,
+                                                          style:
+                                                              const TextStyle(
+                                                            fontSize: 12,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    flex: 2,
+                                                    child: OutlinedButton(
+                                                      onPressed: () async {
+                                                        AstralithHaptics
+                                                            .light();
+                                                        await ref
+                                                            .read(
+                                                              reminderProvider
+                                                                  .notifier,
+                                                            )
+                                                            .sendTest(
+                                                              languageCode: state
+                                                                  .user
+                                                                  .languageCode,
+                                                            );
+                                                      },
+                                                      style: OutlinedButton
+                                                          .styleFrom(
+                                                        foregroundColor:
+                                                            AstralithColors
+                                                                .vibrantGreen,
+                                                        side: BorderSide(
+                                                          color: AstralithColors
+                                                              .vibrantGreen
+                                                              .withOpacity(
+                                                            0.45,
+                                                          ),
+                                                        ),
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 10,
+                                                          vertical: 10,
+                                                        ),
+                                                        shape:
+                                                            RoundedRectangleBorder(
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(12),
+                                                        ),
+                                                      ),
+                                                      child: FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        child: Text(
+                                                          s.testNotification,
+                                                          maxLines: 1,
+                                                          style:
+                                                              const TextStyle(
+                                                            fontSize: 12,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                        ],
+                                      );
+                                    },
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-                const Divider(height: 1, color: AstralithColors.glassBorder),
-                ListTile(
-                  leading: const AstralithIcon(
-                    AwesomeIcon.shieldTick,
-                    size: 22,
-                    color: AstralithColors.mutedDarkText,
-                  ),
-                  title: Text(
-                    s.privacyPolicy,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  trailing: const AstralithIcon(
-                    AwesomeIcon.arrowRight,
-                    size: 18,
-                    color: AstralithColors.mutedDarkText,
-                  ),
-                  onTap: () {
-                    AstralithHaptics.light();
-                    final nav = Navigator.of(context);
-                    nav.pop();
-                    showModalBottomSheet(
-                      context: nav.context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (_) => PrivacyPolicySheet(
-                        languageCode: state.user.languageCode,
+
+                            const SizedBox(height: 18),
+
+                            // 4. Data & App Group
+                            _SettingsSectionLabel(
+                              text: isId ? 'Data & Aplikasi' : 'Data & App',
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF1A1A20),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.08),
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  _SettingsActionRow(
+                                    icon: AwesomeIcon.cloudSync,
+                                    iconColor: AstralithColors.skyCyan,
+                                    title: s.cloudSync,
+                                    subtitle: syncState.isSignedIn
+                                        ? '${s.synced} · ${syncState.userEmail ?? state.user.email ?? ''}'
+                                        : (syncState.status ==
+                                                SyncStatus.unconfigured
+                                            ? s.notConfigured
+                                            : s.offlineMode),
+                                    subtitleColor: syncState.isSignedIn
+                                        ? AstralithColors.vibrantGreen
+                                        : null,
+                                    compact: compact,
+                                    onTap: () {
+                                      AstralithHaptics.light();
+                                      final rootNav = Navigator.of(context);
+                                      rootNav.pop();
+                                      showModalBottomSheet(
+                                        context: rootNav.context,
+                                        isScrollControlled: true,
+                                        backgroundColor: Colors.transparent,
+                                        builder: (_) => const CloudSyncSheet(),
+                                      );
+                                    },
+                                  ),
+                                  Divider(
+                                    height: 1,
+                                    indent: 58,
+                                    color: Colors.white.withOpacity(0.07),
+                                  ),
+                                  Builder(
+                                    builder: (_) {
+                                      final updateState =
+                                          ref.watch(appUpdateProvider);
+                                      final hasUpdate = updateState.hasUpdate;
+                                      final latestVer = updateState
+                                          .lastResult?.release?.version;
+                                      return _SettingsActionRow(
+                                        icon: AwesomeIcon.sparkle,
+                                        iconColor: hasUpdate
+                                            ? AstralithColors.vibrantGreen
+                                            : AstralithColors.solarYellow,
+                                        title: s.appUpdates,
+                                        subtitle: hasUpdate && latestVer != null
+                                            ? '${s.updateAvailable} · v$latestVer'
+                                            : 'v${updateState.installedVersion} · ${s.checkForUpdates}',
+                                        subtitleColor: hasUpdate
+                                            ? AstralithColors.vibrantGreen
+                                            : null,
+                                        compact: compact,
+                                        trailing: hasUpdate
+                                            ? Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 8,
+                                                  vertical: 3,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: AstralithColors
+                                                      .vibrantGreen
+                                                      .withOpacity(0.18),
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                                child: const Text(
+                                                  'NEW',
+                                                  style: TextStyle(
+                                                    color: AstralithColors
+                                                        .vibrantGreen,
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              )
+                                            : null,
+                                        onTap: () {
+                                          AstralithHaptics.light();
+                                          final rootNav = Navigator.of(context);
+                                          rootNav.pop();
+                                          ref
+                                              .read(appUpdateProvider.notifier)
+                                              .checkForUpdates(
+                                                languageCode:
+                                                    state.user.languageCode,
+                                              );
+                                          showModalBottomSheet(
+                                            context: rootNav.context,
+                                            isScrollControlled: true,
+                                            backgroundColor: Colors.transparent,
+                                            builder: (_) =>
+                                                const AppUpdateSheet(),
+                                          );
+                                        },
+                                      );
+                                    },
+                                  ),
+                                  Divider(
+                                    height: 1,
+                                    indent: 58,
+                                    color: Colors.white.withOpacity(0.07),
+                                  ),
+                                  _SettingsActionRow(
+                                    icon: AwesomeIcon.shieldTick,
+                                    iconColor: AstralithColors.mutedDarkText,
+                                    title: s.privacyPolicy,
+                                    compact: compact,
+                                    onTap: () {
+                                      AstralithHaptics.light();
+                                      final rootNav = Navigator.of(context);
+                                      rootNav.pop();
+                                      showModalBottomSheet(
+                                        context: rootNav.context,
+                                        isScrollControlled: true,
+                                        backgroundColor: Colors.transparent,
+                                        builder: (_) => PrivacyPolicySheet(
+                                          languageCode: state.user.languageCode,
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 18),
+
+                            // 5. Account Actions Group
+                            _SettingsSectionLabel(
+                              text: isId ? 'Akun' : 'Account',
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF1A1A20),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: AstralithColors.errorRed
+                                      .withOpacity(0.18),
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  _SettingsActionRow(
+                                    icon: AwesomeIcon.logout,
+                                    iconColor: AstralithColors.novaCoral,
+                                    title: s.signOutAccount,
+                                    titleColor: AstralithColors.novaCoral,
+                                    subtitle: state.user.isGoogleUser
+                                        ? '${s.connectedViaGoogle} · ${state.user.email ?? ''}'
+                                        : null,
+                                    compact: compact,
+                                    onTap: () async {
+                                      AstralithHaptics.medium();
+                                      Navigator.of(context).pop();
+                                      await notifier.signOutAccount();
+                                    },
+                                  ),
+                                  Divider(
+                                    height: 1,
+                                    indent: 58,
+                                    color: Colors.white.withOpacity(0.07),
+                                  ),
+                                  _SettingsActionRow(
+                                    icon: AwesomeIcon.trash,
+                                    iconColor: AstralithColors.errorRed,
+                                    title: s.deleteAccountPermanently,
+                                    titleColor: AstralithColors.errorRed,
+                                    compact: compact,
+                                    onTap: () {
+                                      AstralithHaptics.medium();
+                                      _confirmDeleteAccountPermanently(
+                                        context,
+                                        ref,
+                                        state,
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    );
-                  },
-                ),
-                const Divider(height: 1, color: AstralithColors.glassBorder),
-                ListTile(
-                  leading: const AstralithIcon(
-                    AwesomeIcon.logout,
-                    size: 22,
-                    color: AstralithColors.errorRed,
-                  ),
-                  title: Text(
-                    s.signOutAccount,
-                    style: const TextStyle(
-                      color: AstralithColors.errorRed,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
                     ),
-                  ),
-                  subtitle: state.user.isGoogleUser
-                      ? Text(
-                          '${s.connectedViaGoogle} · ${state.user.email ?? ''}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AstralithColors.mutedDarkText,
-                            fontSize: 11.5,
-                          ),
-                        )
-                      : null,
-                  onTap: () async {
-                    AstralithHaptics.medium();
-                    Navigator.of(context).pop();
-                    await notifier.signOutAccount();
-                  },
-                ),
-                const Divider(height: 1, color: AstralithColors.glassBorder),
-                ListTile(
-                  leading: const AstralithIcon(
-                    AwesomeIcon.trash,
-                    size: 22,
-                    color: AstralithColors.errorRed,
-                  ),
-                  title: Text(
-                    s.deleteAccountPermanently,
-                    style: const TextStyle(
-                      color: AstralithColors.errorRed,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  onTap: () {
-                    AstralithHaptics.medium();
-                    _confirmDeleteAccountPermanently(context, ref, state);
-                  },
-                ),
-              ],
+                  ],
+                );
+              },
             ),
           ),
-        ],
-      ),
+        ),
       ),
     );
   }
@@ -1305,39 +1509,41 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                 fontWeight: FontWeight.w800,
               ),
             ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  s.deleteAccountWarning,
-                  style: const TextStyle(
-                    color: AstralithColors.mutedDarkText,
-                    fontSize: 13,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: ctrl,
-                  onChanged: (_) => setDlgState(() {}),
-                  style: const TextStyle(
-                    color: AstralithColors.pureWhite,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: s.deleteConfirmKeyword,
-                    hintStyle:
-                        const TextStyle(color: AstralithColors.mutedDarkText),
-                    filled: true,
-                    fillColor: Colors.black.withOpacity(0.3),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    s.deleteAccountWarning,
+                    style: const TextStyle(
+                      color: AstralithColors.mutedDarkText,
+                      fontSize: 13,
+                      height: 1.45,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: ctrl,
+                    onChanged: (_) => setDlgState(() {}),
+                    style: const TextStyle(
+                      color: AstralithColors.pureWhite,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: s.deleteConfirmKeyword,
+                      hintStyle:
+                          const TextStyle(color: AstralithColors.mutedDarkText),
+                      filled: true,
+                      fillColor: Colors.black.withOpacity(0.3),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             actions: [
               TextButton(
@@ -1373,5 +1579,221 @@ class _ProfileSettingsSheet extends ConsumerWidget {
       if (context.mounted) Navigator.of(context).pop();
       await ref.read(astralithProvider.notifier).deleteAccountPermanently();
     }
+  }
+}
+
+class _SettingsSectionLabel extends StatelessWidget {
+  const _SettingsSectionLabel({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        text.toUpperCase(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: Colors.white.withOpacity(0.45),
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.1,
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsActionRow extends StatelessWidget {
+  const _SettingsActionRow({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    this.subtitle,
+    this.titleColor,
+    this.subtitleColor,
+    this.trailing,
+    required this.compact,
+    required this.onTap,
+  });
+
+  final AwesomeIcon icon;
+  final Color iconColor;
+  final String title;
+  final String? subtitle;
+  final Color? titleColor;
+  final Color? subtitleColor;
+  final Widget? trailing;
+  final bool compact;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final badgeSize = compact ? 34.0 : 36.0;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 12 : 14,
+            vertical: compact ? 11 : 13,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: badgeSize,
+                height: badgeSize,
+                decoration: BoxDecoration(
+                  color: iconColor.withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                alignment: Alignment.center,
+                child: AstralithIcon(
+                  icon,
+                  size: compact ? 17 : 18,
+                  color: iconColor,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: titleColor ?? AstralithColors.pureWhite,
+                        fontSize: compact ? 13.5 : 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: subtitleColor ?? AstralithColors.mutedDarkText,
+                          fontSize: 11.5,
+                          fontWeight: subtitleColor != null
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              trailing ??
+                  const AstralithIcon(
+                    AwesomeIcon.arrowRight,
+                    size: 16,
+                    color: AstralithColors.mutedDarkText,
+                  ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsSwitchRow extends StatelessWidget {
+  const _SettingsSwitchRow({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    this.subtitle,
+    required this.value,
+    required this.compact,
+    required this.onChanged,
+  });
+
+  final AwesomeIcon icon;
+  final Color iconColor;
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final bool compact;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final badgeSize = compact ? 34.0 : 36.0;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => onChanged(!value),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 12 : 14,
+            vertical: compact ? 8 : 10,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: badgeSize,
+                height: badgeSize,
+                decoration: BoxDecoration(
+                  color: iconColor.withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                alignment: Alignment.center,
+                child: AstralithIcon(
+                  icon,
+                  size: compact ? 17 : 18,
+                  color: iconColor,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AstralithColors.pureWhite,
+                        fontSize: compact ? 13.5 : 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AstralithColors.mutedDarkText,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Switch.adaptive(
+                value: value,
+                activeColor: AstralithColors.vibrantGreen,
+                onChanged: onChanged,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
