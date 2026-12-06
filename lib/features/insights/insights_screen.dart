@@ -165,74 +165,20 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
             children: [
-              // Title + 1-tap Scan Struk pill
-              Row(
-                children: [
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        s.insightsTitle,
-                        maxLines: 1,
-                        style: const TextStyle(
-                          color: AstralithColors.pureWhite,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                    ),
+              // Title (clean, single editorial header without duplicate action pills)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  s.insightsTitle,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: AstralithColors.pureWhite,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
                   ),
-                  const SizedBox(width: 10),
-                  Material(
-                    color: const Color(0xFF202025),
-                    borderRadius: BorderRadius.circular(22),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(22),
-                      onTap: () {
-                        AstralithHaptics.light();
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (_) => const ReceiptScannerSheet(),
-                        );
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                          vertical: 9,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                            color: AstralithColors.solarYellow.withOpacity(0.32),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const AstralithIcon(
-                              AwesomeIcon.receipt,
-                              size: 16,
-                              color: AstralithColors.solarYellow,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              s.scanReceiptShort,
-                              style: const TextStyle(
-                                color: AstralithColors.pureWhite,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
               const SizedBox(height: 14),
 
@@ -334,7 +280,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
               Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(22),
                   onTap: () {
                     AstralithHaptics.light();
                     showModalBottomSheet(
@@ -350,14 +296,20 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                       vertical: 13,
                     ),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFF202025), Color(0xFF17171B)],
+                        colors: [
+                          Color.alphaBlend(
+                            AstralithColors.solarYellow.withOpacity(0.11),
+                            const Color(0xFF1F1F25),
+                          ),
+                          const Color(0xFF16161A),
+                        ],
                       ),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(22),
                       border: Border.all(
-                        color: AstralithColors.solarYellow.withOpacity(0.22),
+                        color: AstralithColors.solarYellow.withOpacity(0.26),
                       ),
                     ),
                     child: Row(
@@ -366,8 +318,12 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: AstralithColors.solarYellow.withOpacity(0.14),
-                            shape: BoxShape.circle,
+                            color: AstralithColors.solarYellow.withOpacity(0.16),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color:
+                                  AstralithColors.solarYellow.withOpacity(0.28),
+                            ),
                           ),
                           alignment: Alignment.center,
                           child: const AstralithIcon(
@@ -405,10 +361,19 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const AstralithIcon(
-                          AwesomeIcon.arrowRight,
-                          size: 17,
-                          color: AstralithColors.mutedDarkText,
+                        Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.06),
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: const AstralithIcon(
+                            AwesomeIcon.arrowRight,
+                            size: 14,
+                            color: AstralithColors.mutedDarkText,
+                          ),
                         ),
                       ],
                     ),
@@ -1216,85 +1181,121 @@ class _FinancialToolCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF202025), Color(0xFF17171B)],
-            ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.10)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: accentColor.withOpacity(0.16),
-                      shape: BoxShape.circle,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 155;
+        final pad = compact ? 12.0 : 15.0;
+        final badgeSize = compact ? 32.0 : 36.0;
+        final iconSize = compact ? 16.0 : 18.0;
+
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: onTap,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: Container(
+                padding: EdgeInsets.all(pad),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color.alphaBlend(
+                        accentColor.withOpacity(0.11),
+                        const Color(0xFF1F1F25),
+                      ),
+                      const Color(0xFF16161A),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: accentColor.withOpacity(0.24),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: badgeSize,
+                          height: badgeSize,
+                          decoration: BoxDecoration(
+                            color: accentColor.withOpacity(0.18),
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(
+                              color: accentColor.withOpacity(0.26),
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: AstralithIcon(
+                            icon,
+                            size: iconSize,
+                            color: accentColor,
+                          ),
+                        ),
+                        const Spacer(),
+                        Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.06),
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: const AstralithIcon(
+                            AwesomeIcon.arrowRight,
+                            size: 13,
+                            color: AstralithColors.mutedDarkText,
+                          ),
+                        ),
+                      ],
                     ),
-                    alignment: Alignment.center,
-                    child: AstralithIcon(icon, size: 17, color: accentColor),
-                  ),
-                  const Spacer(),
-                  const AstralithIcon(
-                    AwesomeIcon.arrowRight,
-                    size: 15,
-                    color: AstralithColors.mutedDarkText,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 11),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AstralithColors.pureWhite,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
+                    SizedBox(height: compact ? 10 : 12),
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AstralithColors.pureWhite,
+                        fontSize: compact ? 12.5 : 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        amountText,
+                        maxLines: 1,
+                        style: AstralithTheme.numericStyle(
+                          fontSize: compact ? 14.5 : 16,
+                          fontWeight: FontWeight.w800,
+                          color: accentColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AstralithColors.mutedDarkText,
+                        fontSize: compact ? 10.5 : 11.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 3),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  amountText,
-                  maxLines: 1,
-                  style: AstralithTheme.numericStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w800,
-                    color: accentColor,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AstralithColors.mutedDarkText,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
