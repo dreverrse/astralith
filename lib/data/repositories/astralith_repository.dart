@@ -1,8 +1,10 @@
 import 'package:sqflite_sqlcipher/sqflite.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../database/astralith_database.dart';
+import '../models/debt_record.dart';
 import '../models/recipient.dart';
 import '../models/recurring_bill.dart';
+import '../models/savings_goal.dart';
 import '../models/transaction_record.dart';
 import '../models/user_profile.dart';
 import '../models/wallet_card.dart';
@@ -376,6 +378,105 @@ class AstralithRepository {
     });
   }
 
+  // -------------------- SAVINGS GOALS (v2.0.0) --------------------
+  Future<List<SavingsGoal>> getSavingsGoals() async {
+    final db = await _db;
+    final rows = await db.query('savings_goals', orderBy: 'created_at DESC');
+    return rows.map(SavingsGoal.fromMap).toList();
+  }
+
+  Future<void> insertSavingsGoal(SavingsGoal goal) async {
+    final db = await _db;
+    await db.insert(
+      'savings_goals',
+      goal.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    await db.delete(
+      'deleted_records',
+      where: 'entity_type = ? AND entity_id = ?',
+      whereArgs: ['savings_goals', goal.id],
+    );
+  }
+
+  Future<void> updateSavingsGoal(SavingsGoal goal) async {
+    final db = await _db;
+    await db.update(
+      'savings_goals',
+      goal.toMap(),
+      where: 'id = ?',
+      whereArgs: [goal.id],
+    );
+  }
+
+  Future<void> deleteSavingsGoal(String goalId) async {
+    final db = await _db;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      await txn.delete('savings_goals', where: 'id = ?', whereArgs: [goalId]);
+      await txn.insert(
+        'deleted_records',
+        {
+          'entity_type': 'savings_goals',
+          'entity_id': goalId,
+          'deleted_at': nowMs,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
+  }
+
+  // -------------------- DEBTS & RECEIVABLES (v2.0.0) --------------------
+  Future<List<DebtRecord>> getDebtRecords() async {
+    final db = await _db;
+    final rows = await db.query(
+      'debt_records',
+      orderBy: 'is_settled ASC, created_at DESC',
+    );
+    return rows.map(DebtRecord.fromMap).toList();
+  }
+
+  Future<void> insertDebtRecord(DebtRecord debt) async {
+    final db = await _db;
+    await db.insert(
+      'debt_records',
+      debt.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    await db.delete(
+      'deleted_records',
+      where: 'entity_type = ? AND entity_id = ?',
+      whereArgs: ['debt_records', debt.id],
+    );
+  }
+
+  Future<void> updateDebtRecord(DebtRecord debt) async {
+    final db = await _db;
+    await db.update(
+      'debt_records',
+      debt.toMap(),
+      where: 'id = ?',
+      whereArgs: [debt.id],
+    );
+  }
+
+  Future<void> deleteDebtRecord(String debtId) async {
+    final db = await _db;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      await txn.delete('debt_records', where: 'id = ?', whereArgs: [debtId]);
+      await txn.insert(
+        'deleted_records',
+        {
+          'entity_type': 'debt_records',
+          'entity_id': debtId,
+          'deleted_at': nowMs,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
+  }
+
   // -------------------- SYNC TOMBSTONES --------------------
   Future<List<Map<String, Object?>>> getDeletedRecords() async {
     final db = await _db;
@@ -404,6 +505,8 @@ class AstralithRepository {
     await db.transaction((txn) async {
       await txn.delete('transactions');
       await txn.delete('recurring_bills');
+      await txn.delete('savings_goals');
+      await txn.delete('debt_records');
       await txn.delete('recipients');
       await txn.delete('cards');
       await txn.delete('deleted_records');
@@ -448,6 +551,8 @@ class AstralithRepository {
     required List<Recipient> recipients,
     required List<TransactionRecord> transactions,
     required List<RecurringBill> bills,
+    List<SavingsGoal> savingsGoals = const [],
+    List<DebtRecord> debtRecords = const [],
     String? primaryCurrency,
     String? languageCode,
   }) async {
@@ -457,6 +562,8 @@ class AstralithRepository {
     await db.transaction((txn) async {
       await txn.delete('transactions');
       await txn.delete('recurring_bills');
+      await txn.delete('savings_goals');
+      await txn.delete('debt_records');
       await txn.delete('recipients');
       await txn.delete('cards');
       await txn.delete('deleted_records');
@@ -582,6 +689,26 @@ class AstralithRepository {
         await txn.insert(
           'recurring_bills',
           b.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+
+      for (final g in savingsGoals) {
+        final map = g.toMap();
+        map['user_id'] = user.id;
+        await txn.insert(
+          'savings_goals',
+          map,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+
+      for (final d in debtRecords) {
+        final map = d.toMap();
+        map['user_id'] = user.id;
+        await txn.insert(
+          'debt_records',
+          map,
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
       }

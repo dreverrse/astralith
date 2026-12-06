@@ -14,7 +14,7 @@ class AstralithDatabase {
 
   static const _dbFileName = 'astralith_secure_v1.db';
   static const _dbKeyStorageKey = 'astralith_sqlcipher_key_v1';
-  static const _dbVersion = 5;
+  static const _dbVersion = 6;
 
   static const String defaultUserId = 'user-primary-001';
   static const String starterCardId = 'card-main-wallet';
@@ -126,6 +126,7 @@ class AstralithDatabase {
         }
         if (oldVersion < 4) {
           await _createDeletedRecordsTable(db);
+    await _createGoalsAndDebtsTables(db);
           final nowMs = DateTime.now().millisecondsSinceEpoch;
 
           // 1. Remove fake demo contacts & tombstone them so cloud sync removes them too
@@ -199,6 +200,7 @@ class AstralithDatabase {
         if (oldVersion < 5) {
           // Cleanly purge all legacy demo seed rows so users never see data they didn't enter
           await _createDeletedRecordsTable(db);
+    await _createGoalsAndDebtsTables(db);
           final nowMs = DateTime.now().millisecondsSinceEpoch;
 
           for (final txId in legacySeededTxIds) {
@@ -249,8 +251,47 @@ class AstralithDatabase {
             await _insertCleanStarterWallet(db, uid);
           }
         }
+        if (oldVersion < 6) {
+          await _createGoalsAndDebtsTables(db);
+        }
       },
     );
+  }
+
+  Future<void> _createGoalsAndDebtsTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS savings_goals (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        target_amount REAL NOT NULL,
+        saved_amount REAL NOT NULL DEFAULT 0,
+        currency TEXT NOT NULL DEFAULT 'USD',
+        color_theme TEXT NOT NULL,
+        icon_name TEXT NOT NULL DEFAULT 'sparkle',
+        deadline INTEGER,
+        note TEXT,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS debt_records (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        person_name TEXT NOT NULL,
+        type TEXT NOT NULL,
+        total_amount REAL NOT NULL,
+        paid_amount REAL NOT NULL DEFAULT 0,
+        currency TEXT NOT NULL DEFAULT 'USD',
+        due_date INTEGER,
+        note TEXT,
+        is_settled INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+      )
+    ''');
   }
 
   Future<void> _createDeletedRecordsTable(Database db) async {
@@ -354,6 +395,7 @@ class AstralithDatabase {
     ''');
 
     await _createDeletedRecordsTable(db);
+    await _createGoalsAndDebtsTables(db);
 
     await db.execute(
       'CREATE INDEX idx_transactions_created_at ON transactions (created_at DESC)',

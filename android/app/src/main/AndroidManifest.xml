@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:label="Astralith"
@@ -46,6 +47,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/astralith_file_paths" />
         </provider>
+
+        <!-- Native Android Smart Reminder Notification Receiver -->
+        <receiver
+            android:name=".AstralithReminderReceiver"
+            android:exported="false" />
 
         <!-- Use Skia renderer for broad Android 13 GPU stability -->
         <meta-data

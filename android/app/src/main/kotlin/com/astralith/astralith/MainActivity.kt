@@ -1,12 +1,16 @@
 package com.astralith.astralith
 
+import android.Manifest
 import android.accounts.AccountManager
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
 import android.provider.Settings
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -19,8 +23,10 @@ class MainActivity : FlutterFragmentActivity() {
         private const val GOOGLE_ACCOUNT_CHANNEL = "com.astralith/google_account"
         private const val FILE_PICKER_CHANNEL = "com.astralith/file_picker"
         private const val APP_UPDATER_CHANNEL = "com.astralith/app_updater"
+        private const val REMINDERS_CHANNEL = "com.astralith/reminders"
         private const val REQUEST_PICK_GOOGLE_ACCOUNT = 9401
         private const val REQUEST_PICK_JSON_FILE = 9402
+        private const val REQUEST_POST_NOTIFICATIONS = 9403
     }
 
     private var pendingAccountResult: MethodChannel.Result? = null
@@ -196,6 +202,51 @@ class MainActivity : FlutterFragmentActivity() {
                     } catch (_: Exception) {
                         result.success(false)
                     }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            REMINDERS_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "requestPermission" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        val granted = ContextCompat.checkSelfPermission(
+                            this,
+                            Manifest.permission.POST_NOTIFICATIONS
+                        ) == PackageManager.PERMISSION_GRANTED
+                        if (!granted) {
+                            ActivityCompat.requestPermissions(
+                                this,
+                                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                                REQUEST_POST_NOTIFICATIONS
+                            )
+                        }
+                        result.success(granted)
+                    } else {
+                        result.success(true)
+                    }
+                }
+                "scheduleDailyReminder" -> {
+                    val hour = call.argument<Int>("hour") ?: 20
+                    val minute = call.argument<Int>("minute") ?: 0
+                    val title = call.argument<String>("title") ?: "Astralith"
+                    val body = call.argument<String>("body") ?: "Sudah catat pengeluaran hari ini?"
+                    AstralithReminderReceiver.scheduleNextDaily(this, hour, minute, title, body)
+                    result.success(true)
+                }
+                "cancelDailyReminder" -> {
+                    AstralithReminderReceiver.cancelDaily(this)
+                    result.success(true)
+                }
+                "showTestNotification" -> {
+                    val title = call.argument<String>("title") ?: "Astralith"
+                    val body = call.argument<String>("body") ?: "Smart Reminders aktif!"
+                    AstralithReminderReceiver.showNotification(this, title, body)
+                    result.success(true)
                 }
                 else -> result.notImplemented()
             }

@@ -310,4 +310,41 @@ class AppStrings {
   String get installerLaunched => isId
       ? 'Installer Android dibuka — ketuk Update/Pasang untuk menyelesaikan.'
       : 'Android installer launched — tap Update/Install to finish.';
+
+  // v2.0: Privacy Policy, Permanent Account Deletion, OCR Scanner, Goals, Debts, Reminders
+  String get privacyPolicy =>
+      isId ? 'Kebijakan Privasi & Ketentuan' : 'Privacy Policy & Terms';
+  String get deleteAccountPermanently =>
+      isId ? 'Hapus Akun Permanen' : 'Delete Account Permanently';
+  String get deleteAccountWarning => isId
+      ? 'Seluruh akun, dompet, transaksi, target tabungan, utang/piutang di HP & Supabase akan dihapus permanen. Ketik HAPUS untuk melanjutkan.'
+      : 'Your account and all wallets, transactions, goals, and debts on device & Supabase will be permanently deleted. Type DELETE to confirm.';
+  String get deleteConfirmKeyword => isId ? 'HAPUS' : 'DELETE';
+  String get accountDeletedSuccess =>
+      isId ? 'Akun berhasil dihapus secara permanen.' : 'Account permanently deleted.';
+  String get scanReceipt => isId ? 'Scan Struk Otomatis' : 'Scan Receipt (OCR)';
+  String get scanReceiptShort => isId ? 'Scan Struk' : 'Scan';
+  String get scanReceiptSubtitle => isId
+      ? 'Foto struk belanja untuk isi nominal & toko otomatis (100% offline)'
+      : 'Snap a receipt to auto-fill merchant & total (100% on-device)';
+  String get scanningReceipt =>
+      isId ? 'Membaca teks struk...' : 'Reading receipt text...';
+  String get savingsGoals => isId ? 'Target Tabungan' : 'Savings Goals';
+  String get savingsGoalsShort => isId ? 'Target' : 'Goals';
+  String get addSavingsGoal => isId ? 'Tambah Target' : 'Add Goal';
+  String get noSavingsGoalsYet => isId
+      ? 'Belum ada target tabungan.\nBuat kantong impian untuk dana darurat, gadget, atau liburan!'
+      : 'No savings goals yet.\nCreate a goal for your emergency fund, gear, or travel!';
+  String get debtsAndLoans => isId ? 'Utang & Piutang' : 'Debts & Loans';
+  String get debtsShort => isId ? 'Utang' : 'Debts';
+  String get addDebtRecord => isId ? 'Catat Utang/Piutang' : 'Add Record';
+  String get myDebts => isId ? 'Utang Saya' : 'I Owe';
+  String get owedToMe => isId ? 'Piutang' : 'Owed to Me';
+  String get smartReminders =>
+      isId ? 'Pengingat Harian' : 'Daily Smart Reminders';
+  String get smartRemindersDesc => isId
+      ? 'Ingatkan catat pengeluaran setiap hari'
+      : 'Remind to log daily expenses';
+  String get testNotification => isId ? 'Tes Notifikasi' : 'Test Alert';
+  String get reminderTime => isId ? 'Jam Pengingat' : 'Reminder Time';
 }

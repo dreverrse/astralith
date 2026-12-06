@@ -10,8 +10,10 @@ import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/theme/astralith_colors.dart';
 import '../data/database/astralith_database.dart';
+import '../data/models/debt_record.dart';
 import '../data/models/recipient.dart';
 import '../data/models/recurring_bill.dart';
+import '../data/models/savings_goal.dart';
 import '../data/models/transaction_record.dart';
 import '../data/models/user_profile.dart';
 import '../data/models/wallet_card.dart';
@@ -229,10 +231,12 @@ class CloudSyncService {
     final recipients = await _repository.getRecipients();
     final txs = await _repository.getTransactions();
     final bills = await _repository.getRecurringBills();
+    final goals = await _repository.getSavingsGoals();
+    final debts = await _repository.getDebtRecords();
 
     final payload = {
       'app': 'Astralith',
-      'schemaVersion': 1,
+      'schemaVersion': 2,
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
       'profile': {
         'name': user.name,
@@ -244,6 +248,8 @@ class CloudSyncService {
       'recipients': recipients.map((r) => r.toMap()).toList(),
       'transactions': txs.map((t) => t.toMap()).toList(),
       'recurring_bills': bills.map((b) => b.toMap()).toList(),
+      'savings_goals': goals.map((g) => g.toMap()).toList(),
+      'debt_records': debts.map((d) => d.toMap()).toList(),
     };
 
     final jsonText = const JsonEncoder.withIndent('  ').convert(payload);
@@ -338,16 +344,43 @@ class CloudSyncService {
       }
     }
 
+    final goals = <SavingsGoal>[];
+    final goalsList = (decoded['savings_goals'] as List?) ?? const [];
+    for (final item in goalsList) {
+      if (item is Map<String, dynamic>) {
+        final mapped = Map<String, Object?>.from(item);
+        mapped['user_id'] = localUser.id;
+        goals.add(SavingsGoal.fromMap(mapped));
+      }
+    }
+
+    final debts = <DebtRecord>[];
+    final debtsList = (decoded['debt_records'] as List?) ?? const [];
+    for (final item in debtsList) {
+      if (item is Map<String, dynamic>) {
+        final mapped = Map<String, Object?>.from(item);
+        mapped['user_id'] = localUser.id;
+        debts.add(DebtRecord.fromMap(mapped));
+      }
+    }
+
     await _repository.replaceVaultData(
       cards: cards,
       recipients: recipients,
       transactions: txs,
       bills: bills,
+      savingsGoals: goals,
+      debtRecords: debts,
       primaryCurrency: primaryCurrency,
       languageCode: languageCode,
     );
 
-    return cards.length + recipients.length + txs.length + bills.length;
+    return cards.length +
+        recipients.length +
+        txs.length +
+        bills.length +
+        goals.length +
+        debts.length;
   }
 
   /// Configures Supabase credentials securely (must be HTTPS / TLS 1.3 per PRD 8.2).
@@ -651,6 +684,12 @@ class CloudSyncService {
           final uid = authUser.id;
           await client.from('transactions').delete().eq('user_id', uid);
           await client.from('recurring_bills').delete().eq('user_id', uid);
+          try {
+            await client.from('savings_goals').delete().eq('user_id', uid);
+          } catch (_) {}
+          try {
+            await client.from('debt_records').delete().eq('user_id', uid);
+          } catch (_) {}
           await client.from('recipients').delete().eq('user_id', uid);
           await client.from('cards').delete().eq('user_id', uid);
         }
@@ -675,6 +714,48 @@ class CloudSyncService {
         errorMessage: e.toString(),
       );
     }
+  }
+
+  /// Permanently deletes the user's Supabase Auth account (via `delete_my_account` RPC)
+  /// along with ALL cloud tables and local encrypted SQLite data.
+  Future<CloudSyncSnapshot> deleteAccountPermanently() async {
+    final client = _client;
+    final authUser = currentAuthUser;
+    if (client != null && authUser != null) {
+      final uid = authUser.id;
+      try {
+        await client.from('transactions').delete().eq('user_id', uid);
+        await client.from('recurring_bills').delete().eq('user_id', uid);
+        try {
+          await client.from('savings_goals').delete().eq('user_id', uid);
+        } catch (_) {}
+        try {
+          await client.from('debt_records').delete().eq('user_id', uid);
+        } catch (_) {}
+        await client.from('recipients').delete().eq('user_id', uid);
+        await client.from('cards').delete().eq('user_id', uid);
+        await client.from('profiles').delete().eq('id', uid);
+      } catch (_) {}
+      try {
+        await client.rpc('delete_my_account');
+      } catch (_) {}
+      try {
+        await client.auth.signOut();
+      } catch (_) {}
+    }
+
+    try {
+      await _storage.delete(key: _kGoogleSyncedEmail);
+      await _storage.delete(key: _kGoogleSyncedAt);
+      await _storage.delete(key: _kLastSyncedAt);
+    } catch (_) {}
+
+    await _repository.resetVaultToClean(includeStarterWallet: true);
+    return CloudSyncSnapshot(
+      status: SyncStatus.idle,
+      isConfigured: _initialized,
+      isSignedIn: false,
+    );
   }
 
   /// Synchronizes local SQLCipher vault with Supabase:
@@ -899,6 +980,91 @@ class CloudSyncService {
         }
       }
 
+      // 5b. Push savings goals & debt records (graceful if tables not yet migrated remotely)
+      final localGoals = await _repository.getSavingsGoals();
+      final localGoalCloudIds = <String>{};
+      try {
+        if (localGoals.isNotEmpty) {
+          final payload = localGoals.map((g) {
+            final gid = _cloudId(cloudUid, g.id);
+            localGoalCloudIds.add(gid);
+            return {
+              'id': gid,
+              'user_id': cloudUid,
+              'title': g.title,
+              'target_amount': g.targetAmount,
+              'saved_amount': g.savedAmount,
+              'currency': g.currency,
+              'color_theme': g.colorTheme.dbValue,
+              'icon_name': g.iconName,
+              'deadline': g.deadline?.toUtc().toIso8601String(),
+              'note': g.note,
+              'created_at': g.createdAt.toUtc().toIso8601String(),
+              'updated_at': DateTime.now().toUtc().toIso8601String(),
+            };
+          }).toList();
+          await client.from('savings_goals').upsert(payload);
+        }
+        if (pushLocalAsSourceOfTruth) {
+          final remoteGoals = await client
+              .from('savings_goals')
+              .select('id')
+              .eq('user_id', cloudUid);
+          for (final row in remoteGoals) {
+            final id = row['id'] as String;
+            if (!localGoalCloudIds.contains(id)) {
+              await client
+                  .from('savings_goals')
+                  .delete()
+                  .eq('user_id', cloudUid)
+                  .eq('id', id);
+            }
+          }
+        }
+      } catch (_) {}
+
+      final localDebts = await _repository.getDebtRecords();
+      final localDebtCloudIds = <String>{};
+      try {
+        if (localDebts.isNotEmpty) {
+          final payload = localDebts.map((d) {
+            final did = _cloudId(cloudUid, d.id);
+            localDebtCloudIds.add(did);
+            return {
+              'id': did,
+              'user_id': cloudUid,
+              'person_name': d.personName,
+              'type': d.type.dbValue,
+              'total_amount': d.totalAmount,
+              'paid_amount': d.paidAmount,
+              'currency': d.currency,
+              'due_date': d.dueDate?.toUtc().toIso8601String(),
+              'note': d.note,
+              'is_settled': d.isSettled,
+              'created_at': d.createdAt.toUtc().toIso8601String(),
+              'updated_at': DateTime.now().toUtc().toIso8601String(),
+            };
+          }).toList();
+          await client.from('debt_records').upsert(payload);
+        }
+        if (pushLocalAsSourceOfTruth) {
+          final remoteDebts = await client
+              .from('debt_records')
+              .select('id')
+              .eq('user_id', cloudUid);
+          for (final row in remoteDebts) {
+            final id = row['id'] as String;
+            if (!localDebtCloudIds.contains(id)) {
+              await client
+                  .from('debt_records')
+                  .delete()
+                  .eq('user_id', cloudUid)
+                  .eq('id', id);
+            }
+          }
+        }
+      } catch (_) {}
+
       // 6. Prune stale remote rows so local device is the exact source of truth
       if (pushLocalAsSourceOfTruth) {
         await _pruneStaleRemoteRows(
@@ -1087,11 +1253,63 @@ class CloudSyncService {
       );
     }
 
+    final goals = <SavingsGoal>[];
+    try {
+      final remoteGoals =
+          await client.from('savings_goals').select().eq('user_id', cloudUid);
+      for (final row in remoteGoals) {
+        goals.add(
+          SavingsGoal(
+            id: _localId(cloudUid, row['id'] as String),
+            userId: localUser.id,
+            title: row['title'] as String,
+            targetAmount: (row['target_amount'] as num).toDouble(),
+            savedAmount: ((row['saved_amount'] as num?) ?? 0).toDouble(),
+            currency: (row['currency'] as String?) ?? 'USD',
+            colorTheme: CardColorTheme.fromDb(row['color_theme'] as String?),
+            iconName: (row['icon_name'] as String?) ?? 'sparkle',
+            deadline: DateTime.tryParse((row['deadline'] as String?) ?? ''),
+            note: row['note'] as String?,
+            createdAt:
+                DateTime.tryParse((row['created_at'] as String?) ?? '') ??
+                    DateTime.now(),
+          ),
+        );
+      }
+    } catch (_) {}
+
+    final debts = <DebtRecord>[];
+    try {
+      final remoteDebts =
+          await client.from('debt_records').select().eq('user_id', cloudUid);
+      for (final row in remoteDebts) {
+        debts.add(
+          DebtRecord(
+            id: _localId(cloudUid, row['id'] as String),
+            userId: localUser.id,
+            personName: row['person_name'] as String,
+            type: DebtType.fromDb(row['type'] as String?),
+            totalAmount: (row['total_amount'] as num).toDouble(),
+            paidAmount: ((row['paid_amount'] as num?) ?? 0).toDouble(),
+            currency: (row['currency'] as String?) ?? 'USD',
+            dueDate: DateTime.tryParse((row['due_date'] as String?) ?? ''),
+            note: row['note'] as String?,
+            isSettled: (row['is_settled'] as bool?) ?? false,
+            createdAt:
+                DateTime.tryParse((row['created_at'] as String?) ?? '') ??
+                    DateTime.now(),
+          ),
+        );
+      }
+    } catch (_) {}
+
     await _repository.replaceVaultData(
       cards: cards,
       recipients: recipients,
       transactions: txs,
       bills: bills,
+      savingsGoals: goals,
+      debtRecords: debts,
       primaryCurrency: primaryCurrency,
       languageCode: languageCode,
     );

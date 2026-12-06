@@ -61,8 +61,8 @@ class ApkInstallResult {
 /// 2. Falls back to GitHub Releases API (`dreverrse/astralith` or custom `UPDATE_REPO`).
 /// 3. Downloads APK with live progress into app cache and launches native Android Installer.
 class AppUpdateService {
-  static const String fallbackAppVersion = '1.16.0';
-  static const int fallbackBuildNumber = 22;
+  static const String fallbackAppVersion = '2.0.0';
+  static const int fallbackBuildNumber = 23;
 
   static const String _githubRepo = String.fromEnvironment(
     'UPDATE_REPO',

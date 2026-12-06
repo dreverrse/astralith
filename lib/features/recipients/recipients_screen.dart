@@ -11,6 +11,9 @@ import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/wallet_brand_badge.dart';
 import '../../data/models/recipient.dart';
 import '../../state/astralith_providers.dart';
+import '../debts/debts_screen.dart';
+import '../goals/savings_goals_screen.dart';
+import '../scanner/receipt_scanner_sheet.dart';
 import '../transfer/send_request_sheet.dart';
 
 /// Recipients & Accounts Screen (PRD Section 5.3)
@@ -256,6 +259,65 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                     ),
                   ),
                 ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            // 2a. Quick Money Management Tools: Scan Receipt, Savings Goals, Debts & Receivables
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _QuickToolChip(
+                      icon: AwesomeIcon.receipt,
+                      label: s.scanReceiptShort,
+                      accent: AstralithColors.solarYellow,
+                      onTap: () {
+                        AstralithHaptics.light();
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (_) => const ReceiptScannerSheet(),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _QuickToolChip(
+                      icon: AwesomeIcon.sparkle,
+                      label: s.savingsGoalsShort,
+                      accent: AstralithColors.vibrantGreen,
+                      onTap: () {
+                        AstralithHaptics.light();
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const SavingsGoalsScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _QuickToolChip(
+                      icon: AwesomeIcon.people,
+                      label: s.debtsShort,
+                      accent: AstralithColors.skyCyan,
+                      onTap: () {
+                        AstralithHaptics.light();
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const DebtsScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
 
@@ -814,6 +876,58 @@ class _AddRecipientModalState extends ConsumerState<_AddRecipientModal> {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickToolChip extends StatelessWidget {
+  const _QuickToolChip({
+    required this.icon,
+    required this.label,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final AwesomeIcon icon;
+  final String label;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFF1A1A1F),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withOpacity(0.08)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AstralithIcon(icon, size: 16, color: accent),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AstralithColors.pureWhite,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

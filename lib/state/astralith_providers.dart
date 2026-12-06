@@ -7,8 +7,10 @@ import 'package:uuid/uuid.dart';
 import '../core/l10n/app_strings.dart';
 import '../core/theme/astralith_colors.dart';
 import '../core/utils/currency_formatter.dart';
+import '../data/models/debt_record.dart';
 import '../data/models/recipient.dart';
 import '../data/models/recurring_bill.dart';
+import '../data/models/savings_goal.dart';
 import '../data/models/transaction_record.dart';
 import '../data/models/user_profile.dart';
 import '../data/models/wallet_card.dart';
@@ -16,6 +18,7 @@ import '../data/repositories/astralith_repository.dart';
 import '../services/app_update_service.dart';
 import '../services/auth_service.dart';
 import '../services/cloud_sync_service.dart';
+import '../services/reminder_service.dart';
 import '../services/security_service.dart';
 
 class BudgetAlert {
@@ -42,6 +45,8 @@ class AstralithState {
     required this.recipients,
     required this.transactions,
     required this.recurringBills,
+    this.savingsGoals = const [],
+    this.debtRecords = const [],
     required this.isLocked,
     this.activeTabIndex = 1, // 0 = Insights, 1 = Home (default), 2 = Cards
     this.readNotificationIds = const {},
@@ -53,10 +58,50 @@ class AstralithState {
   final List<Recipient> recipients;
   final List<TransactionRecord> transactions;
   final List<RecurringBill> recurringBills;
+  final List<SavingsGoal> savingsGoals;
+  final List<DebtRecord> debtRecords;
   final bool isLocked;
   final int activeTabIndex;
   final Set<String> readNotificationIds;
   final Set<String> dismissedNotificationIds;
+
+  double get totalSavingsSavedDisplay {
+    double sum = 0;
+    for (final g in savingsGoals) {
+      sum += CurrencyFormatter.convert(
+        amount: g.savedAmount,
+        fromCurrency: g.currency,
+        toCurrency: displayCurrency,
+      );
+    }
+    return sum;
+  }
+
+  double get totalPayableRemainingDisplay {
+    double sum = 0;
+    for (final d in debtRecords) {
+      if (d.isSettled || d.type != DebtType.payable) continue;
+      sum += CurrencyFormatter.convert(
+        amount: d.remainingAmount,
+        fromCurrency: d.currency,
+        toCurrency: displayCurrency,
+      );
+    }
+    return sum;
+  }
+
+  double get totalReceivableRemainingDisplay {
+    double sum = 0;
+    for (final d in debtRecords) {
+      if (d.isSettled || d.type != DebtType.receivable) continue;
+      sum += CurrencyFormatter.convert(
+        amount: d.remainingAmount,
+        fromCurrency: d.currency,
+        toCurrency: displayCurrency,
+      );
+    }
+    return sum;
+  }
 
   String get displayCurrency => user.primaryCurrency;
   AppStrings get strings => AppStrings.of(user.languageCode);
@@ -203,6 +248,8 @@ class AstralithState {
     List<Recipient>? recipients,
     List<TransactionRecord>? transactions,
     List<RecurringBill>? recurringBills,
+    List<SavingsGoal>? savingsGoals,
+    List<DebtRecord>? debtRecords,
     bool? isLocked,
     int? activeTabIndex,
     Set<String>? readNotificationIds,
@@ -214,6 +261,8 @@ class AstralithState {
       recipients: recipients ?? this.recipients,
       transactions: transactions ?? this.transactions,
       recurringBills: recurringBills ?? this.recurringBills,
+      savingsGoals: savingsGoals ?? this.savingsGoals,
+      debtRecords: debtRecords ?? this.debtRecords,
       isLocked: isLocked ?? this.isLocked,
       activeTabIndex: activeTabIndex ?? this.activeTabIndex,
       readNotificationIds: readNotificationIds ?? this.readNotificationIds,
@@ -238,6 +287,57 @@ final authServiceProvider = Provider<AuthService>((ref) {
 final appUpdateServiceProvider = Provider<AppUpdateService>((ref) {
   return AppUpdateService();
 });
+
+final reminderServiceProvider = Provider<ReminderService>((ref) {
+  return ReminderService();
+});
+
+final reminderProvider =
+    NotifierProvider<ReminderNotifier, ReminderConfig>(
+  ReminderNotifier.new,
+);
+
+class ReminderNotifier extends Notifier<ReminderConfig> {
+  ReminderService get _service => ref.read(reminderServiceProvider);
+
+  @override
+  ReminderConfig build() {
+    Future<void>.microtask(_load);
+    return const ReminderConfig();
+  }
+
+  Future<void> _load() async {
+    state = await _service.loadConfig();
+  }
+
+  Future<void> toggle(bool enabled, {required String languageCode}) async {
+    if (enabled) {
+      state = await _service.enableDailyReminder(
+        hour: state.hour,
+        minute: state.minute,
+        languageCode: languageCode,
+      );
+    } else {
+      state = await _service.disableDailyReminder();
+    }
+  }
+
+  Future<void> setTime({
+    required int hour,
+    required int minute,
+    required String languageCode,
+  }) async {
+    state = await _service.enableDailyReminder(
+      hour: hour,
+      minute: minute,
+      languageCode: languageCode,
+    );
+  }
+
+  Future<void> sendTest({required String languageCode}) async {
+    await _service.sendTestNotification(languageCode: languageCode);
+  }
+}
 
 class AppUpdateState {
   const AppUpdateState({
@@ -514,6 +614,14 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
     await ref.read(astralithProvider.notifier).refreshFromLocalDb();
   }
 
+  Future<void> deleteAccountPermanently() async {
+    _debounceTimer?.cancel();
+    _syncQueued = false;
+    _lastAuthHandledUid = null;
+    state = state.copyWith(status: SyncStatus.syncing, clearError: true);
+    state = await _service.deleteAccountPermanently();
+  }
+
   Future<void> syncGoogleAccount(String email) async {
     state = state.copyWith(status: SyncStatus.syncing, clearError: true);
     final result = await _service.syncGoogleAccount(email);
@@ -597,6 +705,8 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final recipients = await _repo.getRecipients();
     final transactions = await _repo.getTransactions();
     final bills = await _repo.getRecurringBills();
+    final goals = await _repo.getSavingsGoals();
+    final debts = await _repo.getDebtRecords();
 
     return AstralithState(
       user: user,
@@ -604,6 +714,8 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       recipients: recipients,
       transactions: transactions,
       recurringBills: bills,
+      savingsGoals: goals,
+      debtRecords: debts,
       isLocked: user.hasPin,
       activeTabIndex: 1,
     );
@@ -665,6 +777,8 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final recipients = await _repo.getRecipients();
     final transactions = await _repo.getTransactions();
     final bills = await _repo.getRecurringBills();
+    final goals = await _repo.getSavingsGoals();
+    final debts = await _repo.getDebtRecords();
 
     final nextState = AstralithState(
       user: user,
@@ -672,6 +786,8 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       recipients: recipients,
       transactions: transactions,
       recurringBills: bills,
+      savingsGoals: goals,
+      debtRecords: debts,
       isLocked: preserveLocked ?? current?.isLocked ?? false,
       activeTabIndex: preserveTab ?? current?.activeTabIndex ?? 1,
       readNotificationIds: current?.readNotificationIds ?? const {},
@@ -1292,5 +1408,229 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     await _reload();
     _scheduleBackgroundCloudSync();
     return true;
+  }
+
+  // -------------------- PERMANENT ACCOUNT DELETION (v2.0.0) --------------------
+  Future<void> deleteAccountPermanently() async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    await ref.read(authServiceProvider).signOutGoogle();
+    await ref.read(authServiceProvider).clearAllCachedProfileSnapshots();
+    await ref.read(cloudSyncProvider.notifier).deleteAccountPermanently();
+
+    final updated = current.user.copyWith(
+      name: 'Astralith User',
+      handle: '@astralith',
+      clearEmail: true,
+      clearAvatarUrl: true,
+      clearPinHash: true,
+      biometricEnabled: false,
+      isAuthenticated: false,
+      authProvider: 'guest',
+    );
+    await _repo.updateUserProfile(updated);
+    await _reload(preserveTab: 1, preserveLocked: false);
+  }
+
+  // -------------------- SAVINGS GOALS (v2.0.0) --------------------
+  Future<void> addSavingsGoal({
+    required String title,
+    required double targetAmountDisplayCurrency,
+    double initialSavedDisplayCurrency = 0,
+    required CardColorTheme colorTheme,
+    String iconName = 'sparkle',
+    DateTime? deadline,
+    String? note,
+  }) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+
+    final targetUsd = CurrencyFormatter.convert(
+      amount: targetAmountDisplayCurrency,
+      fromCurrency: current.displayCurrency,
+      toCurrency: 'USD',
+    );
+    final savedUsd = CurrencyFormatter.convert(
+      amount: initialSavedDisplayCurrency,
+      fromCurrency: current.displayCurrency,
+      toCurrency: 'USD',
+    );
+
+    final goal = SavingsGoal(
+      id: _uuid.v4(),
+      userId: current.user.id,
+      title: title.trim(),
+      targetAmount: targetUsd,
+      savedAmount: savedUsd,
+      currency: 'USD',
+      colorTheme: colorTheme,
+      iconName: iconName,
+      deadline: deadline,
+      note: note != null && note.trim().isNotEmpty ? note.trim() : null,
+      createdAt: DateTime.now(),
+    );
+    await _repo.insertSavingsGoal(goal);
+    await _reload();
+    _scheduleBackgroundCloudSync();
+  }
+
+  /// Moves funds from a wallet card into a savings goal and logs an expense/savings transaction.
+  Future<bool> contributeToSavingsGoal({
+    required SavingsGoal goal,
+    required double amountDisplayCurrency,
+    String? sourceCardId,
+  }) async {
+    final current = state.valueOrNull;
+    if (current == null || amountDisplayCurrency <= 0) return false;
+
+    final amountUsd = CurrencyFormatter.convert(
+      amount: amountDisplayCurrency,
+      fromCurrency: current.displayCurrency,
+      toCurrency: 'USD',
+    );
+
+    if (sourceCardId != null) {
+      final card = current.cardsById[sourceCardId];
+      if (card == null || card.isFrozen) return false;
+      final cardAmt = CurrencyFormatter.convert(
+        amount: amountUsd,
+        fromCurrency: 'USD',
+        toCurrency: card.currency,
+      );
+      if (card.balance + 0.001 < cardAmt) return false;
+
+      final record = TransactionRecord(
+        id: _uuid.v4(),
+        userId: current.user.id,
+        cardId: card.id,
+        type: TransactionType.expense,
+        amount: cardAmt,
+        currency: card.currency,
+        merchantName: 'Savings: ${goal.title}',
+        category: 'Savings',
+        note: 'Top-up savings goal',
+        status: TransactionStatus.completed,
+        createdAt: DateTime.now(),
+      );
+      await _repo.recordTransaction(record: record);
+    }
+
+    await _repo.updateSavingsGoal(
+      goal.copyWith(savedAmount: goal.savedAmount + amountUsd),
+    );
+    await _reload();
+    _scheduleBackgroundCloudSync();
+    return true;
+  }
+
+  Future<void> deleteSavingsGoal(String goalId) async {
+    await _repo.deleteSavingsGoal(goalId);
+    await _reload();
+    _scheduleBackgroundCloudSync();
+  }
+
+  // -------------------- DEBTS & RECEIVABLES (v2.0.0) --------------------
+  Future<void> addDebtRecord({
+    required String personName,
+    required DebtType type,
+    required double totalAmountDisplayCurrency,
+    DateTime? dueDate,
+    String? note,
+  }) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+
+    final totalUsd = CurrencyFormatter.convert(
+      amount: totalAmountDisplayCurrency,
+      fromCurrency: current.displayCurrency,
+      toCurrency: 'USD',
+    );
+
+    final debt = DebtRecord(
+      id: _uuid.v4(),
+      userId: current.user.id,
+      personName: personName.trim(),
+      type: type,
+      totalAmount: totalUsd,
+      paidAmount: 0,
+      currency: 'USD',
+      dueDate: dueDate,
+      note: note != null && note.trim().isNotEmpty ? note.trim() : null,
+      isSettled: false,
+      createdAt: DateTime.now(),
+    );
+    await _repo.insertDebtRecord(debt);
+    await _reload();
+    _scheduleBackgroundCloudSync();
+  }
+
+  /// Records a partial or full payment against a debt/receivable, optionally updating a wallet card.
+  Future<bool> recordDebtPayment({
+    required DebtRecord debt,
+    required double amountDisplayCurrency,
+    String? cardId,
+  }) async {
+    final current = state.valueOrNull;
+    if (current == null || amountDisplayCurrency <= 0) return false;
+
+    final amountUsd = CurrencyFormatter.convert(
+      amount: amountDisplayCurrency,
+      fromCurrency: current.displayCurrency,
+      toCurrency: 'USD',
+    );
+
+    if (cardId != null) {
+      final card = current.cardsById[cardId];
+      if (card == null) return false;
+      final isOutgoing = debt.type == DebtType.payable;
+      if (isOutgoing && card.isFrozen) return false;
+
+      final cardAmt = CurrencyFormatter.convert(
+        amount: amountUsd,
+        fromCurrency: 'USD',
+        toCurrency: card.currency,
+      );
+      if (isOutgoing && card.balance + 0.001 < cardAmt) return false;
+
+      final record = TransactionRecord(
+        id: _uuid.v4(),
+        userId: current.user.id,
+        cardId: card.id,
+        type: isOutgoing ? TransactionType.expense : TransactionType.income,
+        amount: cardAmt,
+        currency: card.currency,
+        merchantName: isOutgoing
+            ? 'Bayar Utang: ${debt.personName}'
+            : 'Terima Piutang: ${debt.personName}',
+        category: 'Debt & Loan',
+        note: debt.note,
+        status: TransactionStatus.completed,
+        createdAt: DateTime.now(),
+      );
+      await _repo.recordTransaction(record: record);
+    }
+
+    final nextPaid = (debt.paidAmount + amountUsd).clamp(0.0, debt.totalAmount);
+    final settled = nextPaid >= debt.totalAmount - 0.001;
+    await _repo.updateDebtRecord(
+      debt.copyWith(paidAmount: nextPaid, isSettled: settled),
+    );
+    await _reload();
+    _scheduleBackgroundCloudSync();
+    return true;
+  }
+
+  Future<void> markDebtSettled(DebtRecord debt) async {
+    await _repo.updateDebtRecord(
+      debt.copyWith(paidAmount: debt.totalAmount, isSettled: true),
+    );
+    await _reload();
+    _scheduleBackgroundCloudSync();
+  }
+
+  Future<void> deleteDebtRecord(String debtId) async {
+    await _repo.deleteDebtRecord(debtId);
+    await _reload();
+    _scheduleBackgroundCloudSync();
   }
 }

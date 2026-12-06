@@ -13,8 +13,12 @@ import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../../services/cloud_sync_service.dart';
 import '../../state/astralith_providers.dart';
+import '../debts/debts_screen.dart';
+import '../goals/savings_goals_screen.dart';
+import '../legal/privacy_policy_sheet.dart';
 import '../notifications/notifications_sheet.dart';
 import '../recipients/recipients_screen.dart';
+import '../scanner/receipt_scanner_sheet.dart';
 import '../security/pin_lock_screen.dart';
 import '../sync/cloud_sync_sheet.dart';
 import '../transfer/send_request_sheet.dart';
@@ -1034,6 +1038,250 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                   },
                 ),
                 const Divider(height: 1, color: AstralithColors.glassBorder),
+                // Smart Tools: Receipt Scanner, Savings Goals, Debts & Receivables
+                ListTile(
+                  leading: const AstralithIcon(
+                    AwesomeIcon.receipt,
+                    size: 22,
+                    color: AstralithColors.solarYellow,
+                  ),
+                  title: Text(
+                    s.scanReceipt,
+                    style: const TextStyle(
+                      color: AstralithColors.pureWhite,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  trailing: const AstralithIcon(
+                    AwesomeIcon.arrowRight,
+                    size: 18,
+                    color: AstralithColors.mutedDarkText,
+                  ),
+                  onTap: () {
+                    AstralithHaptics.light();
+                    final nav = Navigator.of(context);
+                    nav.pop();
+                    showModalBottomSheet(
+                      context: nav.context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (_) => const ReceiptScannerSheet(),
+                    );
+                  },
+                ),
+                const Divider(height: 1, color: AstralithColors.glassBorder),
+                ListTile(
+                  leading: const AstralithIcon(
+                    AwesomeIcon.sparkle,
+                    size: 22,
+                    color: AstralithColors.vibrantGreen,
+                  ),
+                  title: Text(
+                    s.savingsGoals,
+                    style: const TextStyle(
+                      color: AstralithColors.pureWhite,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  trailing: const AstralithIcon(
+                    AwesomeIcon.arrowRight,
+                    size: 18,
+                    color: AstralithColors.mutedDarkText,
+                  ),
+                  onTap: () {
+                    AstralithHaptics.light();
+                    final nav = Navigator.of(context);
+                    nav.pop();
+                    nav.push(
+                      MaterialPageRoute(
+                        builder: (_) => const SavingsGoalsScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(height: 1, color: AstralithColors.glassBorder),
+                ListTile(
+                  leading: const AstralithIcon(
+                    AwesomeIcon.people,
+                    size: 22,
+                    color: AstralithColors.skyCyan,
+                  ),
+                  title: Text(
+                    s.debtsAndLoans,
+                    style: const TextStyle(
+                      color: AstralithColors.pureWhite,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  trailing: const AstralithIcon(
+                    AwesomeIcon.arrowRight,
+                    size: 18,
+                    color: AstralithColors.mutedDarkText,
+                  ),
+                  onTap: () {
+                    AstralithHaptics.light();
+                    final nav = Navigator.of(context);
+                    nav.pop();
+                    nav.push(
+                      MaterialPageRoute(
+                        builder: (_) => const DebtsScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(height: 1, color: AstralithColors.glassBorder),
+                // Native Smart Daily Reminders
+                Builder(
+                  builder: (_) {
+                    final reminder = ref.watch(reminderProvider);
+                    return Column(
+                      children: [
+                        SwitchListTile(
+                          secondary: const AstralithIcon(
+                            AwesomeIcon.notificationBing,
+                            size: 22,
+                            color: AstralithColors.solarYellow,
+                          ),
+                          title: Text(
+                            s.smartReminders,
+                            style: const TextStyle(
+                              color: AstralithColors.pureWhite,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            reminder.enabled
+                                ? '${s.reminderTime}: ${reminder.formattedTime}'
+                                : s.smartRemindersDesc,
+                            style: const TextStyle(
+                              color: AstralithColors.mutedDarkText,
+                              fontSize: 12,
+                            ),
+                          ),
+                          value: reminder.enabled,
+                          activeColor: AstralithColors.vibrantGreen,
+                          onChanged: (enabled) async {
+                            AstralithHaptics.light();
+                            await ref.read(reminderProvider.notifier).toggle(
+                                  enabled,
+                                  languageCode: state.user.languageCode,
+                                );
+                          },
+                        ),
+                        if (reminder.enabled)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: () async {
+                                      final picked = await showTimePicker(
+                                        context: context,
+                                        initialTime: TimeOfDay(
+                                          hour: reminder.hour,
+                                          minute: reminder.minute,
+                                        ),
+                                      );
+                                      if (picked != null) {
+                                        await ref
+                                            .read(reminderProvider.notifier)
+                                            .setTime(
+                                              hour: picked.hour,
+                                              minute: picked.minute,
+                                              languageCode:
+                                                  state.user.languageCode,
+                                            );
+                                      }
+                                    },
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor:
+                                          AstralithColors.pureWhite,
+                                      side: BorderSide(
+                                        color: Colors.white.withOpacity(0.16),
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      '${s.reminderTime} (${reminder.formattedTime})',
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                OutlinedButton(
+                                  onPressed: () async {
+                                    AstralithHaptics.light();
+                                    await ref
+                                        .read(reminderProvider.notifier)
+                                        .sendTest(
+                                          languageCode: state.user.languageCode,
+                                        );
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor:
+                                        AstralithColors.vibrantGreen,
+                                    side: BorderSide(
+                                      color: AstralithColors.vibrantGreen
+                                          .withOpacity(0.45),
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    s.testNotification,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+                const Divider(height: 1, color: AstralithColors.glassBorder),
+                ListTile(
+                  leading: const AstralithIcon(
+                    AwesomeIcon.shieldTick,
+                    size: 22,
+                    color: AstralithColors.mutedDarkText,
+                  ),
+                  title: Text(
+                    s.privacyPolicy,
+                    style: const TextStyle(
+                      color: AstralithColors.pureWhite,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  trailing: const AstralithIcon(
+                    AwesomeIcon.arrowRight,
+                    size: 18,
+                    color: AstralithColors.mutedDarkText,
+                  ),
+                  onTap: () {
+                    AstralithHaptics.light();
+                    final nav = Navigator.of(context);
+                    nav.pop();
+                    showModalBottomSheet(
+                      context: nav.context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (_) => PrivacyPolicySheet(
+                        languageCode: state.user.languageCode,
+                      ),
+                    );
+                  },
+                ),
+                const Divider(height: 1, color: AstralithColors.glassBorder),
                 ListTile(
                   leading: const AstralithIcon(
                     AwesomeIcon.logout,
@@ -1065,6 +1313,26 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                     await notifier.signOutAccount();
                   },
                 ),
+                const Divider(height: 1, color: AstralithColors.glassBorder),
+                ListTile(
+                  leading: const AstralithIcon(
+                    AwesomeIcon.trash,
+                    size: 22,
+                    color: AstralithColors.errorRed,
+                  ),
+                  title: Text(
+                    s.deleteAccountPermanently,
+                    style: const TextStyle(
+                      color: AstralithColors.errorRed,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onTap: () {
+                    AstralithHaptics.medium();
+                    _confirmDeleteAccountPermanently(context, ref, state);
+                  },
+                ),
               ],
             ),
           ),
@@ -1072,5 +1340,101 @@ class _ProfileSettingsSheet extends ConsumerWidget {
       ),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteAccountPermanently(
+    BuildContext context,
+    WidgetRef ref,
+    AstralithState state,
+  ) async {
+    final s = state.strings;
+    final ctrl = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dlgCtx) => StatefulBuilder(
+        builder: (dlgCtx, setDlgState) {
+          final matches =
+              ctrl.text.trim().toUpperCase() == s.deleteConfirmKeyword;
+          return AlertDialog(
+            backgroundColor: const Color(0xFF1F1F24),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+            ),
+            title: Text(
+              s.deleteAccountPermanently,
+              style: const TextStyle(
+                color: AstralithColors.errorRed,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  s.deleteAccountWarning,
+                  style: const TextStyle(
+                    color: AstralithColors.mutedDarkText,
+                    fontSize: 13,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: ctrl,
+                  onChanged: (_) => setDlgState(() {}),
+                  style: const TextStyle(
+                    color: AstralithColors.pureWhite,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: s.deleteConfirmKeyword,
+                    hintStyle:
+                        const TextStyle(color: AstralithColors.mutedDarkText),
+                    filled: true,
+                    fillColor: Colors.black.withOpacity(0.3),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dlgCtx).pop(false),
+                child: Text(
+                  s.cancel,
+                  style: const TextStyle(color: AstralithColors.mutedDarkText),
+                ),
+              ),
+              ElevatedButton(
+                onPressed: matches ? () => Navigator.of(dlgCtx).pop(true) : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AstralithColors.errorRed,
+                  foregroundColor: AstralithColors.pureWhite,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Text(
+                  s.delete,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    ctrl.dispose();
+
+    if (confirmed == true) {
+      AstralithHaptics.medium();
+      if (context.mounted) Navigator.of(context).pop();
+      await ref.read(astralithProvider.notifier).deleteAccountPermanently();
+    }
   }
 }
