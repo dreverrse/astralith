@@ -805,7 +805,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
 
               const SizedBox(height: 14),
 
-              // 5. Recurring Bills Entry Card (Native InkWell - Instant Tap Response)
+              // 5. Recurring Bills Entry Card (Cohesive Gradient Glass + Responsive Layout)
               Material(
                 color: Colors.transparent,
                 child: InkWell(
@@ -818,58 +818,137 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                       ),
                     );
                   },
-                  child: _GlassSectionCard(
-                    title: s.recurringBills,
-                    child: Row(
+                  child: Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color.alphaBlend(
+                            AstralithColors.solarYellow.withOpacity(0.11),
+                            const Color(0xFF1F1F25),
+                          ),
+                          const Color(0xFF16161A),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: AstralithColors.solarYellow.withOpacity(0.24),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: AstralithColors.solarYellow.withOpacity(0.14),
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: const AstralithIcon(
-                            AwesomeIcon.repeat,
-                            color: AstralithColors.solarYellow,
-                            size: 21,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                CurrencyFormatter.formatInline(
-                                  state.monthlyRecurringCommitment,
-                                  currency: state.displayCurrency,
-                                  languageCode: state.user.languageCode,
-                                  compact: true,
-                                ),
-                                style: AstralithTheme.numericStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${state.recurringBills.where((b) => b.isActive).length} · ${s.recurringSubtitle}',
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                s.recurringBills,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: AstralithColors.mutedDarkText,
-                                  fontSize: 12,
+                                  color: AstralithColors.pureWhite,
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AstralithColors.solarYellow
+                                    .withOpacity(0.15),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${state.recurringBills.where((b) => b.isActive).length} ${s.activeLabel}',
+                                style: const TextStyle(
+                                  color: AstralithColors.solarYellow,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const AstralithIcon(
-                          AwesomeIcon.arrowRight,
-                          size: 18,
-                          color: AstralithColors.mutedDarkText,
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: AstralithColors.solarYellow
+                                    .withOpacity(0.16),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: AstralithColors.solarYellow
+                                      .withOpacity(0.28),
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: const AstralithIcon(
+                                AwesomeIcon.repeat,
+                                color: AstralithColors.solarYellow,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      CurrencyFormatter.formatInline(
+                                        state.monthlyRecurringCommitment,
+                                        currency: state.displayCurrency,
+                                        languageCode: state.user.languageCode,
+                                        compact: true,
+                                      ),
+                                      maxLines: 1,
+                                      style: AstralithTheme.numericStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    s.recurringSubtitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AstralithColors.mutedDarkText,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.06),
+                                shape: BoxShape.circle,
+                              ),
+                              alignment: Alignment.center,
+                              child: const AstralithIcon(
+                                AwesomeIcon.arrowRight,
+                                size: 15,
+                                color: AstralithColors.mutedDarkText,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
