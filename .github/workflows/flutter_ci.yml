@@ -111,21 +111,24 @@ jobs:
           fi
 
       - name: Decode Permanent Android Release Keystore
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_B64" | base64 --decode > android/app/astralith-release.jks
-          cat <<EOF > android/key.properties
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > android/app/astralith-release.jks
+            cat <<EOF > android/key.properties
           storePassword=$KEYSTORE_PASS
           keyPassword=$KEY_PASS
           keyAlias=$KEY_ALIAS
           storeFile=astralith-release.jks
           EOF
-          echo "Configured permanent release signing keystore."
+            echo "Configured permanent release signing keystore."
+          else
+            echo "No release keystore secret found; falling back to debug signing."
+          fi
 
       - name: Generate Astralith App Launcher Icons from assets/images/astralith_logo.jpg
         run: |
@@ -220,10 +223,14 @@ jobs:
           retention-days: 30
 
       - name: Auto-Publish APK & version.json to Vercel Website Repo (dreverrse/astralith-web)
-        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.WEB_REPO_TOKEN != '' }}
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
         env:
           WEB_REPO_TOKEN: ${{ secrets.WEB_REPO_TOKEN }}
         run: |
+          if [ -z "$WEB_REPO_TOKEN" ]; then
+            echo "WEB_REPO_TOKEN not set; skipping website auto-publish."
+            exit 0
+          fi
           python3 - << 'PY'
           import datetime, json, os, re, shutil, subprocess
 
