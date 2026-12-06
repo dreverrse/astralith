@@ -32,10 +32,12 @@ class HomeScreen extends ConsumerWidget {
     super.key,
     required this.onNavigateToCards,
     required this.onNavigateToInsights,
+    this.onReplayTutorial,
   });
 
   final VoidCallback onNavigateToCards;
   final VoidCallback onNavigateToInsights;
+  final VoidCallback? onReplayTutorial;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -475,7 +477,9 @@ class HomeScreen extends ConsumerWidget {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const _ProfileSettingsSheet(),
+      builder: (_) => _ProfileSettingsSheet(
+        onReplayTutorial: onReplayTutorial,
+      ),
     );
   }
 }
@@ -539,7 +543,9 @@ class _QuickActionPill extends StatelessWidget {
 }
 
 class _ProfileSettingsSheet extends ConsumerWidget {
-  const _ProfileSettingsSheet();
+  const _ProfileSettingsSheet({this.onReplayTutorial});
+
+  final VoidCallback? onReplayTutorial;
 
   Future<void> _pickProfilePhoto(
     BuildContext context,
@@ -1456,6 +1462,25 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                       );
                                     },
                                   ),
+                                  if (onReplayTutorial != null) ...[
+                                    Divider(
+                                      height: 1,
+                                      indent: 58,
+                                      color: Colors.white.withOpacity(0.07),
+                                    ),
+                                    _SettingsActionRow(
+                                      icon: AwesomeIcon.note,
+                                      iconColor: AstralithColors.astralViolet,
+                                      title: s.appTutorialTitle,
+                                      subtitle: s.appTutorialSubtitle,
+                                      compact: compact,
+                                      onTap: () {
+                                        AstralithHaptics.light();
+                                        Navigator.of(context).pop();
+                                        onReplayTutorial?.call();
+                                      },
+                                    ),
+                                  ],
                                   Divider(
                                     height: 1,
                                     indent: 58,

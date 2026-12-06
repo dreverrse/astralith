@@ -8,6 +8,7 @@ import '../auth/login_screen.dart';
 import '../cards/cards_screen.dart';
 import '../home/home_screen.dart';
 import '../insights/insights_screen.dart';
+import '../onboarding/app_tutorial_overlay.dart';
 import '../security/pin_lock_screen.dart';
 import '../update/app_update_sheet.dart';
 import 'widgets/floating_pill_dock.dart';
@@ -29,8 +30,40 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
   final ValueNotifier<double> _pagePosition = ValueNotifier<double>(1.0);
   bool _isAnimatingToPage = false;
   bool _didAutoCheckUpdates = false;
+  bool _didCheckTutorial = false;
+  bool _showTutorial = false;
   DateTime? _lastUpdateCheckAt;
   DateTime? _lastBackPressedAt;
+
+  void _maybeShowFirstTimeTutorial(AstralithState state) {
+    if (!state.user.isAuthenticated || state.isLocked || _didCheckTutorial) {
+      return;
+    }
+    _didCheckTutorial = true;
+    AppTutorialStorage.hasSeen().then((seen) {
+      if (seen || !mounted) return;
+      Future<void>.delayed(const Duration(milliseconds: 480), () {
+        if (!mounted) return;
+        final current = ref.read(astralithProvider).valueOrNull;
+        if (current == null ||
+            !current.user.isAuthenticated ||
+            current.isLocked) {
+          return;
+        }
+        setState(() => _showTutorial = true);
+      });
+    });
+  }
+
+  void _replayTutorial() {
+    if (!mounted) return;
+    setState(() => _showTutorial = true);
+  }
+
+  void _completeTutorial() {
+    if (!mounted) return;
+    setState(() => _showTutorial = false);
+  }
 
   void _maybeAutoCheckUpdates(AstralithState state, {bool force = false}) {
     if (!state.user.isAuthenticated) return;
@@ -50,7 +83,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
         final res = await ref
             .read(appUpdateProvider.notifier)
             .checkForUpdates(languageCode: state.user.languageCode);
-        if (!mounted) return;
+        if (!mounted || _showTutorial) return;
         final dismissed = ref.read(appUpdateProvider).dismissedVersion;
         if (res.hasUpdate &&
             res.release != null &&
@@ -117,6 +150,13 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
   }
 
   void _handleBackNavigation(AstralithState state) {
+    if (_showTutorial) {
+      AstralithHaptics.light();
+      AppTutorialStorage.markSeen();
+      setState(() => _showTutorial = false);
+      return;
+    }
+
     if (state.activeTabIndex != 1) {
       AstralithHaptics.light();
       _animateToPage(1);
@@ -179,6 +219,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
       ),
       data: (state) {
         if (state.user.isAuthenticated && !state.isLocked) {
+          _maybeShowFirstTimeTutorial(state);
           _maybeAutoCheckUpdates(state);
         }
         final Widget activeScreen;
@@ -224,6 +265,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                         child: HomeScreen(
                           onNavigateToCards: () => _animateToPage(2),
                           onNavigateToInsights: () => _animateToPage(0),
+                          onReplayTutorial: _replayTutorial,
                         ),
                       ),
                       const _KeepAliveTab(child: CardsScreen()),
@@ -242,6 +284,14 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                       ),
                     ),
                   ),
+                  if (_showTutorial)
+                    Positioned.fill(
+                      child: AppTutorialOverlay(
+                        languageCode: state.user.languageCode,
+                        onSwitchTab: _animateToPage,
+                        onFinish: _completeTutorial,
+                      ),
+                    ),
                 ],
               ),
             ),

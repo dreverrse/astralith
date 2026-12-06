@@ -358,4 +358,11 @@ class AppStrings {
       isId ? (n == 0 ? 'Belum ada target' : '$n target aktif') : (n == 0 ? 'No goals yet' : '$n active');
   String activeDebtsCount(int n) =>
       isId ? (n == 0 ? 'Semua lunas' : '$n belum lunas') : (n == 0 ? 'All settled' : '$n unpaid');
+
+  // v2.2.0: Interactive First-Time App Tutorial
+  String get appTutorialTitle =>
+      isId ? 'Panduan Penggunaan' : 'App Guide & Tutorial';
+  String get appTutorialSubtitle => isId
+      ? 'Lihat tur interaktif cara pakai Astralith'
+      : 'Replay interactive Astralith walkthrough';
 }
