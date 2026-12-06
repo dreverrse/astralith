@@ -4,7 +4,7 @@ import '../theme/astralith_theme.dart';
 import '../utils/currency_formatter.dart';
 
 /// Displays tabular money typography with smooth animated rolling numbers
-/// and optional bilingual compact suffixes (ID: jt/M/T, EN: M/B/T).
+/// and optional bilingual compact suffixes for values >= 10^9 (ID: M/T, EN: B/T).
 class AstralithMoneyText extends StatelessWidget {
   const AstralithMoneyText({
     super.key,

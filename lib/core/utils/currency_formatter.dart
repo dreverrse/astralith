@@ -16,13 +16,13 @@ class MoneyParts {
   final String suffixUnit;
 }
 
-/// Multi-currency formatter supporting USD & IDR with bilingual compact units:
-/// - Indonesian ('id'): jt (10^6), M (10^9), T (10^12)
-/// - English ('en'): M (10^6), B (10^9), T (10^12)
+/// Multi-currency formatter supporting USD & IDR with bilingual compact units
+/// ONLY for values above millions (>= 10^9):
+/// - Indonesian ('id'): M (10^9), T (10^12) — jutaan tampil penuh tanpa singkatan 'jt'
+/// - English ('en'): B (10^9), T (10^12) — millions display in full
 abstract final class CurrencyFormatter {
   static const double usdToIdrRate = 16000.0;
 
-  static const double _million = 1e6;
   static const double _billion = 1e9;
   static const double _trillion = 1e12;
 
@@ -58,9 +58,6 @@ abstract final class CurrencyFormatter {
     }
     if (absVal >= _billion) {
       return (scaled: absVal / _billion, unit: isId ? ' M' : ' B');
-    }
-    if (absVal >= _million) {
-      return (scaled: absVal / _million, unit: isId ? ' jt' : ' M');
     }
     return null;
   }
@@ -141,7 +138,7 @@ abstract final class CurrencyFormatter {
     );
   }
 
-  /// Formats transaction row amount (compacts values >= 1M cleanly into jt/M/B/T).
+  /// Formats transaction row amount (millions display in full; compacts values >= 1B into M/B/T).
   static String formatTransactionRow(
     double amount, {
     required String currency,
@@ -152,7 +149,7 @@ abstract final class CurrencyFormatter {
     final isIdr = currency.toUpperCase() == 'IDR';
     final absVal = amount.abs();
 
-    if (compact && absVal >= _million) {
+    if (compact && absVal >= _billion) {
       final parts = splitParts(
         absVal,
         currency: currency,
@@ -183,7 +180,7 @@ abstract final class CurrencyFormatter {
     String languageCode = 'en',
     bool compact = false,
   }) {
-    if (compact && amount.abs() >= _million) {
+    if (compact && amount.abs() >= _billion) {
       final parts = splitParts(
         amount,
         currency: currency,

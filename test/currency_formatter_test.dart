@@ -11,7 +11,7 @@ void main() {
       expect(parts.suffixUnit, '');
     });
 
-    test('formats compact Indonesian units: jt, M, T', () {
+    test('displays millions in full and compacts Indonesian units >= 1B: M, T', () {
       expect(
         CurrencyFormatter.formatInline(
           125670880,
@@ -19,7 +19,7 @@ void main() {
           languageCode: 'id',
           compact: true,
         ),
-        'Rp 125,67 jt',
+        'Rp 125.670.880',
       );
       expect(
         CurrencyFormatter.formatInline(
@@ -41,7 +41,7 @@ void main() {
       );
     });
 
-    test('formats compact English units: M, B, T', () {
+    test('displays millions in full and compacts English units >= 1B: B, T', () {
       expect(
         CurrencyFormatter.formatInline(
           125670880,
@@ -49,7 +49,7 @@ void main() {
           languageCode: 'en',
           compact: true,
         ),
-        'Rp 125.67 M',
+        'Rp 125.670.880',
       );
       expect(
         CurrencyFormatter.formatInline(
@@ -87,16 +87,25 @@ void main() {
           isIncome: true,
           languageCode: 'id',
         ),
-        '+Rp 32 jt',
+        '+Rp 32.000.000',
       );
       expect(
         CurrencyFormatter.formatTransactionRow(
-          32000000,
+          2500000000,
+          currency: 'IDR',
+          isIncome: true,
+          languageCode: 'id',
+        ),
+        '+Rp 2,5 M',
+      );
+      expect(
+        CurrencyFormatter.formatTransactionRow(
+          2500000000,
           currency: 'IDR',
           isIncome: true,
           languageCode: 'en',
         ),
-        '+Rp 32 M',
+        '+Rp 2.5 B',
       );
     });
 

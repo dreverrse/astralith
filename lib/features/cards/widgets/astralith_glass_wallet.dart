@@ -510,7 +510,7 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                                                               .languageCode,
                                                           compact: shownAmount
                                                                   .abs() >=
-                                                              1e6,
+                                                              1e9,
                                                           fontSize: 34,
                                                           fontWeight:
                                                               FontWeight.w700,
