@@ -325,9 +325,12 @@ class SavingsGoalsScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () async {
-                    final target = ThousandsInputFormatter.parse(targetCtrl.text);
+                    final target =
+                        ThousandsSeparatorInputFormatter.parse(targetCtrl.text) ??
+                            0;
                     final initial =
-                        ThousandsInputFormatter.parse(initialCtrl.text);
+                        ThousandsSeparatorInputFormatter.parse(initialCtrl.text) ??
+                            0;
                     if (titleCtrl.text.trim().isEmpty || target <= 0) {
                       AstralithHaptics.error();
                       return;
@@ -474,7 +477,8 @@ class SavingsGoalsScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: () async {
-                  final amt = ThousandsInputFormatter.parse(amtCtrl.text);
+                  final amt =
+                      ThousandsSeparatorInputFormatter.parse(amtCtrl.text) ?? 0;
                   if (amt <= 0) {
                     AstralithHaptics.error();
                     return;
@@ -532,7 +536,8 @@ class SavingsGoalsScreen extends ConsumerWidget {
       keyboardType: isNumeric
           ? const TextInputType.numberWithOptions(decimal: true)
           : TextInputType.text,
-      inputFormatters: isNumeric ? [ThousandsInputFormatter()] : null,
+      inputFormatters:
+          isNumeric ? const [ThousandsSeparatorInputFormatter()] : null,
       style: const TextStyle(
         color: AstralithColors.pureWhite,
         fontSize: 14.5,

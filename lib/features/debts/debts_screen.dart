@@ -298,7 +298,9 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () async {
-                    final amt = ThousandsInputFormatter.parse(amtCtrl.text);
+                    final amt =
+                        ThousandsSeparatorInputFormatter.parse(amtCtrl.text) ??
+                            0;
                     if (nameCtrl.text.trim().isEmpty || amt <= 0) {
                       AstralithHaptics.error();
                       return;
@@ -350,7 +352,10 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
       toCurrency: state.displayCurrency,
     );
     final amtCtrl = TextEditingController(
-      text: ThousandsInputFormatter.formatDigits(remDisplay.round().toString()),
+      text: ThousandsSeparatorInputFormatter.formatInitial(
+        remDisplay,
+        isIdr: state.displayCurrency == 'IDR',
+      ),
     );
     String? cardId = state.cards.isNotEmpty ? state.cards.first.id : null;
     bool updateWallet = true;
@@ -453,7 +458,8 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: () async {
-                  final amt = ThousandsInputFormatter.parse(amtCtrl.text);
+                  final amt =
+                      ThousandsSeparatorInputFormatter.parse(amtCtrl.text) ?? 0;
                   if (amt <= 0) {
                     AstralithHaptics.error();
                     return;
@@ -511,7 +517,8 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
       keyboardType: isNumeric
           ? const TextInputType.numberWithOptions(decimal: true)
           : TextInputType.text,
-      inputFormatters: isNumeric ? [ThousandsInputFormatter()] : null,
+      inputFormatters:
+          isNumeric ? const [ThousandsSeparatorInputFormatter()] : null,
       style: const TextStyle(
         color: AstralithColors.pureWhite,
         fontSize: 14.5,

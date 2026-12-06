@@ -98,15 +98,11 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
             ? parsed.category
             : 'General';
         if (parsed.totalAmount != null && parsed.totalAmount! > 0) {
-          final isWhole =
-              (parsed.totalAmount! - parsed.totalAmount!.truncateToDouble())
-                      .abs() <
-                  0.005;
-          _amountCtrl.text = isWhole
-              ? ThousandsInputFormatter.formatDigits(
-                  parsed.totalAmount!.round().toString(),
-                )
-              : parsed.totalAmount!.toStringAsFixed(2);
+          _amountCtrl.text = ThousandsSeparatorInputFormatter.formatInitial(
+            parsed.totalAmount!,
+            isIdr: ref.read(astralithProvider).valueOrNull?.displayCurrency ==
+                'IDR',
+          );
         }
       });
     } catch (e) {
@@ -124,7 +120,7 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
     if (state == null || _selectedCardId == null) return;
     final isId = state.user.languageCode == 'id';
 
-    final amount = ThousandsInputFormatter.parse(_amountCtrl.text);
+    final amount = ThousandsSeparatorInputFormatter.parse(_amountCtrl.text) ?? 0;
     final merchant = _merchantCtrl.text.trim();
     if (merchant.isEmpty || amount <= 0) {
       AstralithHaptics.error();
@@ -353,7 +349,7 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                 label: '${isId ? 'Total' : 'Total Amount'} ($sym)',
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                formatters: [ThousandsInputFormatter()],
+                formatters: const [ThousandsSeparatorInputFormatter()],
               ),
               const SizedBox(height: 10),
               Row(
@@ -498,7 +494,7 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
     required TextEditingController controller,
     required String label,
     TextInputType? keyboardType,
-    List<ThousandsInputFormatter>? formatters,
+    List<ThousandsSeparatorInputFormatter>? formatters,
   }) {
     return TextField(
       controller: controller,
