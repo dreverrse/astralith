@@ -10,11 +10,10 @@ import '../home/home_screen.dart';
 import '../insights/insights_screen.dart';
 import '../security/pin_lock_screen.dart';
 import '../update/app_update_sheet.dart';
-import '../welcome/welcome_screen.dart';
 import 'widgets/floating_pill_dock.dart';
 
-/// Ultra-smooth 60/120 FPS Gesture-First App Shell (v1.6.0):
-/// - Shows branded WelcomeScreen during initial boot & first-time onboarding (no cold spinner).
+/// Ultra-smooth 60/120 FPS Gesture-First App Shell (v2.1.3):
+/// - Opens directly into the Login/Register screen when unauthenticated (no separate Welcome page).
 /// - Smart Android Back handling (Insights/Cards -> Home; Home -> double-back to exit).
 /// - All 3 main tabs stay alive in memory for instant switching.
 class AstralithShell extends ConsumerStatefulWidget {
@@ -29,7 +28,6 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
   late final PageController _pageController;
   final ValueNotifier<double> _pagePosition = ValueNotifier<double>(1.0);
   bool _isAnimatingToPage = false;
-  bool _dismissedWelcome = false;
   bool _didAutoCheckUpdates = false;
   DateTime? _lastUpdateCheckAt;
   DateTime? _lastBackPressedAt;
@@ -164,11 +162,8 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
     final asyncState = ref.watch(astralithProvider);
 
     return asyncState.when(
-      // Branded Welcome Page while local DB initializes (no cold loading spinner!)
-      loading: () => const WelcomeScreen(
-        key: ValueKey('welcome_boot'),
-        isBooting: true,
-      ),
+      // Minimal obsidian emblem while local DB initializes (<300ms)
+      loading: () => const _MinimalBootScreen(),
       error: (err, _) => Scaffold(
         backgroundColor: AstralithColors.obsidianBg,
         body: Center(
@@ -188,30 +183,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
         }
         final Widget activeScreen;
         if (!state.user.isAuthenticated) {
-          if (!_dismissedWelcome) {
-            activeScreen = WelcomeScreen(
-              key: const ValueKey('welcome_ready'),
-              isBooting: false,
-              languageCode: state.user.languageCode,
-              onGetStarted: () => setState(() => _dismissedWelcome = true),
-              onToggleLanguage: () {
-                final next = state.user.languageCode == 'id' ? 'en' : 'id';
-                ref.read(astralithProvider.notifier).setLanguage(next);
-              },
-            );
-          } else {
-            activeScreen = PopScope(
-              key: const ValueKey('login_screen_scope'),
-              canPop: false,
-              onPopInvokedWithResult: (didPop, _) {
-                if (!didPop) {
-                  AstralithHaptics.light();
-                  setState(() => _dismissedWelcome = false);
-                }
-              },
-              child: const LoginScreen(key: ValueKey('login_screen')),
-            );
-          }
+          activeScreen = const LoginScreen(key: ValueKey('login_screen'));
         } else if (state.isLocked && state.user.hasPin) {
           activeScreen = const PinLockScreen(
             key: ValueKey('pin_lock_screen'),
@@ -305,5 +277,44 @@ class _KeepAliveTabState extends State<_KeepAliveTab>
   Widget build(BuildContext context) {
     super.build(context);
     return RepaintBoundary(child: widget.child);
+  }
+}
+
+class _MinimalBootScreen extends StatelessWidget {
+  const _MinimalBootScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF050507),
+      body: Center(
+        child: Container(
+          width: 74,
+          height: 74,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.black,
+            border: Border.all(
+              color: Colors.white.withOpacity(0.18),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.white.withOpacity(0.08),
+                blurRadius: 32,
+                spreadRadius: 2,
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.all(6),
+          child: ClipOval(
+            child: Image.asset(
+              'assets/images/astralith_logo.jpg',
+              fit: BoxFit.cover,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
