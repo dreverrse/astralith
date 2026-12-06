@@ -279,7 +279,7 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
       ),
     );
     if (confirmed == true) {
-      AstralithHaptics.heavy();
+      AstralithHaptics.medium();
       await ref.read(cloudSyncProvider.notifier).wipeCloudAndLocalData();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

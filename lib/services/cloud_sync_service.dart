@@ -659,7 +659,7 @@ class CloudSyncService {
       await _repository.resetVaultToClean(includeStarterWallet: true);
 
       if (client != null && authUser != null) {
-        return syncNow(pushLocalAsSourceOfTruth: true, pullRemote: false);
+        return await syncNow(pushLocalAsSourceOfTruth: true, pullRemote: false);
       }
       return CloudSyncSnapshot(
         status: SyncStatus.idle,
