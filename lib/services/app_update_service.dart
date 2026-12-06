@@ -330,7 +330,7 @@ class AppUpdateService {
         );
       }
 
-      return installLocalApk(targetFile.path);
+      return await installLocalApk(targetFile.path);
     } catch (e) {
       return ApkInstallResult(status: 'error', message: e.toString());
     } finally {
