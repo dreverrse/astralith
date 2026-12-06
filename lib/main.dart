@@ -4,15 +4,27 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/astralith_theme.dart';
 import 'features/shell/astralith_shell.dart';
+import 'services/telemetry_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Prevent unhandled async platform/font errors from force-closing the app
+  // and report anonymous error diagnostics to developer console when online.
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.presentError(details);
+    TelemetryService.instance.reportError(
+      details.exception,
+      details.stack,
+      context: details.context?.toDescription() ?? 'flutter_error',
+    );
   };
   PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    TelemetryService.instance.reportError(
+      error,
+      stack,
+      context: 'platform_dispatcher',
+    );
     return true;
   };
 

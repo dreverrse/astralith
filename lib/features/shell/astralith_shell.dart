@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/utils/haptics.dart';
+import '../../services/telemetry_service.dart';
 import '../../state/astralith_providers.dart';
 import '../auth/login_screen.dart';
 import '../cards/cards_screen.dart';
@@ -30,11 +31,33 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
   final ValueNotifier<double> _pagePosition = ValueNotifier<double>(1.0);
   bool _isAnimatingToPage = false;
   bool _didAutoCheckUpdates = false;
+  bool _didSendInitialTelemetry = false;
   bool _didCheckTutorial = false;
   bool _showTutorial = false;
   final TutorialTargets _tutorialTargets = TutorialTargets();
   DateTime? _lastUpdateCheckAt;
   DateTime? _lastBackPressedAt;
+
+  void _maybeSendTelemetry(AstralithState state, {bool force = false}) {
+    if (!force && _didSendInitialTelemetry) return;
+    _didSendInitialTelemetry = true;
+    Future<void>.delayed(Duration(seconds: force ? 1 : 3), () async {
+      if (!mounted) return;
+      try {
+        await ref.read(cloudSyncProvider.notifier).ensureInitialized();
+      } catch (_) {}
+      if (!mounted) return;
+      final cur = ref.read(astralithProvider).valueOrNull ?? state;
+      await TelemetryService.instance.sendHeartbeat(
+        languageCode: cur.user.languageCode,
+        primaryCurrency: cur.displayCurrency,
+        isAuthenticated: cur.user.isAuthenticated,
+        isDemoMode: cur.user.isDemoMode,
+        force: force,
+      );
+      await ref.read(announcementsProvider.notifier).refresh();
+    });
+  }
 
   void _maybeShowFirstTimeTutorial(AstralithState state) {
     if (!state.user.isAuthenticated || state.isLocked || _didCheckTutorial) {
@@ -116,6 +139,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
       final current = ref.read(astralithProvider).valueOrNull;
       if (current != null && current.user.isAuthenticated && !current.isLocked) {
         _maybeAutoCheckUpdates(current, force: true);
+        _maybeSendTelemetry(current, force: true);
       }
     }
   }
@@ -219,6 +243,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
         ),
       ),
       data: (state) {
+        _maybeSendTelemetry(state);
         if (state.user.isAuthenticated && !state.isLocked) {
           _maybeShowFirstTimeTutorial(state);
           _maybeAutoCheckUpdates(state);

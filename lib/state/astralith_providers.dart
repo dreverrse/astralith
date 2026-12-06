@@ -20,6 +20,7 @@ import '../services/auth_service.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/reminder_service.dart';
 import '../services/security_service.dart';
+import '../services/telemetry_service.dart';
 
 class BudgetAlert {
   const BudgetAlert({
@@ -411,6 +412,21 @@ class AppUpdateNotifier extends Notifier<AppUpdateState> {
 
   void dismissVersion(String version) {
     state = state.copyWith(dismissedVersion: version);
+  }
+}
+
+final announcementsProvider =
+    NotifierProvider<AnnouncementsNotifier, List<AppAnnouncement>>(
+  AnnouncementsNotifier.new,
+);
+
+class AnnouncementsNotifier extends Notifier<List<AppAnnouncement>> {
+  @override
+  List<AppAnnouncement> build() => const [];
+
+  Future<void> refresh() async {
+    final items = await TelemetryService.instance.fetchActiveAnnouncements();
+    state = items;
   }
 }
 

@@ -61,7 +61,13 @@ class NotificationsSheet extends ConsumerWidget {
     final updateRelease = updateState.lastResult?.release;
     final hasUpdate = updateState.hasUpdate && updateRelease != null;
 
+    final visibleAnnouncements = ref
+        .watch(announcementsProvider)
+        .where((a) => !state.dismissedNotificationIds.contains('ann_${a.id}'))
+        .toList();
+
     final hasAny = hasUpdate ||
+        visibleAnnouncements.isNotEmpty ||
         visibleBudgetAlerts.isNotEmpty ||
         visibleBills.isNotEmpty ||
         visibleTxs.isNotEmpty;
@@ -278,6 +284,47 @@ class NotificationsSheet extends ConsumerWidget {
                           ),
                         ),
                       ),
+                    ],
+
+                    // 0.5 Developer Broadcast Announcements
+                    if (visibleAnnouncements.isNotEmpty) ...[
+                      _SectionLabel(title: s.developerAnnouncements),
+                      ...visibleAnnouncements.map((ann) {
+                        final id = 'ann_${ann.id}';
+                        final isUnread = !state.readNotificationIds.contains(id);
+                        final accent = switch (ann.severity) {
+                          'warning' => AstralithColors.warningAmber,
+                          'update' => AstralithColors.vibrantGreen,
+                          _ => AstralithColors.skyCyan,
+                        };
+                        final icon = switch (ann.severity) {
+                          'warning' => AwesomeIcon.warning,
+                          'update' => AwesomeIcon.sparkle,
+                          _ => AwesomeIcon.notificationBing,
+                        };
+                        final body = ann.bodyFor(state.user.languageCode);
+                        return Dismissible(
+                          key: ValueKey(id),
+                          direction: DismissDirection.endToStart,
+                          onDismissed: (_) => notifier.dismissNotification(id),
+                          background: _dismissBg(),
+                          child: _NotificationTile(
+                            isUnread: isUnread,
+                            icon: icon,
+                            iconColor: accent,
+                            title: ann.titleFor(state.user.languageCode),
+                            subtitle: body.isNotEmpty
+                                ? body
+                                : DateFormat('MMM d, HH:mm')
+                                    .format(ann.createdAt),
+                            onTap: () {
+                              AstralithHaptics.light();
+                              notifier.markNotificationRead(id);
+                            },
+                          ),
+                        );
+                      }),
+                      const SizedBox(height: 12),
                     ],
 
                     // 1. Budget Alerts

@@ -402,4 +402,8 @@ class AppStrings {
       _ => trimmed,
     };
   }
+
+  // v2.3.0: Developer Announcements
+  String get developerAnnouncements =>
+      isId ? 'Info & Pengumuman' : 'Announcements';
 }

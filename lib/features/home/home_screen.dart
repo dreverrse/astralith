@@ -58,7 +58,16 @@ class HomeScreen extends ConsumerWidget {
 
     final s = state.strings;
     final hasAppUpdate = ref.watch(appUpdateProvider).hasUpdate;
-    final unreadCount = state.unreadNotificationCount + (hasAppUpdate ? 1 : 0);
+    final unreadAnnouncements = ref
+        .watch(announcementsProvider)
+        .where(
+          (a) =>
+              !state.dismissedNotificationIds.contains('ann_${a.id}') &&
+              !state.readNotificationIds.contains('ann_${a.id}'),
+        )
+        .length;
+    final unreadCount =
+        state.unreadNotificationCount + (hasAppUpdate ? 1 : 0) + unreadAnnouncements;
 
     return Stack(
       children: [
@@ -516,6 +525,7 @@ class HomeScreen extends ConsumerWidget {
     ref
         .read(appUpdateProvider.notifier)
         .checkForUpdates(languageCode: state.user.languageCode);
+    ref.read(announcementsProvider.notifier).refresh();
 
     final elapsed = DateTime.now().difference(started).inMilliseconds;
     if (elapsed < 420) {
