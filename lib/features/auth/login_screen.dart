@@ -30,6 +30,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   bool _isLoadingGoogle = false;
   bool _isLoadingEmail = false;
   String? _errorText;
+  String? _infoText;
 
   late final AnimationController _floatController;
 
@@ -57,6 +58,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     setState(() {
       _isLoadingGoogle = true;
       _errorText = null;
+      _infoText = null;
     });
 
     final authService = ref.read(authServiceProvider);
@@ -68,6 +70,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
     if (!mounted) return;
     setState(() => _isLoadingGoogle = false);
+
+    if (result.status == GoogleAuthStatus.oauthRedirected) {
+      setState(() {
+        _infoText = ref.read(astralithProvider).valueOrNull?.strings.googleOAuthRedirected ??
+            'Complete Google sign-in in your browser to sync automatically.';
+      });
+      return;
+    }
 
     if (result.status == GoogleAuthStatus.success && result.email != null) {
       AstralithHaptics.success();
@@ -81,8 +91,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
 
     if (result.status == GoogleAuthStatus.needsFallbackPicker) {
-      // Sideloaded APK without Google Cloud SHA-1 yet -> show smooth Google account sheet
-      _showGoogleAccountSheet();
+      if (syncConfigured) {
+        AstralithHaptics.error();
+        setState(() {
+          _errorText = result.message ?? 'Google OAuth failed. Check internet connection.';
+        });
+      } else {
+        // Offline-only mode without Supabase -> local Google profile picker
+        _showGoogleAccountSheet();
+      }
     }
   }
 
@@ -95,7 +112,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       text: state.user.email ?? '',
     );
     final gNameCtrl = TextEditingController(
-      text: state.user.name == 'Alex Morgan' ? '' : state.user.name,
+      text: (state.user.name == 'Alex Morgan' || state.user.name == 'Astralith User')
+          ? ''
+          : state.user.name,
     );
 
     await showModalBottomSheet<void>(
@@ -290,19 +309,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     setState(() {
       _isLoadingEmail = true;
       _errorText = null;
+      _infoText = null;
     });
 
-    // If Supabase Cloud Sync is already configured, authenticate with Supabase too
+    // Always ensure Supabase Cloud Sync has finished bootstrapping before auth
+    await ref.read(cloudSyncProvider.notifier).ensureInitialized();
     final syncState = ref.read(cloudSyncProvider);
     if (syncState.isConfigured) {
-      if (_isSignUp) {
-        await ref
-            .read(cloudSyncProvider.notifier)
-            .signUp(email: email, password: pass);
-      } else {
-        await ref
-            .read(cloudSyncProvider.notifier)
-            .signIn(email: email, password: pass);
+      final result = _isSignUp
+          ? await ref
+              .read(cloudSyncProvider.notifier)
+              .signUp(email: email, password: pass)
+          : await ref
+              .read(cloudSyncProvider.notifier)
+              .signIn(email: email, password: pass);
+
+      if (!mounted) return;
+
+      if (result.needsEmailConfirmation) {
+        AstralithHaptics.success();
+        setState(() {
+          _isLoadingEmail = false;
+          _isSignUp = false;
+          _infoText = s.emailConfirmRequired;
+        });
+        return;
+      }
+
+      if (!result.isSignedIn) {
+        AstralithHaptics.error();
+        setState(() {
+          _isLoadingEmail = false;
+          _errorText = result.errorMessage ?? s.invalidEmailOrPass;
+        });
+        return;
       }
     }
 
@@ -316,7 +356,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             .map((p) => p[0].toUpperCase() + p.substring(1))
             .join(' ');
 
-    await Future<void>.delayed(const Duration(milliseconds: 220));
     if (!mounted) return;
 
     AstralithHaptics.success();
@@ -324,7 +363,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           name: displayName.isEmpty ? 'Astralith User' : displayName,
           email: email,
           provider: 'email',
+          isNewAccount: _isSignUp,
+          triggerSync: true,
         );
+    if (mounted) {
+      setState(() => _isLoadingEmail = false);
+    }
   }
 
   Future<void> _handleGuestLogin() async {
@@ -671,12 +715,44 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
                           if (_errorText != null) ...[
                             const SizedBox(height: 10),
-                            Text(
-                              _errorText!,
-                              style: const TextStyle(
-                                color: AstralithColors.errorRed,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
+                            Container(
+                              padding: const EdgeInsets.all(11),
+                              decoration: BoxDecoration(
+                                color: AstralithColors.errorRed.withOpacity(0.14),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: AstralithColors.errorRed.withOpacity(0.4),
+                                ),
+                              ),
+                              child: Text(
+                                _errorText!,
+                                style: const TextStyle(
+                                  color: AstralithColors.errorRed,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+
+                          if (_infoText != null) ...[
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.all(11),
+                              decoration: BoxDecoration(
+                                color: AstralithColors.vibrantGreen.withOpacity(0.14),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: AstralithColors.vibrantGreen.withOpacity(0.45),
+                                ),
+                              ),
+                              child: Text(
+                                _infoText!,
+                                style: const TextStyle(
+                                  color: AstralithColors.vibrantGreen,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],

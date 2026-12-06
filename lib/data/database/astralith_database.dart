@@ -4,8 +4,6 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite_sqlcipher/sqflite.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../models/recipient.dart';
-import '../models/recurring_bill.dart';
-import '../models/transaction_record.dart';
 import '../models/user_profile.dart';
 import '../models/wallet_card.dart';
 
@@ -16,7 +14,11 @@ class AstralithDatabase {
 
   static const _dbFileName = 'astralith_secure_v1.db';
   static const _dbKeyStorageKey = 'astralith_sqlcipher_key_v1';
-  static const _dbVersion = 4;
+  static const _dbVersion = 5;
+
+  static const String defaultUserId = 'user-primary-001';
+  static const String starterCardId = 'card-main-wallet';
+  static const String starterOwnRecipientId = 'own-main-wallet';
 
   static const List<String> legacyDemoRecipientIds = [
     'rec-pavlo',
@@ -194,6 +196,59 @@ class AstralithDatabase {
             }
           }
         }
+        if (oldVersion < 5) {
+          // Cleanly purge all legacy demo seed rows so users never see data they didn't enter
+          await _createDeletedRecordsTable(db);
+          final nowMs = DateTime.now().millisecondsSinceEpoch;
+
+          for (final txId in legacySeededTxIds) {
+            await db.delete('transactions', where: 'id = ?', whereArgs: [txId]);
+            await db.insert(
+              'deleted_records',
+              {'entity_type': 'transactions', 'entity_id': txId, 'deleted_at': nowMs},
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
+          for (final billId in legacySeededBillIds) {
+            await db.delete('recurring_bills', where: 'id = ?', whereArgs: [billId]);
+            await db.insert(
+              'deleted_records',
+              {'entity_type': 'recurring_bills', 'entity_id': billId, 'deleted_at': nowMs},
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
+          for (final demoId in [
+            ...legacyDemoRecipientIds,
+            'own-chase-2983',
+            'own-daily-4819',
+            'own-subs-9031',
+          ]) {
+            await db.delete('recipients', where: 'id = ?', whereArgs: [demoId]);
+            await db.insert(
+              'deleted_records',
+              {'entity_type': 'recipients', 'entity_id': demoId, 'deleted_at': nowMs},
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
+          for (final cardId in legacySeededCardIds) {
+            await db.delete('cards', where: 'id = ?', whereArgs: [cardId]);
+            await db.insert(
+              'deleted_records',
+              {'entity_type': 'cards', 'entity_id': cardId, 'deleted_at': nowMs},
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
+
+          // Ensure user always has at least 1 clean wallet with 0 balance
+          final remainingCards = await db.query('cards', limit: 1);
+          if (remainingCards.isEmpty) {
+            final users = await db.query('users', columns: ['id'], limit: 1);
+            final uid = users.isNotEmpty
+                ? (users.first['id'] as String)
+                : defaultUserId;
+            await _insertCleanStarterWallet(db, uid);
+          }
+        }
       },
     );
   }
@@ -308,245 +363,61 @@ class AstralithDatabase {
     );
   }
 
+  Future<void> _insertCleanStarterWallet(DatabaseExecutor db, String userId) async {
+    final now = DateTime.now();
+    final starterCard = WalletCard(
+      id: starterCardId,
+      userId: userId,
+      label: 'Main Wallet',
+      lastFour: '0001',
+      colorTheme: CardColorTheme.yellow,
+      balance: 0.0,
+      currency: 'USD',
+      monthlyLimit: null,
+      isFrozen: false,
+      isActive: true,
+      createdAt: now,
+    );
+    await db.insert(
+      'cards',
+      starterCard.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    final starterRec = Recipient(
+      id: starterOwnRecipientId,
+      userId: userId,
+      name: 'Main Wallet',
+      handle: '@my-0001',
+      bankName: 'Astralith',
+      accountLastFour: '0001',
+      colorTheme: CardColorTheme.yellow,
+      isOwnAccount: true,
+      isFrequent: false,
+      linkedCardId: starterCardId,
+    );
+    await db.insert(
+      'recipients',
+      starterRec.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
   Future<void> _seedInitialData(Database db) async {
     final now = DateTime.now();
-    const userId = 'user-primary-001';
+    const userId = defaultUserId;
 
     final user = UserProfile(
       id: userId,
-      name: 'Alex Morgan',
-      handle: '@alexmorgan',
-      primaryCurrency: 'USD',
-      languageCode: 'en',
+      name: 'Astralith User',
+      handle: '@astralith',
+      primaryCurrency: 'IDR',
+      languageCode: 'id',
       biometricEnabled: false,
-      createdAt: now.subtract(const Duration(days: 90)),
+      createdAt: now,
     );
     await db.insert('users', user.toMap());
 
-    // 3 Signature Cards totaling exactly $7,854.43 (PRD Section 5.1)
-    final cards = [
-      WalletCard(
-        id: 'card-yellow-7642',
-        userId: userId,
-        label: 'Digital card',
-        lastFour: '7642',
-        colorTheme: CardColorTheme.yellow,
-        balance: 3420.43,
-        currency: 'USD',
-        monthlyLimit: 1000.00,
-        isFrozen: false,
-        isActive: true,
-        createdAt: now.subtract(const Duration(days: 80)),
-      ),
-      WalletCard(
-        id: 'card-green-4819',
-        userId: userId,
-        label: 'Daily Needs',
-        lastFour: '4819',
-        colorTheme: CardColorTheme.green,
-        balance: 2184.00,
-        currency: 'USD',
-        monthlyLimit: 600.00,
-        isFrozen: false,
-        isActive: true,
-        createdAt: now.subtract(const Duration(days: 60)),
-      ),
-      WalletCard(
-        id: 'card-blue-9031',
-        userId: userId,
-        label: 'Subscriptions',
-        lastFour: '9031',
-        colorTheme: CardColorTheme.blue,
-        balance: 2250.00,
-        currency: 'USD',
-        monthlyLimit: 350.00,
-        isFrozen: false,
-        isActive: true,
-        createdAt: now.subtract(const Duration(days: 40)),
-      ),
-    ];
-
-    for (final c in cards) {
-      await db.insert('cards', c.toMap());
-    }
-
-    // Own Accounts only (linked to user's actual wallet cards for internal transfers;
-    // zero fake demo contacts so user adds only real recipients/merchants).
-    final recipients = [
-      const Recipient(
-        id: 'own-chase-2983',
-        userId: userId,
-        name: 'Digital card',
-        handle: '@my-7642',
-        bankName: 'Astralith',
-        accountLastFour: '7642',
-        colorTheme: CardColorTheme.yellow,
-        isOwnAccount: true,
-        isFrequent: false,
-        linkedCardId: 'card-yellow-7642',
-      ),
-      const Recipient(
-        id: 'own-daily-4819',
-        userId: userId,
-        name: 'Daily Needs',
-        handle: '@my-4819',
-        bankName: 'Astralith',
-        accountLastFour: '4819',
-        colorTheme: CardColorTheme.green,
-        isOwnAccount: true,
-        isFrequent: false,
-        linkedCardId: 'card-green-4819',
-      ),
-      const Recipient(
-        id: 'own-subs-9031',
-        userId: userId,
-        name: 'Subscriptions',
-        handle: '@my-9031',
-        bankName: 'Astralith',
-        accountLastFour: '9031',
-        colorTheme: CardColorTheme.blue,
-        isOwnAccount: true,
-        isFrequent: false,
-        linkedCardId: 'card-blue-9031',
-      ),
-    ];
-
-    for (final r in recipients) {
-      await db.insert('recipients', r.toMap());
-    }
-
-    // Current-month expenses sum to exactly $1,385 (PRD Section 5.1 Spending Widget)
-    // Plus income "$2,000" matching PRD example
-    final txs = [
-      TransactionRecord(
-        id: 'tx-001',
-        userId: userId,
-        cardId: 'card-yellow-7642',
-        type: TransactionType.expense,
-        amount: 60.00,
-        currency: 'USD',
-        merchantName: 'Apple Store',
-        category: 'Tech & Gear',
-        note: 'USB-C braided cable & adapter',
-        status: TransactionStatus.completed,
-        createdAt: now.subtract(const Duration(hours: 2)),
-      ),
-      TransactionRecord(
-        id: 'tx-002',
-        userId: userId,
-        cardId: 'card-green-4819',
-        type: TransactionType.income,
-        amount: 2000.00,
-        currency: 'USD',
-        merchantName: 'Studio Design Retainer',
-        category: 'Freelance',
-        note: 'Monthly UI/UX sprint payout',
-        status: TransactionStatus.completed,
-        createdAt: now.subtract(const Duration(hours: 7)),
-      ),
-      TransactionRecord(
-        id: 'tx-003',
-        userId: userId,
-        cardId: 'card-yellow-7642',
-        type: TransactionType.expense,
-        amount: 420.00,
-        currency: 'USD',
-        merchantName: 'Airbnb Stay',
-        category: 'Travel',
-        note: 'Weekend coworking retreat',
-        status: TransactionStatus.completed,
-        createdAt: now.subtract(const Duration(days: 1, hours: 4)),
-      ),
-      TransactionRecord(
-        id: 'tx-004',
-        userId: userId,
-        cardId: 'card-green-4819',
-        type: TransactionType.expense,
-        amount: 185.00,
-        currency: 'USD',
-        merchantName: 'Whole Foods Market',
-        category: 'Food & Dining',
-        note: 'Weekly groceries',
-        status: TransactionStatus.completed,
-        createdAt: now.subtract(const Duration(days: 2)),
-      ),
-      TransactionRecord(
-        id: 'tx-005',
-        userId: userId,
-        cardId: 'card-blue-9031',
-        type: TransactionType.expense,
-        amount: 295.00,
-        currency: 'USD',
-        merchantName: 'Cloud & SaaS Bundle',
-        category: 'Subscriptions',
-        note: 'Figma, Linear, Vercel Pro, Spotify',
-        status: TransactionStatus.completed,
-        createdAt: now.subtract(const Duration(days: 3)),
-      ),
-      TransactionRecord(
-        id: 'tx-006',
-        userId: userId,
-        cardId: 'card-green-4819',
-        type: TransactionType.expense,
-        amount: 95.00,
-        currency: 'USD',
-        merchantName: 'Blue Bottle Coffee',
-        category: 'Food & Dining',
-        note: 'Team coffee & beans',
-        status: TransactionStatus.completed,
-        createdAt: now.subtract(const Duration(days: 4)),
-      ),
-      TransactionRecord(
-        id: 'tx-007',
-        userId: userId,
-        cardId: 'card-yellow-7642',
-        type: TransactionType.expense,
-        amount: 330.00,
-        currency: 'USD',
-        merchantName: 'Uber & Transit',
-        category: 'Transport',
-        note: 'Airport rides & metro pass',
-        status: TransactionStatus.completed,
-        createdAt: now.subtract(const Duration(days: 5)),
-      ),
-    ];
-
-    for (final t in txs) {
-      await db.insert('transactions', t.toMap());
-    }
-
-    final bills = [
-      const RecurringBill(
-        id: 'bill-001',
-        title: 'Spotify Duo',
-        amount: 14.99,
-        currency: 'USD',
-        cardId: 'card-blue-9031',
-        dueDayOfMonth: 12,
-        category: 'Subscriptions',
-      ),
-      const RecurringBill(
-        id: 'bill-002',
-        title: 'iCloud+ 2TB',
-        amount: 9.99,
-        currency: 'USD',
-        cardId: 'card-blue-9031',
-        dueDayOfMonth: 18,
-        category: 'Subscriptions',
-      ),
-      const RecurringBill(
-        id: 'bill-003',
-        title: 'Fiber Internet',
-        amount: 45.00,
-        currency: 'USD',
-        cardId: 'card-green-4819',
-        dueDayOfMonth: 25,
-        category: 'Utilities',
-      ),
-    ];
-
-    for (final b in bills) {
-      await db.insert('recurring_bills', b.toMap());
-    }
+    // Start 100% clean: 1 starter wallet (0 balance), 0 fake transactions, 0 fake contacts, 0 fake bills.
+    await _insertCleanStarterWallet(db, userId);
   }
 }

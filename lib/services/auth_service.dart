@@ -84,10 +84,46 @@ class AuthService {
     return null;
   }
 
+  Future<void> clearAllCachedProfileSnapshots() async {
+    try {
+      final all = await _storage.readAll();
+      for (final key in all.keys) {
+        if (key.startsWith('astralith_google_profile_')) {
+          await _storage.delete(key: key);
+        }
+      }
+    } catch (_) {
+      // Non-fatal
+    }
+  }
+
   Future<GoogleAuthResult> signInWithGoogle({
     bool linkSupabase = false,
   }) async {
-    // 1. Try native Google Play Services GoogleSignIn (returns real photoUrl + idToken)
+    // 1. When Supabase Cloud is configured and GOOGLE_WEB_CLIENT_ID is not bundled,
+    // launch REAL Supabase Google OAuth via browser + Android deep link callback
+    // (com.astralith.app://login-callback) FIRST so we ALWAYS obtain a live Supabase JWT!
+    if (linkSupabase && _webClientId.isEmpty) {
+      try {
+        final launched = await Supabase.instance.client.auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: oauthRedirectUrl,
+          authScreenLaunchMode: LaunchMode.externalApplication,
+        );
+        if (launched) {
+          return const GoogleAuthResult(
+            status: GoogleAuthStatus.oauthRedirected,
+          );
+        }
+      } catch (e) {
+        return GoogleAuthResult(
+          status: GoogleAuthStatus.needsFallbackPicker,
+          message: e.toString(),
+        );
+      }
+    }
+
+    // 2. Try native Google Play Services GoogleSignIn (returns real photoUrl + idToken when webClientId set)
     try {
       final client = _createClient();
       final account = await client.signIn();
@@ -102,18 +138,28 @@ class AuthService {
         idToken = auth.idToken;
         accessToken = auth.accessToken;
       } catch (_) {
-        // Proceed with Google profile identity even if serverClientId wasn't set
+        // Proceed below
       }
 
-      if (linkSupabase && idToken != null && idToken.isNotEmpty) {
-        try {
+      if (linkSupabase) {
+        if (idToken != null && idToken.isNotEmpty) {
           await Supabase.instance.client.auth.signInWithIdToken(
             provider: OAuthProvider.google,
             idToken: idToken,
             accessToken: accessToken,
           );
-        } catch (_) {
-          // Keep offline-first login smooth even if cloud auth fails
+        } else {
+          // No ID token -> fall back to real Supabase OAuth browser flow so session is live
+          final launched = await Supabase.instance.client.auth.signInWithOAuth(
+            OAuthProvider.google,
+            redirectTo: oauthRedirectUrl,
+            authScreenLaunchMode: LaunchMode.externalApplication,
+          );
+          if (launched) {
+            return const GoogleAuthResult(
+              status: GoogleAuthStatus.oauthRedirected,
+            );
+          }
         }
       }
 
@@ -134,9 +180,6 @@ class AuthService {
         accessToken: accessToken,
       );
     } catch (e) {
-      // 2. If Supabase is configured, launch REAL Supabase Google OAuth via browser
-      // + Android deep link callback (com.astralith.app://login-callback) — works on
-      // EVERY sideloaded APK with zero Google Play Services SHA-1 setup required!
       if (linkSupabase) {
         try {
           final launched = await Supabase.instance.client.auth.signInWithOAuth(
@@ -149,14 +192,16 @@ class AuthService {
               status: GoogleAuthStatus.oauthRedirected,
             );
           }
-        } catch (_) {
-          // Fall through to Android native account picker if OAuth fails
+        } catch (oauthErr) {
+          return GoogleAuthResult(
+            status: GoogleAuthStatus.needsFallbackPicker,
+            message: oauthErr.toString(),
+          );
         }
       }
 
-      // 3. On sideloaded APKs where Play Services throws ApiException: 10 (SHA-1 not registered),
-      // invoke Android's native system Google Account Picker so user signs in with 1 tap!
-      if (Platform.isAndroid) {
+      // Offline-only mode fallback (when Supabase is NOT configured)
+      if (!linkSupabase && Platform.isAndroid) {
         try {
           final res = await _accountChannel.invokeMapMethod<String, dynamic>(
             'pickGoogleAccount',

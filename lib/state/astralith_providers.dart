@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -247,9 +248,16 @@ final cloudSyncProvider =
 class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
   CloudSyncService get _service => ref.read(cloudSyncServiceProvider);
   Future<void>? _initFuture;
+  bool _syncInFlight = false;
+  bool _syncQueued = false;
+  Timer? _debounceTimer;
+  String? _lastAuthHandledUid;
 
   @override
   CloudSyncSnapshot build() {
+    ref.onDispose(() {
+      _debounceTimer?.cancel();
+    });
     _initFuture = _bootstrap();
     return const CloudSyncSnapshot(
       status: SyncStatus.unconfigured,
@@ -270,17 +278,31 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
 
   void _bindListeners() {
     _service.startAutoSyncListener(() async {
-      await syncNow();
+      await syncNow(pushLocalAsSourceOfTruth: true, pullRemote: false);
     });
     _service.startAuthStateListener((supaUser) async {
       final email = supaUser.email ?? '';
       if (email.isEmpty) return;
+
+      // Avoid duplicate handling for token refreshes of the same already-synced user
+      final currentApp = ref.read(astralithProvider).valueOrNull;
+      if (_lastAuthHandledUid == supaUser.id &&
+          currentApp?.user.isAuthenticated == true &&
+          currentApp?.user.email?.toLowerCase() == email.toLowerCase()) {
+        return;
+      }
+      _lastAuthHandledUid = supaUser.id;
+
       final meta = supaUser.userMetadata ?? const <String, dynamic>{};
       final metaName = (meta['full_name'] as String?) ??
           (meta['name'] as String?) ??
           AuthService.nameFromEmail(email);
       final metaAvatar =
           (meta['avatar_url'] as String?) ?? (meta['picture'] as String?);
+      final appProvider =
+          (supaUser.appMetadata['provider'] as String?) == 'google'
+              ? 'google'
+              : 'email';
 
       state = CloudSyncSnapshot(
         status: SyncStatus.syncing,
@@ -289,15 +311,14 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
         userEmail: email,
       );
 
-      // Update local Astralith session with real Google profile & trigger bidirectional Supabase sync
+      // Update local Astralith session & run smart sign-in sync (restore cloud if existing, else push clean)
       await ref.read(astralithProvider.notifier).completeAuthSession(
             name: metaName,
             email: email,
             avatarUrl: metaAvatar,
-            provider: 'google',
-            triggerSync: false,
+            provider: appProvider,
+            triggerSync: true,
           );
-      await syncNow();
     });
   }
 
@@ -312,35 +333,53 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
     }
   }
 
-  Future<void> signIn({
+  Future<CloudSyncSnapshot> signIn({
     required String email,
     required String password,
+    bool autoSync = false,
   }) async {
-    state = state.copyWith(status: SyncStatus.syncing, clearError: true);
+    state = state.copyWith(
+      status: SyncStatus.syncing,
+      clearError: true,
+      needsEmailConfirmation: false,
+    );
     final result = await _service.signIn(email: email, password: password);
     state = result;
-    if (result.isSignedIn) {
-      await syncNow();
+    if (result.isSignedIn && autoSync) {
+      await syncAfterSignIn(isNewAccount: false, switchedAccount: true);
     }
+    return result;
   }
 
-  Future<void> signUp({
+  Future<CloudSyncSnapshot> signUp({
     required String email,
     required String password,
+    bool autoSync = false,
   }) async {
-    state = state.copyWith(status: SyncStatus.syncing, clearError: true);
+    state = state.copyWith(
+      status: SyncStatus.syncing,
+      clearError: true,
+      needsEmailConfirmation: false,
+    );
     final result = await _service.signUp(email: email, password: password);
     state = result;
-    if (result.isSignedIn) {
-      await syncNow();
+    if (result.isSignedIn && autoSync) {
+      await syncAfterSignIn(isNewAccount: true, switchedAccount: true);
     }
+    return result;
   }
 
   Future<void> signOut() async {
+    _debounceTimer?.cancel();
+    _syncQueued = false;
+    _lastAuthHandledUid = null;
     state = await _service.clearGoogleSync();
   }
 
   Future<void> disconnectSupabase() async {
+    _debounceTimer?.cancel();
+    _syncQueued = false;
+    _lastAuthHandledUid = null;
     state = await _service.disconnectSupabase();
   }
 
@@ -348,10 +387,51 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
     await _service.exportLocalBackup();
   }
 
+  Future<({String fileName, String content})?> pickBackupJsonFile() async {
+    return _service.pickBackupJsonFile();
+  }
+
   Future<int> importLocalBackupJson(String rawJson) async {
     final count = await _service.importLocalBackupJson(rawJson);
     await ref.read(astralithProvider.notifier).refreshFromLocalDb();
+    if (state.isConfigured && state.isSignedIn) {
+      await syncNow(pushLocalAsSourceOfTruth: true, pullRemote: false);
+    }
     return count;
+  }
+
+  Future<void> syncAfterSignIn({
+    required bool isNewAccount,
+    required bool switchedAccount,
+  }) async {
+    if (!state.isConfigured || !_service.hasLiveSession) return;
+    _syncInFlight = true;
+    state = state.copyWith(status: SyncStatus.syncing, clearError: true);
+    try {
+      final res = await _service.syncAfterSignIn(
+        isNewAccount: isNewAccount,
+        switchedAccount: switchedAccount,
+      );
+      state = res.snapshot;
+      if (res.restoredFromCloud || switchedAccount || isNewAccount) {
+        await ref.read(astralithProvider.notifier).refreshFromLocalDb();
+      }
+    } finally {
+      _syncInFlight = false;
+      if (_syncQueued) {
+        _syncQueued = false;
+        await syncNow(pushLocalAsSourceOfTruth: true, pullRemote: false);
+      }
+    }
+  }
+
+  Future<void> wipeCloudAndLocalData() async {
+    _debounceTimer?.cancel();
+    _syncQueued = false;
+    state = state.copyWith(status: SyncStatus.syncing, clearError: true);
+    final result = await _service.wipeCloudAndLocalData();
+    state = result;
+    await ref.read(astralithProvider.notifier).refreshFromLocalDb();
   }
 
   Future<void> syncGoogleAccount(String email) async {
@@ -363,29 +443,55 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
     }
   }
 
+  /// Debounced & queued auto-sync so rapid edits/deletes are NEVER dropped.
+  void schedulePushSync() {
+    if (!state.isConfigured || !_service.hasLiveSession) return;
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 450), () {
+      if (_syncInFlight) {
+        _syncQueued = true;
+        return;
+      }
+      syncNow(pushLocalAsSourceOfTruth: true, pullRemote: false);
+    });
+  }
+
   Future<void> syncNow({
     bool pushLocalAsSourceOfTruth = true,
     bool pullRemote = false,
   }) async {
-    if (!state.isSignedIn) return;
+    if (!state.isSignedIn && !_service.hasLiveSession) return;
     if (!state.isConfigured) {
       if (state.userEmail != null && state.userEmail!.isNotEmpty) {
         await syncGoogleAccount(state.userEmail!);
       }
       return;
     }
+    if (_syncInFlight) {
+      _syncQueued = true;
+      return;
+    }
+    _syncInFlight = true;
     state = state.copyWith(status: SyncStatus.syncing, clearError: true);
-    final result = await _service.syncNow(
-      pushLocalAsSourceOfTruth: pushLocalAsSourceOfTruth,
-      pullRemote: pullRemote,
-    );
-    state = result;
-    if (result.status == SyncStatus.synced && pullRemote) {
-      await ref.read(astralithProvider.notifier).refreshFromLocalDb();
+    try {
+      final result = await _service.syncNow(
+        pushLocalAsSourceOfTruth: pushLocalAsSourceOfTruth,
+        pullRemote: pullRemote,
+      );
+      state = result;
+      if (result.status == SyncStatus.synced && pullRemote) {
+        await ref.read(astralithProvider.notifier).refreshFromLocalDb();
+      }
+    } finally {
+      _syncInFlight = false;
+      if (_syncQueued) {
+        _syncQueued = false;
+        await syncNow(pushLocalAsSourceOfTruth: true, pullRemote: false);
+      }
     }
   }
 
-  /// Pulls records saved in Supabase into this device (for restoring on a new phone).
+  /// Pulls records saved in Supabase into this device (atomically replacing local data).
   Future<void> restoreFromCloud() async {
     await syncNow(pushLocalAsSourceOfTruth: false, pullRemote: true);
   }
@@ -554,6 +660,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     String? avatarUrl,
     required String provider,
     bool triggerSync = true,
+    bool isNewAccount = false,
   }) async {
     final current = state.valueOrNull;
     if (current == null) return;
@@ -561,15 +668,20 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
         ? AuthService.nameFromEmail(email)
         : name.trim();
     final cleanEmail = email.trim();
+    final prevEmail = (current.user.email ?? '').trim().toLowerCase();
+    final switchedAccount =
+        prevEmail.isNotEmpty && prevEmail != cleanEmail.toLowerCase();
+
     final resolvedAvatar = (avatarUrl != null && avatarUrl.trim().isNotEmpty)
         ? avatarUrl.trim()
-        : current.user.avatarUrl;
+        : (switchedAccount ? null : current.user.avatarUrl);
 
     final updated = current.user.copyWith(
       name: cleanName,
       handle: AuthService.handleFromEmail(cleanEmail),
       email: cleanEmail,
       avatarUrl: resolvedAvatar,
+      clearAvatarUrl: resolvedAvatar == null,
       authProvider: provider,
       isAuthenticated: true,
     );
@@ -582,7 +694,17 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
             name: cleanName,
             avatarUrl: resolvedAvatar,
           );
-      if (triggerSync) {
+    }
+
+    if (triggerSync) {
+      final syncState = ref.read(cloudSyncProvider);
+      if (syncState.isConfigured &&
+          ref.read(cloudSyncServiceProvider).hasLiveSession) {
+        await ref.read(cloudSyncProvider.notifier).syncAfterSignIn(
+              isNewAccount: isNewAccount,
+              switchedAccount: switchedAccount,
+            );
+      } else if (provider == 'google' && !syncState.isConfigured) {
         await ref.read(cloudSyncProvider.notifier).syncGoogleAccount(cleanEmail);
       }
     }
@@ -603,19 +725,30 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final current = state.valueOrNull;
     if (current == null) return;
     await ref.read(authServiceProvider).signOutGoogle();
+    await ref.read(authServiceProvider).clearAllCachedProfileSnapshots();
     await ref.read(cloudSyncProvider.notifier).signOut();
+    // Wipe local vault cleanly on sign-out so the next email/account starts 100% clean!
+    await _repo.resetVaultToClean(includeStarterWallet: true);
     final updated = current.user.copyWith(
+      name: 'Astralith User',
+      handle: '@astralith',
+      clearEmail: true,
+      clearAvatarUrl: true,
       isAuthenticated: false,
       authProvider: 'guest',
     );
     await _repo.updateUserProfile(updated);
-    state = AsyncData(
-      current.copyWith(
-        user: updated,
-        isLocked: false,
-        activeTabIndex: 1,
-      ),
-    );
+    await _reload(preserveTab: 1);
+    final reloaded = state.valueOrNull;
+    if (reloaded != null) {
+      state = AsyncData(
+        reloaded.copyWith(
+          user: updated,
+          isLocked: false,
+          activeTabIndex: 1,
+        ),
+      );
+    }
   }
 
   // -------------------- USER SETTINGS --------------------
@@ -902,17 +1035,9 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     _scheduleBackgroundCloudSync();
   }
 
-  /// Automatically pushes local changes to Supabase in the background whenever signed in.
+  /// Automatically pushes local changes to Supabase in the background (debounced & queued).
   void _scheduleBackgroundCloudSync() {
-    final sync = ref.read(cloudSyncProvider);
-    if (sync.isConfigured && sync.isSignedIn && sync.status != SyncStatus.syncing) {
-      Future<void>.microtask(() async {
-        await ref.read(cloudSyncProvider.notifier).syncNow(
-              pushLocalAsSourceOfTruth: true,
-              pullRemote: false,
-            );
-      });
-    }
+    ref.read(cloudSyncProvider.notifier).schedulePushSync();
   }
   Future<BudgetAlert?> commitTransaction({
     required String sourceCardId,

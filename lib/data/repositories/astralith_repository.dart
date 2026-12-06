@@ -1,4 +1,5 @@
 import 'package:sqflite_sqlcipher/sqflite.dart';
+import '../../core/theme/astralith_colors.dart';
 import '../database/astralith_database.dart';
 import '../models/recipient.dart';
 import '../models/recurring_bill.dart';
@@ -388,5 +389,202 @@ class AstralithRepository {
       where: 'entity_type = ? AND entity_id = ?',
       whereArgs: [entityType, entityId],
     );
+  }
+
+  Future<void> clearAllDeletedRecords() async {
+    final db = await _db;
+    await db.delete('deleted_records');
+  }
+
+  /// Atomically wipes all local financial records (transactions, bills, recipients, cards, tombstones)
+  /// and creates 1 clean zero-balance starter wallet so accounts never bleed data into each other.
+  Future<void> resetVaultToClean({bool includeStarterWallet = true}) async {
+    final db = await _db;
+    final user = await getUserProfile();
+    await db.transaction((txn) async {
+      await txn.delete('transactions');
+      await txn.delete('recurring_bills');
+      await txn.delete('recipients');
+      await txn.delete('cards');
+      await txn.delete('deleted_records');
+
+      if (includeStarterWallet) {
+        final now = DateTime.now();
+        final starterCard = WalletCard(
+          id: AstralithDatabase.starterCardId,
+          userId: user.id,
+          label: 'Main Wallet',
+          lastFour: '0001',
+          colorTheme: CardColorTheme.yellow,
+          balance: 0.0,
+          currency: 'USD',
+          monthlyLimit: null,
+          isFrozen: false,
+          isActive: true,
+          createdAt: now,
+        );
+        await txn.insert('cards', starterCard.toMap());
+        final starterRec = Recipient(
+          id: AstralithDatabase.starterOwnRecipientId,
+          userId: user.id,
+          name: 'Main Wallet',
+          handle: '@my-0001',
+          bankName: 'Astralith',
+          accountLastFour: '0001',
+          colorTheme: CardColorTheme.yellow,
+          isOwnAccount: true,
+          isFrequent: false,
+          linkedCardId: AstralithDatabase.starterCardId,
+        );
+        await txn.insert('recipients', starterRec.toMap());
+      }
+    });
+  }
+
+  /// Atomically replaces the entire local vault with imported/restored cloud or JSON data.
+  /// Guarantees zero leftover demo rows or data from a previous account.
+  Future<void> replaceVaultData({
+    required List<WalletCard> cards,
+    required List<Recipient> recipients,
+    required List<TransactionRecord> transactions,
+    required List<RecurringBill> bills,
+    String? primaryCurrency,
+    String? languageCode,
+  }) async {
+    final db = await _db;
+    final user = await getUserProfile();
+
+    await db.transaction((txn) async {
+      await txn.delete('transactions');
+      await txn.delete('recurring_bills');
+      await txn.delete('recipients');
+      await txn.delete('cards');
+      await txn.delete('deleted_records');
+
+      if (primaryCurrency != null || languageCode != null) {
+        final updatedUser = user.copyWith(
+          primaryCurrency: primaryCurrency ?? user.primaryCurrency,
+          languageCode: languageCode ?? user.languageCode,
+        );
+        await txn.update(
+          'users',
+          updatedUser.toMap(),
+          where: 'id = ?',
+          whereArgs: [user.id],
+        );
+      }
+
+      final insertedCardIds = <String>{};
+      if (cards.isEmpty) {
+        final starterCard = WalletCard(
+          id: AstralithDatabase.starterCardId,
+          userId: user.id,
+          label: 'Main Wallet',
+          lastFour: '0001',
+          colorTheme: CardColorTheme.yellow,
+          balance: 0.0,
+          currency: 'USD',
+          monthlyLimit: null,
+          isFrozen: false,
+          isActive: true,
+          createdAt: DateTime.now(),
+        );
+        await txn.insert('cards', starterCard.toMap());
+        insertedCardIds.add(starterCard.id);
+      } else {
+        for (final c in cards) {
+          final map = c.toMap();
+          map['user_id'] = user.id;
+          await txn.insert(
+            'cards',
+            map,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+          insertedCardIds.add(c.id);
+        }
+      }
+
+      final insertedRecIds = <String>{};
+      for (final r in recipients) {
+        final map = r.toMap();
+        map['user_id'] = user.id;
+        if (r.linkedCardId != null && !insertedCardIds.contains(r.linkedCardId)) {
+          map['linked_card_id'] = null;
+        }
+        await txn.insert(
+          'recipients',
+          map,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+        insertedRecIds.add(r.id);
+      }
+
+      // Ensure every restored card has an own-account entry for internal transfers
+      final linkedCardIdsPresent = recipients
+          .where((r) => r.isOwnAccount && r.linkedCardId != null)
+          .map((r) => r.linkedCardId!)
+          .toSet();
+      final effectiveCards = cards.isEmpty
+          ? [
+              WalletCard(
+                id: AstralithDatabase.starterCardId,
+                userId: user.id,
+                label: 'Main Wallet',
+                lastFour: '0001',
+                colorTheme: CardColorTheme.yellow,
+                balance: 0.0,
+                currency: 'USD',
+                isFrozen: false,
+                isActive: true,
+                createdAt: DateTime.now(),
+              ),
+            ]
+          : cards;
+      for (final c in effectiveCards) {
+        if (!linkedCardIdsPresent.contains(c.id)) {
+          final ownRec = Recipient(
+            id: 'own-${c.id}',
+            userId: user.id,
+            name: c.label,
+            handle: '@my-${c.lastFour}',
+            bankName: 'Astralith',
+            accountLastFour: c.lastFour,
+            colorTheme: c.colorTheme,
+            isOwnAccount: true,
+            isFrequent: false,
+            linkedCardId: c.id,
+          );
+          await txn.insert(
+            'recipients',
+            ownRec.toMap(),
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+          insertedRecIds.add(ownRec.id);
+        }
+      }
+
+      for (final t in transactions) {
+        if (!insertedCardIds.contains(t.cardId)) continue;
+        final map = t.toMap();
+        map['user_id'] = user.id;
+        if (t.recipientId != null && !insertedRecIds.contains(t.recipientId)) {
+          map['recipient_id'] = null;
+        }
+        await txn.insert(
+          'transactions',
+          map,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+
+      for (final b in bills) {
+        if (!insertedCardIds.contains(b.cardId)) continue;
+        await txn.insert(
+          'recurring_bills',
+          b.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
   }
 }

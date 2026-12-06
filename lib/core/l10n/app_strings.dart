@@ -260,4 +260,24 @@ class AppStrings {
       isId ? 'Ambil Data dari Cloud' : 'Restore from Cloud';
   String get pushToCloud =>
       isId ? 'Simpan Data HP ke Cloud' : 'Sync Device to Cloud';
+
+  // v1.15: Real Supabase Auth, JSON File Picker Restore & Clean Reset
+  String get pickJsonFromPhone =>
+      isId ? 'Pilih File .json dari Ponsel' : 'Pick .json File from Phone';
+  String get orPasteJson =>
+      isId ? 'Atau tempel teks JSON manual' : 'Or paste JSON text manually';
+  String get emailConfirmRequired => isId
+      ? 'Akun terdaftar! Buka email kamu lalu klik link verifikasi, kemudian tekan Masuk.'
+      : 'Account created! Check your email inbox, tap the verification link, then Sign In.';
+  String get googleOAuthRedirected => isId
+      ? 'Selesaikan login Google di browser, kamu akan otomatis kembali ke Astralith.'
+      : 'Finish Google sign-in in your browser; you will return to Astralith automatically.';
+  String get wipeAllDataTitle =>
+      isId ? 'Bersihkan Semua Data' : 'Clear & Reset All Data';
+  String get wipeAllDataConfirm => isId
+      ? 'Hapus semua transaksi, dompet, kontak, dan tagihan di HP dan Supabase Cloud? Tindakan ini tidak bisa dibatalkan.'
+      : 'Delete all transactions, wallets, contacts, and bills on this device and Supabase Cloud? This cannot be undone.';
+  String get dataClearedSuccess =>
+      isId ? 'Semua data berhasil dibersihkan!' : 'All data cleared cleanly!';
+  String get resetNow => isId ? 'Bersihkan Sekarang' : 'Clear Now';
 }
