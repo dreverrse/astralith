@@ -31,3 +31,4 @@ ios/Runner/GeneratedPluginRegistrant.*
 # Env secrets
 .env
 .env.*
+supabase/.temp/

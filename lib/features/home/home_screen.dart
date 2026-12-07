@@ -402,33 +402,40 @@ class HomeScreen extends ConsumerWidget {
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                // "Send" white pill + arrow icon
+                                // "Catat" (Record Expense / Income directly) white pill
                                 _QuickActionPill(
-                                  label: s.send,
-                                  icon: AwesomeIcon.send,
+                                  label: s.recordAction,
+                                  icon: AwesomeIcon.edit,
                                   isPrimary: true,
                                   onTap: () {
                                     AstralithHaptics.light();
-                                    Navigator.of(context).push(
-                                      AstralithPageRoute(
-                                        builder: (_) => const RecipientsScreen(
-                                          initialMode: TransferMode.send,
-                                        ),
+                                    if (state.cards.isEmpty) {
+                                      onNavigateToCards();
+                                      return;
+                                    }
+                                    showModalBottomSheet(
+                                      context: context,
+                                      isScrollControlled: true,
+                                      backgroundColor: Colors.transparent,
+                                      barrierColor:
+                                          Colors.black.withOpacity(0.55),
+                                      builder: (_) => const SendRequestSheet(
+                                        initialMode: TransferMode.cashExpense,
                                       ),
                                     );
                                   },
                                 ),
-                                // "Request" translucent gray pill
+                                // "Transfer" (Move between wallets / contacts) translucent glass pill
                                 _QuickActionPill(
-                                  label: s.request,
-                                  icon: AwesomeIcon.receive,
+                                  label: s.transferAction,
+                                  icon: AwesomeIcon.swap,
                                   isPrimary: false,
                                   onTap: () {
                                     AstralithHaptics.light();
                                     Navigator.of(context).push(
                                       AstralithPageRoute(
                                         builder: (_) => const RecipientsScreen(
-                                          initialMode: TransferMode.request,
+                                          initialMode: TransferMode.send,
                                         ),
                                       ),
                                     );

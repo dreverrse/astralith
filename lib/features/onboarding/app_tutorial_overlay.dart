@@ -133,16 +133,16 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
       _CoachStep(
         tabIndex: 1,
         targetKey: t.homeQuickActionsKey,
-        icon: AwesomeIcon.send,
+        icon: AwesomeIcon.edit,
         accent: AstralithColors.solarYellow,
         areaId: 'Beranda',
         areaEn: 'Home',
-        titleId: 'Catat keluar & masuk di sini',
-        titleEn: 'Log expenses & income here',
+        titleId: 'Catat & Transfer cepat di sini',
+        titleEn: 'Record & transfer in seconds',
         descId:
-            'Ketuk Kirim untuk pengeluaran/transfer atau Minta untuk pemasukan. Papan angkanya sudah dilengkapi kalkulator otomatis!',
+            'Ketuk Catat untuk langsung mencatat pengeluaran atau pemasukan, atau Transfer untuk pindah saldo antar dompet & kontak. Ada kalkulator otomatisnya!',
         descEn:
-            'Tap Send for expenses or transfers, or Request for income. The keypad even has a built-in calculator!',
+            'Tap Record to log expenses or income directly, or Transfer to move money between wallets & contacts. Built-in calculator included!',
         actionHintId: 'Ketuk area ini untuk lanjut',
         actionHintEn: 'Tap here to continue',
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),

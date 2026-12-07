@@ -71,7 +71,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
       _category = 'Food & Dining';
       _showNoteField = true;
     } else if (_mode == TransferMode.cashIncome) {
-      _category = 'Freelance';
+      _category = 'Income';
       _showNoteField = true;
     }
 
@@ -167,10 +167,10 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
       merchantName = _noteCtrl.text.trim().isNotEmpty
           ? _noteCtrl.text.trim()
           : 'Top Up ${selectedCard.label}';
-      statusLabel = s.cashIncomeLogged;
+      statusLabel = s.topUpLogged(selectedCard.label);
     } else if (_mode == TransferMode.request) {
       txType = TransactionType.income;
-      merchantName = rec?.name ?? 'Request';
+      merchantName = rec?.name ?? 'Transfer';
       statusLabel = s.requestedFrom(rec?.firstName ?? 'Contact');
     } else if (rec != null && rec.isOwnAccount) {
       txType = TransactionType.transfer;
@@ -301,22 +301,27 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                 ),
                 const SizedBox(height: 14),
 
-                // 1. Smooth Sliding Mode Switcher (Send <-> Request OR Cash Expense <-> Cash Income)
+                // 1. Smooth Sliding Mode Switcher (Catat: Expense <-> Income OR Transfer: Transfer <-> Top Up/Receive)
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 296),
                   child: SmoothSegmentedControl(
                     isLightSurface: true,
                     height: 42,
                     labels: _isCashFlow
-                        ? [s.logCashExpense, s.logCashIncome]
-                        : [s.send, s.request],
+                        ? [s.recordExpense, s.recordIncome]
+                        : [
+                            s.transferOut,
+                            widget.recipient?.isOwnAccount == true
+                                ? s.topUpLabel
+                                : s.transferIn,
+                          ],
                     awesomeIcons: _isCashFlow
                         ? const [
                             AwesomeIcon.minusCircle,
                             AwesomeIcon.addCircle,
                           ]
                         : const [
-                            AwesomeIcon.send,
+                            AwesomeIcon.swap,
                             AwesomeIcon.receive,
                           ],
                     selectedIndex: _isCashFlow
@@ -328,6 +333,15 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                           _mode = idx == 1
                               ? TransferMode.cashIncome
                               : TransferMode.cashExpense;
+                          if (_mode == TransferMode.cashIncome &&
+                              (_category == 'Food & Dining' ||
+                                  _category == 'Transfer')) {
+                            _category = 'Income';
+                          } else if (_mode == TransferMode.cashExpense &&
+                              (_category == 'Income' ||
+                                  _category == 'Freelance')) {
+                            _category = 'Food & Dining';
+                          }
                         } else {
                           _mode =
                               idx == 1 ? TransferMode.request : TransferMode.send;
@@ -649,9 +663,13 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                         const SizedBox(width: 12),
                         Flexible(
                           child: Text(
-                            crossedConfirm
-                                ? s.releaseToConfirm
-                                : s.swipeRightToConfirm,
+                            _isCashFlow
+                                ? (crossedConfirm
+                                    ? s.releaseToConfirm
+                                    : s.swipeRightToSave)
+                                : (crossedConfirm
+                                    ? s.releaseToTransfer
+                                    : s.swipeRightToTransfer),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(

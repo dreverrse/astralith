@@ -11,9 +11,6 @@ import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/wallet_brand_badge.dart';
 import '../../data/models/recipient.dart';
 import '../../state/astralith_providers.dart';
-import '../debts/debts_screen.dart';
-import '../goals/savings_goals_screen.dart';
-import '../scanner/receipt_scanner_sheet.dart';
 import '../transfer/send_request_sheet.dart';
 
 /// Recipients & Accounts Screen (PRD Section 5.3)
@@ -41,20 +38,6 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
     super.dispose();
   }
 
-  void _openDirectMoneyFlow() {
-    AstralithHaptics.light();
-    final directMode = widget.initialMode == TransferMode.request
-        ? TransferMode.cashIncome
-        : TransferMode.cashExpense;
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withOpacity(0.55),
-      builder: (_) => SendRequestSheet(initialMode: directMode),
-    );
-  }
-
   void _openSendRequestSheet(Recipient recipient) {
     AstralithHaptics.light();
     showModalBottomSheet(
@@ -80,7 +63,6 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
     }
 
     final s = state.strings;
-    final isRequestMode = widget.initialMode == TransferMode.request;
     final frequent = state.recipients
         .where((r) => r.isFrequent && !r.isOwnAccount)
         .take(6)
@@ -135,7 +117,7 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      isRequestMode ? s.request : s.send,
+                      s.transferAction,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -174,150 +156,69 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
               ),
             ),
 
-            // 2. Direct Money Management Action Card (Log Expense / Log Income immediately!)
+            // 2. Focused Transfer Context Banner (Own Wallets & Contacts)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Material(
-                color: const Color(0xFF1C1C22),
-                borderRadius: BorderRadius.circular(22),
-                child: InkWell(
+              child: Container(
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF1F2028), Color(0xFF16161C)],
+                  ),
                   borderRadius: BorderRadius.circular(22),
-                  onTap: _openDirectMoneyFlow,
-                  child: Container(
-                    padding: const EdgeInsets.all(15),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: (isRequestMode
-                                ? AstralithColors.vibrantGreen
-                                : AstralithColors.solarYellow)
-                            .withOpacity(0.40),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: (isRequestMode
-                                    ? AstralithColors.vibrantGreen
-                                    : AstralithColors.solarYellow)
-                                .withOpacity(0.18),
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: AstralithIcon(
-                            isRequestMode
-                                ? AwesomeIcon.addCircle
-                                : AwesomeIcon.minusCircle,
-                            size: 22,
-                            color: isRequestMode
-                                ? AstralithColors.vibrantGreen
-                                : AstralithColors.solarYellow,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isRequestMode
-                                    ? s.quickIncomeTitle
-                                    : s.quickExpenseTitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AstralithColors.pureWhite,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                isRequestMode
-                                    ? s.quickIncomeSub
-                                    : s.quickExpenseSub,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AstralithColors.mutedDarkText,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const AstralithIcon(
-                          AwesomeIcon.arrowRight,
-                          size: 18,
-                          color: AstralithColors.pureWhite,
-                        ),
-                      ],
-                    ),
+                  border: Border.all(
+                    color: AstralithColors.skyCyan.withOpacity(0.32),
                   ),
                 ),
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            // 2a. Quick Money Management Tools: Scan Receipt, Savings Goals, Debts & Receivables
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _QuickToolChip(
-                      icon: AwesomeIcon.receipt,
-                      label: s.scanReceiptShort,
-                      accent: AstralithColors.solarYellow,
-                      onTap: () {
-                        AstralithHaptics.light();
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (_) => const ReceiptScannerSheet(),
-                        );
-                      },
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AstralithColors.skyCyan.withOpacity(0.16),
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: const AstralithIcon(
+                        AwesomeIcon.swap,
+                        size: 21,
+                        color: AstralithColors.skyCyan,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _QuickToolChip(
-                      icon: AwesomeIcon.sparkle,
-                      label: s.savingsGoalsShort,
-                      accent: AstralithColors.vibrantGreen,
-                      onTap: () {
-                        AstralithHaptics.light();
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const SavingsGoalsScreen(),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.transferHeroTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AstralithColors.pureWhite,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _QuickToolChip(
-                      icon: AwesomeIcon.people,
-                      label: s.debtsShort,
-                      accent: AstralithColors.skyCyan,
-                      onTap: () {
-                        AstralithHaptics.light();
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const DebtsScreen(),
+                          const SizedBox(height: 2),
+                          Text(
+                            s.transferHeroSub,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AstralithColors.mutedDarkText,
+                              fontSize: 12,
+                              height: 1.3,
+                            ),
                           ),
-                        );
-                      },
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
 
@@ -876,58 +777,6 @@ class _AddRecipientModalState extends ConsumerState<_AddRecipientModal> {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickToolChip extends StatelessWidget {
-  const _QuickToolChip({
-    required this.icon,
-    required this.label,
-    required this.accent,
-    required this.onTap,
-  });
-
-  final AwesomeIcon icon;
-  final String label;
-  final Color accent;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xFF1A1A1F),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withOpacity(0.08)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AstralithIcon(icon, size: 16, color: accent),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AstralithColors.pureWhite,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

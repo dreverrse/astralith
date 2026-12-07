@@ -16,6 +16,18 @@ class AppStrings {
   String get totalBalance => isId ? 'Total saldo' : 'Total balance';
   String get send => isId ? 'Kirim' : 'Send';
   String get request => isId ? 'Minta' : 'Request';
+  String get recordAction => isId ? 'Catat' : 'Record';
+  String get transferAction => isId ? 'Transfer' : 'Transfer';
+  String get recordExpense => isId ? 'Pengeluaran' : 'Expense';
+  String get recordIncome => isId ? 'Pemasukan' : 'Income';
+  String get transferOut => isId ? 'Transfer' : 'Transfer';
+  String get transferIn => isId ? 'Terima' : 'Receive';
+  String get topUpLabel => 'Top Up';
+  String get transferHeroTitle =>
+      isId ? 'Pindah Saldo & Transfer' : 'Move Funds & Transfer';
+  String get transferHeroSub => isId
+      ? 'Pilih dompet sendiri untuk pindah saldo, atau pilih kontak tujuan.'
+      : 'Pick your own wallet to move funds, or choose a saved contact.';
   String get spending => isId ? 'Pengeluaran' : 'Spending';
   String get transactions => isId ? 'Transaksi' : 'Transactions';
   String get searchTransactions => isId ? 'Cari transaksi...' : 'Search transactions...';
@@ -63,16 +75,20 @@ class AppStrings {
   String get insufficientBalance => isId ? 'Saldo tidak mencukupi' : 'Insufficient balance';
   String get cardFrozenWarning => isId ? 'Kartu dibekukan — pilih kartu lain' : 'Card is frozen — select another card';
   String get swipeRightToConfirm => isId ? 'Geser kanan untuk konfirmasi' : 'Swipe right to confirm';
-  String get releaseToConfirm => isId ? 'Lepas untuk kirim!' : 'Release to confirm!';
+  String get swipeRightToSave => isId ? 'Geser kanan untuk simpan' : 'Swipe right to save';
+  String get swipeRightToTransfer => isId ? 'Geser kanan untuk transfer' : 'Swipe right to transfer';
+  String get releaseToConfirm => isId ? 'Lepas untuk simpan!' : 'Release to save!';
+  String get releaseToTransfer => isId ? 'Lepas untuk transfer!' : 'Release to transfer!';
   String get chooseWallet => isId ? 'Pilih Kartu Sumber' : 'Select Source Card';
   String get addNoteHint => isId ? 'Tambah catatan (opsional)...' : 'Add note (optional)...';
 
   // Success Screen
-  String sentTo(String name) => isId ? 'Terkirim ke $name' : 'Sent to $name';
-  String requestedFrom(String name) => isId ? 'Diminta dari $name' : 'Requested from $name';
+  String sentTo(String name) => isId ? 'Transfer ke $name' : 'Transferred to $name';
+  String requestedFrom(String name) => isId ? 'Transfer dari $name' : 'Received from $name';
   String transferredTo(String name) => isId ? 'Dipindahkan ke $name' : 'Transferred to $name';
-  String get cashExpenseLogged => isId ? 'Pengeluaran tunai dicatat' : 'Cash expense logged';
-  String get cashIncomeLogged => isId ? 'Pemasukan tunai dicatat' : 'Cash income logged';
+  String topUpLogged(String name) => isId ? 'Top up $name dicatat' : '$name topped up';
+  String get cashExpenseLogged => isId ? 'Pengeluaran dicatat' : 'Expense recorded';
+  String get cashIncomeLogged => isId ? 'Pemasukan dicatat' : 'Income recorded';
   String get tapAnywhereToClose => isId ? 'Ketuk di mana saja untuk menutup' : 'Tap anywhere to close';
 
   // Insights & Money Management
@@ -258,8 +274,8 @@ class AppStrings {
   String get contactsAndTargets =>
       isId ? 'Kontak & Tujuan' : 'Contacts';
   String get noContactsYet => isId
-      ? 'Belum ada kontak tersimpan.\nGunakan Catat Langsung di atas atau tambah kontak baru.'
-      : 'No saved contacts yet.\nUse Direct Entry above or tap Add to save a contact.';
+      ? 'Belum ada kontak tersimpan.\nKetuk Tambah di kanan atas untuk menyimpan tujuan transfer.'
+      : 'No saved contacts yet.\nTap Add at the top right to save a transfer contact.';
   String get txTitleHint =>
       isId ? 'Nama transaksi (mis. Makan siang, Gaji)...' : 'Transaction title (e.g. Lunch, Salary)...';
   String get restoreFromCloud =>
