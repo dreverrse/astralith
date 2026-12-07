@@ -1424,7 +1424,6 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
     final state = ref.watch(astralithProvider).valueOrNull;
     if (state == null) return const SizedBox.shrink();
     final s = state.strings;
-    final privacyMode = ref.watch(privacyModeProvider);
 
     final category = WalletBrandCategory.values[_brandTabIndex];
     final presets = WalletBrandRegistry.byCategory(category);
@@ -1802,7 +1801,6 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
     final state = ref.watch(astralithProvider).valueOrNull;
     if (state == null) return const SizedBox.shrink();
     final s = state.strings;
-    final privacyMode = ref.watch(privacyModeProvider);
 
     return Container(
       decoration: const BoxDecoration(
