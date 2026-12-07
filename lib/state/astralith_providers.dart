@@ -18,6 +18,7 @@ import '../data/repositories/astralith_repository.dart';
 import '../services/app_update_service.dart';
 import '../services/auth_service.dart';
 import '../services/cloud_sync_service.dart';
+import '../services/market_ticker_service.dart';
 import '../services/reminder_service.dart';
 import '../services/security_service.dart';
 import '../services/telemetry_service.dart';
@@ -412,6 +413,76 @@ class AppUpdateNotifier extends Notifier<AppUpdateState> {
 
   void dismissVersion(String version) {
     state = state.copyWith(dismissedVersion: version);
+  }
+}
+
+class MarketTickerState {
+  const MarketTickerState({
+    this.snapshot,
+    this.isLoading = false,
+  });
+
+  final MarketSnapshot? snapshot;
+  final bool isLoading;
+
+  MarketTickerState copyWith({
+    MarketSnapshot? snapshot,
+    bool? isLoading,
+  }) {
+    return MarketTickerState(
+      snapshot: snapshot ?? this.snapshot,
+      isLoading: isLoading ?? this.isLoading,
+    );
+  }
+}
+
+final marketTickerProvider =
+    NotifierProvider<MarketTickerNotifier, MarketTickerState>(
+  MarketTickerNotifier.new,
+);
+
+class MarketTickerNotifier extends Notifier<MarketTickerState> {
+  final _service = MarketTickerService();
+  Timer? _autoTimer;
+  bool _inFlight = false;
+
+  @override
+  MarketTickerState build() {
+    ref.onDispose(() => _autoTimer?.cancel());
+    Future<void>.microtask(_bootstrap);
+    _autoTimer = Timer.periodic(
+      const Duration(seconds: 60),
+      (_) => refresh(silent: true),
+    );
+    return const MarketTickerState(isLoading: true);
+  }
+
+  Future<void> _bootstrap() async {
+    final cached = await _service.loadCached();
+    if (cached != null) {
+      state = state.copyWith(snapshot: cached, isLoading: false);
+    }
+    await refresh(silent: cached != null);
+  }
+
+  Future<void> refresh({bool silent = false}) async {
+    if (_inFlight) return;
+    _inFlight = true;
+    if (!silent) {
+      state = state.copyWith(isLoading: true);
+    }
+    try {
+      final live = await _service.fetchLive();
+      if (live != null) {
+        state = MarketTickerState(snapshot: live, isLoading: false);
+      } else {
+        state = state.copyWith(isLoading: false);
+      }
+    } catch (_) {
+      state = state.copyWith(isLoading: false);
+    } finally {
+      _inFlight = false;
+    }
   }
 }
 

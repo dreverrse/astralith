@@ -39,8 +39,8 @@ class TransactionsBottomSheet extends StatefulWidget {
 }
 
 class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
-  static const double _minSize = 0.44;
-  static const double _midSize = 0.48;
+  static const double _minSize = 0.39;
+  static const double _midSize = 0.43;
   static const double _maxSize = 0.92;
 
   final _sheetController = DraggableScrollableController();

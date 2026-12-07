@@ -16,11 +16,13 @@ import '../../state/astralith_providers.dart';
 import '../legal/privacy_policy_sheet.dart';
 import '../notifications/notifications_sheet.dart';
 import '../recipients/recipients_screen.dart';
+import '../scanner/in_app_receipt_camera_screen.dart';
 import '../scanner/receipt_scanner_sheet.dart';
 import '../security/pin_lock_screen.dart';
 import '../sync/cloud_sync_sheet.dart';
 import '../transfer/send_request_sheet.dart';
 import '../update/app_update_sheet.dart';
+import 'widgets/market_ticker_banner.dart';
 import 'widgets/peeking_card_stack.dart';
 import 'widgets/spending_summary_widget.dart';
 import 'widgets/transaction_detail_sheet.dart';
@@ -161,14 +163,28 @@ class HomeScreen extends ConsumerWidget {
                       message: s.scanReceipt,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: () {
+                        onTap: () async {
                           AstralithHaptics.light();
-                          showModalBottomSheet(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (_) => const ReceiptScannerSheet(),
+                          final nav = Navigator.of(context);
+                          final capturedPath = await nav.push<String>(
+                            MaterialPageRoute(
+                              builder: (_) => InAppReceiptCameraScreen(
+                                languageCode: state.user.languageCode,
+                              ),
+                            ),
                           );
+                          if (capturedPath != null &&
+                              capturedPath.isNotEmpty &&
+                              context.mounted) {
+                            showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
+                              backgroundColor: Colors.transparent,
+                              builder: (_) => ReceiptScannerSheet(
+                                initialImagePath: capturedPath,
+                              ),
+                            );
+                          }
                         },
                         child: Container(
                           key: scanKey,
@@ -475,6 +491,14 @@ class HomeScreen extends ConsumerWidget {
                     onNavigateToInsights();
                   },
                 ),
+
+                const SizedBox(height: 8),
+
+                // 3b. Real-Time Market Ticker Banner (Gold, BTC, ETH, IDX & US Stocks)
+                MarketTickerBanner(
+                  displayCurrency: state.displayCurrency,
+                  languageCode: state.user.languageCode,
+                ),
                   ],
                 ),
               ),
@@ -533,6 +557,7 @@ class HomeScreen extends ConsumerWidget {
         .read(appUpdateProvider.notifier)
         .checkForUpdates(languageCode: state.user.languageCode);
     ref.read(announcementsProvider.notifier).refresh();
+    ref.read(marketTickerProvider.notifier).refresh();
 
     final elapsed = DateTime.now().difference(started).inMilliseconds;
     if (elapsed < 420) {

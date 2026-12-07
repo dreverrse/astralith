@@ -10,11 +10,17 @@ import '../../core/widgets/astralith_icon.dart';
 import '../../data/models/transaction_record.dart';
 import '../../services/receipt_scanner_service.dart';
 import '../../state/astralith_providers.dart';
+import 'in_app_receipt_camera_screen.dart';
 
 /// Offline On-Device OCR Receipt Scanner Bottom Sheet (v2.1.6)
 /// Supports long multi-item receipts, candidate total quick-picks, and responsive layouts.
 class ReceiptScannerSheet extends ConsumerStatefulWidget {
-  const ReceiptScannerSheet({super.key});
+  const ReceiptScannerSheet({
+    super.key,
+    this.initialImagePath,
+  });
+
+  final String? initialImagePath;
 
   @override
   ConsumerState<ReceiptScannerSheet> createState() =>
@@ -61,6 +67,12 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
       );
       _selectedCardId = preferred.id;
     }
+    if (widget.initialImagePath != null &&
+        widget.initialImagePath!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scanImagePath(widget.initialImagePath!);
+      });
+    }
   }
 
   @override
@@ -71,8 +83,27 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
     super.dispose();
   }
 
+  Future<void> _openInAppCamera() async {
+    if (_isScanning) return;
+    AstralithHaptics.light();
+    final lang =
+        ref.read(astralithProvider).valueOrNull?.user.languageCode ?? 'id';
+    final capturedPath = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => InAppReceiptCameraScreen(languageCode: lang),
+      ),
+    );
+    if (capturedPath != null && capturedPath.isNotEmpty && mounted) {
+      await _scanImagePath(capturedPath);
+    }
+  }
+
   Future<void> _scanFrom(ImageSource source) async {
     if (_isScanning) return;
+    if (source == ImageSource.camera) {
+      await _openInAppCamera();
+      return;
+    }
     setState(() {
       _isScanning = true;
       _errorMsg = null;
@@ -81,7 +112,7 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
 
     try {
       final picked = await _picker.pickImage(
-        source: source,
+        source: ImageSource.gallery,
         imageQuality: 96,
         maxWidth: 2400,
       );
@@ -89,8 +120,27 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
         if (mounted) setState(() => _isScanning = false);
         return;
       }
+      await _scanImagePath(picked.path);
+    } catch (e) {
+      if (!mounted) return;
+      AstralithHaptics.error();
+      setState(() {
+        _isScanning = false;
+        _errorMsg = '$e';
+      });
+    }
+  }
 
-      final parsed = await _scanner.scanImageFile(picked.path);
+  Future<void> _scanImagePath(String path) async {
+    if (!mounted) return;
+    setState(() {
+      _isScanning = true;
+      _errorMsg = null;
+      _hintMsg = null;
+    });
+
+    try {
+      final parsed = await _scanner.scanImageFile(path);
       if (!mounted) return;
       final state = ref.read(astralithProvider).valueOrNull;
       final isId = state?.user.languageCode == 'id';

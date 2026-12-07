@@ -14,7 +14,6 @@ import '../../state/astralith_providers.dart';
 import '../debts/debts_screen.dart';
 import '../goals/savings_goals_screen.dart';
 import '../recurring/recurring_bills_screen.dart';
-import '../scanner/receipt_scanner_sheet.dart';
 import 'financial_health_calculator.dart';
 import 'widgets/financial_health_card.dart';
 import 'widgets/spending_donut_chart.dart';
@@ -319,113 +318,6 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                     ),
                   ),
                 ],
-              ),
-
-              const SizedBox(height: 10),
-
-              // 1-Tap Offline OCR Receipt Scanner Bar
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(22),
-                  onTap: () {
-                    AstralithHaptics.light();
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (_) => const ReceiptScannerSheet(),
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 15,
-                      vertical: 13,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color.alphaBlend(
-                            AstralithColors.solarYellow.withOpacity(0.11),
-                            const Color(0xFF1F1F25),
-                          ),
-                          const Color(0xFF16161A),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: AstralithColors.solarYellow.withOpacity(0.26),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: AstralithColors.solarYellow.withOpacity(0.16),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color:
-                                  AstralithColors.solarYellow.withOpacity(0.28),
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: const AstralithIcon(
-                            AwesomeIcon.receipt,
-                            size: 19,
-                            color: AstralithColors.solarYellow,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                s.scanReceipt,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AstralithColors.pureWhite,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                s.scanReceiptSubtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AstralithColors.mutedDarkText,
-                                  fontSize: 11.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 26,
-                          height: 26,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.06),
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: const AstralithIcon(
-                            AwesomeIcon.arrowRight,
-                            size: 14,
-                            color: AstralithColors.mutedDarkText,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               ),
 
               const SizedBox(height: 14),
