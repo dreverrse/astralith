@@ -4,12 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 TransactionRecord _tx(DateTime dt, int i) => TransactionRecord(
       id: 'tx_$i',
+      userId: 'user_1',
       cardId: 'card_1',
       type: TransactionType.expense,
       amount: 10000,
       currency: 'IDR',
       merchantName: 'Test $i',
       category: 'Food & Dining',
+      status: TransactionStatus.completed,
       createdAt: dt,
     );
 

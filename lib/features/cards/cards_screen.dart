@@ -1883,7 +1883,6 @@ class _SheetTextField extends StatelessWidget {
     required this.label,
     this.hint,
     this.keyboardType,
-    this.maxLength,
     this.inputFormatters,
   });
 
@@ -1891,7 +1890,6 @@ class _SheetTextField extends StatelessWidget {
   final String label;
   final String? hint;
   final TextInputType? keyboardType;
-  final int? maxLength;
   final List<TextInputFormatter>? inputFormatters;
 
   @override
@@ -1899,7 +1897,6 @@ class _SheetTextField extends StatelessWidget {
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
-      maxLength: maxLength,
       inputFormatters: inputFormatters,
       style: const TextStyle(
         color: AstralithColors.expenseInk,
