@@ -2,8 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 enum UpdateCheckStatus { available, upToDate, unavailable }
@@ -63,8 +61,8 @@ class ApkInstallResult {
 /// 3. Falls back to public GitHub Releases API (`dreverrse/astralith-web`).
 /// 4. Sends a native Android status-bar notification once per new release & installs APK via FileProvider.
 class AppUpdateService {
-  static const String fallbackAppVersion = '2.9.2';
-  static const int fallbackBuildNumber = 49;
+  static const String fallbackAppVersion = '2.10.0';
+  static const int fallbackBuildNumber = 50;
 
   static const String _vercelFeedUrl = String.fromEnvironment(
     'UPDATE_FEED_URL',
@@ -389,11 +387,13 @@ class AppUpdateService {
     }
   }
 
-  /// Downloads the APK with live byte progress and triggers Android's native Package Installer.
-  /// If the release URL is a Play Store / web link, opens it in the browser instead.
+  /// Downloads the APK via Android's system DownloadManager so it NEVER fails
+  /// when the screen turns off or the app goes into the background!
+  /// Polls live progress while the sheet is visible, and falls back to browser for web links.
   Future<ApkInstallResult> downloadAndInstall({
     required AppReleaseInfo release,
     required void Function(int receivedBytes, int totalBytes) onProgress,
+    String languageCode = 'id',
   }) async {
     if (!Platform.isAndroid || !release.isDirectApk) {
       final opened = await openReleaseUrl(release.downloadUrl);
@@ -403,70 +403,164 @@ class AppUpdateService {
       );
     }
 
-    final httpClient = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 15);
-    IOSink? sink;
-    try {
-      final cacheDir = await getTemporaryDirectory();
-      final updatesDir = Directory(p.join(cacheDir.path, 'updates'));
-      if (!await updatesDir.exists()) {
-        await updatesDir.create(recursive: true);
-      }
+    final isId = languageCode.toLowerCase() != 'en';
 
-      // Clean old cached APKs to save phone storage
-      await for (final entity in updatesDir.list()) {
-        if (entity is File && entity.path.endsWith('.apk')) {
-          try {
-            await entity.delete();
-          } catch (_) {}
+    // 1. Check if this exact version is already downloading or finished in DownloadManager
+    final existing = await getActiveBackgroundDownload();
+    int? downloadId;
+    String? filePath;
+
+    if (existing != null && existing.version == release.version) {
+      if (existing.status == 'successful' && existing.filePath.isNotEmpty) {
+        final f = File(existing.filePath);
+        if (await f.exists() && await f.length() > 100 * 1024) {
+          onProgress(existing.downloadedBytes, existing.totalBytes);
+          return await installLocalApk(existing.filePath);
         }
+      } else if (existing.status == 'running' ||
+          existing.status == 'pending' ||
+          existing.status == 'paused') {
+        downloadId = existing.downloadId;
+        filePath = existing.filePath;
       }
-
-      final safeVersion =
-          release.version.replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '_');
-      final targetFile = File(
-        p.join(updatesDir.path, 'astralith-v$safeVersion.apk'),
-      );
-
-      final req = await httpClient.getUrl(Uri.parse(release.downloadUrl));
-      req.headers.set(HttpHeaders.userAgentHeader, 'Astralith-App-Updater');
-      final res = await req.close();
-      if (res.statusCode < 200 || res.statusCode >= 300) {
-        return ApkInstallResult(
-          status: 'error',
-          message: 'Download failed (HTTP ${res.statusCode}).',
-        );
-      }
-
-      final totalBytes = res.contentLength;
-      int receivedBytes = 0;
-      sink = targetFile.openWrite();
-      await for (final chunk in res) {
-        sink.add(chunk);
-        receivedBytes += chunk.length;
-        onProgress(receivedBytes, totalBytes);
-      }
-      await sink.flush();
-      await sink.close();
-      sink = null;
-
-      final size = await targetFile.length();
-      if (size < 100 * 1024) {
-        return const ApkInstallResult(
-          status: 'error',
-          message: 'Downloaded file is invalid or incomplete.',
-        );
-      }
-
-      return await installLocalApk(targetFile.path);
-    } catch (e) {
-      return ApkInstallResult(status: 'error', message: e.toString());
-    } finally {
-      try {
-        await sink?.close();
-      } catch (_) {}
-      httpClient.close(force: true);
     }
+
+    // 2. Otherwise enqueue a new OS-level DownloadManager task (immune to screen-off!)
+    if (downloadId == null) {
+      try {
+        final res = await _channel.invokeMapMethod<String, dynamic>(
+          'startBackgroundDownload',
+          {
+            'url': release.downloadUrl,
+            'version': release.version,
+            'title': 'Astralith v${release.version}',
+            'description': isId
+                ? 'Mengunduh pembaruan di latar belakang...'
+                : 'Downloading update in background...',
+            'lang': languageCode,
+          },
+        );
+        if (res == null || res['status'] != 'enqueued') {
+          return ApkInstallResult(
+            status: 'error',
+            message: (res?['message'] as String?) ?? 'Unable to start download.',
+          );
+        }
+        downloadId = (res['downloadId'] as num?)?.toInt();
+        filePath = res['filePath'] as String?;
+      } catch (e) {
+        return ApkInstallResult(status: 'error', message: e.toString());
+      }
+    }
+
+    if (downloadId == null || downloadId <= 0) {
+      return const ApkInstallResult(
+        status: 'error',
+        message: 'Invalid background download ID.',
+      );
+    }
+
+    // 3. Poll native DownloadManager while screen is awake; OS keeps downloading even if screen sleeps!
+    return await waitAndInstallBackgroundDownload(
+      downloadId: downloadId,
+      fallbackFilePath: filePath ?? '',
+      onProgress: onProgress,
+    );
+  }
+
+  /// Queries any currently running or completed background DownloadManager update.
+  Future<({
+    String status,
+    int downloadId,
+    int downloadedBytes,
+    int totalBytes,
+    String filePath,
+    String version,
+  })?> getActiveBackgroundDownload() async {
+    if (!Platform.isAndroid) return null;
+    try {
+      final res = await _channel.invokeMapMethod<String, dynamic>(
+        'getActiveDownload',
+      );
+      if (res == null) return null;
+      final status = (res['status'] as String?) ?? 'none';
+      if (status == 'none') return null;
+      return (
+        status: status,
+        downloadId: (res['downloadId'] as num?)?.toInt() ?? -1,
+        downloadedBytes: (res['downloadedBytes'] as num?)?.toInt() ?? 0,
+        totalBytes: (res['totalBytes'] as num?)?.toInt() ?? -1,
+        filePath: (res['filePath'] as String?) ?? '',
+        version: (res['version'] as String?) ?? '',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<ApkInstallResult> waitAndInstallBackgroundDownload({
+    required int downloadId,
+    required String fallbackFilePath,
+    required void Function(int receivedBytes, int totalBytes) onProgress,
+  }) async {
+    // Allow up to 25 minutes for slow mobile networks; sleep/Doze won't kill DownloadManager!
+    for (int i = 0; i < 3000; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      try {
+        final q = await _channel.invokeMapMethod<String, dynamic>(
+          'queryBackgroundDownload',
+          {'downloadId': downloadId},
+        );
+        if (q == null) continue;
+        final st = (q['status'] as String?) ?? 'none';
+        final dl = (q['downloadedBytes'] as num?)?.toInt() ?? 0;
+        final tot = (q['totalBytes'] as num?)?.toInt() ?? -1;
+        final fp = (q['filePath'] as String?)?.isNotEmpty == true
+            ? (q['filePath'] as String)
+            : fallbackFilePath;
+
+        onProgress(dl, tot);
+
+        if (st == 'successful') {
+          if (fp.isEmpty) {
+            return const ApkInstallResult(
+              status: 'error',
+              message: 'Downloaded APK path missing.',
+            );
+          }
+          final f = File(fp);
+          if (!await f.exists() || await f.length() < 100 * 1024) {
+            return const ApkInstallResult(
+              status: 'error',
+              message: 'Downloaded file is invalid or incomplete.',
+            );
+          }
+          return await installLocalApk(fp);
+        }
+        if (st == 'failed') {
+          final reason = (q['reason'] as num?)?.toInt() ?? 0;
+          try {
+            await _channel.invokeMethod<bool>('clearActiveDownload');
+          } catch (_) {}
+          return ApkInstallResult(
+            status: 'error',
+            message: 'Background download failed (code $reason).',
+          );
+        }
+        if (st == 'none') {
+          return const ApkInstallResult(
+            status: 'error',
+            message: 'Download was cancelled.',
+          );
+        }
+      } catch (_) {
+        // Keep waiting gracefully if channel briefly pauses during screen sleep
+      }
+    }
+    return const ApkInstallResult(
+      status: 'error',
+      message: 'Download timed out.',
+    );
   }
 
   Future<ApkInstallResult> installLocalApk(String filePath) async {

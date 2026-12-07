@@ -19,6 +19,7 @@ import '../data/repositories/astralith_repository.dart';
 import '../services/app_update_service.dart';
 import '../services/auth_service.dart';
 import '../services/cloud_sync_service.dart';
+import '../services/cosmic_rank_service.dart';
 import '../services/market_ticker_service.dart';
 import '../services/portfolio_service.dart';
 import '../services/privacy_mode_service.dart';
@@ -304,6 +305,7 @@ final reminderProvider =
 
 class ReminderNotifier extends Notifier<ReminderConfig> {
   ReminderService get _service => ref.read(reminderServiceProvider);
+  bool _syncedStartup = false;
 
   @override
   ReminderConfig build() {
@@ -313,6 +315,12 @@ class ReminderNotifier extends Notifier<ReminderConfig> {
 
   Future<void> _load() async {
     state = await _service.loadConfig();
+  }
+
+  Future<void> ensureInitialized({required String languageCode}) async {
+    if (_syncedStartup) return;
+    _syncedStartup = true;
+    state = await _service.syncStartupSchedule(languageCode: languageCode);
   }
 
   Future<void> toggle(bool enabled, {required String languageCode}) async {
@@ -887,7 +895,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final goals = await _repo.getSavingsGoals();
     final debts = await _repo.getDebtRecords();
 
-    return AstralithState(
+    final builtState = AstralithState(
       user: user,
       cards: cards,
       recipients: recipients,
@@ -898,6 +906,78 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       isLocked: user.hasPin,
       activeTabIndex: 1,
     );
+
+    unawaited(_runStartupSmartNotifications(builtState));
+    return builtState;
+  }
+
+  Future<void> _runStartupSmartNotifications(AstralithState st) async {
+    try {
+      await ref
+          .read(reminderProvider.notifier)
+          .ensureInitialized(languageCode: st.user.languageCode);
+
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final reminderSvc = ref.read(reminderServiceProvider);
+
+      // 1. Recurring bills due today or tomorrow
+      for (final bill in st.recurringBills) {
+        if (bill.isActive && !bill.isPaidForDate(now)) {
+          final days = bill.daysUntilDue(now);
+          if (days <= 1) {
+            final amtDisp = CurrencyFormatter.convert(
+              amount: bill.amount,
+              fromCurrency: bill.currency,
+              toCurrency: st.displayCurrency,
+            );
+            await reminderSvc.notifyBillDueSoonOncePerDay(
+              billTitle: bill.title,
+              daysUntilDue: days,
+              formattedAmount: CurrencyFormatter.formatInline(
+                amtDisp,
+                currency: st.displayCurrency,
+                languageCode: st.user.languageCode,
+              ),
+              languageCode: st.user.languageCode,
+            );
+            break;
+          }
+        }
+      }
+
+      // 2. Unpaid debts / receivables due today or overdue
+      for (final debt in st.debtRecords) {
+        if (!debt.isSettled && debt.dueDate != null) {
+          final dueDay = DateTime(
+            debt.dueDate!.year,
+            debt.dueDate!.month,
+            debt.dueDate!.day,
+          );
+          if (!dueDay.isAfter(today)) {
+            final remDisp = CurrencyFormatter.convert(
+              amount: debt.remainingAmount,
+              fromCurrency: debt.currency,
+              toCurrency: st.displayCurrency,
+            );
+            await reminderSvc.notifyDebtDueSoonOncePerDay(
+              personName: debt.personName,
+              isReceivable: debt.type == DebtType.receivable,
+              isOverdue: debt.isOverdue,
+              formattedRemaining: CurrencyFormatter.formatInline(
+                remDisp,
+                currency: st.displayCurrency,
+                languageCode: st.user.languageCode,
+              ),
+              languageCode: st.user.languageCode,
+            );
+            break;
+          }
+        }
+      }
+    } catch (_) {
+      // Never block app startup on notification checks
+    }
   }
 
   /// Auto-posts any active recurring bills that are due this billing month.
@@ -1717,8 +1797,59 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
 
     final updatedState = state.valueOrNull;
     if (updatedState == null) return null;
+
+    // Smart native notification: celebrate Cosmic Rank-Up when unlocked!
+    final rankProgress = CosmicRankService.evaluate(updatedState.transactions);
+    unawaited(
+      ref.read(reminderServiceProvider).notifyCosmicRankUpIfNew(
+            rankTitle: rankProgress.tier.title,
+            rankIndex: rankProgress.tier.index,
+            streakDays: rankProgress.currentStreakDays,
+            languageCode: updatedState.user.languageCode,
+          ),
+    );
+
+    // Smart native notification: push real heads-up Budget Alert (80% warning / 100% exceeded)
     for (final alert in updatedState.budgetAlerts) {
-      if (alert.card.id == sourceCardId) return alert;
+      if (alert.card.id == sourceCardId) {
+        unawaited(
+          ref.read(reminderServiceProvider).notifyBudgetAlert(
+                cardLabel: alert.card.label,
+                percentUsed: (alert.ratio * 100).round(),
+                isExceeded: alert.isExceeded,
+                languageCode: updatedState.user.languageCode,
+              ),
+        );
+        return alert;
+      }
+    }
+
+    // Smart native notification: remind once/day if an unpaid recurring bill is due today or tomorrow
+    final now = DateTime.now();
+    for (final bill in updatedState.recurringBills) {
+      if (bill.isActive && !bill.isPaidForDate(now)) {
+        final days = bill.daysUntilDue(now);
+        if (days <= 1) {
+          final amtDisp = CurrencyFormatter.convert(
+            amount: bill.amount,
+            fromCurrency: bill.currency,
+            toCurrency: updatedState.displayCurrency,
+          );
+          unawaited(
+            ref.read(reminderServiceProvider).notifyBillDueSoonOncePerDay(
+                  billTitle: bill.title,
+                  daysUntilDue: days,
+                  formattedAmount: CurrencyFormatter.formatInline(
+                    amtDisp,
+                    currency: updatedState.displayCurrency,
+                    languageCode: updatedState.user.languageCode,
+                  ),
+                  languageCode: updatedState.user.languageCode,
+                ),
+          );
+          break;
+        }
+      }
     }
     return null;
   }

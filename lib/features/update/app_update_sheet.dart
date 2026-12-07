@@ -22,34 +22,49 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
   String? _statusMessage;
   bool _isError = false;
 
-  String _formatMb(int bytes) {
-    final mb = bytes / (1024 * 1024);
-    return '${mb.toStringAsFixed(1)} MB';
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _attachActiveDownload());
   }
 
-  Future<void> _startDownload(AppReleaseInfo release, dynamic s) async {
-    if (_isDownloading) return;
-    AstralithHaptics.medium();
-    setState(() {
-      _isDownloading = true;
-      _receivedBytes = 0;
-      _totalBytes = -1;
-      _statusMessage = null;
-      _isError = false;
-    });
+  Future<void> _attachActiveDownload() async {
+    final service = ref.read(appUpdateServiceProvider);
+    final active = await service.getActiveBackgroundDownload();
+    if (!mounted || active == null) return;
+    final release = ref.read(appUpdateProvider).lastResult?.release;
+    if (release != null &&
+        active.version.isNotEmpty &&
+        active.version != release.version) {
+      return;
+    }
 
-    final result = await ref.read(appUpdateServiceProvider).downloadAndInstall(
-          release: release,
-          onProgress: (received, total) {
-            if (!mounted) return;
-            setState(() {
-              _receivedBytes = received;
-              _totalBytes = total;
-            });
-          },
-        );
+    if (active.status == 'running' ||
+        active.status == 'pending' ||
+        active.status == 'paused') {
+      setState(() {
+        _isDownloading = true;
+        _receivedBytes = active.downloadedBytes;
+        _totalBytes = active.totalBytes;
+      });
+      final res = await service.waitAndInstallBackgroundDownload(
+        downloadId: active.downloadId,
+        fallbackFilePath: active.filePath,
+        onProgress: (received, total) {
+          if (!mounted) return;
+          setState(() {
+            _receivedBytes = received;
+            _totalBytes = total;
+          });
+        },
+      );
+      if (!mounted) return;
+      final s = ref.read(astralithProvider).valueOrNull?.strings;
+      if (s != null) _applyInstallResult(res, s);
+    }
+  }
 
-    if (!mounted) return;
+  void _applyInstallResult(ApkInstallResult result, dynamic s) {
     setState(() {
       _isDownloading = false;
       if (result.status == 'launched') {
@@ -70,6 +85,40 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
     });
   }
 
+  String _formatMb(int bytes) {
+    final mb = bytes / (1024 * 1024);
+    return '${mb.toStringAsFixed(1)} MB';
+  }
+
+  Future<void> _startDownload(AppReleaseInfo release, dynamic s) async {
+    if (_isDownloading) return;
+    AstralithHaptics.medium();
+    setState(() {
+      _isDownloading = true;
+      _receivedBytes = 0;
+      _totalBytes = -1;
+      _statusMessage = null;
+      _isError = false;
+    });
+
+    final lang =
+        ref.read(astralithProvider).valueOrNull?.user.languageCode ?? 'id';
+    final result = await ref.read(appUpdateServiceProvider).downloadAndInstall(
+          release: release,
+          languageCode: lang,
+          onProgress: (received, total) {
+            if (!mounted) return;
+            setState(() {
+              _receivedBytes = received;
+              _totalBytes = total;
+            });
+          },
+        );
+
+    if (!mounted) return;
+    _applyInstallResult(result, s);
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = ref.watch(astralithProvider).valueOrNull;
@@ -87,7 +136,7 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
         : null;
 
     return PopScope(
-      canPop: !isMandatory && !_isDownloading,
+      canPop: !isMandatory,
       child: Container(
         decoration: const BoxDecoration(
           color: AstralithColors.charcoalBg,
@@ -235,6 +284,18 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                     style: const TextStyle(
                       color: AstralithColors.mutedDarkText,
                       fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    appState.user.languageCode == 'id'
+                        ? 'Aman jika layar mati — unduhan tetap berjalan di latar belakang'
+                        : 'Safe to lock screen — download continues in background',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AstralithColors.vibrantGreen.withOpacity(0.85),
+                      fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

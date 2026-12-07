@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -331,16 +333,163 @@ class AstraAiScreen extends ConsumerStatefulWidget {
   ConsumerState<AstraAiScreen> createState() => _AstraAiScreenState();
 }
 
+class _PromptSuggestion {
+  const _PromptSuggestion({
+    required this.icon,
+    required this.color,
+    required this.labelId,
+    required this.labelEn,
+    required this.queryId,
+    required this.queryEn,
+    this.isScanReceipt = false,
+  });
+
+  final AwesomeIcon icon;
+  final Color color;
+  final String labelId;
+  final String labelEn;
+  final String queryId;
+  final String queryEn;
+  final bool isScanReceipt;
+}
+
 class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
   final _inputCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
   final _focusNode = FocusNode();
+  final _rng = math.Random();
   bool _isThinking = false;
   final Set<String> _savingMessageIds = {};
+  late List<_PromptSuggestion> _activeSuggestions;
 
   static const Color _cardSurface = Color(0xFF161720);
   static const Color _elevatedSurface = Color(0xFF1E202C);
   static const Color _userBubbleSurface = Color(0xFF232534);
+
+  static const List<_PromptSuggestion> _suggestionPool = [
+    _PromptSuggestion(
+      icon: AwesomeIcon.receipt,
+      color: AstralithColors.solarYellow,
+      labelId: 'Scan struk belanja otomatis',
+      labelEn: 'Scan shopping receipt',
+      queryId: '',
+      queryEn: '',
+      isScanReceipt: true,
+    ),
+    _PromptSuggestion(
+      icon: AwesomeIcon.insights,
+      color: AstralithColors.skyCyan,
+      labelId: 'Analisis keuangan bulan ini',
+      labelEn: 'Analyze monthly finances',
+      queryId: 'Analisis ringkasan keuangan bulan ini dan kasih saran',
+      queryEn: 'Analyze my monthly financial summary and give tips',
+    ),
+    _PromptSuggestion(
+      icon: AwesomeIcon.wallet,
+      color: AstralithColors.vibrantGreen,
+      labelId: 'Cek saldo dompet & Net Worth',
+      labelEn: 'Check balances & Net Worth',
+      queryId: 'Cek saldo semua dompet dan total kekayaan bersih saya',
+      queryEn: 'Check all my wallet balances and total net worth',
+    ),
+    _PromptSuggestion(
+      icon: AwesomeIcon.money,
+      color: AstralithColors.warningAmber,
+      labelId: 'Harga Emas, BTC & saham live',
+      labelEn: 'Live Gold, BTC & stock prices',
+      queryId: 'Berapa harga emas, BTC, dan saham live hari ini?',
+      queryEn: 'What are the live Gold, BTC, and stock prices right now?',
+    ),
+    _PromptSuggestion(
+      icon: AwesomeIcon.calculator,
+      color: AstralithColors.astralViolet,
+      labelId: 'Simulasi: Aman beli barang 500rb?',
+      labelEn: 'Simulate: Safe to buy 500?',
+      queryId: 'Dengan kondisi keuangan saya sekarang, aman beli barang 500rb?',
+      queryEn: 'Based on my finances, is it safe to buy something for 500?',
+    ),
+    _PromptSuggestion(
+      icon: AwesomeIcon.warning,
+      color: AstralithColors.novaCoral,
+      labelId: 'Pengeluaran paling boros bulan ini',
+      labelEn: 'My biggest spending leaks',
+      queryId: 'Kategori apa yang paling boros bulan ini dan gimana tekannya?',
+      queryEn: 'Which spending category is draining me most this month?',
+    ),
+    _PromptSuggestion(
+      icon: AwesomeIcon.note,
+      color: AstralithColors.mintEmerald,
+      labelId: 'Cek tagihan rutin & hutang/piutang',
+      labelEn: 'Check bills & debts status',
+      queryId: 'Cek jadwal tagihan rutin serta status hutang dan piutang saya',
+      queryEn: 'Check my recurring bills, debts, and receivables status',
+    ),
+    _PromptSuggestion(
+      icon: AwesomeIcon.dollar,
+      color: AstralithColors.solarYellow,
+      labelId: 'Simulasi target nabung Rp 10 juta',
+      labelEn: 'Simulate 10M savings target',
+      queryId: 'Buatkan simulasi realistis untuk target tabungan Rp 10 juta',
+      queryEn: 'Build a realistic savings plan to reach my next savings goal',
+    ),
+    _PromptSuggestion(
+      icon: AwesomeIcon.sparkle,
+      color: AstralithColors.astralViolet,
+      labelId: 'Cek Cosmic Rank, streak & misi',
+      labelEn: 'Check Cosmic Rank & streak',
+      queryId: 'Cek Cosmic Rank, streak harian, dan misi mingguan saya',
+      queryEn: 'Check my Cosmic Rank, daily streak, and weekly missions',
+    ),
+    _PromptSuggestion(
+      icon: AwesomeIcon.coffee,
+      color: AstralithColors.warningAmber,
+      labelId: 'Catat cepat: Kopi 28rb GoPay',
+      labelEn: 'Quick log: Coffee 12 via GoPay',
+      queryId: 'Kopi 28rb pakai GoPay',
+      queryEn: 'Coffee 12 via GoPay',
+    ),
+    _PromptSuggestion(
+      icon: AwesomeIcon.shieldTick,
+      color: AstralithColors.mintEmerald,
+      labelId: 'Batas aman belanja harian saya',
+      labelEn: 'My safe daily spending limit',
+      queryId: 'Berapa batas aman pengeluaran harian saya sampai akhir bulan?',
+      queryEn: 'What is my safe daily spending limit until month end?',
+    ),
+    _PromptSuggestion(
+      icon: AwesomeIcon.verify,
+      color: AstralithColors.skyCyan,
+      labelId: 'Tips hemat sesuai pola saya',
+      labelEn: 'Personal saving tips for me',
+      queryId: 'Kasih 3 tips hemat paling berdampak sesuai transaksi saya',
+      queryEn: 'Give me 3 high-impact saving tips tailored to my transactions',
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _activeSuggestions = _pickRandomSuggestions();
+  }
+
+  List<_PromptSuggestion> _pickRandomSuggestions({
+    List<_PromptSuggestion> avoid = const [],
+  }) {
+    final avoidLabels = avoid.map((e) => e.labelId).toSet();
+    final fresh = _suggestionPool
+        .where((item) => !avoidLabels.contains(item.labelId))
+        .toList();
+    final source = fresh.length >= 3 ? fresh : List<_PromptSuggestion>.from(_suggestionPool);
+    source.shuffle(_rng);
+    return source.take(3).toList();
+  }
+
+  void _shuffleSuggestions() {
+    AstralithHaptics.light();
+    setState(() {
+      _activeSuggestions = _pickRandomSuggestions(avoid: _activeSuggestions);
+    });
+  }
 
   @override
   void dispose() {
@@ -923,6 +1072,11 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                             ref
                                 .read(astraAiChatProvider.notifier)
                                 .startNewChat(isId: isId);
+                            setState(() {
+                              _activeSuggestions = _pickRandomSuggestions(
+                                avoid: _activeSuggestions,
+                              );
+                            });
                           },
                           child: const CustomPaint(
                             size: Size(13, 13),
@@ -1013,53 +1167,125 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                         ],
                                       ),
 
-                                      // 3 Sleek Luxury Dark-Glass Action Cards above Composer
+                                      // 3 Dynamic Random Suggestion Cards above Composer
                                       Padding(
                                         padding: const EdgeInsets.only(
-                                          top: 26,
+                                          top: 22,
                                           bottom: 10,
                                         ),
                                         child: Column(
                                           children: [
-                                            _DarkSuggestionCard(
-                                              icon: AwesomeIcon.receipt,
-                                              iconColor:
-                                                  AstralithColors.solarYellow,
-                                              label: isId
-                                                  ? 'Scan struk belanja otomatis'
-                                                  : 'Scan shopping receipt',
-                                              onTap: () => _openScanReceipt(
-                                                appState.user.languageCode,
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                left: 4,
+                                                right: 2,
+                                                bottom: 9,
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  Text(
+                                                    isId
+                                                        ? 'REKOMENDASI CHAT'
+                                                        : 'SUGGESTED PROMPTS',
+                                                    style: TextStyle(
+                                                      color: Colors.white
+                                                          .withOpacity(0.45),
+                                                      fontSize: 10.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      letterSpacing: 1.2,
+                                                    ),
+                                                  ),
+                                                  const Spacer(),
+                                                  Material(
+                                                    color: Colors.white
+                                                        .withOpacity(0.06),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      12,
+                                                    ),
+                                                    child: InkWell(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                        12,
+                                                      ),
+                                                      onTap:
+                                                          _shuffleSuggestions,
+                                                      child: Padding(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 10,
+                                                          vertical: 5,
+                                                        ),
+                                                        child: Row(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            const AstralithIcon(
+                                                              AwesomeIcon
+                                                                  .repeat,
+                                                              size: 12,
+                                                              color: AstralithColors
+                                                                  .solarYellow,
+                                                            ),
+                                                            const SizedBox(
+                                                              width: 5,
+                                                            ),
+                                                            Text(
+                                                              isId
+                                                                  ? 'Acak'
+                                                                  : 'Shuffle',
+                                                              style:
+                                                                  const TextStyle(
+                                                                color: AstralithColors
+                                                                    .pureWhite,
+                                                                fontSize: 11,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w700,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
                                             ),
-                                            const SizedBox(height: 9),
-                                            _DarkSuggestionCard(
-                                              icon: AwesomeIcon.insights,
-                                              iconColor:
-                                                  AstralithColors.skyCyan,
-                                              label: isId
-                                                  ? 'Analisis keuangan bulan ini'
-                                                  : 'Analyze monthly finances',
-                                              onTap: () => _send(
-                                                isId
-                                                    ? 'Analisis ringkasan keuangan bulan ini dan kasih saran'
-                                                    : 'Analyze my monthly financial summary and give tips',
+                                            for (int i = 0;
+                                                i < _activeSuggestions.length;
+                                                i++) ...[
+                                              if (i > 0)
+                                                const SizedBox(height: 9),
+                                              _DarkSuggestionCard(
+                                                icon: _activeSuggestions[i].icon,
+                                                iconColor:
+                                                    _activeSuggestions[i].color,
+                                                label: isId
+                                                    ? _activeSuggestions[i]
+                                                        .labelId
+                                                    : _activeSuggestions[i]
+                                                        .labelEn,
+                                                onTap: () {
+                                                  final item =
+                                                      _activeSuggestions[i];
+                                                  if (item.isScanReceipt) {
+                                                    _openScanReceipt(
+                                                      appState
+                                                          .user.languageCode,
+                                                    );
+                                                  } else {
+                                                    _send(
+                                                      isId
+                                                          ? item.queryId
+                                                          : item.queryEn,
+                                                    );
+                                                  }
+                                                },
                                               ),
-                                            ),
-                                            const SizedBox(height: 9),
-                                            _DarkSuggestionCard(
-                                              icon: AwesomeIcon.wallet,
-                                              iconColor:
-                                                  AstralithColors.vibrantGreen,
-                                              label: isId
-                                                  ? 'Cek saldo, Net Worth & harga emas'
-                                                  : 'Check balances, Net Worth & gold',
-                                              onTap: () => _send(
-                                                isId
-                                                    ? 'Cek saldo semua dompet, total kekayaan bersih, dan harga emas hari ini'
-                                                    : 'Check my wallet balances, net worth, and live gold price',
-                                              ),
-                                            ),
+                                            ],
                                           ],
                                         ),
                                       ),
@@ -1076,7 +1302,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                             itemCount: messages.length + (_isThinking ? 1 : 0),
                             itemBuilder: (context, idx) {
                               if (_isThinking && idx == messages.length) {
-                                return _DarkProcessingRow(isId: isId);
+                                return _AnimatedThinkingRow(isId: isId);
                               }
                               final msg = messages[idx];
                               final isLast = idx == messages.length - 1;
@@ -1243,19 +1469,32 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                               ),
                             )
                           else
-                            Material(
-                              color: _elevatedSurface,
-                              shape: const CircleBorder(),
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: () => _openQuickPromptsSheet(isId: isId),
-                                child: const SizedBox(
-                                  width: 36,
-                                  height: 36,
-                                  child: Center(
-                                    child: CustomPaint(
-                                      size: Size(14, 14),
-                                      painter: _SoundwaveBarsPainter(
+                            Tooltip(
+                              message:
+                                  isId ? 'Perintah Cepat' : 'Quick Prompts',
+                              child: Material(
+                                color: AstralithColors.astralViolet
+                                    .withOpacity(0.18),
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () =>
+                                      _openQuickPromptsSheet(isId: isId),
+                                  child: Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: AstralithColors.astralViolet
+                                            .withOpacity(0.38),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: const Center(
+                                      child: AstralithIcon(
+                                        AwesomeIcon.sparkle,
+                                        size: 17,
                                         color: AstralithColors.solarYellow,
                                       ),
                                     ),
@@ -1375,35 +1614,291 @@ class _DarkSuggestionCard extends StatelessWidget {
   }
 }
 
-class _DarkProcessingRow extends StatelessWidget {
-  const _DarkProcessingRow({required this.isId});
+class _AnimatedThinkingRow extends StatefulWidget {
+  const _AnimatedThinkingRow({required this.isId});
 
   final bool isId;
 
   @override
+  State<_AnimatedThinkingRow> createState() => _AnimatedThinkingRowState();
+}
+
+class _AnimatedThinkingRowState extends State<_AnimatedThinkingRow>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  Timer? _phraseTimer;
+  int _phraseIdx = 0;
+
+  static const _phrasesId = [
+    'Menganalisis keuanganmu',
+    'Memeriksa saldo & pasar',
+    'Merangkai insight terbaik',
+  ];
+
+  static const _phrasesEn = [
+    'Analyzing your finances',
+    'Checking balances & markets',
+    'Crafting the best insight',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2000),
+    )..repeat();
+    _phraseTimer = Timer.periodic(const Duration(milliseconds: 2200), (_) {
+      if (!mounted) return;
+      setState(() => _phraseIdx = (_phraseIdx + 1) % _phrasesId.length);
+    });
+  }
+
+  @override
+  void dispose() {
+    _phraseTimer?.cancel();
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final phrases = widget.isId ? _phrasesId : _phrasesEn;
+    final label = phrases[_phraseIdx % phrases.length];
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.only(top: 4, bottom: 18),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const CustomPaint(
-            size: Size(12, 12),
-            painter: _FourDotsPainter(color: AstralithColors.solarYellow),
+          // Glowing orbiting cosmic halo around Astra AI emblem
+          AnimatedBuilder(
+            animation: _ctrl,
+            builder: (context, child) {
+              final pulse =
+                  0.65 + 0.35 * math.sin(_ctrl.value * math.pi * 2);
+              return SizedBox(
+                width: 34,
+                height: 34,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: AstralithColors.astralViolet
+                                .withOpacity(0.28 * pulse),
+                            blurRadius: 12,
+                            spreadRadius: 1,
+                          ),
+                          BoxShadow(
+                            color: AstralithColors.solarYellow
+                                .withOpacity(0.18 * pulse),
+                            blurRadius: 8,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Transform.rotate(
+                      angle: _ctrl.value * math.pi * 2,
+                      child: const CustomPaint(
+                        size: Size(34, 34),
+                        painter: _CosmicOrbitRingPainter(),
+                      ),
+                    ),
+                    child!,
+                  ],
+                ),
+              );
+            },
+            child: const _AstraLogoMark(size: 24, borderOpacity: 0.28),
           ),
           const SizedBox(width: 10),
-          Text(
-            isId ? 'Sedang berpikir ...' : 'Thinking ...',
-            style: const TextStyle(
-              color: AstralithColors.mutedDarkText,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w500,
+          Flexible(
+            child: AnimatedBuilder(
+              animation: _ctrl,
+              builder: (context, _) {
+                final t = _ctrl.value;
+                const dotColors = [
+                  AstralithColors.solarYellow,
+                  AstralithColors.skyCyan,
+                  AstralithColors.astralViolet,
+                ];
+                return Container(
+                  padding: const EdgeInsets.fromLTRB(13, 10, 13, 9),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF161722),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: Color.lerp(
+                        AstralithColors.astralViolet.withOpacity(0.26),
+                        AstralithColors.solarYellow.withOpacity(0.30),
+                        0.5 + 0.5 * math.sin(t * math.pi * 2),
+                      )!,
+                      width: 1,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 320),
+                              transitionBuilder: (child, anim) =>
+                                  FadeTransition(opacity: anim, child: child),
+                              child: Text(
+                                label,
+                                key: ValueKey(label),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AstralithColors.pureWhite,
+                                  fontSize: 12.8,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.1,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: List.generate(3, (i) {
+                              final phase =
+                                  (t * math.pi * 2) - (i * 0.85);
+                              final wave = math.sin(phase);
+                              final dy = -3.2 * math.max(0.0, wave);
+                              final scale =
+                                  0.82 + 0.34 * math.max(0.0, wave);
+                              final opacity =
+                                  0.45 + 0.55 * (0.5 + 0.5 * wave);
+                              return Padding(
+                                padding: EdgeInsets.only(left: i == 0 ? 0 : 4),
+                                child: Transform.translate(
+                                  offset: Offset(0, dy),
+                                  child: Transform.scale(
+                                    scale: scale,
+                                    child: Container(
+                                      width: 5.5,
+                                      height: 5.5,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: dotColors[i]
+                                            .withOpacity(opacity),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: dotColors[i]
+                                                .withOpacity(0.55 * opacity),
+                                            blurRadius: 6,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 7),
+                      // Fluid cosmic energy shimmer bar
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: SizedBox(
+                          width: 148,
+                          height: 2.5,
+                          child: CustomPaint(
+                            painter: _CosmicShimmerBarPainter(progress: t),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         ],
       ),
     );
   }
+}
+
+class _CosmicOrbitRingPainter extends CustomPainter {
+  const _CosmicOrbitRingPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round
+      ..shader = const SweepGradient(
+        colors: [
+          Color(0x00FFE033),
+          AstralithColors.solarYellow,
+          AstralithColors.skyCyan,
+          AstralithColors.astralViolet,
+          Color(0x009B6BFF),
+        ],
+        stops: [0.0, 0.25, 0.55, 0.85, 1.0],
+      ).createShader(rect);
+    canvas.drawArc(
+      rect.deflate(1.2),
+      0,
+      math.pi * 1.65,
+      false,
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CosmicOrbitRingPainter oldDelegate) => false;
+}
+
+class _CosmicShimmerBarPainter extends CustomPainter {
+  const _CosmicShimmerBarPainter({required this.progress});
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bgPaint = Paint()..color = Colors.white.withOpacity(0.08);
+    canvas.drawRect(Offset.zero & size, bgPaint);
+
+    final sweepX = -size.width * 0.5 + progress * (size.width * 2.0);
+    final barRect = Rect.fromLTWH(
+      sweepX - size.width * 0.35,
+      0,
+      size.width * 0.7,
+      size.height,
+    );
+    final shimmerPaint = Paint()
+      ..shader = const LinearGradient(
+        colors: [
+          Color(0x00FFE033),
+          AstralithColors.solarYellow,
+          AstralithColors.skyCyan,
+          AstralithColors.astralViolet,
+          Color(0x009B6BFF),
+        ],
+      ).createShader(barRect);
+    canvas.drawRect(barRect, shimmerPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _CosmicShimmerBarPainter old) =>
+      old.progress != progress;
 }
 
 class _DarkChatMessageRow extends StatelessWidget {
@@ -1882,48 +2377,4 @@ class _MinimalPlusPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _MinimalPlusPainter old) => old.color != color;
-}
-
-class _FourDotsPainter extends CustomPainter {
-  const _FourDotsPainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = color;
-    const r = 1.6;
-    canvas.drawCircle(const Offset(3, 3), r, p);
-    canvas.drawCircle(Offset(size.width - 3, 3), r, p);
-    canvas.drawCircle(Offset(3, size.height - 3), r, p);
-    canvas.drawCircle(Offset(size.width - 3, size.height - 3), r, p);
-  }
-
-  @override
-  bool shouldRepaint(covariant _FourDotsPainter old) => old.color != color;
-}
-
-class _SoundwaveBarsPainter extends CustomPainter {
-  const _SoundwaveBarsPainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = color
-      ..strokeWidth = 1.7
-      ..strokeCap = StrokeCap.round;
-    final cy = size.height / 2;
-    final heights = [3.5, 6.0, 4.5, 2.8];
-    final xs = [2.5, 5.5, 8.5, 11.5];
-    for (int i = 0; i < 4; i++) {
-      canvas.drawLine(
-        Offset(xs[i], cy - heights[i]),
-        Offset(xs[i], cy + heights[i]),
-        p,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SoundwaveBarsPainter old) => old.color != color;
 }

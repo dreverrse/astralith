@@ -7,8 +7,12 @@ import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_page_route.dart';
+import '../../data/models/debt_record.dart';
 import '../../data/models/transaction_record.dart';
+import '../../services/cosmic_rank_service.dart';
 import '../../state/astralith_providers.dart';
+import '../debts/debts_screen.dart';
+import '../goals/savings_goals_screen.dart';
 import '../home/widgets/transaction_detail_sheet.dart';
 import '../recurring/recurring_bills_screen.dart';
 import '../update/app_update_sheet.dart';
@@ -66,10 +70,46 @@ class NotificationsSheet extends ConsumerWidget {
         .where((a) => !state.dismissedNotificationIds.contains('ann_${a.id}'))
         .toList();
 
+    final isId = state.user.languageCode == 'id';
+    final todayDate = DateTime(now.year, now.month, now.day);
+    final dueDebts = state.debtRecords
+        .where(
+          (d) =>
+              !d.isSettled &&
+              d.dueDate != null &&
+              !DateTime(d.dueDate!.year, d.dueDate!.month, d.dueDate!.day)
+                  .isAfter(todayDate.add(const Duration(days: 2))) &&
+              !state.dismissedNotificationIds.contains('debt_${d.id}'),
+        )
+        .toList();
+
+    final nearGoals = state.savingsGoals
+        .where(
+          (g) =>
+              g.progress >= 0.80 &&
+              !state.dismissedNotificationIds.contains('goal_${g.id}'),
+        )
+        .toList();
+
+    final hasLoggedToday = state.transactions.any(
+      (tx) =>
+          tx.createdAt.year == now.year &&
+          tx.createdAt.month == now.month &&
+          tx.createdAt.day == now.day,
+    );
+    final rankProgress = CosmicRankService.evaluate(state.transactions);
+    final showStreakNudge = !hasLoggedToday &&
+        !state.dismissedNotificationIds.contains(
+          'streak_${now.year}_${now.month}_${now.day}',
+        );
+
     final hasAny = hasUpdate ||
         visibleAnnouncements.isNotEmpty ||
         visibleBudgetAlerts.isNotEmpty ||
         visibleBills.isNotEmpty ||
+        dueDebts.isNotEmpty ||
+        nearGoals.isNotEmpty ||
+        showStreakNudge ||
         visibleTxs.isNotEmpty;
 
     return Container(
@@ -355,6 +395,132 @@ class NotificationsSheet extends ConsumerWidget {
                               notifier.markNotificationRead(id);
                               Navigator.of(context).pop();
                               onOpenInsights();
+                            },
+                          ),
+                        );
+                      }),
+                      const SizedBox(height: 12),
+                    ],
+
+                    // 1.5 Smart Personal Alerts (Cosmic Streak, Due Debts, Savings Milestones)
+                    if (showStreakNudge ||
+                        dueDebts.isNotEmpty ||
+                        nearGoals.isNotEmpty) ...[
+                      _SectionLabel(
+                        title: isId ? 'PENGINGAT CERDAS' : 'SMART ALERTS',
+                      ),
+                      if (showStreakNudge) ...[
+                        Dismissible(
+                          key: ValueKey(
+                            'streak_${now.year}_${now.month}_${now.day}',
+                          ),
+                          direction: DismissDirection.endToStart,
+                          onDismissed: (_) => notifier.dismissNotification(
+                            'streak_${now.year}_${now.month}_${now.day}',
+                          ),
+                          background: _dismissBg(),
+                          child: _NotificationTile(
+                            isUnread: !state.readNotificationIds.contains(
+                              'streak_${now.year}_${now.month}_${now.day}',
+                            ),
+                            icon: AwesomeIcon.sparkle,
+                            iconColor: AstralithColors.solarYellow,
+                            title: isId
+                                ? 'Jaga Streak ${rankProgress.currentStreakDays} Hari (${rankProgress.tier.title})'
+                                : 'Keep Your ${rankProgress.currentStreakDays}-Day Streak (${rankProgress.tier.title})',
+                            subtitle: isId
+                                ? 'Belum ada transaksi hari ini. Catat 1 transaksi atau tanya Astra AI agar streak tetap menyala!'
+                                : 'No transactions logged today yet. Record one now to protect your streak!',
+                            onTap: () {
+                              AstralithHaptics.light();
+                              notifier.markNotificationRead(
+                                'streak_${now.year}_${now.month}_${now.day}',
+                              );
+                              Navigator.of(context).pop();
+                            },
+                          ),
+                        ),
+                      ],
+                      ...dueDebts.map((debt) {
+                        final id = 'debt_${debt.id}';
+                        final isUnread = !state.readNotificationIds.contains(id);
+                        final remDisp = CurrencyFormatter.convert(
+                          amount: debt.remainingAmount,
+                          fromCurrency: debt.currency,
+                          toCurrency: state.displayCurrency,
+                        );
+                        final remStr = CurrencyFormatter.formatInline(
+                          remDisp,
+                          currency: state.displayCurrency,
+                          languageCode: state.user.languageCode,
+                        );
+                        final isRec = debt.type == DebtType.receivable;
+                        return Dismissible(
+                          key: ValueKey(id),
+                          direction: DismissDirection.endToStart,
+                          onDismissed: (_) => notifier.dismissNotification(id),
+                          background: _dismissBg(),
+                          child: _NotificationTile(
+                            isUnread: isUnread,
+                            icon: AwesomeIcon.people,
+                            iconColor: debt.isOverdue
+                                ? AstralithColors.novaCoral
+                                : AstralithColors.warningAmber,
+                            title: isRec
+                                ? (isId
+                                    ? 'Piutang: ${debt.personName}'
+                                    : 'Receivable: ${debt.personName}')
+                                : (isId
+                                    ? 'Utang: ${debt.personName}'
+                                    : 'Debt: ${debt.personName}'),
+                            subtitle: isId
+                                ? '${debt.isOverdue ? 'Lewat jatuh tempo' : 'Segera jatuh tempo'} · Sisa $remStr'
+                                : '${debt.isOverdue ? 'Overdue' : 'Due soon'} · Remaining $remStr',
+                            onTap: () {
+                              AstralithHaptics.light();
+                              notifier.markNotificationRead(id);
+                              Navigator.of(context).pop();
+                              Navigator.of(context).push(
+                                AstralithPageRoute(
+                                  builder: (_) => const DebtsScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                        );
+                      }),
+                      ...nearGoals.map((goal) {
+                        final id = 'goal_${goal.id}';
+                        final isUnread = !state.readNotificationIds.contains(id);
+                        final pct = (goal.progress * 100).round().clamp(0, 100);
+                        return Dismissible(
+                          key: ValueKey(id),
+                          direction: DismissDirection.endToStart,
+                          onDismissed: (_) => notifier.dismissNotification(id),
+                          background: _dismissBg(),
+                          child: _NotificationTile(
+                            isUnread: isUnread,
+                            icon: AwesomeIcon.tickCircle,
+                            iconColor: AstralithColors.vibrantGreen,
+                            title: isId
+                                ? 'Target "${goal.title}" Sudah $pct%! 🎯'
+                                : 'Goal "${goal.title}" Reached $pct%! 🎯',
+                            subtitle: pct >= 100
+                                ? (isId
+                                    ? 'Selamat! Target tabunganmu telah tercapai sepenuhnya.'
+                                    : 'Congrats! Your savings goal is 100% funded.')
+                                : (isId
+                                    ? 'Sedikit lagi tercapai — ketuk untuk melihat progres targetmu.'
+                                    : 'Almost there — tap to view your savings goal progress.'),
+                            onTap: () {
+                              AstralithHaptics.light();
+                              notifier.markNotificationRead(id);
+                              Navigator.of(context).pop();
+                              Navigator.of(context).push(
+                                AstralithPageRoute(
+                                  builder: (_) => const SavingsGoalsScreen(),
+                                ),
+                              );
                             },
                           ),
                         );
@@ -659,7 +825,7 @@ class _NotificationTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AstralithColors.mutedDarkText,

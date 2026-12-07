@@ -3,10 +3,13 @@ package com.astralith.astralith
 import android.Manifest
 import android.accounts.AccountManager
 import android.app.Activity
+import android.app.DownloadManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.provider.OpenableColumns
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
@@ -203,6 +206,110 @@ class MainActivity : FlutterFragmentActivity() {
                         result.success(false)
                     }
                 }
+                "startBackgroundDownload" -> {
+                    val url = call.argument<String>("url")
+                    val version = call.argument<String>("version") ?: "latest"
+                    val title = call.argument<String>("title") ?: "Astralith v$version"
+                    val description = call.argument<String>("description")
+                        ?: "Mengunduh pembaruan di latar belakang..."
+                    val lang = call.argument<String>("lang") ?: "id"
+
+                    if (url.isNullOrBlank()) {
+                        result.success(mapOf("status" to "error", "message" to "Missing download URL"))
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val downloadsDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                        if (downloadsDir == null) {
+                            result.success(mapOf("status" to "error", "message" to "External storage unavailable"))
+                            return@setMethodCallHandler
+                        }
+                        if (!downloadsDir.exists()) downloadsDir.mkdirs()
+
+                        // Clean previous cached Astralith APKs
+                        downloadsDir.listFiles()?.forEach { f ->
+                            if (f.isFile && f.name.endsWith(".apk")) {
+                                try { f.delete() } catch (_: Exception) {}
+                            }
+                        }
+
+                        val safeVer = version.replace(Regex("[^0-9A-Za-z._-]"), "_")
+                        val fileName = "astralith-v$safeVer.apk"
+                        val targetFile = File(downloadsDir, fileName)
+
+                        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                        val request = DownloadManager.Request(Uri.parse(url)).apply {
+                            setTitle(title)
+                            setDescription(description)
+                            setMimeType("application/vnd.android.package-archive")
+                            setNotificationVisibility(
+                                DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+                            )
+                            setAllowedOverMetered(true)
+                            setAllowedOverRoaming(true)
+                            setDestinationInExternalFilesDir(
+                                this@MainActivity,
+                                Environment.DIRECTORY_DOWNLOADS,
+                                fileName
+                            )
+                            addRequestHeader("User-Agent", "Astralith-App-Updater")
+                        }
+                        val downloadId = dm.enqueue(request)
+
+                        getSharedPreferences(AstralithDownloadReceiver.UPDATER_PREFS, Context.MODE_PRIVATE)
+                            .edit()
+                            .putLong(AstralithDownloadReceiver.KEY_DOWNLOAD_ID, downloadId)
+                            .putString(AstralithDownloadReceiver.KEY_FILE_PATH, targetFile.absolutePath)
+                            .putString(AstralithDownloadReceiver.KEY_VERSION, version)
+                            .putString(AstralithDownloadReceiver.KEY_LANG, lang)
+                            .apply()
+
+                        result.success(
+                            mapOf(
+                                "status" to "enqueued",
+                                "downloadId" to downloadId,
+                                "filePath" to targetFile.absolutePath
+                            )
+                        )
+                    } catch (e: Exception) {
+                        result.success(
+                            mapOf(
+                                "status" to "error",
+                                "message" to (e.message ?: "Failed to start background download")
+                            )
+                        )
+                    }
+                }
+                "queryBackgroundDownload" -> {
+                    val downloadId = (call.argument<Number>("downloadId"))?.toLong() ?: -1L
+                    if (downloadId <= 0L) {
+                        result.success(mapOf("status" to "none"))
+                        return@setMethodCallHandler
+                    }
+                    result.success(queryDownloadState(downloadId))
+                }
+                "getActiveDownload" -> {
+                    val prefs = getSharedPreferences(
+                        AstralithDownloadReceiver.UPDATER_PREFS,
+                        Context.MODE_PRIVATE
+                    )
+                    val id = prefs.getLong(AstralithDownloadReceiver.KEY_DOWNLOAD_ID, -1L)
+                    if (id <= 0L) {
+                        result.success(mapOf("status" to "none"))
+                        return@setMethodCallHandler
+                    }
+                    val stateMap = queryDownloadState(id).toMutableMap()
+                    stateMap["downloadId"] = id
+                    stateMap["version"] = prefs.getString(AstralithDownloadReceiver.KEY_VERSION, "") ?: ""
+                    result.success(stateMap)
+                }
+                "clearActiveDownload" -> {
+                    getSharedPreferences(
+                        AstralithDownloadReceiver.UPDATER_PREFS,
+                        Context.MODE_PRIVATE
+                    ).edit().clear().apply()
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -235,7 +342,15 @@ class MainActivity : FlutterFragmentActivity() {
                     val minute = call.argument<Int>("minute") ?: 0
                     val title = call.argument<String>("title") ?: "Astralith"
                     val body = call.argument<String>("body") ?: "Sudah catat pengeluaran hari ini?"
-                    AstralithReminderReceiver.scheduleNextDaily(this, hour, minute, title, body)
+                    val lang = call.argument<String>("lang") ?: "id"
+                    AstralithReminderReceiver.scheduleNextDaily(
+                        this,
+                        hour,
+                        minute,
+                        title,
+                        body,
+                        lang = lang
+                    )
                     result.success(true)
                 }
                 "cancelDailyReminder" -> {
@@ -248,6 +363,19 @@ class MainActivity : FlutterFragmentActivity() {
                     AstralithReminderReceiver.showNotification(this, title, body)
                     result.success(true)
                 }
+                "showSmartNotification" -> {
+                    val title = call.argument<String>("title") ?: "Astralith"
+                    val body = call.argument<String>("body") ?: ""
+                    val notifId = call.argument<Int>("notificationId")
+                        ?: AstralithReminderReceiver.NOTIFICATION_ID
+                    AstralithReminderReceiver.showNotification(
+                        this,
+                        title,
+                        body,
+                        notificationId = notifId
+                    )
+                    result.success(true)
+                }
                 "showUpdateNotification" -> {
                     val title = call.argument<String>("title") ?: "Pembaruan Astralith Tersedia"
                     val body = call.argument<String>("body") ?: "Ketuk untuk memperbarui Astralith ke versi terbaru."
@@ -255,12 +383,57 @@ class MainActivity : FlutterFragmentActivity() {
                         this,
                         title,
                         body,
-                        AstralithReminderReceiver.UPDATE_NOTIFICATION_ID
+                        AstralithReminderReceiver.UPDATE_NOTIFICATION_ID,
+                        AstralithReminderReceiver.UPDATE_CHANNEL_ID
                     )
                     result.success(true)
                 }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    private fun queryDownloadState(downloadId: Long): Map<String, Any> {
+        val prefs = getSharedPreferences(
+            AstralithDownloadReceiver.UPDATER_PREFS,
+            Context.MODE_PRIVATE
+        )
+        val filePath = prefs.getString(AstralithDownloadReceiver.KEY_FILE_PATH, "") ?: ""
+        return try {
+            val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val query = DownloadManager.Query().setFilterById(downloadId)
+            dm.query(query)?.use { cursor ->
+                if (!cursor.moveToFirst()) {
+                    return mapOf("status" to "none")
+                }
+                val statusCol = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
+                val dlCol = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+                val totCol = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+                val reasonCol = cursor.getColumnIndex(DownloadManager.COLUMN_REASON)
+
+                val rawStatus = if (statusCol >= 0) cursor.getInt(statusCol) else -1
+                val downloaded = if (dlCol >= 0) cursor.getLong(dlCol) else 0L
+                val total = if (totCol >= 0) cursor.getLong(totCol) else -1L
+                val reason = if (reasonCol >= 0) cursor.getInt(reasonCol) else 0
+
+                val statusStr = when (rawStatus) {
+                    DownloadManager.STATUS_PENDING -> "pending"
+                    DownloadManager.STATUS_RUNNING -> "running"
+                    DownloadManager.STATUS_PAUSED -> "paused"
+                    DownloadManager.STATUS_SUCCESSFUL -> "successful"
+                    DownloadManager.STATUS_FAILED -> "failed"
+                    else -> "none"
+                }
+                mapOf(
+                    "status" to statusStr,
+                    "downloadedBytes" to downloaded,
+                    "totalBytes" to total,
+                    "filePath" to filePath,
+                    "reason" to reason
+                )
+            } ?: mapOf("status" to "none")
+        } catch (e: Exception) {
+            mapOf("status" to "error", "message" to (e.message ?: "Query failed"))
         }
     }
 

@@ -6,4 +6,7 @@
     <external-cache-path
         name="astralith_ext_updates"
         path="updates/" />
+    <external-files-path
+        name="astralith_downloads"
+        path="Download/" />
 </paths>
