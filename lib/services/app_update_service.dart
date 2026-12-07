@@ -61,8 +61,8 @@ class ApkInstallResult {
 /// 3. Falls back to public GitHub Releases API (`dreverrse/astralith-web`).
 /// 4. Sends a native Android status-bar notification once per new release & installs APK via FileProvider.
 class AppUpdateService {
-  static const String fallbackAppVersion = '2.11.0';
-  static const int fallbackBuildNumber = 51;
+  static const String fallbackAppVersion = '2.11.1';
+  static const int fallbackBuildNumber = 52;
 
   static const String _vercelFeedUrl = String.fromEnvironment(
     'UPDATE_FEED_URL',
@@ -431,12 +431,19 @@ class AppUpdateService {
     String? filePath;
 
     if (existing != null && existing.version == release.version) {
-      if (existing.status == 'successful' && existing.filePath.isNotEmpty) {
-        final f = File(existing.filePath);
-        if (await f.exists() && await f.length() > 100 * 1024) {
-          onProgress(existing.downloadedBytes, existing.totalBytes);
-          return await installLocalApk(existing.filePath);
+      if (existing.status == 'successful' && existing.downloadId > 0) {
+        onProgress(existing.downloadedBytes, existing.totalBytes);
+        final res = await installDownloadedApkById(
+          downloadId: existing.downloadId,
+          fallbackFilePath: existing.filePath,
+        );
+        if (res.status == 'launched' || res.status == 'permission_required') {
+          return res;
         }
+        // If old cached file was deleted by OS/user, clear and re-download fresh
+        try {
+          await _channel.invokeMethod<bool>('clearActiveDownload');
+        } catch (_) {}
       } else if (existing.status == 'running' ||
           existing.status == 'pending' ||
           existing.status == 'paused') {
@@ -542,20 +549,18 @@ class AppUpdateService {
         onProgress(dl, tot);
 
         if (st == 'successful') {
-          if (fp.isEmpty) {
-            return const ApkInstallResult(
-              status: 'error',
-              message: 'Downloaded APK path missing.',
-            );
+          // Give Android DownloadManager a brief moment to finalize file flush/rename
+          await Future<void>.delayed(const Duration(milliseconds: 350));
+          final res = await installDownloadedApkById(
+            downloadId: downloadId,
+            fallbackFilePath: fp,
+          );
+          if (res.status == 'launched') {
+            try {
+              await _channel.invokeMethod<bool>('clearActiveDownload');
+            } catch (_) {}
           }
-          final f = File(fp);
-          if (!await f.exists() || await f.length() < 100 * 1024) {
-            return const ApkInstallResult(
-              status: 'error',
-              message: 'Downloaded file is invalid or incomplete.',
-            );
-          }
-          return await installLocalApk(fp);
+          return res;
         }
         if (st == 'failed') {
           final reason = (q['reason'] as num?)?.toInt() ?? 0;
@@ -581,6 +586,27 @@ class AppUpdateService {
       status: 'error',
       message: 'Download timed out.',
     );
+  }
+
+  Future<ApkInstallResult> installDownloadedApkById({
+    required int downloadId,
+    required String fallbackFilePath,
+  }) async {
+    try {
+      final res = await _channel.invokeMapMethod<String, dynamic>(
+        'installDownloadById',
+        {
+          'downloadId': downloadId,
+          'filePath': fallbackFilePath,
+        },
+      );
+      return ApkInstallResult(
+        status: (res?['status'] as String?) ?? 'error',
+        message: res?['message'] as String?,
+      );
+    } catch (e) {
+      return ApkInstallResult(status: 'error', message: e.toString());
+    }
   }
 
   Future<ApkInstallResult> installLocalApk(String filePath) async {

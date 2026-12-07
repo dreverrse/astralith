@@ -317,6 +317,59 @@ class MainActivity : FlutterFragmentActivity() {
                     stateMap["version"] = prefs.getString(AstralithDownloadReceiver.KEY_VERSION, "") ?: ""
                     result.success(stateMap)
                 }
+                "installDownloadById" -> {
+                    val downloadId = (call.argument<Number>("downloadId"))?.toLong() ?: -1L
+                    val fallbackPath = call.argument<String>("filePath")
+                    if (downloadId <= 0L) {
+                        result.success(mapOf("status" to "error", "message" to "Invalid download ID"))
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                            !packageManager.canRequestPackageInstalls()
+                        ) {
+                            val permIntent = Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:$packageName")
+                            ).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(permIntent)
+                            result.success(mapOf("status" to "permission_required"))
+                            return@setMethodCallHandler
+                        }
+
+                        val contentUri = AstralithDownloadReceiver.resolveInstallUri(
+                            this,
+                            downloadId,
+                            fallbackPath
+                        )
+                        if (contentUri == null) {
+                            result.success(
+                                mapOf(
+                                    "status" to "error",
+                                    "message" to "Could not locate downloaded APK file."
+                                )
+                            )
+                            return@setMethodCallHandler
+                        }
+
+                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(contentUri, "application/vnd.android.package-archive")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(installIntent)
+                        result.success(mapOf("status" to "launched"))
+                    } catch (e: Exception) {
+                        result.success(
+                            mapOf(
+                                "status" to "error",
+                                "message" to (e.message ?: "Unable to launch APK installer")
+                            )
+                        )
+                    }
+                }
                 "clearActiveDownload" -> {
                     getSharedPreferences(
                         AstralithDownloadReceiver.UPDATER_PREFS,
@@ -566,11 +619,22 @@ class MainActivity : FlutterFragmentActivity() {
                 val dlCol = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
                 val totCol = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
                 val reasonCol = cursor.getColumnIndex(DownloadManager.COLUMN_REASON)
+                val localUriCol = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
 
                 val rawStatus = if (statusCol >= 0) cursor.getInt(statusCol) else -1
                 val downloaded = if (dlCol >= 0) cursor.getLong(dlCol) else 0L
                 val total = if (totCol >= 0) cursor.getLong(totCol) else -1L
                 val reason = if (reasonCol >= 0) cursor.getInt(reasonCol) else 0
+                val resolvedPath = if (localUriCol >= 0) {
+                    val uriStr = cursor.getString(localUriCol)
+                    if (!uriStr.isNullOrBlank() && uriStr.startsWith("file://")) {
+                        Uri.parse(uriStr).path ?: filePath
+                    } else {
+                        filePath
+                    }
+                } else {
+                    filePath
+                }
 
                 val statusStr = when (rawStatus) {
                     DownloadManager.STATUS_PENDING -> "pending"
@@ -584,7 +648,7 @@ class MainActivity : FlutterFragmentActivity() {
                     "status" to statusStr,
                     "downloadedBytes" to downloaded,
                     "totalBytes" to total,
-                    "filePath" to filePath,
+                    "filePath" to resolvedPath,
                     "reason" to reason
                 )
             } ?: mapOf("status" to "none")
