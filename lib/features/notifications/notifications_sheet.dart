@@ -347,8 +347,7 @@ class NotificationsSheet extends ConsumerWidget {
                             isUnread: isUnread,
                             icon: AwesomeIcon.warning,
                             iconColor: accent,
-                            title:
-                                '${alert.card.label} (•••• ${alert.card.lastFour})',
+                            title: alert.card.label,
                             subtitle:
                                 '${alert.isExceeded ? s.budgetExceeded100 : s.budgetWarning80} · $pct%',
                             onTap: () {

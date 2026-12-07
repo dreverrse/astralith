@@ -12,6 +12,7 @@ import '../../core/widgets/astralith_page_route.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../../services/cloud_sync_service.dart';
+import '../../services/cosmic_rank_service.dart';
 import '../../state/astralith_providers.dart';
 import '../legal/privacy_policy_sheet.dart';
 import '../notifications/notifications_sheet.dart';
@@ -22,6 +23,7 @@ import '../security/pin_lock_screen.dart';
 import '../sync/cloud_sync_sheet.dart';
 import '../transfer/send_request_sheet.dart';
 import '../update/app_update_sheet.dart';
+import 'widgets/cosmic_rank_sheet.dart';
 import 'widgets/market_ticker_banner.dart';
 import 'widgets/peeking_card_stack.dart';
 import 'widgets/spending_summary_widget.dart';
@@ -59,6 +61,7 @@ class HomeScreen extends ConsumerWidget {
     }
 
     final s = state.strings;
+    final cosmicRank = CosmicRankService.evaluate(state.transactions);
     final hasAppUpdate = ref.watch(appUpdateProvider).hasUpdate;
     final unreadAnnouncements = ref
         .watch(announcementsProvider)
@@ -142,14 +145,22 @@ class HomeScreen extends ConsumerWidget {
                                       ],
                                     ],
                                   ),
-                                  Text(
-                                    state.user.email ?? state.user.handle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AstralithColors.mutedDarkText,
-                                      fontSize: 11.5,
-                                    ),
+                                  CosmicRankMiniPill(
+                                    progress: cosmicRank,
+                                    languageCode: state.user.languageCode,
+                                    onTap: () {
+                                      AstralithHaptics.light();
+                                      showModalBottomSheet<void>(
+                                        context: context,
+                                        isScrollControlled: true,
+                                        useSafeArea: true,
+                                        backgroundColor: Colors.transparent,
+                                        builder: (_) => CosmicRankSheet(
+                                          progress: cosmicRank,
+                                          languageCode: state.user.languageCode,
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ],
                               ),

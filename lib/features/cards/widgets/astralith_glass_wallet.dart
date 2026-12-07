@@ -298,9 +298,8 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
           )
         : widget.totalActiveBalance;
 
-    final shownLabel = selectedCard != null
-        ? '${selectedCard.label} · •••• ${selectedCard.lastFour}'
-        : widget.totalBalanceLabel;
+    final shownLabel =
+        selectedCard != null ? selectedCard.label : widget.totalBalanceLabel;
 
     // Render order: back cards first (highest slot index -> 0),
     // and move selected card right on top of the stack (still behind or rising cleanly above pocket)
@@ -778,12 +777,22 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                               color: style.foreground,
                             ),
                           ),
-                        Text(
-                          '•••• ${card.lastFour}',
-                          style: AstralithTheme.numericStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: style.foreground.withOpacity(0.84),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: style.foreground.withOpacity(0.14),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: Text(
+                            card.currency,
+                            style: AstralithTheme.numericStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: style.foreground.withOpacity(0.92),
+                            ),
                           ),
                         ),
                       ],

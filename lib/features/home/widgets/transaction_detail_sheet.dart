@@ -180,9 +180,7 @@ class _TransactionDetailSheetState
             if (!_isEditing) ...[
               _InfoRow(
                 label: s.cards,
-                value: card != null
-                    ? '${card.label} · •••• ${card.lastFour}'
-                    : tx.cardId,
+                value: card != null ? card.label : tx.cardId,
                 dotColor: card?.colorTheme.primary,
               ),
               _InfoRow(label: s.category, value: s.categoryLabel(tx.category)),

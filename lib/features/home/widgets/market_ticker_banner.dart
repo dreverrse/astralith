@@ -28,11 +28,12 @@ class MarketTickerBanner extends ConsumerStatefulWidget {
 class _MarketTickerBannerState extends ConsumerState<MarketTickerBanner>
     with SingleTickerProviderStateMixin {
   final ScrollController _scrollCtrl = ScrollController();
+  final GlobalKey _firstCopyKey = GlobalKey();
   late final Ticker _ticker;
   Duration _lastTick = Duration.zero;
   bool _isUserTouching = false;
 
-  static const double _pxPerSecond = 34.0;
+  static const double _pxPerSecond = 38.0;
 
   @override
   void initState() {
@@ -54,13 +55,16 @@ class _MarketTickerBannerState extends ConsumerState<MarketTickerBanner>
     final pos = _scrollCtrl.position;
     if (pos.maxScrollExtent <= 0) return;
 
-    // Seamless infinite marquee: content is duplicated 2x, so wrap at half width
-    final halfWidth = pos.maxScrollExtent / 2;
-    double next = pos.pixels + (_pxPerSecond * dtSec);
-    if (halfWidth > 10 && next >= halfWidth) {
-      next -= halfWidth;
-    }
-    _scrollCtrl.jumpTo(next);
+    // Measure exact single-strip pixel width for 100% seamless zero-jitter infinity loop
+    final copyBox =
+        _firstCopyKey.currentContext?.findRenderObject() as RenderBox?;
+    final double loopWidth = (copyBox != null && copyBox.hasSize)
+        ? copyBox.size.width
+        : (pos.maxScrollExtent / 2);
+
+    if (loopWidth <= 10) return;
+    double next = (pos.pixels + (_pxPerSecond * dtSec)) % loopWidth;
+    _scrollCtrl.jumpTo(next.clamp(0.0, pos.maxScrollExtent));
   }
 
   @override
@@ -88,13 +92,15 @@ class _MarketTickerBannerState extends ConsumerState<MarketTickerBanner>
     required double usdIdrRate,
     required bool isId,
   }) {
-    if (q.symbol == 'EMAS') {
+    if (q.symbol == 'EMAS' || q.symbol == 'PERAK') {
       if (displayCurrency == 'IDR') {
         final perGram = MarketTickerService.goldIdrPerGram(q.price, usdIdrRate);
         final f = NumberFormat('#,##0', 'id_ID').format(perGram.round());
         return 'Rp$f/g';
       }
-      final f = NumberFormat('#,##0', 'en_US').format(q.price.round());
+      final f = q.price >= 100
+          ? NumberFormat('#,##0', 'en_US').format(q.price.round())
+          : NumberFormat('#,##0.00', 'en_US').format(q.price);
       return '\$$f/oz';
     }
     if (q.currency == 'IDR') {
@@ -105,9 +111,13 @@ class _MarketTickerBannerState extends ConsumerState<MarketTickerBanner>
       return NumberFormat('#,##0', isId ? 'id_ID' : 'en_US')
           .format(q.price.round());
     }
-    // USD assets (BTC, ETH, NVDA, AAPL, MSFT)
+    // USD assets (BTC, ETH, SOL, BNB, XRP, DOGE, US stocks)
     if (q.price >= 1000) {
       final f = NumberFormat('#,##0', 'en_US').format(q.price.round());
+      return '\$$f';
+    }
+    if (q.price < 1) {
+      final f = NumberFormat('0.000', 'en_US').format(q.price);
       return '\$$f';
     }
     final f = NumberFormat('#,##0.00', 'en_US').format(q.price);
@@ -125,6 +135,81 @@ class _MarketTickerBannerState extends ConsumerState<MarketTickerBanner>
         displayCurrency: widget.displayCurrency,
         languageCode: widget.languageCode,
       ),
+    );
+  }
+
+  Widget _buildTickerStrip(
+    List<MarketQuote> quotes,
+    double usdIdrRate,
+    bool isId, {
+    Key? key,
+  }) {
+    return Row(
+      key: key,
+      mainAxisSize: MainAxisSize.min,
+      children: quotes.map((q) {
+        final priceStr = formatMarketPrice(
+          q,
+          displayCurrency: widget.displayCurrency,
+          usdIdrRate: usdIdrRate,
+          isId: isId,
+        );
+        final sign = q.isPositive ? '+' : '';
+        final pctStr = '$sign${q.changePercent.toStringAsFixed(1)}%';
+        final deltaColor = q.isPositive
+            ? AstralithColors.vibrantGreen
+            : AstralithColors.novaCoral;
+        final displaySym = switch (q.symbol) {
+          'EMAS' => isId ? 'EMAS' : 'GOLD',
+          'PERAK' => isId ? 'PERAK' : 'SILVER',
+          _ => q.symbol,
+        };
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _dotColor(q.category, q.symbol),
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                displaySym,
+                style: const TextStyle(
+                  color: AstralithColors.pureWhite,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.2,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                priceStr,
+                style: AstralithTheme.numericStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white.withOpacity(0.86),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                pctStr,
+                style: AstralithTheme.numericStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  color: deltaColor,
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 
@@ -146,175 +231,82 @@ class _MarketTickerBannerState extends ConsumerState<MarketTickerBanner>
             border: Border.all(color: Colors.white.withOpacity(0.09)),
           ),
           clipBehavior: Clip.antiAlias,
-          child: Row(
-            children: [
-              // Compact Live Pill on left
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                height: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.05),
-                  border: Border(
-                    right: BorderSide(color: Colors.white.withOpacity(0.08)),
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: snap?.isLive == true
-                            ? AstralithColors.vibrantGreen
-                            : AstralithColors.solarYellow,
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      isId ? 'PASAR' : 'LIVE',
-                      style: const TextStyle(
-                        color: AstralithColors.pureWhite,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.7,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Continuous Marquee Area
-              Expanded(
-                child: snap == null || snap.quotes.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Row(
-                          children: [
-                            if (market.isLoading)
-                              const SizedBox(
-                                width: 12,
-                                height: 12,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 1.8,
-                                  color: AstralithColors.solarYellow,
-                                ),
-                              ),
-                            if (market.isLoading) const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                market.isLoading
-                                    ? (isId
-                                        ? 'Memuat harga Emas, BTC, ETH & Saham...'
-                                        : 'Loading Gold, BTC, ETH & Stocks...')
-                                    : (isId
-                                        ? 'Ketuk untuk muat harga pasar live'
-                                        : 'Tap to load live market prices'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AstralithColors.mutedDarkText,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ],
+          child: snap == null || snap.quotes.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(
+                    children: [
+                      if (market.isLoading)
+                        const SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.8,
+                            color: AstralithColors.solarYellow,
+                          ),
                         ),
-                      )
-                    : Listener(
-                        onPointerDown: (_) => _isUserTouching = true,
-                        onPointerUp: (_) => _isUserTouching = false,
-                        onPointerCancel: (_) => _isUserTouching = false,
-                        child: ShaderMask(
-                          shaderCallback: (bounds) => const LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            colors: [
-                              Colors.transparent,
-                              Colors.white,
-                              Colors.white,
-                              Colors.transparent,
-                            ],
-                            stops: [0.0, 0.05, 0.95, 1.0],
-                          ).createShader(bounds),
-                          blendMode: BlendMode.dstIn,
-                          child: ListView.builder(
-                            controller: _scrollCtrl,
-                            scrollDirection: Axis.horizontal,
-                            physics: const ClampingScrollPhysics(),
-                            itemCount: snap.quotes.length * 2,
-                            itemBuilder: (_, idx) {
-                              final q = snap.quotes[idx % snap.quotes.length];
-                              final priceStr = formatMarketPrice(
-                                q,
-                                displayCurrency: widget.displayCurrency,
-                                usdIdrRate: snap.usdIdrRate,
-                                isId: isId,
-                              );
-                              final sign = q.isPositive ? '+' : '';
-                              final pctStr =
-                                  '$sign${q.changePercent.toStringAsFixed(1)}%';
-                              final deltaColor = q.isPositive
-                                  ? AstralithColors.vibrantGreen
-                                  : AstralithColors.novaCoral;
-
-                              return Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 10),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 6,
-                                      height: 6,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: _dotColor(q.category, q.symbol),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      q.symbol == 'EMAS' && !isId
-                                          ? 'GOLD'
-                                          : q.symbol,
-                                      style: const TextStyle(
-                                        color: AstralithColors.pureWhite,
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 0.2,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      priceStr,
-                                      style: AstralithTheme.numericStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: Colors.white.withOpacity(0.86),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      pctStr,
-                                      style: AstralithTheme.numericStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: deltaColor,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
+                      if (market.isLoading) const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          market.isLoading
+                              ? (isId
+                                  ? 'Memuat harga Emas, Kripto & Saham...'
+                                  : 'Loading Gold, Crypto & Stocks...')
+                              : (isId
+                                  ? 'Ketuk untuk muat harga pasar live'
+                                  : 'Tap to load live market prices'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AstralithColors.mutedDarkText,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
-              ),
-            ],
-          ),
+                    ],
+                  ),
+                )
+              : Listener(
+                  onPointerDown: (_) => _isUserTouching = true,
+                  onPointerUp: (_) => _isUserTouching = false,
+                  onPointerCancel: (_) => _isUserTouching = false,
+                  child: ShaderMask(
+                    shaderCallback: (bounds) => const LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        Colors.transparent,
+                        Colors.white,
+                        Colors.white,
+                        Colors.transparent,
+                      ],
+                      stops: [0.0, 0.06, 0.94, 1.0],
+                    ).createShader(bounds),
+                    blendMode: BlendMode.dstIn,
+                    child: SingleChildScrollView(
+                      controller: _scrollCtrl,
+                      scrollDirection: Axis.horizontal,
+                      physics: const ClampingScrollPhysics(),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildTickerStrip(
+                            snap.quotes,
+                            snap.usdIdrRate,
+                            isId,
+                            key: _firstCopyKey,
+                          ),
+                          _buildTickerStrip(
+                            snap.quotes,
+                            snap.usdIdrRate,
+                            isId,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
         ),
       ),
     );
@@ -602,7 +594,11 @@ class _WatchlistRow extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
-                  quote.symbol == 'EMAS' && !isId ? 'XAU' : quote.symbol,
+                  quote.symbol == 'EMAS' && !isId
+                      ? 'XAU'
+                      : (quote.symbol == 'PERAK' && !isId
+                          ? 'XAG'
+                          : quote.symbol),
                   style: TextStyle(
                     color: accent,
                     fontSize: 11,
@@ -618,7 +614,11 @@ class _WatchlistRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  quote.symbol == 'EMAS' && !isId ? 'GOLD' : quote.symbol,
+                  quote.symbol == 'EMAS' && !isId
+                      ? 'GOLD'
+                      : (quote.symbol == 'PERAK' && !isId
+                          ? 'SILVER'
+                          : quote.symbol),
                   style: const TextStyle(
                     color: AstralithColors.pureWhite,
                     fontSize: 14,

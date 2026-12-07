@@ -96,7 +96,7 @@ class MarketSnapshot {
 /// Uses free keyless public endpoints (Binance 24hr + Yahoo Finance chart API)
 /// with encrypted local cache fallback so the ticker works smoothly even offline.
 class MarketTickerService {
-  static const _kCacheKey = 'astralith_market_ticker_cache_v1';
+  static const _kCacheKey = 'astralith_market_ticker_cache_v2';
   static const double _gramsPerTroyOz = 31.1034768;
   static const _storage = FlutterSecureStorage(
     aOptions: AndroidOptions(
@@ -163,7 +163,7 @@ class MarketTickerService {
   Future<Map<String, ({double price, double changePct})>> _fetchBinance() async {
     final out = <String, ({double price, double changePct})>{};
     final data = await _getJson(
-      'https://api.binance.com/api/v3/ticker/24hr?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22,%22PAXGUSDT%22%5D',
+      'https://api.binance.com/api/v3/ticker/24hr?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22,%22SOLUSDT%22,%22BNBUSDT%22,%22XRPUSDT%22,%22DOGEUSDT%22,%22PAXGUSDT%22%5D',
     );
     if (data is List) {
       for (final item in data) {
@@ -183,187 +183,246 @@ class MarketTickerService {
   Future<MarketSnapshot?> fetchLive() async {
     final results = await Future.wait<dynamic>([
       _fetchBinance(), // 0
-      _fetchYahoo('IDR%3DX'), // 1: USD/IDR rate
-      _fetchYahoo('GC%3DF'), // 2: Gold Futures USD/oz
-      _fetchYahoo('BBCA.JK'), // 3
-      _fetchYahoo('BBRI.JK'), // 4
-      _fetchYahoo('TLKM.JK'), // 5
-      _fetchYahoo('%5EJKSE'), // 6: IHSG
-      _fetchYahoo('NVDA'), // 7
-      _fetchYahoo('AAPL'), // 8
-      _fetchYahoo('MSFT'), // 9
-      _fetchYahoo('%5EGSPC'), // 10: S&P 500
+      _fetchYahoo('IDR%3DX'), // 1: USD/IDR
+      _fetchYahoo('GC%3DF'), // 2: Gold
+      _fetchYahoo('SI%3DF'), // 3: Silver
+      _fetchYahoo('%5EJKSE'), // 4: IHSG
+      _fetchYahoo('BBCA.JK'), // 5
+      _fetchYahoo('BBRI.JK'), // 6
+      _fetchYahoo('BMRI.JK'), // 7
+      _fetchYahoo('TLKM.JK'), // 8
+      _fetchYahoo('ASII.JK'), // 9
+      _fetchYahoo('ANTM.JK'), // 10
+      _fetchYahoo('NVDA'), // 11
+      _fetchYahoo('AAPL'), // 12
+      _fetchYahoo('MSFT'), // 13
+      _fetchYahoo('TSLA'), // 14
+      _fetchYahoo('GOOGL'), // 15
+      _fetchYahoo('%5EGSPC'), // 16: S&P 500
     ]);
 
     final binance = results[0] as Map<String, ({double price, double changePct})>;
     final usdIdrRes = results[1] as ({double price, double changePct})?;
     final goldYahoo = results[2] as ({double price, double changePct})?;
-    final bbca = results[3] as ({double price, double changePct})?;
-    final bbri = results[4] as ({double price, double changePct})?;
-    final tlkm = results[5] as ({double price, double changePct})?;
-    final ihsg = results[6] as ({double price, double changePct})?;
-    final nvda = results[7] as ({double price, double changePct})?;
-    final aapl = results[8] as ({double price, double changePct})?;
-    final msft = results[9] as ({double price, double changePct})?;
-    final sp500 = results[10] as ({double price, double changePct})?;
+    final silverYahoo = results[3] as ({double price, double changePct})?;
+    final ihsg = results[4] as ({double price, double changePct})?;
+    final bbca = results[5] as ({double price, double changePct})?;
+    final bbri = results[6] as ({double price, double changePct})?;
+    final bmri = results[7] as ({double price, double changePct})?;
+    final tlkm = results[8] as ({double price, double changePct})?;
+    final asii = results[9] as ({double price, double changePct})?;
+    final antm = results[10] as ({double price, double changePct})?;
+    final nvda = results[11] as ({double price, double changePct})?;
+    final aapl = results[12] as ({double price, double changePct})?;
+    final msft = results[13] as ({double price, double changePct})?;
+    final tsla = results[14] as ({double price, double changePct})?;
+    final googl = results[15] as ({double price, double changePct})?;
+    final sp500 = results[16] as ({double price, double changePct})?;
 
     final usdIdr = usdIdrRes?.price ?? 16200.0;
     final quotes = <MarketQuote>[];
 
-    // 1. Gold (Spot XAU: stored in USD/oz; banner converts to Rp/gr when IDR)
-    final gold = goldYahoo ?? binance['PAXGUSDT'];
-    if (gold != null) {
+    void addIf(
+      ({double price, double changePct})? item, {
+      required String symbol,
+      required String nameId,
+      required String nameEn,
+      required MarketAssetCategory category,
+      required String currency,
+      String unitSuffix = '',
+    }) {
+      if (item == null) return;
       quotes.add(
         MarketQuote(
-          symbol: 'EMAS',
-          nameId: 'Emas Spot',
-          nameEn: 'Gold Spot',
-          category: MarketAssetCategory.commodity,
-          price: gold.price,
-          currency: 'USD',
-          changePercent: gold.changePct,
-          unitSuffix: '/oz',
+          symbol: symbol,
+          nameId: nameId,
+          nameEn: nameEn,
+          category: category,
+          price: item.price,
+          currency: currency,
+          changePercent: item.changePct,
+          unitSuffix: unitSuffix,
         ),
       );
     }
 
-    // 2. BTC & ETH
-    final btc = binance['BTCUSDT'];
-    if (btc != null) {
-      quotes.add(
-        MarketQuote(
-          symbol: 'BTC',
-          nameId: 'Bitcoin',
-          nameEn: 'Bitcoin',
-          category: MarketAssetCategory.crypto,
-          price: btc.price,
-          currency: 'USD',
-          changePercent: btc.changePct,
-        ),
-      );
-    }
-    final eth = binance['ETHUSDT'];
-    if (eth != null) {
-      quotes.add(
-        MarketQuote(
-          symbol: 'ETH',
-          nameId: 'Ethereum',
-          nameEn: 'Ethereum',
-          category: MarketAssetCategory.crypto,
-          price: eth.price,
-          currency: 'USD',
-          changePercent: eth.changePct,
-        ),
-      );
-    }
+    // 1. Commodities (Gold & Silver)
+    addIf(
+      goldYahoo ?? binance['PAXGUSDT'],
+      symbol: 'EMAS',
+      nameId: 'Emas Spot',
+      nameEn: 'Gold Spot',
+      category: MarketAssetCategory.commodity,
+      currency: 'USD',
+      unitSuffix: '/oz',
+    );
+    addIf(
+      silverYahoo,
+      symbol: 'PERAK',
+      nameId: 'Perak Spot',
+      nameEn: 'Silver Spot',
+      category: MarketAssetCategory.commodity,
+      currency: 'USD',
+      unitSuffix: '/oz',
+    );
+
+    // 2. Crypto (BTC, ETH, SOL, BNB, XRP, DOGE)
+    addIf(
+      binance['BTCUSDT'],
+      symbol: 'BTC',
+      nameId: 'Bitcoin',
+      nameEn: 'Bitcoin',
+      category: MarketAssetCategory.crypto,
+      currency: 'USD',
+    );
+    addIf(
+      binance['ETHUSDT'],
+      symbol: 'ETH',
+      nameId: 'Ethereum',
+      nameEn: 'Ethereum',
+      category: MarketAssetCategory.crypto,
+      currency: 'USD',
+    );
+    addIf(
+      binance['SOLUSDT'],
+      symbol: 'SOL',
+      nameId: 'Solana',
+      nameEn: 'Solana',
+      category: MarketAssetCategory.crypto,
+      currency: 'USD',
+    );
+    addIf(
+      binance['BNBUSDT'],
+      symbol: 'BNB',
+      nameId: 'BNB Coin',
+      nameEn: 'BNB Coin',
+      category: MarketAssetCategory.crypto,
+      currency: 'USD',
+    );
+    addIf(
+      binance['XRPUSDT'],
+      symbol: 'XRP',
+      nameId: 'Ripple XRP',
+      nameEn: 'Ripple XRP',
+      category: MarketAssetCategory.crypto,
+      currency: 'USD',
+    );
+    addIf(
+      binance['DOGEUSDT'],
+      symbol: 'DOGE',
+      nameId: 'Dogecoin',
+      nameEn: 'Dogecoin',
+      category: MarketAssetCategory.crypto,
+      currency: 'USD',
+    );
 
     // 3. Indonesian Stocks (IDX)
-    if (ihsg != null) {
-      quotes.add(
-        MarketQuote(
-          symbol: 'IHSG',
-          nameId: 'Indeks Harga Saham Gabungan',
-          nameEn: 'IDX Composite',
-          category: MarketAssetCategory.idStock,
-          price: ihsg.price,
-          currency: 'PTS',
-          changePercent: ihsg.changePct,
-        ),
-      );
-    }
-    if (bbca != null) {
-      quotes.add(
-        MarketQuote(
-          symbol: 'BBCA',
-          nameId: 'Bank Central Asia',
-          nameEn: 'Bank Central Asia',
-          category: MarketAssetCategory.idStock,
-          price: bbca.price,
-          currency: 'IDR',
-          changePercent: bbca.changePct,
-        ),
-      );
-    }
-    if (bbri != null) {
-      quotes.add(
-        MarketQuote(
-          symbol: 'BBRI',
-          nameId: 'Bank Rakyat Indonesia',
-          nameEn: 'Bank Rakyat Indonesia',
-          category: MarketAssetCategory.idStock,
-          price: bbri.price,
-          currency: 'IDR',
-          changePercent: bbri.changePct,
-        ),
-      );
-    }
-    if (tlkm != null) {
-      quotes.add(
-        MarketQuote(
-          symbol: 'TLKM',
-          nameId: 'Telkom Indonesia',
-          nameEn: 'Telkom Indonesia',
-          category: MarketAssetCategory.idStock,
-          price: tlkm.price,
-          currency: 'IDR',
-          changePercent: tlkm.changePct,
-        ),
-      );
-    }
+    addIf(
+      ihsg,
+      symbol: 'IHSG',
+      nameId: 'Indeks Harga Saham Gabungan',
+      nameEn: 'IDX Composite',
+      category: MarketAssetCategory.idStock,
+      currency: 'PTS',
+    );
+    addIf(
+      bbca,
+      symbol: 'BBCA',
+      nameId: 'Bank Central Asia',
+      nameEn: 'Bank Central Asia',
+      category: MarketAssetCategory.idStock,
+      currency: 'IDR',
+    );
+    addIf(
+      bbri,
+      symbol: 'BBRI',
+      nameId: 'Bank Rakyat Indonesia',
+      nameEn: 'Bank Rakyat Indonesia',
+      category: MarketAssetCategory.idStock,
+      currency: 'IDR',
+    );
+    addIf(
+      bmri,
+      symbol: 'BMRI',
+      nameId: 'Bank Mandiri',
+      nameEn: 'Bank Mandiri',
+      category: MarketAssetCategory.idStock,
+      currency: 'IDR',
+    );
+    addIf(
+      tlkm,
+      symbol: 'TLKM',
+      nameId: 'Telkom Indonesia',
+      nameEn: 'Telkom Indonesia',
+      category: MarketAssetCategory.idStock,
+      currency: 'IDR',
+    );
+    addIf(
+      asii,
+      symbol: 'ASII',
+      nameId: 'Astra International',
+      nameEn: 'Astra International',
+      category: MarketAssetCategory.idStock,
+      currency: 'IDR',
+    );
+    addIf(
+      antm,
+      symbol: 'ANTM',
+      nameId: 'Aneka Tambang',
+      nameEn: 'Aneka Tambang',
+      category: MarketAssetCategory.idStock,
+      currency: 'IDR',
+    );
 
     // 4. Global / US Stocks
-    if (nvda != null) {
-      quotes.add(
-        MarketQuote(
-          symbol: 'NVDA',
-          nameId: 'NVIDIA Corp',
-          nameEn: 'NVIDIA Corp',
-          category: MarketAssetCategory.globalStock,
-          price: nvda.price,
-          currency: 'USD',
-          changePercent: nvda.changePct,
-        ),
-      );
-    }
-    if (aapl != null) {
-      quotes.add(
-        MarketQuote(
-          symbol: 'AAPL',
-          nameId: 'Apple Inc.',
-          nameEn: 'Apple Inc.',
-          category: MarketAssetCategory.globalStock,
-          price: aapl.price,
-          currency: 'USD',
-          changePercent: aapl.changePct,
-        ),
-      );
-    }
-    if (msft != null) {
-      quotes.add(
-        MarketQuote(
-          symbol: 'MSFT',
-          nameId: 'Microsoft',
-          nameEn: 'Microsoft',
-          category: MarketAssetCategory.globalStock,
-          price: msft.price,
-          currency: 'USD',
-          changePercent: msft.changePct,
-        ),
-      );
-    }
-    if (sp500 != null) {
-      quotes.add(
-        MarketQuote(
-          symbol: 'S&P500',
-          nameId: 'S&P 500 Index',
-          nameEn: 'S&P 500 Index',
-          category: MarketAssetCategory.globalStock,
-          price: sp500.price,
-          currency: 'PTS',
-          changePercent: sp500.changePct,
-        ),
-      );
-    }
+    addIf(
+      nvda,
+      symbol: 'NVDA',
+      nameId: 'NVIDIA Corp',
+      nameEn: 'NVIDIA Corp',
+      category: MarketAssetCategory.globalStock,
+      currency: 'USD',
+    );
+    addIf(
+      aapl,
+      symbol: 'AAPL',
+      nameId: 'Apple Inc.',
+      nameEn: 'Apple Inc.',
+      category: MarketAssetCategory.globalStock,
+      currency: 'USD',
+    );
+    addIf(
+      msft,
+      symbol: 'MSFT',
+      nameId: 'Microsoft',
+      nameEn: 'Microsoft',
+      category: MarketAssetCategory.globalStock,
+      currency: 'USD',
+    );
+    addIf(
+      tsla,
+      symbol: 'TSLA',
+      nameId: 'Tesla Inc.',
+      nameEn: 'Tesla Inc.',
+      category: MarketAssetCategory.globalStock,
+      currency: 'USD',
+    );
+    addIf(
+      googl,
+      symbol: 'GOOGL',
+      nameId: 'Alphabet Google',
+      nameEn: 'Alphabet Google',
+      category: MarketAssetCategory.globalStock,
+      currency: 'USD',
+    );
+    addIf(
+      sp500,
+      symbol: 'S&P500',
+      nameId: 'S&P 500 Index',
+      nameEn: 'S&P 500 Index',
+      category: MarketAssetCategory.globalStock,
+      currency: 'PTS',
+    );
 
     if (quotes.isEmpty) return null;
 

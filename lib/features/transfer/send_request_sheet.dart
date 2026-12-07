@@ -5,10 +5,12 @@ import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/utils/inline_calculator.dart';
+import '../../core/utils/wallet_brand_registry.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/merchant_avatar.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/spring_pressable.dart';
+import '../../core/widgets/wallet_brand_badge.dart';
 import '../../data/models/recipient.dart';
 import '../../data/models/transaction_record.dart';
 import '../../data/models/wallet_card.dart';
@@ -391,13 +393,27 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: selectedCard.colorTheme.primary,
-                                  shape: BoxShape.circle,
-                                ),
+                              Builder(
+                                builder: (_) {
+                                  final brand = WalletBrandRegistry.match(
+                                    selectedCard.label,
+                                  );
+                                  if (brand != null) {
+                                    return WalletBrandBadge(
+                                      brand: brand,
+                                      size: 20,
+                                      onColoredSurface: false,
+                                    );
+                                  }
+                                  return Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: BoxDecoration(
+                                      color: selectedCard.colorTheme.primary,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  );
+                                },
                               ),
                               const SizedBox(width: 8),
                               Flexible(
@@ -407,7 +423,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                                               widget.recipient!.isOwnAccount
                                           ? '+ ${selectedCard.label} (${state.displayCurrency})'
                                           : '${selectedCard.label} → ${widget.recipient!.firstName} (${state.displayCurrency})')
-                                      : '${selectedCard.label} · ${selectedCard.lastFour} ${state.displayCurrency}',
+                                      : '${selectedCard.label} (${state.displayCurrency})',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -828,37 +844,48 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                 toCurrency: state.displayCurrency,
               );
               final isSelected = card.id == _selectedCardId;
+              final brand = WalletBrandRegistry.match(card.label);
               return Opacity(
                 opacity: blocked ? 0.45 : 1.0,
                 child: ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                  leading: Container(
-                    width: 40,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: card.colorTheme.primary,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    alignment: Alignment.center,
-                    child: (_isOutgoing && card.isFrozen)
-                        ? AstralithIcon(
+                  leading: (_isOutgoing && card.isFrozen)
+                      ? Container(
+                          width: 44,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: AstralithColors.frozenOverlay,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          alignment: Alignment.center,
+                          child: const AstralithIcon(
                             AwesomeIcon.snow,
                             size: 16,
-                            color: card.colorTheme.onCard,
-                          )
-                        : Text(
-                            card.lastFour.length >= 2
-                                ? card.lastFour.substring(card.lastFour.length - 2)
-                                : card.lastFour,
-                            style: TextStyle(
-                              color: card.colorTheme.onCard,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
+                            color: AstralithColors.expenseInk,
                           ),
-                  ),
+                        )
+                      : (brand != null
+                          ? WalletBrandBadge(
+                              brand: brand,
+                              size: 30,
+                              onColoredSurface: false,
+                            )
+                          : Container(
+                              width: 44,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: card.colorTheme.primary,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              alignment: Alignment.center,
+                              child: AstralithIcon(
+                                AwesomeIcon.wallet,
+                                size: 16,
+                                color: card.colorTheme.onCard,
+                              ),
+                            )),
                   title: Text(
-                    '${card.label} · ${card.lastFour}',
+                    card.label,
                     style: const TextStyle(
                       color: AstralithColors.expenseInk,
                       fontWeight: FontWeight.w700,

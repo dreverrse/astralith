@@ -6,7 +6,9 @@ import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/utils/thousands_input_formatter.dart';
+import '../../core/utils/wallet_brand_registry.dart';
 import '../../core/widgets/astralith_icon.dart';
+import '../../core/widgets/wallet_brand_badge.dart';
 import '../../data/models/transaction_record.dart';
 import '../../services/receipt_scanner_service.dart';
 import '../../state/astralith_providers.dart';
@@ -734,19 +736,44 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w600,
                                           ),
-                                          items: state.cards
-                                              .map(
-                                                (c) => DropdownMenuItem(
-                                                  value: c.id,
-                                                  child: Text(
-                                                    c.label,
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
+                                          items: state.cards.map((c) {
+                                            final brand =
+                                                WalletBrandRegistry.match(
+                                              c.label,
+                                            );
+                                            return DropdownMenuItem(
+                                              value: c.id,
+                                              child: Row(
+                                                children: [
+                                                  if (brand != null)
+                                                    WalletBrandBadge(
+                                                      brand: brand,
+                                                      size: 18,
+                                                      onColoredSurface: false,
+                                                    )
+                                                  else
+                                                    Container(
+                                                      width: 10,
+                                                      height: 10,
+                                                      decoration: BoxDecoration(
+                                                        color:
+                                                            c.colorTheme.primary,
+                                                        shape: BoxShape.circle,
+                                                      ),
+                                                    ),
+                                                  const SizedBox(width: 7),
+                                                  Expanded(
+                                                    child: Text(
+                                                      c.label,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
                                                   ),
-                                                ),
-                                              )
-                                              .toList(),
+                                                ],
+                                              ),
+                                            );
+                                          }).toList(),
                                           onChanged: (v) {
                                             if (v != null) {
                                               setState(

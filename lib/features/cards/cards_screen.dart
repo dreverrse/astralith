@@ -328,7 +328,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                                                       ),
                                                     ),
                                                     Text(
-                                                      '•••• ${card.lastFour}${card.isFrozen ? ' · ${s.frozenBadge}' : ''}',
+                                                      '${brand?.categoryLabel ?? card.currency}${card.isFrozen ? ' · ${s.frozenBadge}' : ''}',
                                                       style: const TextStyle(
                                                         color: AstralithColors
                                                             .mutedDarkText,
@@ -529,12 +529,25 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                       ),
                     ),
                   ),
-                  Text(
-                    '•••• ${card.lastFour}',
-                    style: AstralithTheme.numericStyle(
-                      fontSize: 14,
-                      color: AstralithColors.secondaryGray,
-                    ),
+                  Builder(
+                    builder: (_) {
+                      final brand = WalletBrandRegistry.match(card.label);
+                      if (brand != null) {
+                        return WalletBrandBadge(
+                          brand: brand,
+                          size: 26,
+                          onColoredSurface: false,
+                        );
+                      }
+                      return Text(
+                        card.currency,
+                        style: AstralithTheme.numericStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AstralithColors.secondaryGray,
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -928,12 +941,12 @@ class _Glass3DWalletCardTile extends StatelessWidget {
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
                                   child: Text(
-                                    '••••  ••••  ••••  ${card.lastFour}',
-                                    style: AstralithTheme.numericStyle(
-                                      fontSize: 13.5,
+                                    brand?.categoryLabel ?? 'ASTRALITH WALLET',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
                                       fontWeight: FontWeight.w700,
-                                      color: Colors.white.withOpacity(0.86),
-                                      letterSpacing: 0.9,
+                                      color: Colors.white.withOpacity(0.76),
+                                      letterSpacing: 1.1,
                                     ),
                                   ),
                                 ),
@@ -1304,7 +1317,6 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
   final _labelCtrl = TextEditingController();
   final _balanceCtrl = TextEditingController(text: '500');
   final _limitCtrl = TextEditingController(text: '400');
-  late final TextEditingController _lastFourCtrl;
   CardColorTheme _theme = CardColorTheme.purple;
   int _brandTabIndex = 0; // 0 = E-Wallet, 1 = Crypto, 2 = Bank
   WalletBrand? _matchedBrand;
@@ -1312,10 +1324,6 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
   @override
   void initState() {
     super.initState();
-    final rng = Random();
-    _lastFourCtrl = TextEditingController(
-      text: (1000 + rng.nextInt(8999)).toString(),
-    );
     _labelCtrl.addListener(_onLabelChanged);
   }
 
@@ -1334,7 +1342,6 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
     _labelCtrl.dispose();
     _balanceCtrl.dispose();
     _limitCtrl.dispose();
-    _lastFourCtrl.dispose();
     super.dispose();
   }
 
@@ -1463,12 +1470,22 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                       ],
                     ),
                   ),
-                  Text(
-                    '•••• ${_lastFourCtrl.text}',
-                    style: AstralithTheme.numericStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: previewFg.withOpacity(0.86),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: previewFg.withOpacity(0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      state.displayCurrency,
+                      style: AstralithTheme.numericStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: previewFg,
+                      ),
                     ),
                   ),
                 ],
@@ -1549,28 +1566,13 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
               hint: 'GoPay, ShopeePay, PayPal, Bitcoin, MetaMask...',
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _SheetTextField(
-                    controller: _balanceCtrl,
-                    label: '${s.initialBalance} (${state.displayCurrency})',
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: const [
-                      ThousandsSeparatorInputFormatter(),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _SheetTextField(
-                    controller: _lastFourCtrl,
-                    label: s.lastFourDigits,
-                    keyboardType: TextInputType.number,
-                    maxLength: 4,
-                  ),
-                ),
+            _SheetTextField(
+              controller: _balanceCtrl,
+              label: '${s.initialBalance} (${state.displayCurrency})',
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: const [
+                ThousandsSeparatorInputFormatter(),
               ],
             ),
             const SizedBox(height: 12),
@@ -1643,9 +1645,7 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                 AstralithHaptics.medium();
                 await ref.read(astralithProvider.notifier).addCard(
                       label: label,
-                      lastFour: _lastFourCtrl.text.trim().isEmpty
-                          ? '1234'
-                          : _lastFourCtrl.text.trim(),
+                      lastFour: '',
                       colorTheme: _theme,
                       initialBalanceDisplayCurrency: bal,
                       monthlyLimitDisplayCurrency: lim,
@@ -1758,7 +1758,7 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
             ),
             const SizedBox(height: 16),
             Text(
-              '${s.settings} · •••• ${widget.card.lastFour}',
+              '${s.settings} · ${widget.card.label}',
               style: const TextStyle(
                 color: AstralithColors.expenseInk,
                 fontSize: 19,

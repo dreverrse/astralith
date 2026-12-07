@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/utils/wallet_brand_registry.dart';
+import '../../../core/widgets/wallet_brand_badge.dart';
 import '../../../data/models/wallet_card.dart';
 
 /// Flush Right-Edge Peeking Stack of 3 cards on the Home tab (ZERO neon glow).
@@ -14,12 +15,6 @@ class PeekingCardStack extends StatelessWidget {
 
   final List<WalletCard> cards;
   final VoidCallback onOpenCards;
-
-  static String _shortDigits(String lastFour) {
-    final clean = lastFour.trim();
-    if (clean.length >= 2) return clean.substring(clean.length - 2);
-    return clean.padLeft(2, '0');
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,14 +101,20 @@ class PeekingCardStack extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                Text(
-                                  '••${_shortDigits(visible[i].lastFour)}',
-                                  style: TextStyle(
-                                    color: fgColor.withOpacity(0.92),
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
+                                brand != null
+                                    ? WalletBrandBadge(
+                                        brand: brand,
+                                        size: 18,
+                                        onColoredSurface: true,
+                                      )
+                                    : Text(
+                                        visible[i].currency,
+                                        style: TextStyle(
+                                          color: fgColor.withOpacity(0.92),
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
                               ],
                             ),
                           ),
