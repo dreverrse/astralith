@@ -11,10 +11,12 @@ class PeekingCardStack extends StatelessWidget {
     super.key,
     required this.cards,
     required this.onOpenCards,
+    this.displayCurrency = 'IDR',
   });
 
   final List<WalletCard> cards;
   final VoidCallback onOpenCards;
+  final String displayCurrency;
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +110,7 @@ class PeekingCardStack extends StatelessWidget {
                                         onColoredSurface: true,
                                       )
                                     : Text(
-                                        visible[i].currency,
+                                        displayCurrency,
                                         style: TextStyle(
                                           color: fgColor.withOpacity(0.92),
                                           fontSize: 10,

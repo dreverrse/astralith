@@ -478,6 +478,7 @@ class HomeScreen extends ConsumerWidget {
                         top: 0,
                         child: PeekingCardStack(
                           cards: state.cards,
+                          displayCurrency: state.displayCurrency,
                           onOpenCards: () {
                             AstralithHaptics.light();
                             onNavigateToCards();

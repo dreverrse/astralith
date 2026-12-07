@@ -787,7 +787,7 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                             borderRadius: BorderRadius.circular(9),
                           ),
                           child: Text(
-                            card.currency,
+                            widget.displayCurrency,
                             style: AstralithTheme.numericStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,

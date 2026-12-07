@@ -132,10 +132,80 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
     return list;
   }
 
+  List<_TxListItem> _buildGroupedEntries(List<TransactionRecord> items) {
+    final entries = <_TxListItem>[];
+    if (_sortByHighest) {
+      for (int i = 0; i < items.length; i++) {
+        entries.add(
+          _TxRowItem(
+            tx: items[i],
+            showDateInRow: true,
+            showBottomDivider: i < items.length - 1,
+          ),
+        );
+      }
+      return entries;
+    }
+
+    int i = 0;
+    while (i < items.length) {
+      final d = items[i].createdAt;
+      final dayKey = DateTime(d.year, d.month, d.day);
+      int j = i;
+      double netDisplay = 0;
+      bool hasFlow = false;
+
+      while (j < items.length) {
+        final cur = items[j].createdAt;
+        if (cur.year != dayKey.year ||
+            cur.month != dayKey.month ||
+            cur.day != dayKey.day) {
+          break;
+        }
+        final tx = items[j];
+        if (tx.type == TransactionType.income ||
+            tx.type == TransactionType.expense) {
+          final disp = CurrencyFormatter.convert(
+            amount: tx.amount,
+            fromCurrency: tx.currency,
+            toCurrency: widget.displayCurrency,
+          );
+          netDisplay += tx.type == TransactionType.income ? disp : -disp;
+          hasFlow = true;
+        }
+        j++;
+      }
+
+      entries.add(
+        _DayHeaderItem(
+          day: dayKey,
+          netDisplay: netDisplay,
+          hasFlow: hasFlow,
+          count: j - i,
+          isFirst: entries.isEmpty,
+        ),
+      );
+
+      for (int k = i; k < j; k++) {
+        entries.add(
+          _TxRowItem(
+            tx: items[k],
+            showDateInRow: false,
+            showBottomDivider: k < j - 1,
+          ),
+        );
+      }
+      i = j;
+    }
+    return entries;
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.strings;
     final items = _filtered;
+    final entries = _buildGroupedEntries(items);
+    final isId = widget.languageCode == 'id';
 
     return DraggableScrollableSheet(
       controller: _sheetController,
@@ -342,18 +412,33 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                           ),
                         ],
                       )
-                    : ListView.separated(
+                    : ListView.builder(
                         controller: scrollController,
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 6, 20, 110),
-                        itemCount: items.length,
-                        separatorBuilder: (_, __) => const Divider(
-                          height: 1,
-                          indent: 58,
-                          color: AstralithColors.sheetDivider,
-                        ),
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 110),
+                        itemCount: entries.length,
                         itemBuilder: (context, index) {
-                          final tx = items[index];
+                          final entry = entries[index];
+                          if (entry is _DayHeaderItem) {
+                            return Padding(
+                              padding: EdgeInsets.only(
+                                top: entry.isFirst ? 4 : 14,
+                                bottom: 4,
+                              ),
+                              child: TransactionDaySectionBar(
+                                day: entry.day,
+                                isId: isId,
+                                netDisplay: entry.netDisplay,
+                                hasFlow: entry.hasFlow,
+                                count: entry.count,
+                                displayCurrency: widget.displayCurrency,
+                                languageCode: widget.languageCode,
+                              ),
+                            );
+                          }
+
+                          final rowItem = entry as _TxRowItem;
+                          final tx = rowItem.tx;
                           final card = widget.cardsById[tx.cardId];
                           final isIncome = tx.type == TransactionType.income;
                           final displayAmount = CurrencyFormatter.convert(
@@ -361,70 +446,87 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                             fromCurrency: tx.currency,
                             toCurrency: widget.displayCurrency,
                           );
+                          final timeMeta = rowItem.showDateInRow
+                              ? DateFormat('d MMM, HH:mm').format(tx.createdAt)
+                              : DateFormat('HH:mm').format(tx.createdAt);
 
-                          return InkWell(
-                            onTap: () {
-                              AstralithHaptics.light();
-                              widget.onTapTransaction(tx);
-                            },
-                            borderRadius: BorderRadius.circular(16),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 13),
-                              child: Row(
-                                children: [
-                                  MerchantAvatar(
-                                    name: tx.merchantName,
-                                    category: tx.category,
-                                    dotColor: card?.colorTheme.primary ??
-                                        AstralithColors.solarYellow,
-                                    size: 44,
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          tx.merchantName,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: AstralithColors.expenseInk,
-                                            fontSize: 15.5,
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                          return Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              InkWell(
+                                onTap: () {
+                                  AstralithHaptics.light();
+                                  widget.onTapTransaction(tx);
+                                },
+                                borderRadius: BorderRadius.circular(16),
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 12),
+                                  child: Row(
+                                    children: [
+                                      MerchantAvatar(
+                                        name: tx.merchantName,
+                                        category: tx.category,
+                                        dotColor: card?.colorTheme.primary ??
+                                            AstralithColors.solarYellow,
+                                        size: 44,
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              tx.merchantName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color:
+                                                    AstralithColors.expenseInk,
+                                                fontSize: 15.5,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              '${s.categoryLabel(tx.category)} · $timeMeta',
+                                              style: const TextStyle(
+                                                color: AstralithColors
+                                                    .secondaryGray,
+                                                fontSize: 12.5,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          '${s.categoryLabel(tx.category)} · ${DateFormat('MMM d, HH:mm').format(tx.createdAt)}',
-                                          style: const TextStyle(
-                                            color: AstralithColors.secondaryGray,
-                                            fontSize: 12.5,
-                                          ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        CurrencyFormatter.formatTransactionRow(
+                                          displayAmount,
+                                          currency: widget.displayCurrency,
+                                          isIncome: isIncome,
+                                          languageCode: widget.languageCode,
                                         ),
-                                      ],
-                                    ),
+                                        style: AstralithTheme.numericStyle(
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: isIncome
+                                              ? AstralithColors.vibrantGreen
+                                              : AstralithColors.expenseInk,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    CurrencyFormatter.formatTransactionRow(
-                                      displayAmount,
-                                      currency: widget.displayCurrency,
-                                      isIncome: isIncome,
-                                      languageCode: widget.languageCode,
-                                    ),
-                                    style: AstralithTheme.numericStyle(
-                                      fontSize: 15.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: isIncome
-                                          ? AstralithColors.vibrantGreen
-                                          : AstralithColors.expenseInk,
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
-                            ),
+                              if (rowItem.showBottomDivider)
+                                const Divider(
+                                  height: 1,
+                                  indent: 58,
+                                  color: AstralithColors.sheetDivider,
+                                ),
+                            ],
                           );
                         },
                       ),
@@ -525,6 +627,194 @@ class _FilterChipPill extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+sealed class _TxListItem {
+  const _TxListItem();
+}
+
+final class _DayHeaderItem extends _TxListItem {
+  const _DayHeaderItem({
+    required this.day,
+    required this.netDisplay,
+    required this.hasFlow,
+    required this.count,
+    required this.isFirst,
+  });
+
+  final DateTime day;
+  final double netDisplay;
+  final bool hasFlow;
+  final int count;
+  final bool isFirst;
+}
+
+final class _TxRowItem extends _TxListItem {
+  const _TxRowItem({
+    required this.tx,
+    required this.showDateInRow,
+    required this.showBottomDivider,
+  });
+
+  final TransactionRecord tx;
+  final bool showDateInRow;
+  final bool showBottomDivider;
+}
+
+/// Offline-safe bilingual day & date label formatter (zero intl locale init needed).
+/// Examples:
+///   ID: "Hari Ini · Senin, 7 Des 2026" | "Kemarin · Minggu, 6 Des 2026" | "Sabtu, 5 Des 2026"
+///   EN: "Today · Mon, 7 Dec 2026" | "Yesterday · Sun, 6 Dec 2026" | "Sat, 5 Dec 2026"
+String formatTransactionDayLabel(
+  DateTime day, {
+  required bool isId,
+  DateTime? now,
+}) {
+  const idDays = <String>[
+    'Senin',
+    'Selasa',
+    'Rabu',
+    'Kamis',
+    'Jumat',
+    'Sabtu',
+    'Minggu',
+  ];
+  const enDays = <String>['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const idMonths = <String>[
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+  const enMonths = <String>[
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  final ref = now ?? DateTime.now();
+  final today = DateTime(ref.year, ref.month, ref.day);
+  final target = DateTime(day.year, day.month, day.day);
+  final diffDays = today.difference(target).inDays;
+
+  final dayName = isId ? idDays[day.weekday - 1] : enDays[day.weekday - 1];
+  final monthName = isId ? idMonths[day.month - 1] : enMonths[day.month - 1];
+  final datePart = '$dayName, ${day.day} $monthName ${day.year}';
+
+  if (diffDays == 0) {
+    return '${isId ? 'Hari Ini' : 'Today'} · $datePart';
+  }
+  if (diffDays == 1) {
+    return '${isId ? 'Kemarin' : 'Yesterday'} · $datePart';
+  }
+  return datePart;
+}
+
+/// Crisp per-day & date section divider bar used in Transactions & Card History lists.
+class TransactionDaySectionBar extends StatelessWidget {
+  const TransactionDaySectionBar({
+    super.key,
+    required this.day,
+    required this.isId,
+    required this.netDisplay,
+    required this.hasFlow,
+    required this.count,
+    required this.displayCurrency,
+    required this.languageCode,
+  });
+
+  final DateTime day;
+  final bool isId;
+  final double netDisplay;
+  final bool hasFlow;
+  final int count;
+  final String displayCurrency;
+  final String languageCode;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = formatTransactionDayLabel(day, isId: isId);
+    final isPositive = netDisplay >= 0;
+    final rightText = hasFlow
+        ? CurrencyFormatter.formatTransactionRow(
+            netDisplay.abs(),
+            currency: displayCurrency,
+            isIncome: isPositive,
+            languageCode: languageCode,
+            compact: true,
+          )
+        : (isId ? '$count transaksi' : '$count items');
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3F4F7),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(
+          color: const Color(0xFFE6E8EE),
+          width: 0.9,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: hasFlow
+                  ? (isPositive
+                      ? AstralithColors.vibrantGreen
+                      : AstralithColors.expenseInk.withOpacity(0.55))
+                  : AstralithColors.secondaryGray,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AstralithColors.expenseInk,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.1,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            rightText,
+            style: AstralithTheme.numericStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: hasFlow && isPositive
+                  ? AstralithColors.vibrantGreen
+                  : AstralithColors.secondaryGray,
+            ),
+          ),
+        ],
       ),
     );
   }

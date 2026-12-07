@@ -18,6 +18,7 @@ import '../../core/widgets/wallet_brand_badge.dart';
 import '../../data/models/transaction_record.dart';
 import '../../data/models/wallet_card.dart';
 import '../../state/astralith_providers.dart';
+import '../home/widgets/transactions_bottom_sheet.dart';
 import 'widgets/astralith_glass_wallet.dart';
 
 /// Cards / Wallets Screen featuring the interactive "Astralith Glass Wallet"
@@ -328,7 +329,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                                                       ),
                                                     ),
                                                     Text(
-                                                      '${brand?.categoryLabel ?? card.currency}${card.isFrozen ? ' · ${s.frozenBadge}' : ''}',
+                                                      '${brand?.categoryLabel ?? state.displayCurrency}${card.isFrozen ? ' · ${s.frozenBadge}' : ''}',
                                                       style: const TextStyle(
                                                         color: AstralithColors
                                                             .mutedDarkText,
@@ -540,7 +541,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                         );
                       }
                       return Text(
-                        card.currency,
+                        state.displayCurrency,
                         style: AstralithTheme.numericStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -583,58 +584,122 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                           ),
                         ),
                       )
-                    : ListView.separated(
-                        controller: controller,
-                        itemCount: cardTxs.length,
-                        separatorBuilder: (_, __) => const Divider(
-                          height: 1,
-                          indent: 56,
-                          color: AstralithColors.sheetDivider,
-                        ),
-                        itemBuilder: (_, idx) {
-                          final tx = cardTxs[idx];
-                          final isIncome = tx.type == TransactionType.income;
-                          final amt = CurrencyFormatter.convert(
-                            amount: tx.amount,
-                            fromCurrency: tx.currency,
-                            toCurrency: state.displayCurrency,
-                          );
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: MerchantAvatar(
-                              name: tx.merchantName,
-                              category: tx.category,
-                              dotColor: card.colorTheme.primary,
-                              size: 42,
-                            ),
-                            title: Text(
-                              tx.merchantName,
-                              style: const TextStyle(
-                                color: AstralithColors.expenseInk,
-                                fontWeight: FontWeight.w600,
+                    : Builder(
+                        builder: (context) {
+                          final sortedTxs = [...cardTxs]..sort(
+                              (a, b) => b.createdAt.compareTo(a.createdAt),
+                            );
+                          final isId = state.user.languageCode == 'id';
+                          final rows = <Widget>[];
+                          int i = 0;
+                          while (i < sortedTxs.length) {
+                            final d = sortedTxs[i].createdAt;
+                            final dayKey = DateTime(d.year, d.month, d.day);
+                            int j = i;
+                            double netDisplay = 0;
+                            bool hasFlow = false;
+                            while (j < sortedTxs.length) {
+                              final cur = sortedTxs[j].createdAt;
+                              if (cur.year != dayKey.year ||
+                                  cur.month != dayKey.month ||
+                                  cur.day != dayKey.day) {
+                                break;
+                              }
+                              final t = sortedTxs[j];
+                              if (t.type == TransactionType.income ||
+                                  t.type == TransactionType.expense) {
+                                final disp = CurrencyFormatter.convert(
+                                  amount: t.amount,
+                                  fromCurrency: t.currency,
+                                  toCurrency: state.displayCurrency,
+                                );
+                                netDisplay += t.type == TransactionType.income
+                                    ? disp
+                                    : -disp;
+                                hasFlow = true;
+                              }
+                              j++;
+                            }
+                            rows.add(
+                              Padding(
+                                padding: EdgeInsets.only(
+                                  top: rows.isEmpty ? 2 : 12,
+                                  bottom: 4,
+                                ),
+                                child: TransactionDaySectionBar(
+                                  day: dayKey,
+                                  isId: isId,
+                                  netDisplay: netDisplay,
+                                  hasFlow: hasFlow,
+                                  count: j - i,
+                                  displayCurrency: state.displayCurrency,
+                                  languageCode: state.user.languageCode,
+                                ),
                               ),
-                            ),
-                            subtitle: Text(
-                              DateFormat('dd MMM, HH:mm').format(tx.createdAt),
-                              style: const TextStyle(
-                                color: AstralithColors.secondaryGray,
-                                fontSize: 12,
-                              ),
-                            ),
-                            trailing: Text(
-                              CurrencyFormatter.formatTransactionRow(
-                                amt,
-                                currency: state.displayCurrency,
-                                isIncome: isIncome,
-                                languageCode: state.user.languageCode,
-                              ),
-                              style: AstralithTheme.numericStyle(
-                                fontSize: 15,
-                                color: isIncome
-                                    ? AstralithColors.vibrantGreen
-                                    : AstralithColors.expenseInk,
-                              ),
-                            ),
+                            );
+                            for (int k = i; k < j; k++) {
+                              final tx = sortedTxs[k];
+                              final isIncome =
+                                  tx.type == TransactionType.income;
+                              final amt = CurrencyFormatter.convert(
+                                amount: tx.amount,
+                                fromCurrency: tx.currency,
+                                toCurrency: state.displayCurrency,
+                              );
+                              rows.add(
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: MerchantAvatar(
+                                    name: tx.merchantName,
+                                    category: tx.category,
+                                    dotColor: card.colorTheme.primary,
+                                    size: 42,
+                                  ),
+                                  title: Text(
+                                    tx.merchantName,
+                                    style: const TextStyle(
+                                      color: AstralithColors.expenseInk,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    '${state.strings.categoryLabel(tx.category)} · ${DateFormat('HH:mm').format(tx.createdAt)}',
+                                    style: const TextStyle(
+                                      color: AstralithColors.secondaryGray,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  trailing: Text(
+                                    CurrencyFormatter.formatTransactionRow(
+                                      amt,
+                                      currency: state.displayCurrency,
+                                      isIncome: isIncome,
+                                      languageCode: state.user.languageCode,
+                                    ),
+                                    style: AstralithTheme.numericStyle(
+                                      fontSize: 15,
+                                      color: isIncome
+                                          ? AstralithColors.vibrantGreen
+                                          : AstralithColors.expenseInk,
+                                    ),
+                                  ),
+                                ),
+                              );
+                              if (k < j - 1) {
+                                rows.add(
+                                  const Divider(
+                                    height: 1,
+                                    indent: 56,
+                                    color: AstralithColors.sheetDivider,
+                                  ),
+                                );
+                              }
+                            }
+                            i = j;
+                          }
+                          return ListView(
+                            controller: controller,
+                            children: rows,
                           );
                         },
                       ),
