@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'package:intl/intl.dart';
 import '../core/utils/currency_formatter.dart';
 import '../data/models/debt_record.dart';
@@ -15,17 +18,367 @@ class AstraAiReply {
     required this.text,
     this.pendingLog,
     this.followUpPrompts = const [],
+    this.poweredByCloud = false,
   });
 
   final String text;
   final ParsedQuickLog? pendingLog;
   final List<String> followUpPrompts;
+  final bool poweredByCloud;
+}
+
+class AstraConversationTurn {
+  const AstraConversationTurn({
+    required this.isUser,
+    required this.text,
+  });
+
+  final bool isUser;
+  final String text;
 }
 
 /// Offline-first Personal Finance AI Engine powering "Astra AI" chat.
 /// Analyzes the user's real wallets, transactions, bills, debts, portfolio,
 /// Cosmic Rank, and live market prices privately on-device.
 abstract final class AstraAiEngine {
+  static const String _openRouterApiKey = String.fromEnvironment(
+    'OPENROUTER_API_KEY',
+  );
+
+  static const List<String> _openRouterModels = <String>[
+    'google/gemini-2.5-flash-lite',
+    'openai/gpt-4o-mini',
+    'openai/gpt-4.1-nano',
+  ];
+
+  static bool get isOpenRouterConfigured => _openRouterApiKey.trim().isNotEmpty;
+
+  /// Calls OpenRouter live LLM enriched with the user's real-time Astralith financial
+  /// snapshot & recent chat history. Automatically attaches interactive transaction
+  /// confirmation cards when logging intent is detected, and gracefully falls back
+  /// to local offline [respond] if the device is offline.
+  static Future<AstraAiReply> respondWithOpenRouter({
+    required String userMessage,
+    required List<AstraConversationTurn> history,
+    required AstralithState state,
+    required List<InvestmentHolding> holdings,
+    required MarketSnapshot? marketSnapshot,
+    bool privacyMode = false,
+    DateTime? now,
+  }) async {
+    final refNow = now ?? DateTime.now();
+    final isId = state.user.languageCode == 'id';
+
+    // Always pre-check whether user typed a direct transaction log so we can attach
+    // the 1-tap "Simpan Transaksi" interactive card right inside Astra AI's reply.
+    final lower = userMessage.trim().toLowerCase();
+    final isQuestion = lower.contains('?') ||
+        _hasAny(lower, [
+          'bisa beli',
+          'aman beli',
+          'simulasi',
+          'nabung',
+          'harga',
+          'berapa',
+          'ringkasan',
+          'saldo',
+          'skor',
+          'rank',
+          'streak',
+          'tips',
+          'tagihan',
+          'hutang',
+          'piutang',
+          'afford',
+          'how much',
+          'summary',
+          'balance',
+        ]);
+    final candidateLog = isQuestion
+        ? null
+        : SmartQuickLogParser.parse(userMessage, cards: state.cards);
+    final pendingLog =
+        (candidateLog != null && candidateLog.isValid && candidateLog.matchedCard != null)
+            ? candidateLog
+            : null;
+
+    if (!isOpenRouterConfigured) {
+      return respond(
+        userMessage: userMessage,
+        state: state,
+        holdings: holdings,
+        marketSnapshot: marketSnapshot,
+        privacyMode: privacyMode,
+        now: refNow,
+      );
+    }
+
+    final systemPrompt = _buildSystemPrompt(
+      state: state,
+      holdings: holdings,
+      marketSnapshot: marketSnapshot,
+      privacyMode: privacyMode,
+      pendingLog: pendingLog,
+      now: refNow,
+    );
+
+    final recentHistory = history.length > 10
+        ? history.sublist(history.length - 10)
+        : history;
+
+    final apiMessages = <Map<String, String>>[
+      {'role': 'system', 'content': systemPrompt},
+      for (final turn in recentHistory)
+        {
+          'role': turn.isUser ? 'user' : 'assistant',
+          'content': turn.text,
+        },
+      {'role': 'user', 'content': userMessage.trim()},
+    ];
+
+    for (final model in _openRouterModels) {
+      final text = await _callOpenRouterModel(
+        model: model,
+        messages: apiMessages,
+      );
+      if (text != null && text.trim().isNotEmpty) {
+        return AstraAiReply(
+          text: text.trim(),
+          pendingLog: pendingLog,
+          poweredByCloud: true,
+          followUpPrompts: pendingLog != null
+              ? (isId
+                  ? const ['Ringkasan bulan ini', 'Cek saldo semua dompet']
+                  : const ['Monthly summary', 'Check wallet balances'])
+              : (isId
+                  ? const [
+                      'Ringkasan bulan ini',
+                      'Tips hemat keuangan',
+                      'Harga emas & BTC',
+                    ]
+                  : const [
+                      'Monthly summary',
+                      'Saving tips',
+                      'Gold & BTC prices',
+                    ]),
+        );
+      }
+    }
+
+    // Seamless offline fallback if device has no network or endpoint is unreachable
+    return respond(
+      userMessage: userMessage,
+      state: state,
+      holdings: holdings,
+      marketSnapshot: marketSnapshot,
+      privacyMode: privacyMode,
+      now: refNow,
+    );
+  }
+
+  static Future<String?> _callOpenRouterModel({
+    required String model,
+    required List<Map<String, String>> messages,
+  }) async {
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 12);
+    try {
+      final uri = Uri.parse('https://openrouter.ai/api/v1/chat/completions');
+      final req = await client.postUrl(uri).timeout(
+            const Duration(seconds: 12),
+          );
+      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_openRouterApiKey');
+      req.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
+      req.headers.set('HTTP-Referer', 'https://astralith-web-theta.vercel.app');
+      req.headers.set('X-Title', 'Astralith Astra AI');
+
+      final payload = jsonEncode({
+        'model': model,
+        'messages': messages,
+        'temperature': 0.55,
+        'max_tokens': 520,
+      });
+      req.add(utf8.encode(payload));
+
+      final res = await req.close().timeout(const Duration(seconds: 18));
+      final body = await utf8.decodeStream(res).timeout(
+            const Duration(seconds: 10),
+          );
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        return null;
+      }
+      final decoded = jsonDecode(body) as Map<String, dynamic>;
+      final choices = decoded['choices'] as List<dynamic>?;
+      if (choices == null || choices.isEmpty) return null;
+      final first = choices.first as Map<String, dynamic>;
+      final msg = first['message'] as Map<String, dynamic>?;
+      return msg?['content'] as String?;
+    } catch (_) {
+      return null;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  static String _buildSystemPrompt({
+    required AstralithState state,
+    required List<InvestmentHolding> holdings,
+    required MarketSnapshot? marketSnapshot,
+    required bool privacyMode,
+    required ParsedQuickLog? pendingLog,
+    required DateTime now,
+  }) {
+    final isId = state.user.languageCode == 'id';
+    final displayCurrency = state.displayCurrency;
+    String fmt(double amount) {
+      if (privacyMode) return PrivacyModeService.maskedAmount(displayCurrency);
+      return CurrencyFormatter.formatInline(
+        amount,
+        currency: displayCurrency,
+        languageCode: state.user.languageCode,
+      );
+    }
+
+    final monthTxs = state.transactions.where(
+      (tx) => tx.createdAt.year == now.year && tx.createdAt.month == now.month,
+    );
+    double monthIncome = 0;
+    double monthSpend = 0;
+    final Map<String, double> spendByCat = {};
+    for (final tx in monthTxs) {
+      final amt = CurrencyFormatter.convert(
+        amount: tx.amount,
+        fromCurrency: tx.currency,
+        toCurrency: displayCurrency,
+      );
+      if (tx.type == TransactionType.income) {
+        monthIncome += amt;
+      } else if (tx.type == TransactionType.expense) {
+        monthSpend += amt;
+        spendByCat[tx.category] = (spendByCat[tx.category] ?? 0) + amt;
+      }
+    }
+    final topCats = spendByCat.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    double totalBudget = 0;
+    for (final c in state.cards) {
+      if (c.isActive && c.monthlyLimit != null && c.monthlyLimit! > 0) {
+        totalBudget += CurrencyFormatter.convert(
+          amount: c.monthlyLimit!,
+          fromCurrency: c.currency,
+          toCurrency: displayCurrency,
+        );
+      }
+    }
+
+    double unpaidBills = 0;
+    final unpaidList = state.recurringBills
+        .where((b) => b.isActive && !b.isPaidForDate(now))
+        .toList();
+    for (final b in unpaidList) {
+      unpaidBills += CurrencyFormatter.convert(
+        amount: b.amount,
+        fromCurrency: b.currency,
+        toCurrency: displayCurrency,
+      );
+    }
+
+    double openPayables = 0;
+    double openReceivables = 0;
+    for (final d in state.debtRecords) {
+      if (d.isSettled) continue;
+      final rem = CurrencyFormatter.convert(
+        amount: d.remainingAmount,
+        fromCurrency: d.currency,
+        toCurrency: displayCurrency,
+      );
+      if (d.type == DebtType.payable) {
+        openPayables += rem;
+      } else {
+        openReceivables += rem;
+      }
+    }
+
+    final health = FinancialHealthCalculator.compute(
+      monthlyIncome: monthIncome,
+      monthlySpending: monthSpend,
+      totalActiveBalance: state.totalActiveBalance,
+      totalMonthlyBudget: totalBudget,
+      totalPayableRemaining: openPayables,
+      totalSavingsSaved: state.totalSavingsSavedDisplay,
+      unpaidBillsThisMonth: unpaidBills,
+      now: now,
+    );
+
+    double portfolioIdr = 0;
+    for (final h in holdings) {
+      portfolioIdr += h.currentValueIdr(marketSnapshot);
+    }
+    final portfolioDisp = CurrencyFormatter.convert(
+      amount: portfolioIdr,
+      fromCurrency: 'IDR',
+      toCurrency: displayCurrency,
+    );
+    final netWorth = state.totalActiveBalance +
+        state.totalSavingsSavedDisplay +
+        portfolioDisp -
+        openPayables;
+    final rank = CosmicRankService.evaluate(state.transactions, now: now);
+
+    final walletsSummary = state.cards.map((c) {
+      final bal = CurrencyFormatter.convert(
+        amount: c.balance,
+        fromCurrency: c.currency,
+        toCurrency: displayCurrency,
+      );
+      return '${c.label}: ${fmt(bal)}${c.isFrozen ? ' (Beku)' : ''}';
+    }).join(', ');
+
+    final catsSummary = topCats
+        .take(4)
+        .map((e) => '${state.strings.categoryLabel(e.key)}: ${fmt(e.value)}')
+        .join(', ');
+
+    final marketSummary = marketSnapshot == null
+        ? 'sedang memuat'
+        : marketSnapshot.quotes
+            .where((q) => const ['EMAS', 'BTC', 'ETH', 'IHSG', 'BBCA', 'NVDA']
+                .contains(q.symbol))
+            .map((q) {
+            if (q.symbol == 'EMAS') {
+              final g = MarketTickerService.goldIdrPerGram(
+                q.price,
+                marketSnapshot.usdIdrRate,
+              );
+              return 'EMAS Rp${NumberFormat('#,##0', 'id_ID').format(g.round())}/g (${q.changePercent.toStringAsFixed(1)}%)';
+            }
+            return '${q.symbol} ${q.currency == 'IDR' ? 'Rp' : '\$'}${q.price.toStringAsFixed(q.price >= 100 ? 0 : 2)} (${q.changePercent.toStringAsFixed(1)}%)';
+          }).join(', ');
+
+    final pendingHint = pendingLog != null
+        ? '\nCATATAN PENTING: Aplikasi sudah otomatis menyiapkan kartu tombol "Simpan Transaksi" untuk: ${pendingLog.type == TransactionType.income ? 'Pemasukan' : 'Pengeluaran'} "${pendingLog.merchantName}" sebesar ${fmt(pendingLog.amount)} (${state.strings.categoryLabel(pendingLog.category)}) via ${pendingLog.matchedCard?.label ?? '-'}. Konfirmasikan singkat (1-2 kalimat) agar pengguna tinggal menekan tombol Simpan Transaksi di bawah.'
+        : '';
+
+    return '''
+Kamu adalah Astra AI, asisten keuangan pribadi premium di aplikasi mobile Astralith.
+Aturan gaya bicara:
+- Jawab dalam ${isId ? 'Bahasa Indonesia yang ramah, ringkas, tajam, dan elegan' : 'concise, warm, sharp English'} (ikuti bahasa pengguna jika berbeda).
+- Gunakan format **bold** untuk angka & poin kunci dan bullet "•" agar enak dibaca di layar HP. Jangan terlalu panjang (maksimal ~120 kata kecuali diminta rincian).
+- Selalu gunakan data nyata pengguna di bawah ini — JANGAN mengarang angka.
+${privacyMode ? '- Mode Privasi AKTIF: semua angka sudah disamarkan; hormati privasi dan jangan menebak saldo asli.' : ''}
+
+DATA KEUANGAN NYATA PENGGUNA (${DateFormat('dd MMM yyyy, HH:mm').format(now)}):
+- Nama: ${state.user.name} | Mata Uang: $displayCurrency
+- Dompet: ${walletsSummary.isEmpty ? 'Belum ada dompet' : walletsSummary}
+- Total Saldo Aktif: ${fmt(state.totalActiveBalance)} | Tabungan: ${fmt(state.totalSavingsSavedDisplay)} | Portofolio Investasi (${holdings.length} aset): ${fmt(portfolioDisp)} | Total Kekayaan Bersih (Net Worth): ${fmt(netWorth)}
+- Bulan Ini -> Pemasukan: ${fmt(monthIncome)}, Pengeluaran: ${fmt(monthSpend)}, Kategori Terbesar: ${catsSummary.isEmpty ? 'Belum ada' : catsSummary}
+- Skor Kesehatan Keuangan: ${health.score}/100 (${health.gradeLabel(isId: isId)}), Batas Aman Harian: ${fmt(health.safeToSpendPerDay)}/hari (${health.daysRemaining} hari tersisa)
+- Tagihan Rutin Belum Dibayar (${unpaidList.length}): ${fmt(unpaidBills)} | Hutang: ${fmt(openPayables)} | Piutang: ${fmt(openReceivables)}
+- Cosmic Rank: ${rank.tier.title} | Streak: ${rank.currentStreakDays} hari (Terpanjang: ${rank.longestStreakDays} hari) | Total Transaksi: ${rank.totalTransactions} | Streak Shield: ${rank.shieldRemainingThisMonth > 0 ? 'Siap' : 'Aktif'}
+- Pasar Live: $marketSummary$pendingHint
+''';
+  }
   static AstraAiReply welcome({
     required String userName,
     required bool isId,

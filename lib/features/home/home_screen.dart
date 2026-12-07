@@ -556,7 +556,7 @@ class HomeScreen extends ConsumerWidget {
                                         ),
                                         child: ClipOval(
                                           child: Transform.scale(
-                                            scale: 2.08,
+                                            scale: 1.45,
                                             child: Image.asset(
                                               'assets/images/astra_ai_icon.jpg',
                                               fit: BoxFit.cover,
