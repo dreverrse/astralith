@@ -1134,13 +1134,14 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                           ),
                   ),
 
-                  // 3. Floating Luxury Dark-Glass Pill Composer Bar (Left button = Scan Struk!)
+                  // 3. Floating Luxury Dark-Glass Single-Line Pill Composer Bar (Left = Scan Struk)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
                     child: Container(
+                      height: 50,
                       decoration: BoxDecoration(
                         color: _cardSurface,
-                        borderRadius: BorderRadius.circular(28),
+                        borderRadius: BorderRadius.circular(25),
                         border: Border.all(
                           color: Colors.white.withOpacity(0.11),
                           width: 1.0,
@@ -1153,10 +1154,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                           ),
                         ],
                       ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 5,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 7),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
@@ -1186,13 +1184,13 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: TextField(
                               controller: _inputCtrl,
                               focusNode: _focusNode,
-                              minLines: 1,
-                              maxLines: 3,
+                              maxLines: 1,
+                              textAlignVertical: TextAlignVertical.center,
                               textInputAction: TextInputAction.send,
                               onChanged: (_) => setState(() {}),
                               onSubmitted: (_) => _send(),
@@ -1203,22 +1201,27 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                               ),
                               decoration: InputDecoration(
                                 hintText: isId
-                                    ? 'Tanya apa saja atau catat transaksi...'
-                                    : 'Ask anything or log a transaction...',
+                                    ? 'Tanya Astra AI...'
+                                    : 'Ask Astra AI...',
+                                hintMaxLines: 1,
                                 hintStyle: TextStyle(
-                                  color: Colors.white.withOpacity(0.38),
+                                  color: Colors.white.withOpacity(0.40),
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w400,
                                 ),
-                                isDense: true,
+                                filled: false,
+                                isCollapsed: true,
                                 contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 9,
+                                  horizontal: 4,
+                                  vertical: 12,
                                 ),
                                 border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
                               ),
                             ),
                           ),
+                          const SizedBox(width: 6),
                           if (hasText)
                             Material(
                               color: AstralithColors.solarYellow,
