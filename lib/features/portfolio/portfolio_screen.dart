@@ -363,12 +363,16 @@ class PortfolioScreen extends ConsumerWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
-                                    fmt(portfolioDisplay, compact: false),
-                                    style: AstralithTheme.numericStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w800,
-                                      color: AstralithColors.pureWhite,
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      fmt(portfolioDisplay, compact: false),
+                                      style: AstralithTheme.numericStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w800,
+                                        color: AstralithColors.pureWhite,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -559,29 +563,37 @@ class PortfolioScreen extends ConsumerWidget {
                                     ],
                                   ),
                                 ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      fmt(valDisp),
-                                      style: AstralithTheme.numericStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w800,
-                                        color: AstralithColors.pureWhite,
+                                const SizedBox(width: 8),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 112),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerRight,
+                                        child: Text(
+                                          fmt(valDisp),
+                                          style: AstralithTheme.numericStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w800,
+                                            color: AstralithColors.pureWhite,
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${isProfit ? '+' : ''}${pnlPct.toStringAsFixed(1)}%',
-                                      style: AstralithTheme.numericStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: isProfit
-                                            ? AstralithColors.vibrantGreen
-                                            : AstralithColors.novaCoral,
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${isProfit ? '+' : ''}${pnlPct.toStringAsFixed(1)}%',
+                                        style: AstralithTheme.numericStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: isProfit
+                                              ? AstralithColors.vibrantGreen
+                                              : AstralithColors.novaCoral,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                                 const SizedBox(width: 6),
                                 GestureDetector(
@@ -850,12 +862,19 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
                 : 'Quantity (lots, 1 lot = 100 sh)')
             : (isId ? 'Jumlah unit/koin, misal: 0.05' : 'Quantity, e.g. 0.05');
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+    final mq = MediaQuery.of(context);
+    final bottomInset = mq.viewInsets.bottom;
+    final maxH = (mq.size.height - bottomInset - mq.padding.top - 24)
+        .clamp(280.0, mq.size.height * 0.88);
+
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(bottom: bottomInset),
       child: Align(
         alignment: Alignment.bottomCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
+          constraints: BoxConstraints(maxWidth: 520, maxHeight: maxH),
           child: Container(
             decoration: const BoxDecoration(
               color: Color(0xFF171720),

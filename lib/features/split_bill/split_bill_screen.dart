@@ -399,6 +399,7 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                       const SizedBox(height: 6),
                                       Wrap(
                                         spacing: 6,
+                                        runSpacing: 6,
                                         children: [0.0, 10.0, 11.0].map((v) {
                                           final sel = _taxPct == v;
                                           return GestureDetector(
@@ -456,6 +457,7 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                       const SizedBox(height: 6),
                                       Wrap(
                                         spacing: 6,
+                                        runSpacing: 6,
                                         children: [0.0, 5.0, 10.0].map((v) {
                                           final sel = _servicePct == v;
                                           return GestureDetector(
@@ -567,24 +569,34 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                       // Participants Header + Quick Add
                       Row(
                         children: [
-                          Text(
-                            isId
-                                ? 'PESERTA (${_participants.length} ORANG)'
-                                : 'PARTICIPANTS (${_participants.length})',
-                            style: const TextStyle(
-                              color: AstralithColors.mutedDarkText,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.9,
+                          Expanded(
+                            child: Text(
+                              isId
+                                  ? 'PESERTA (${_participants.length} ORANG)'
+                                  : 'PARTICIPANTS (${_participants.length})',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AstralithColors.mutedDarkText,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.9,
+                              ),
                             ),
                           ),
-                          const Spacer(),
-                          Text(
-                            'Total: ${fmt(_grandTotal)}',
-                            style: AstralithTheme.numericStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
-                              color: AstralithColors.solarYellow,
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                'Total: ${fmt(_grandTotal)}',
+                                style: AstralithTheme.numericStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: AstralithColors.solarYellow,
+                                ),
+                              ),
                             ),
                           ),
                         ],
@@ -785,12 +797,19 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              Text(
-                                fmt(share),
-                                style: AstralithTheme.numericStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: AstralithColors.pureWhite,
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 112),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerRight,
+                                  child: Text(
+                                    fmt(share),
+                                    style: AstralithTheme.numericStyle(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: AstralithColors.pureWhite,
+                                    ),
+                                  ),
                                 ),
                               ),
                               if (!p.isMe && _participants.length > 2) ...[
@@ -851,10 +870,14 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                 size: 17,
                                 color: AstralithColors.obsidianBg,
                               ),
-                              label: Text(
-                                isId ? 'Bagikan WA' : 'Share Bill',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  isId ? 'Bagikan WA' : 'Share Bill',
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                             ),
@@ -894,10 +917,14 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                       size: 17,
                                       color: AstralithColors.skyCyan,
                                     ),
-                              label: Text(
-                                isId ? 'Catat Piutang' : 'Save Owed',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  isId ? 'Catat Piutang' : 'Save Owed',
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                             ),

@@ -12,8 +12,9 @@ import '../../data/models/wallet_card.dart';
 import '../../services/smart_quick_log_parser.dart';
 import '../../state/astralith_providers.dart';
 
-/// Smart Quick-Log Sheet: Type or dictate natural Indonesian/English sentences
-/// (e.g. "Kopi 28rb pakai GoPay", "Gaji 6jt masuk BCA") and save in 1 tap.
+/// Smart Quick-Log Sheet: Responsive across all phone sizes & soft-keyboard heights.
+/// Type or dictate natural Indonesian/English sentences (e.g. "Kopi 28rb pakai GoPay")
+/// and save in 1 tap.
 class SmartQuickLogSheet extends ConsumerStatefulWidget {
   const SmartQuickLogSheet({super.key});
 
@@ -23,6 +24,7 @@ class SmartQuickLogSheet extends ConsumerStatefulWidget {
 
 class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
   final _ctrl = TextEditingController();
+  final _focusNode = FocusNode();
   bool _saving = false;
   WalletCard? _overrideCard;
   TransactionType? _overrideType;
@@ -30,10 +32,11 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
   @override
   void dispose() {
     _ctrl.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
-  Future<void> _save(ParsedQuickLog parsed) async {
+  Future<void> _save(ParsedQuickLog parsed, {required bool isId}) async {
     final card = _overrideCard ?? parsed.matchedCard;
     if (!parsed.isValid || card == null || _saving) {
       AstralithHaptics.error();
@@ -55,7 +58,22 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
 
     if (!mounted) return;
     AstralithHaptics.success();
+    final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop(true);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            isId
+                ? 'Tersimpan: ${parsed.merchantName}'
+                : 'Saved: ${parsed.merchantName}',
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AstralithColors.vibrantGreen,
+          duration: const Duration(seconds: 2),
+        ),
+      );
   }
 
   @override
@@ -72,7 +90,11 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
         ? WalletBrandRegistry.match(effectiveCard.label)
         : null;
     final isIncome = effectiveType == TransactionType.income;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    final mq = MediaQuery.of(context);
+    final bottomInset = mq.viewInsets.bottom;
+    final availableHeight = (mq.size.height - bottomInset - mq.padding.top - 24)
+        .clamp(280.0, mq.size.height * 0.88);
 
     final examples = isId
         ? const [
@@ -88,12 +110,17 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
             'Salary 2500 BCA',
           ];
 
-    return Padding(
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
       padding: EdgeInsets.only(bottom: bottomInset),
       child: Align(
         alignment: Alignment.bottomCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
+          constraints: BoxConstraints(
+            maxWidth: 520,
+            maxHeight: availableHeight,
+          ),
           child: Container(
             decoration: BoxDecoration(
               gradient: const LinearGradient(
@@ -112,384 +139,523 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
             ),
             child: SafeArea(
               top: false,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Colors.white24,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Pinned Handle + Header (always reachable & dismissible)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 14, 8),
+                    child: Column(
                       children: [
                         Container(
-                          width: 36,
-                          height: 36,
+                          width: 40,
+                          height: 4,
                           decoration: BoxDecoration(
-                            color: AstralithColors.solarYellow.withOpacity(0.16),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          alignment: Alignment.center,
-                          child: const AstralithIcon(
-                            AwesomeIcon.sparkle,
-                            size: 19,
-                            color: AstralithColors.solarYellow,
+                            color: Colors.white24,
+                            borderRadius: BorderRadius.circular(2),
                           ),
                         ),
-                        const SizedBox(width: 11),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isId ? 'Catat Kilat Cerdas' : 'Smart Quick-Log',
-                                style: const TextStyle(
-                                  color: AstralithColors.pureWhite,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: AstralithColors.solarYellow
+                                    .withOpacity(0.16),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              alignment: Alignment.center,
+                              child: const AstralithIcon(
+                                AwesomeIcon.sparkle,
+                                size: 19,
+                                color: AstralithColors.solarYellow,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    isId
+                                        ? 'Catat Kilat Cerdas'
+                                        : 'Smart Quick-Log',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AstralithColors.pureWhite,
+                                      fontSize: 17.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  Text(
+                                    isId
+                                        ? 'Ketik atau pakai mic keyboard — otomatis rapi'
+                                        : 'Type or use keyboard mic — parsed offline',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AstralithColors.mutedDarkText,
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Material(
+                              color: Colors.white.withOpacity(0.07),
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () {
+                                  AstralithHaptics.light();
+                                  Navigator.of(context).pop();
+                                },
+                                child: const SizedBox(
+                                  width: 36,
+                                  height: 36,
+                                  child: Center(
+                                    child: AstralithIcon(
+                                      AwesomeIcon.closeCircle,
+                                      size: 18,
+                                      color: AstralithColors.mutedDarkText,
+                                    ),
+                                  ),
                                 ),
                               ),
-                              Text(
-                                isId
-                                    ? 'Ketik atau dikte suara lewat tombol mic keyboard'
-                                    : 'Type or dictate via keyboard mic — auto-parsed offline',
-                                style: const TextStyle(
-                                  color: AstralithColors.mutedDarkText,
-                                  fontSize: 11.5,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                  ),
 
-                    // Natural Language Input Box
-                    TextField(
-                      controller: _ctrl,
-                      autofocus: true,
-                      textInputAction: TextInputAction.done,
-                      onChanged: (_) => setState(() {
-                        _overrideCard = null;
-                        _overrideType = null;
-                      }),
-                      onSubmitted: (_) => _save(parsed),
-                      style: const TextStyle(
-                        color: AstralithColors.pureWhite,
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: isId
-                            ? 'Contoh: Kopi 28rb pakai GoPay...'
-                            : 'e.g. Coffee 12 via GoPay...',
-                        hintStyle: TextStyle(
-                          color: Colors.white.withOpacity(0.36),
-                          fontSize: 14.5,
-                        ),
-                        filled: true,
-                        fillColor: const Color(0xFF14141C),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          borderSide: BorderSide(
-                            color: Colors.white.withOpacity(0.12),
-                          ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          borderSide: BorderSide(
-                            color: Colors.white.withOpacity(0.12),
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          borderSide: const BorderSide(
-                            color: AstralithColors.solarYellow,
-                            width: 1.4,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // Quick Example Chips
-                    SizedBox(
-                      height: 32,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: examples.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 7),
-                        itemBuilder: (_, idx) => GestureDetector(
-                          onTap: () {
-                            AstralithHaptics.light();
-                            _ctrl.text = examples[idx];
-                            _ctrl.selection = TextSelection.collapsed(
-                              offset: _ctrl.text.length,
-                            );
-                            setState(() {
+                  Flexible(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Natural Language Input Box
+                          TextField(
+                            controller: _ctrl,
+                            focusNode: _focusNode,
+                            autofocus: true,
+                            textInputAction: TextInputAction.done,
+                            onChanged: (_) => setState(() {
                               _overrideCard = null;
                               _overrideType = null;
-                            });
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 6,
+                            }),
+                            onSubmitted: (_) => _save(parsed, isId: isId),
+                            style: const TextStyle(
+                              color: AstralithColors.pureWhite,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
                             ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.06),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: Colors.white.withOpacity(0.10),
+                            decoration: InputDecoration(
+                              hintText: isId
+                                  ? 'Contoh: Kopi 28rb pakai GoPay...'
+                                  : 'e.g. Coffee 12 via GoPay...',
+                              hintStyle: TextStyle(
+                                color: Colors.white.withOpacity(0.36),
+                                fontSize: 14,
                               ),
-                            ),
-                            child: Text(
-                              examples[idx],
-                              style: const TextStyle(
-                                color: AstralithColors.mutedDarkText,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
+                              suffixIcon: _ctrl.text.isNotEmpty
+                                  ? IconButton(
+                                      onPressed: () {
+                                        AstralithHaptics.light();
+                                        _ctrl.clear();
+                                        setState(() {
+                                          _overrideCard = null;
+                                          _overrideType = null;
+                                        });
+                                      },
+                                      icon: const AstralithIcon(
+                                        AwesomeIcon.closeCircle,
+                                        size: 18,
+                                        color: AstralithColors.mutedDarkText,
+                                      ),
+                                    )
+                                  : null,
+                              filled: true,
+                              fillColor: const Color(0xFF14141C),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 15,
+                                vertical: 13,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                  color: Colors.white.withOpacity(0.12),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                  color: Colors.white.withOpacity(0.12),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: const BorderSide(
+                                  color: AstralithColors.solarYellow,
+                                  width: 1.4,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                    ),
 
-                    const SizedBox(height: 14),
+                          const SizedBox(height: 10),
 
-                    // Live Parsed Preview Card
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: parsed.isValid
-                            ? (isIncome
-                                    ? AstralithColors.vibrantGreen
-                                    : AstralithColors.solarYellow)
-                                .withOpacity(0.09)
-                            : Colors.white.withOpacity(0.04),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: parsed.isValid
-                              ? (isIncome
-                                      ? AstralithColors.vibrantGreen
-                                      : AstralithColors.solarYellow)
-                                  .withOpacity(0.35)
-                              : Colors.white.withOpacity(0.08),
-                        ),
-                      ),
-                      child: !parsed.isValid
-                          ? Text(
-                              isId
-                                  ? 'Tulis nama + nominal (misal: "Bakso 22rb DANA") untuk pratinjau otomatis.'
-                                  : 'Type item + amount (e.g. "Lunch 15 GoPay") for instant auto-preview.',
-                              style: const TextStyle(
-                                color: AstralithColors.mutedDarkText,
-                                fontSize: 12.5,
-                              ),
-                            )
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    GestureDetector(
-                                      onTap: () {
-                                        AstralithHaptics.light();
-                                        setState(() {
-                                          _overrideType = isIncome
-                                              ? TransactionType.expense
-                                              : TransactionType.income;
-                                        });
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 9,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: (isIncome
-                                                  ? AstralithColors.vibrantGreen
-                                                  : AstralithColors.novaCoral)
-                                              .withOpacity(0.18),
-                                          borderRadius:
-                                              BorderRadius.circular(9),
-                                        ),
-                                        child: Text(
-                                          isIncome
-                                              ? (isId ? 'PEMASUKAN' : 'INCOME')
-                                              : (isId
-                                                  ? 'PENGELUARAN'
-                                                  : 'EXPENSE'),
-                                          style: TextStyle(
-                                            color: isIncome
-                                                ? AstralithColors.vibrantGreen
-                                                : AstralithColors.novaCoral,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 0.5,
-                                          ),
-                                        ),
+                          // Quick Example Chips with crisp touch feedback
+                          SizedBox(
+                            height: 34,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
+                              itemCount: examples.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(width: 7),
+                              itemBuilder: (_, idx) => Material(
+                                color: Colors.white.withOpacity(0.07),
+                                borderRadius: BorderRadius.circular(16),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(16),
+                                  onTap: () {
+                                    AstralithHaptics.light();
+                                    _ctrl.text = examples[idx];
+                                    _ctrl.selection = TextSelection.collapsed(
+                                      offset: _ctrl.text.length,
+                                    );
+                                    setState(() {
+                                      _overrideCard = null;
+                                      _overrideType = null;
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 11,
+                                      vertical: 7,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: Colors.white.withOpacity(0.10),
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 9,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.08),
-                                        borderRadius: BorderRadius.circular(9),
-                                      ),
-                                      child: Text(
-                                        s.categoryLabel(parsed.category),
-                                        style: const TextStyle(
-                                          color: AstralithColors.pureWhite,
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w600,
-                                        ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      examples[idx],
+                                      style: const TextStyle(
+                                        color: AstralithColors.pureWhite,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                    const Spacer(),
-                                    Text(
-                                      CurrencyFormatter.formatTransactionRow(
-                                        parsed.amount,
-                                        currency: state.displayCurrency,
-                                        isIncome: isIncome,
-                                        languageCode: state.user.languageCode,
-                                      ),
-                                      style: AstralithTheme.numericStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w800,
-                                        color: isIncome
-                                            ? AstralithColors.vibrantGreen
-                                            : AstralithColors.pureWhite,
-                                      ),
-                                    ),
-                                  ],
+                                  ),
                                 ),
-                                const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        parsed.merchantName,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: AstralithColors.pureWhite,
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 12),
+
+                          // Responsive Live Parsed Preview Card (ZERO overflow on any screen width)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            padding: const EdgeInsets.all(13),
+                            decoration: BoxDecoration(
+                              color: parsed.isValid
+                                  ? (isIncome
+                                          ? AstralithColors.vibrantGreen
+                                          : AstralithColors.solarYellow)
+                                      .withOpacity(0.09)
+                                  : Colors.white.withOpacity(0.04),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: parsed.isValid
+                                    ? (isIncome
+                                            ? AstralithColors.vibrantGreen
+                                            : AstralithColors.solarYellow)
+                                        .withOpacity(0.35)
+                                    : Colors.white.withOpacity(0.08),
+                              ),
+                            ),
+                            child: !parsed.isValid
+                                ? Text(
+                                    isId
+                                        ? 'Tulis nama + nominal (misal: "Bakso 22rb DANA") atau ketuk contoh di atas.'
+                                        : 'Type item + amount (e.g. "Lunch 15 GoPay") or tap an example above.',
+                                    style: const TextStyle(
+                                      color: AstralithColors.mutedDarkText,
+                                      fontSize: 12.5,
                                     ),
-                                    if (effectiveCard != null) ...[
-                                      const SizedBox(width: 8),
-                                      GestureDetector(
-                                        onTap: () {
-                                          if (state.cards.length <= 1) return;
-                                          AstralithHaptics.light();
-                                          final curIdx = state.cards.indexWhere(
-                                            (c) => c.id == effectiveCard.id,
-                                          );
-                                          final nextIdx =
-                                              (curIdx + 1) % state.cards.length;
-                                          setState(() => _overrideCard =
-                                              state.cards[nextIdx]);
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 9,
-                                            vertical: 5,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color:
-                                                Colors.white.withOpacity(0.08),
+                                  )
+                                : Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Material(
+                                            color: (isIncome
+                                                    ? AstralithColors
+                                                        .vibrantGreen
+                                                    : AstralithColors.novaCoral)
+                                                .withOpacity(0.18),
                                             borderRadius:
-                                                BorderRadius.circular(11),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              if (brand != null) ...[
-                                                WalletBrandBadge(
-                                                  brand: brand,
-                                                  size: 16,
+                                                BorderRadius.circular(9),
+                                            child: InkWell(
+                                              borderRadius:
+                                                  BorderRadius.circular(9),
+                                              onTap: () {
+                                                AstralithHaptics.light();
+                                                setState(() {
+                                                  _overrideType = isIncome
+                                                      ? TransactionType.expense
+                                                      : TransactionType.income;
+                                                });
+                                              },
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 9,
+                                                  vertical: 4,
                                                 ),
-                                                const SizedBox(width: 5),
-                                              ],
-                                              Text(
-                                                effectiveCard.label,
-                                                style: const TextStyle(
-                                                  color:
-                                                      AstralithColors.pureWhite,
-                                                  fontSize: 11.5,
-                                                  fontWeight: FontWeight.w700,
+                                                child: Text(
+                                                  isIncome
+                                                      ? (isId
+                                                          ? 'PEMASUKAN ⇄'
+                                                          : 'INCOME ⇄')
+                                                      : (isId
+                                                          ? 'PENGELUARAN ⇄'
+                                                          : 'EXPENSE ⇄'),
+                                                  style: TextStyle(
+                                                    color: isIncome
+                                                        ? AstralithColors
+                                                            .vibrantGreen
+                                                        : AstralithColors
+                                                            .novaCoral,
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w800,
+                                                    letterSpacing: 0.4,
+                                                  ),
                                                 ),
                                               ),
-                                            ],
+                                            ),
                                           ),
-                                        ),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 8,
+                                                  vertical: 4,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white
+                                                      .withOpacity(0.08),
+                                                  borderRadius:
+                                                      BorderRadius.circular(9),
+                                                ),
+                                                child: Text(
+                                                  s.categoryLabel(
+                                                    parsed.category,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    color: AstralithColors
+                                                        .pureWhite,
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                              maxWidth: 132,
+                                            ),
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: Alignment.centerRight,
+                                              child: Text(
+                                                CurrencyFormatter
+                                                    .formatTransactionRow(
+                                                  parsed.amount,
+                                                  currency:
+                                                      state.displayCurrency,
+                                                  isIncome: isIncome,
+                                                  languageCode:
+                                                      state.user.languageCode,
+                                                ),
+                                                style:
+                                                    AstralithTheme.numericStyle(
+                                                  fontSize: 15.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: isIncome
+                                                      ? AstralithColors
+                                                          .vibrantGreen
+                                                      : AstralithColors
+                                                          .pureWhite,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              parsed.merchantName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color:
+                                                    AstralithColors.pureWhite,
+                                                fontSize: 14.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                          if (effectiveCard != null) ...[
+                                            const SizedBox(width: 8),
+                                            ConstrainedBox(
+                                              constraints: const BoxConstraints(
+                                                maxWidth: 145,
+                                              ),
+                                              child: Material(
+                                                color: Colors.white
+                                                    .withOpacity(0.09),
+                                                borderRadius:
+                                                    BorderRadius.circular(11),
+                                                child: InkWell(
+                                                  borderRadius:
+                                                      BorderRadius.circular(11),
+                                                  onTap: () {
+                                                    if (state.cards.length <=
+                                                        1) {
+                                                      return;
+                                                    }
+                                                    AstralithHaptics.light();
+                                                    final curIdx =
+                                                        state.cards.indexWhere(
+                                                      (c) =>
+                                                          c.id ==
+                                                          effectiveCard.id,
+                                                    );
+                                                    final nextIdx =
+                                                        (curIdx + 1) %
+                                                            state.cards.length;
+                                                    setState(
+                                                      () => _overrideCard =
+                                                          state.cards[nextIdx],
+                                                    );
+                                                  },
+                                                  child: Padding(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 9,
+                                                      vertical: 5,
+                                                    ),
+                                                    child: Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        if (brand != null) ...[
+                                                          WalletBrandBadge(
+                                                            brand: brand,
+                                                            size: 16,
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 5,
+                                                          ),
+                                                        ],
+                                                        Flexible(
+                                                          child: Text(
+                                                            effectiveCard.label,
+                                                            maxLines: 1,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis,
+                                                            style:
+                                                                const TextStyle(
+                                                              color: AstralithColors
+                                                                  .pureWhite,
+                                                              fontSize: 11.5,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
                                       ),
                                     ],
-                                  ],
-                                ),
-                              ],
+                                  ),
+                          ),
+
+                          const SizedBox(height: 14),
+
+                          ElevatedButton(
+                            onPressed: parsed.isValid && !_saving
+                                ? () => _save(parsed, isId: isId)
+                                : null,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AstralithColors.solarYellow,
+                              foregroundColor: AstralithColors.obsidianBg,
+                              disabledBackgroundColor:
+                                  Colors.white.withOpacity(0.10),
+                              disabledForegroundColor:
+                                  AstralithColors.mutedDarkText,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
                             ),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    ElevatedButton(
-                      onPressed: parsed.isValid && !_saving
-                          ? () => _save(parsed)
-                          : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AstralithColors.solarYellow,
-                        foregroundColor: AstralithColors.obsidianBg,
-                        disabledBackgroundColor: Colors.white.withOpacity(0.10),
-                        disabledForegroundColor: AstralithColors.mutedDarkText,
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                        ),
+                            child: _saving
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AstralithColors.obsidianBg,
+                                    ),
+                                  )
+                                : Text(
+                                    isId
+                                        ? 'Simpan Transaksi'
+                                        : 'Save Transaction',
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                          ),
+                        ],
                       ),
-                      child: _saving
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AstralithColors.obsidianBg,
-                              ),
-                            )
-                          : Text(
-                              isId ? 'Simpan Transaksi' : 'Save Transaction',
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

@@ -722,16 +722,20 @@ class CosmicRankSheet extends StatelessWidget {
                                     children: [
                                       Row(
                                         children: [
-                                          Text(
-                                            t.title,
-                                            style: TextStyle(
-                                              color: unlocked
-                                                  ? t.primaryColor
-                                                  : Colors.white
-                                                      .withOpacity(0.45),
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w800,
-                                              letterSpacing: 0.7,
+                                          Flexible(
+                                            child: Text(
+                                              t.title,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                color: unlocked
+                                                    ? t.primaryColor
+                                                    : Colors.white
+                                                        .withOpacity(0.45),
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: 0.7,
+                                              ),
                                             ),
                                           ),
                                           if (isCurrent) ...[

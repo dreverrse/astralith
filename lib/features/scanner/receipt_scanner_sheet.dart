@@ -856,13 +856,17 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                               BorderRadius.circular(18),
                                         ),
                                       ),
-                                      child: Text(
-                                        isId
-                                            ? 'Simpan Pengeluaran'
-                                            : 'Save Expense',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 14.5,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          isId
+                                              ? 'Simpan Pengeluaran'
+                                              : 'Save Expense',
+                                          maxLines: 1,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 14.5,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -907,11 +911,15 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                               BorderRadius.circular(18),
                                         ),
                                       ),
-                                      child: Text(
-                                        isId ? 'Patungan' : 'Split',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 14.5,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          isId ? 'Patungan' : 'Split',
+                                          maxLines: 1,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 14.5,
+                                          ),
                                         ),
                                       ),
                                     ),

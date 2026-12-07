@@ -362,14 +362,13 @@ class HomeScreen extends ConsumerWidget {
                   ),
 
                 // 2. Balance Hero Section + Peeking Card Stack flush against right screen edge
-                SizedBox(
-                  width: double.infinity,
-                  height: 162,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 162),
                   child: Stack(
-                    clipBehavior: Clip.hardEdge,
+                    clipBehavior: Clip.none,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.only(left: 20, right: 92, top: 6),
+                        padding: const EdgeInsets.only(left: 20, right: 86, top: 6),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -475,51 +474,56 @@ class HomeScreen extends ConsumerWidget {
                                       ),
                               ),
                             ),
-                            const SizedBox(height: 16),
-                            Wrap(
+                            const SizedBox(height: 14),
+                            Row(
                               key: quickActionsKey,
-                              spacing: 8,
-                              runSpacing: 8,
                               children: [
                                 // "Catat" (Record Expense / Income directly) white pill
-                                _QuickActionPill(
-                                  label: s.recordAction,
-                                  icon: AwesomeIcon.edit,
-                                  isPrimary: true,
-                                  onTap: () {
-                                    AstralithHaptics.light();
-                                    if (state.cards.isEmpty) {
-                                      onNavigateToCards();
-                                      return;
-                                    }
-                                    showModalBottomSheet(
-                                      context: context,
-                                      isScrollControlled: true,
-                                      backgroundColor: Colors.transparent,
-                                      barrierColor:
-                                          Colors.black.withOpacity(0.55),
-                                      builder: (_) => const SendRequestSheet(
-                                        initialMode: TransferMode.cashExpense,
-                                      ),
-                                    );
-                                  },
-                                ),
-                                // "Transfer" (Move between wallets / contacts) translucent glass pill
-                                _QuickActionPill(
-                                  label: s.transferAction,
-                                  icon: AwesomeIcon.swap,
-                                  isPrimary: false,
-                                  onTap: () {
-                                    AstralithHaptics.light();
-                                    Navigator.of(context).push(
-                                      AstralithPageRoute(
-                                        builder: (_) => const RecipientsScreen(
-                                          initialMode: TransferMode.send,
+                                Flexible(
+                                  child: _QuickActionPill(
+                                    label: s.recordAction,
+                                    icon: AwesomeIcon.edit,
+                                    isPrimary: true,
+                                    onTap: () {
+                                      AstralithHaptics.light();
+                                      if (state.cards.isEmpty) {
+                                        onNavigateToCards();
+                                        return;
+                                      }
+                                      showModalBottomSheet(
+                                        context: context,
+                                        isScrollControlled: true,
+                                        useSafeArea: true,
+                                        backgroundColor: Colors.transparent,
+                                        barrierColor:
+                                            Colors.black.withOpacity(0.55),
+                                        builder: (_) => const SendRequestSheet(
+                                          initialMode: TransferMode.cashExpense,
                                         ),
-                                      ),
-                                    );
-                                  },
+                                      );
+                                    },
+                                  ),
                                 ),
+                                const SizedBox(width: 6),
+                                // "Transfer" (Move between wallets / contacts) translucent glass pill
+                                Flexible(
+                                  child: _QuickActionPill(
+                                    label: s.transferAction,
+                                    icon: AwesomeIcon.swap,
+                                    isPrimary: false,
+                                    onTap: () {
+                                      AstralithHaptics.light();
+                                      Navigator.of(context).push(
+                                        AstralithPageRoute(
+                                          builder: (_) => const RecipientsScreen(
+                                            initialMode: TransferMode.send,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
                                 // Smart Quick-Log NLP Sparkle Button ("Catat Kilat")
                                 Tooltip(
                                   message: state.user.languageCode == 'id'
@@ -527,7 +531,7 @@ class HomeScreen extends ConsumerWidget {
                                       : 'Smart Quick-Log',
                                   child: Material(
                                     color: AstralithColors.solarYellow
-                                        .withOpacity(0.16),
+                                        .withOpacity(0.18),
                                     shape: const CircleBorder(),
                                     child: InkWell(
                                       customBorder: const CircleBorder(),
@@ -540,9 +544,10 @@ class HomeScreen extends ConsumerWidget {
                                         showModalBottomSheet<void>(
                                           context: context,
                                           isScrollControlled: true,
+                                          useSafeArea: true,
                                           backgroundColor: Colors.transparent,
                                           barrierColor:
-                                              Colors.black.withOpacity(0.55),
+                                              Colors.black.withOpacity(0.58),
                                           builder: (_) =>
                                               const SmartQuickLogSheet(),
                                         );
@@ -554,7 +559,7 @@ class HomeScreen extends ConsumerWidget {
                                           shape: BoxShape.circle,
                                           border: Border.all(
                                             color: AstralithColors.solarYellow
-                                                .withOpacity(0.45),
+                                                .withOpacity(0.50),
                                           ),
                                         ),
                                         alignment: Alignment.center,
@@ -766,35 +771,39 @@ class _QuickActionPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28),
             border: isPrimary
                 ? null
                 : Border.all(color: Colors.white.withOpacity(0.12), width: 1),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AstralithIcon(
-                icon,
-                size: 16,
-                color: isPrimary
-                    ? AstralithColors.obsidianBg
-                    : AstralithColors.pureWhite,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AstralithIcon(
+                  icon,
+                  size: 15,
                   color: isPrimary
                       ? AstralithColors.obsidianBg
                       : AstralithColors.pureWhite,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
                 ),
-              ),
-            ],
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: isPrimary
+                        ? AstralithColors.obsidianBg
+                        : AstralithColors.pureWhite,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

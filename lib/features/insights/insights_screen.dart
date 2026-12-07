@@ -294,12 +294,16 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                   Expanded(
                     child: _FinancialToolCard(
                       title: s.savingsGoals,
-                      amountText: CurrencyFormatter.formatInline(
-                        state.totalSavingsSavedDisplay,
-                        currency: state.displayCurrency,
-                        languageCode: state.user.languageCode,
-                        compact: true,
-                      ),
+                      amountText: privacyMode
+                          ? PrivacyModeService.maskedAmount(
+                              state.displayCurrency,
+                            )
+                          : CurrencyFormatter.formatInline(
+                              state.totalSavingsSavedDisplay,
+                              currency: state.displayCurrency,
+                              languageCode: state.user.languageCode,
+                              compact: true,
+                            ),
                       subtitle: s.activeGoalsCount(state.savingsGoals.length),
                       icon: AwesomeIcon.sparkle,
                       accentColor: AstralithColors.vibrantGreen,

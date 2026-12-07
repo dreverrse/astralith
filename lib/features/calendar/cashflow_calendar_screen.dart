@@ -321,7 +321,9 @@ class _CashflowCalendarScreenState
                                 Expanded(
                                   child: _CalendarStat(
                                     label: isId ? 'Hari Aktif' : 'Active Days',
-                                    value: '${txsByDay.length} hr',
+                                    value: isId
+                                        ? '${txsByDay.length} hr'
+                                        : '${txsByDay.length} d',
                                     color: AstralithColors.skyCyan,
                                   ),
                                 ),
@@ -415,80 +417,90 @@ class _CashflowCalendarScreenState
                                         width: isToday || isSelected ? 1.4 : 0.8,
                                       ),
                                     ),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          '$dayNum',
-                                          style: TextStyle(
-                                            color: isSelected
-                                                ? AstralithColors.obsidianBg
-                                                : AstralithColors.pureWhite,
-                                            fontSize: 13,
-                                            fontWeight: isSelected || isToday
-                                                ? FontWeight.w900
-                                                : FontWeight.w600,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Row(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(2),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
                                           mainAxisAlignment:
                                               MainAxisAlignment.center,
                                           children: [
-                                            if (dayInc > 0)
-                                              Container(
-                                                width: 4.5,
-                                                height: 4.5,
-                                                margin:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 1,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: isSelected
-                                                      ? AstralithColors
-                                                          .obsidianBg
-                                                      : AstralithColors
-                                                          .vibrantGreen,
-                                                  shape: BoxShape.circle,
-                                                ),
+                                            Text(
+                                              '$dayNum',
+                                              style: TextStyle(
+                                                color: isSelected
+                                                    ? AstralithColors.obsidianBg
+                                                    : AstralithColors.pureWhite,
+                                                fontSize: 13,
+                                                fontWeight:
+                                                    isSelected || isToday
+                                                        ? FontWeight.w900
+                                                        : FontWeight.w600,
                                               ),
-                                            if (daySpend > 0)
-                                              Container(
-                                                width: 4.5,
-                                                height: 4.5,
-                                                margin:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 1,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: isSelected
-                                                      ? AstralithColors
-                                                          .obsidianBg
-                                                      : AstralithColors
-                                                          .solarYellow,
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                            if (hasBill)
-                                              Container(
-                                                width: 4.5,
-                                                height: 4.5,
-                                                margin:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 1,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: isSelected
-                                                      ? AstralithColors
-                                                          .obsidianBg
-                                                      : AstralithColors.skyCyan,
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                if (dayInc > 0)
+                                                  Container(
+                                                    width: 4.5,
+                                                    height: 4.5,
+                                                    margin: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 1,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: isSelected
+                                                          ? AstralithColors
+                                                              .obsidianBg
+                                                          : AstralithColors
+                                                              .vibrantGreen,
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                  ),
+                                                if (daySpend > 0)
+                                                  Container(
+                                                    width: 4.5,
+                                                    height: 4.5,
+                                                    margin: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 1,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: isSelected
+                                                          ? AstralithColors
+                                                              .obsidianBg
+                                                          : AstralithColors
+                                                              .solarYellow,
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                  ),
+                                                if (hasBill)
+                                                  Container(
+                                                    width: 4.5,
+                                                    height: 4.5,
+                                                    margin: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 1,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: isSelected
+                                                          ? AstralithColors
+                                                              .obsidianBg
+                                                          : AstralithColors
+                                                              .skyCyan,
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
                                           ],
                                         ),
-                                      ],
+                                      ),
                                     ),
                                   ),
                                 );
@@ -679,25 +691,38 @@ class _CashflowCalendarScreenState
                                                 ],
                                               ),
                                             ),
-                                            Text(
-                                              privacy
-                                                  ? '••••••'
-                                                  : CurrencyFormatter
-                                                      .formatTransactionRow(
-                                                      dispAmt,
-                                                      currency: displayCurrency,
-                                                      isIncome: isIncome,
-                                                      languageCode: state
-                                                          .user.languageCode,
-                                                    ),
-                                              style: AstralithTheme.numericStyle(
-                                                fontSize: 14.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: isIncome
-                                                    ? AstralithColors
-                                                        .vibrantGreen
-                                                    : AstralithColors
-                                                        .expenseInk,
+                                            const SizedBox(width: 8),
+                                            ConstrainedBox(
+                                              constraints: const BoxConstraints(
+                                                maxWidth: 112,
+                                              ),
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                alignment:
+                                                    Alignment.centerRight,
+                                                child: Text(
+                                                  privacy
+                                                      ? '••••••'
+                                                      : CurrencyFormatter
+                                                          .formatTransactionRow(
+                                                          dispAmt,
+                                                          currency:
+                                                              displayCurrency,
+                                                          isIncome: isIncome,
+                                                          languageCode: state
+                                                              .user.languageCode,
+                                                        ),
+                                                  style: AstralithTheme
+                                                      .numericStyle(
+                                                    fontSize: 14.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: isIncome
+                                                        ? AstralithColors
+                                                            .vibrantGreen
+                                                        : AstralithColors
+                                                            .expenseInk,
+                                                  ),
+                                                ),
                                               ),
                                             ),
                                           ],
@@ -749,23 +774,29 @@ class _CalendarStat extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AstralithTheme.numericStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: color,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: AstralithTheme.numericStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
             ),
           ),
           const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(
-              color: AstralithColors.mutedDarkText,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: const TextStyle(
+                color: AstralithColors.mutedDarkText,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
