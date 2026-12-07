@@ -48,5 +48,11 @@ void main() {
       expect(p.isMaxRank, isTrue);
       expect(p.progressToNext, 1.0);
     });
+
+    test('every CosmicRankTier maps to its dedicated rank emblem asset', () {
+      for (final tier in CosmicRankTier.values) {
+        expect(tier.iconAsset, 'assets/rank_icons/${tier.name}.png');
+      }
+    });
   });
 }

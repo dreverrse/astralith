@@ -13,6 +13,8 @@ enum CosmicRankTier {
 
   String get title => name.toUpperCase();
 
+  String get iconAsset => 'assets/rank_icons/$name.png';
+
   int get requiredStreak => switch (this) {
         CosmicRankTier.stardust => 0,
         CosmicRankTier.nebula => 3,
@@ -34,23 +36,23 @@ enum CosmicRankTier {
       };
 
   Color get primaryColor => switch (this) {
-        CosmicRankTier.stardust => const Color(0xFFC5CEE0),
-        CosmicRankTier.nebula => AstralithColors.skyCyan,
-        CosmicRankTier.celestia => AstralithColors.astralViolet,
-        CosmicRankTier.nova => AstralithColors.solarYellow,
-        CosmicRankTier.supernova => const Color(0xFFFF8A3D),
-        CosmicRankTier.astralis => AstralithColors.mintEmerald,
-        CosmicRankTier.singularity => const Color(0xFFFFE066),
+        CosmicRankTier.stardust => const Color(0xFFD8E3F4),
+        CosmicRankTier.nebula => const Color(0xFFB96EFF),
+        CosmicRankTier.celestia => const Color(0xFF5CE1FF),
+        CosmicRankTier.nova => const Color(0xFFFFD166),
+        CosmicRankTier.supernova => const Color(0xFFFF9E3D),
+        CosmicRankTier.astralis => const Color(0xFFC68BFF),
+        CosmicRankTier.singularity => const Color(0xFFFFE07A),
       };
 
   Color get secondaryColor => switch (this) {
-        CosmicRankTier.stardust => const Color(0xFF8B95A9),
-        CosmicRankTier.nebula => AstralithColors.skyCyanDeep,
-        CosmicRankTier.celestia => AstralithColors.astralVioletDeep,
-        CosmicRankTier.nova => AstralithColors.solarYellowDeep,
+        CosmicRankTier.stardust => const Color(0xFF8A9BB8),
+        CosmicRankTier.nebula => const Color(0xFF6E2FE8),
+        CosmicRankTier.celestia => const Color(0xFF2A7FFF),
+        CosmicRankTier.nova => const Color(0xFF558BFF),
         CosmicRankTier.supernova => AstralithColors.novaCoral,
-        CosmicRankTier.astralis => AstralithColors.mintEmeraldDeep,
-        CosmicRankTier.singularity => AstralithColors.astralViolet,
+        CosmicRankTier.astralis => const Color(0xFFFFD470),
+        CosmicRankTier.singularity => const Color(0xFF9E4BFF),
       };
 
   String subtitle({required bool isId}) => switch (this) {

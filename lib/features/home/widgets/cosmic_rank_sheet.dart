@@ -5,6 +5,93 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/astralith_icon.dart';
 import '../../../services/cosmic_rank_service.dart';
 
+/// Custom High-Res Cosmic Rank Emblem Image with optional radial aura & locked state.
+class CosmicRankEmblem extends StatelessWidget {
+  const CosmicRankEmblem({
+    super.key,
+    required this.tier,
+    required this.size,
+    this.locked = false,
+    this.showGlow = false,
+  });
+
+  final CosmicRankTier tier;
+  final double size;
+  final bool locked;
+  final bool showGlow;
+
+  static const ColorFilter _grayscaleFilter = ColorFilter.matrix(<double>[
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0, 0, 0, 1, 0,
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    Widget img = Image.asset(
+      tier.iconAsset,
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (_, __, ___) => AstralithIcon(
+        AwesomeIcon.sparkle,
+        size: size * 0.6,
+        color: tier.primaryColor,
+      ),
+    );
+
+    if (locked) {
+      img = Opacity(
+        opacity: 0.42,
+        child: ColorFiltered(
+          colorFilter: _grayscaleFilter,
+          child: img,
+        ),
+      );
+    }
+
+    if (!showGlow || locked) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Center(child: img),
+      );
+    }
+
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: size * 0.78,
+            height: size * 0.78,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: tier.primaryColor.withOpacity(0.38),
+                  blurRadius: size * 0.34,
+                  spreadRadius: size * 0.03,
+                ),
+                BoxShadow(
+                  color: tier.secondaryColor.withOpacity(0.24),
+                  blurRadius: size * 0.52,
+                ),
+              ],
+            ),
+          ),
+          img,
+        ],
+      ),
+    );
+  }
+}
+
 /// Compact Glowing Rank Badge displayed right underneath the User's Name on Home (replaces email).
 class CosmicRankMiniPill extends StatelessWidget {
   const CosmicRankMiniPill({
@@ -39,15 +126,15 @@ class CosmicRankMiniPill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              padding: const EdgeInsets.fromLTRB(5, 2, 7, 2),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    tier.primaryColor.withOpacity(0.22),
+                    tier.primaryColor.withOpacity(0.20),
                     tier.secondaryColor.withOpacity(0.14),
                   ],
                 ),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(9),
                 border: Border.all(
                   color: tier.primaryColor.withOpacity(0.45),
                   width: 0.9,
@@ -56,10 +143,9 @@ class CosmicRankMiniPill extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AstralithIcon(
-                    AwesomeIcon.sparkle,
-                    size: 10,
-                    color: tier.primaryColor,
+                  CosmicRankEmblem(
+                    tier: tier,
+                    size: 16,
                   ),
                   const SizedBox(width: 4),
                   Text(
@@ -226,34 +312,12 @@ class CosmicRankSheet extends StatelessWidget {
                           ),
                           child: Column(
                             children: [
-                              Container(
-                                width: 58,
-                                height: 58,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      tier.primaryColor,
-                                      tier.secondaryColor,
-                                    ],
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: tier.primaryColor.withOpacity(0.35),
-                                      blurRadius: 20,
-                                    ),
-                                  ],
-                                ),
-                                alignment: Alignment.center,
-                                child: const AstralithIcon(
-                                  AwesomeIcon.sparkle,
-                                  size: 28,
-                                  color: AstralithColors.obsidianBg,
-                                ),
+                              CosmicRankEmblem(
+                                tier: tier,
+                                size: 96,
+                                showGlow: true,
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 10),
                               Text(
                                 tier.title,
                                 style: TextStyle(
@@ -410,24 +474,44 @@ class CosmicRankSheet extends StatelessWidget {
                             ),
                             child: Row(
                               children: [
-                                Container(
-                                  width: 34,
-                                  height: 34,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: unlocked
-                                        ? t.primaryColor.withOpacity(0.20)
-                                        : Colors.white.withOpacity(0.05),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: AstralithIcon(
-                                    unlocked
-                                        ? AwesomeIcon.sparkle
-                                        : AwesomeIcon.lock,
-                                    size: 16,
-                                    color: unlocked
-                                        ? t.primaryColor
-                                        : AstralithColors.mutedDarkText,
+                                SizedBox(
+                                  width: 46,
+                                  height: 46,
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      CosmicRankEmblem(
+                                        tier: t,
+                                        size: 44,
+                                        locked: !unlocked,
+                                        showGlow: isCurrent,
+                                      ),
+                                      if (!unlocked)
+                                        Positioned(
+                                          right: 0,
+                                          bottom: 0,
+                                          child: Container(
+                                            width: 17,
+                                            height: 17,
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF14141B),
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: Colors.white
+                                                    .withOpacity(0.18),
+                                                width: 1,
+                                              ),
+                                            ),
+                                            alignment: Alignment.center,
+                                            child: const AstralithIcon(
+                                              AwesomeIcon.lock,
+                                              size: 9.5,
+                                              color:
+                                                  AstralithColors.mutedDarkText,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
                                 const SizedBox(width: 12),
