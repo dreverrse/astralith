@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/astralith_colors.dart';
@@ -26,11 +27,52 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
   String? _firstSetupPin;
   String? _errorText;
   bool _biometricAvailable = false;
+  int _lockoutSeconds = 0;
+  Timer? _lockoutTimer;
 
   @override
   void initState() {
     super.initState();
+    ref.read(securityServiceProvider).setScreenSecure(true);
+    _checkLockout();
     _initBiometrics();
+  }
+
+  @override
+  void dispose() {
+    _lockoutTimer?.cancel();
+    final privacyOn = ref.read(privacyModeProvider);
+    if (!privacyOn) {
+      ref.read(securityServiceProvider).setScreenSecure(false);
+    }
+    super.dispose();
+  }
+
+  Future<void> _checkLockout() async {
+    final rem =
+        await ref.read(securityServiceProvider).getLockoutRemainingSeconds();
+    if (!mounted || rem <= 0) return;
+    _startLockoutCountdown(rem);
+  }
+
+  void _startLockoutCountdown(int seconds) {
+    _lockoutTimer?.cancel();
+    setState(() => _lockoutSeconds = seconds);
+    _lockoutTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_lockoutSeconds <= 1) {
+        t.cancel();
+        setState(() {
+          _lockoutSeconds = 0;
+          _errorText = null;
+        });
+      } else {
+        setState(() => _lockoutSeconds--);
+      }
+    });
   }
 
   Future<void> _initBiometrics() async {
@@ -59,7 +101,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
   }
 
   Future<void> _onDigit(String digit) async {
-    if (_pin.length >= 6) return;
+    if (_pin.length >= 6 || _lockoutSeconds > 0) return;
     AstralithHaptics.light();
     setState(() {
       _errorText = null;
@@ -88,13 +130,28 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
       final security = ref.read(securityServiceProvider);
       final stored = state.user.pinHash ?? '';
       if (security.verifyPin(entered, stored)) {
+        await security.clearFailedPinAttempts();
+        // Auto-upgrade legacy v1 PIN hash to hardened v2 10,000-round HMAC
+        if (!stored.startsWith('v2:')) {
+          unawaited(ref.read(astralithProvider.notifier).setPin(entered));
+        }
         AstralithHaptics.success();
         ref.read(astralithProvider.notifier).unlockApp();
       } else {
         AstralithHaptics.error();
+        final lockSecs = await security.recordFailedPinAttempt();
+        if (!mounted) return;
+        final isId = state.user.languageCode == 'id';
+        if (lockSecs > 0) {
+          _startLockoutCountdown(lockSecs);
+        }
         setState(() {
           _pin = '';
-          _errorText = s.wrongPin;
+          _errorText = lockSecs > 0
+              ? (isId
+                  ? 'Terlalu banyak percobaan. Tunggu ${lockSecs}d.'
+                  : 'Too many attempts. Wait ${lockSecs}s.')
+              : s.wrongPin;
         });
       }
       return;
@@ -204,10 +261,14 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
               ),
               const SizedBox(height: 14),
               SizedBox(
-                height: 20,
-                child: _errorText != null
+                height: 22,
+                child: (_lockoutSeconds > 0 || _errorText != null)
                     ? Text(
-                        _errorText!,
+                        _lockoutSeconds > 0
+                            ? ((state?.user.languageCode == 'id')
+                                ? 'Terkunci sementara · tunggu ${_lockoutSeconds}d'
+                                : 'Locked temporarily · wait ${_lockoutSeconds}s')
+                            : _errorText!,
                         style: const TextStyle(
                           color: AstralithColors.errorRed,
                           fontSize: 13,

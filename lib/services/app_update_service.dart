@@ -61,8 +61,8 @@ class ApkInstallResult {
 /// 3. Falls back to public GitHub Releases API (`dreverrse/astralith-web`).
 /// 4. Sends a native Android status-bar notification once per new release & installs APK via FileProvider.
 class AppUpdateService {
-  static const String fallbackAppVersion = '2.10.0';
-  static const int fallbackBuildNumber = 50;
+  static const String fallbackAppVersion = '2.11.0';
+  static const int fallbackBuildNumber = 51;
 
   static const String _vercelFeedUrl = String.fromEnvironment(
     'UPDATE_FEED_URL',
@@ -73,6 +73,19 @@ class AppUpdateService {
     'UPDATE_REPO',
     defaultValue: 'dreverrse/astralith-web',
   );
+
+  /// Enforces strict HTTPS + trusted Astralith host allowlist before any APK download.
+  static bool isTrustedDownloadUrl(String raw) {
+    final uri = Uri.tryParse(raw.trim());
+    if (uri == null || uri.scheme.toLowerCase() != 'https') return false;
+    final host = uri.host.toLowerCase();
+    if (host == 'astralith-web-theta.vercel.app') return true;
+    if (host == 'github.com' &&
+        uri.path.toLowerCase().startsWith('/dreverrse/')) {
+      return true;
+    }
+    return false;
+  }
 
   static const _channel = MethodChannel('com.astralith/app_updater');
   static const _remindersChannel = MethodChannel('com.astralith/reminders');
@@ -400,6 +413,13 @@ class AppUpdateService {
       return ApkInstallResult(
         status: opened ? 'browser_opened' : 'error',
         message: opened ? null : 'Could not open download link.',
+      );
+    }
+
+    if (!isTrustedDownloadUrl(release.downloadUrl)) {
+      return const ApkInstallResult(
+        status: 'error',
+        message: 'Blocked untrusted APK download source.',
       );
     }
 

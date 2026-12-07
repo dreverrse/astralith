@@ -1449,20 +1449,24 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                           ),
                           const SizedBox(width: 6),
                           if (hasText)
-                            Material(
-                              color: AstralithColors.solarYellow,
-                              shape: const CircleBorder(),
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: _isThinking ? null : () => _send(),
-                                child: const SizedBox(
-                                  width: 36,
-                                  height: 36,
-                                  child: Center(
-                                    child: AstralithIcon(
-                                      AwesomeIcon.send,
-                                      size: 16,
-                                      color: AstralithColors.obsidianBg,
+                            Tooltip(
+                              message: isId ? 'Kirim' : 'Send',
+                              child: Material(
+                                color: AstralithColors.solarYellow,
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: _isThinking ? null : () => _send(),
+                                  child: const SizedBox(
+                                    width: 36,
+                                    height: 36,
+                                    child: Center(
+                                      child: CustomPaint(
+                                        size: Size(17, 17),
+                                        painter: _PaperPlaneSendPainter(
+                                          color: AstralithColors.obsidianBg,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -2377,4 +2381,33 @@ class _MinimalPlusPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _MinimalPlusPainter old) => old.color != color;
+}
+
+class _PaperPlaneSendPainter extends CustomPainter {
+  const _PaperPlaneSendPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final fill = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    // Classic sleek paper-plane silhouette pointing upper-right
+    final plane = Path()
+      ..moveTo(w * 0.94, h * 0.08)
+      ..lineTo(w * 0.06, h * 0.44)
+      ..lineTo(w * 0.43, h * 0.58)
+      ..lineTo(w * 0.80, h * 0.22)
+      ..lineTo(w * 0.49, h * 0.64)
+      ..lineTo(w * 0.63, h * 0.94)
+      ..close();
+    canvas.drawPath(plane, fill);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PaperPlaneSendPainter old) => old.color != color;
 }

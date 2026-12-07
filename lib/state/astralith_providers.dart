@@ -512,12 +512,14 @@ class PrivacyModeNotifier extends Notifier<bool> {
 
   Future<void> _load() async {
     state = await _service.load();
+    unawaited(ref.read(securityServiceProvider).setScreenSecure(state));
   }
 
   Future<void> toggle() async {
     final next = !state;
     state = next;
     await _service.save(next);
+    unawaited(ref.read(securityServiceProvider).setScreenSecure(next));
   }
 }
 

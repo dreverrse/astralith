@@ -8,15 +8,19 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.nfc.NfcAdapter
 import android.os.Build
+import android.os.Debug
 import android.os.Environment
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
@@ -27,6 +31,9 @@ class MainActivity : FlutterFragmentActivity() {
         private const val FILE_PICKER_CHANNEL = "com.astralith/file_picker"
         private const val APP_UPDATER_CHANNEL = "com.astralith/app_updater"
         private const val REMINDERS_CHANNEL = "com.astralith/reminders"
+        private const val SECURITY_CHANNEL = "com.astralith/security"
+        private const val NFC_CHANNEL = "com.astralith/nfc"
+        private const val NFC_EVENTS_CHANNEL = "com.astralith/nfc_events"
         private const val REQUEST_PICK_GOOGLE_ACCOUNT = 9401
         private const val REQUEST_PICK_JSON_FILE = 9402
         private const val REQUEST_POST_NOTIFICATIONS = 9403
@@ -34,6 +41,9 @@ class MainActivity : FlutterFragmentActivity() {
 
     private var pendingAccountResult: MethodChannel.Result? = null
     private var pendingFileResult: MethodChannel.Result? = null
+    private var nfcAdapter: NfcAdapter? = null
+    private var nfcEventSink: EventChannel.EventSink? = null
+    private var nfcListeningEnabled: Boolean = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -218,6 +228,10 @@ class MainActivity : FlutterFragmentActivity() {
                         result.success(mapOf("status" to "error", "message" to "Missing download URL"))
                         return@setMethodCallHandler
                     }
+                    if (!isTrustedApkUrl(url)) {
+                        result.success(mapOf("status" to "error", "message" to "Untrusted APK download host blocked"))
+                        return@setMethodCallHandler
+                    }
                     try {
                         val downloadsDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
                         if (downloadsDir == null) {
@@ -391,6 +405,148 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        // Enterprise Security Channel: FLAG_SECURE & Device Integrity Diagnostics
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            SECURITY_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "setScreenSecure" -> {
+                    val enabled = call.argument<Boolean>("enabled") ?: false
+                    runOnUiThread {
+                        if (enabled) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        }
+                    }
+                    result.success(true)
+                }
+                "checkDeviceIntegrity" -> {
+                    val isDebugger = Debug.isDebuggerConnected() || Debug.waitingForDebugger()
+                    val isTestKeys = (Build.TAGS ?: "").contains("test-keys")
+                    val suPaths = listOf(
+                        "/system/bin/su",
+                        "/system/xbin/su",
+                        "/sbin/su",
+                        "/system/app/Superuser.apk",
+                        "/data/local/bin/su",
+                        "/data/local/xbin/su",
+                        "/sbin/.magisk"
+                    )
+                    val isRooted = suPaths.any { File(it).exists() }
+                    result.success(
+                        mapOf(
+                            "isSecure" to (!isDebugger && !isRooted),
+                            "isRooted" to isRooted,
+                            "isDebuggerAttached" to isDebugger,
+                            "isTestKeys" to isTestKeys
+                        )
+                    )
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // Native Android NFC Reader Channel for Glass Wallet (e-Money, Flazz, BRIZZI, TapCash)
+        nfcAdapter = NfcAdapter.getDefaultAdapter(this)
+
+        EventChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            NFC_EVENTS_CHANNEL
+        ).setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                nfcEventSink = events
+                nfcListeningEnabled = true
+                enableNfcReaderMode()
+            }
+
+            override fun onCancel(arguments: Any?) {
+                nfcEventSink = null
+                nfcListeningEnabled = false
+                disableNfcReaderMode()
+            }
+        })
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            NFC_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "isNfcAvailable" -> result.success(nfcAdapter != null)
+                "isNfcEnabled" -> result.success(nfcAdapter?.isEnabled == true)
+                "openNfcSettings" -> {
+                    try {
+                        val intent = Intent(Settings.ACTION_NFC_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+                "startListening" -> {
+                    nfcListeningEnabled = true
+                    enableNfcReaderMode()
+                    result.success(nfcAdapter?.isEnabled == true)
+                }
+                "stopListening" -> {
+                    nfcListeningEnabled = false
+                    disableNfcReaderMode()
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (nfcListeningEnabled) {
+            enableNfcReaderMode()
+        }
+    }
+
+    override fun onPause() {
+        disableNfcReaderMode()
+        super.onPause()
+    }
+
+    private fun enableNfcReaderMode() {
+        val adapter = nfcAdapter ?: return
+        if (!adapter.isEnabled) return
+        try {
+            val flags = NfcAdapter.FLAG_READER_NFC_A or
+                NfcAdapter.FLAG_READER_NFC_B or
+                NfcAdapter.FLAG_READER_NFC_F or
+                NfcAdapter.FLAG_READER_NFC_V or
+                NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK
+            adapter.enableReaderMode(this, { tag ->
+                val payload = NfcCardReader.readTag(tag)
+                runOnUiThread {
+                    nfcEventSink?.success(payload)
+                }
+            }, flags, null)
+        } catch (_: Exception) {}
+    }
+
+    private fun disableNfcReaderMode() {
+        try {
+            nfcAdapter?.disableReaderMode(this)
+        } catch (_: Exception) {}
+    }
+
+    private fun isTrustedApkUrl(rawUrl: String): Boolean {
+        val parsed = Uri.parse(rawUrl.trim())
+        if (!"https".equals(parsed.scheme, ignoreCase = true)) return false
+        val host = (parsed.host ?: "").lowercase()
+        if (host == "astralith-web-theta.vercel.app") return true
+        if (host == "github.com" && (parsed.path ?: "").lowercase().startsWith("/dreverrse/")) {
+            return true
+        }
+        return false
     }
 
     private fun queryDownloadState(downloadId: Long): Map<String, Any> {

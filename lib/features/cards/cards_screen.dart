@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,15 +13,19 @@ import '../../core/utils/wallet_brand_registry.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_money_text.dart';
+import '../../core/widgets/astralith_page_route.dart';
 import '../../core/widgets/merchant_avatar.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/wallet_brand_badge.dart';
 import '../../data/models/transaction_record.dart';
 import '../../data/models/wallet_card.dart';
+import '../../services/nfc_wallet_service.dart';
 import '../../services/privacy_mode_service.dart';
 import '../../state/astralith_providers.dart';
 import '../home/widgets/transactions_bottom_sheet.dart';
+import 'qr_vault_screen.dart';
 import 'widgets/astralith_glass_wallet.dart';
+import 'widgets/nfc_auto_track_sheets.dart';
 
 /// Cards / Wallets Screen featuring the interactive "Astralith Glass Wallet"
 /// with seamless expand/collapse into the vertical Card Stack View (v1.11.0).
@@ -40,6 +45,46 @@ class CardsScreen extends ConsumerStatefulWidget {
 
 class _CardsScreenState extends ConsumerState<CardsScreen> {
   bool _isExpandedStack = false;
+  bool _nfcEnabled = false;
+  bool _handlingNfc = false;
+  StreamSubscription<NfcScannedCard>? _nfcSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _initNfc();
+  }
+
+  Future<void> _initNfc() async {
+    final enabled = await NfcWalletService.instance.isNfcEnabled();
+    if (mounted) setState(() => _nfcEnabled = enabled);
+    _nfcSub = NfcWalletService.instance.tagStream.listen(_onNfcScanned);
+  }
+
+  Future<void> _onNfcScanned(NfcScannedCard card) async {
+    if (!mounted || _handlingNfc) return;
+    _handlingNfc = true;
+    try {
+      await handleNfcCardTap(
+        context: context,
+        ref: ref,
+        scanned: card,
+        onCardFocused: () {
+          if (mounted && _isExpandedStack) {
+            setState(() => _isExpandedStack = false);
+          }
+        },
+      );
+    } finally {
+      _handlingNfc = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _nfcSub?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -164,6 +209,146 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                               color: AstralithColors.obsidianBg,
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Glass Wallet Quick Bar: NFC Auto-Tracking & QR/Barcode Vault
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Material(
+                        color: const Color(0xFF1A1B24),
+                        borderRadius: BorderRadius.circular(18),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () {
+                            AstralithHaptics.light();
+                            showModalBottomSheet<void>(
+                              context: context,
+                              isScrollControlled: true,
+                              backgroundColor: Colors.transparent,
+                              builder: (_) => NfcScannerHubSheet(
+                                onSimulatedTap: (card) => _onNfcScanned(card),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: (_nfcEnabled
+                                        ? AstralithColors.vibrantGreen
+                                        : AstralithColors.skyCyan)
+                                    .withOpacity(0.28),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                AstralithIcon(
+                                  AwesomeIcon.wifi,
+                                  size: 16,
+                                  color: _nfcEnabled
+                                      ? AstralithColors.vibrantGreen
+                                      : AstralithColors.skyCyan,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    state.user.languageCode == 'id'
+                                        ? 'NFC e-Money'
+                                        : 'NFC Tap',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AstralithColors.pureWhite,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: _nfcEnabled
+                                        ? AstralithColors.vibrantGreen
+                                        : AstralithColors.mutedDarkText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Material(
+                        color: const Color(0xFF1A1B24),
+                        borderRadius: BorderRadius.circular(18),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () {
+                            AstralithHaptics.light();
+                            Navigator.of(context).push(
+                              AstralithPageRoute(
+                                builder: (_) => const QrVaultScreen(),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: AstralithColors.solarYellow
+                                    .withOpacity(0.28),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const AstralithIcon(
+                                  AwesomeIcon.receipt,
+                                  size: 16,
+                                  color: AstralithColors.solarYellow,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    state.user.languageCode == 'id'
+                                        ? 'QRIS & Vault'
+                                        : 'QR & Vault',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AstralithColors.pureWhite,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const AstralithIcon(
+                                  AwesomeIcon.arrowRight,
+                                  size: 13,
+                                  color: AstralithColors.solarYellow,
+                                ),
+                              ],
                             ),
                           ),
                         ),

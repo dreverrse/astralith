@@ -1,4 +1,8 @@
+import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/theme/astralith_colors.dart';
 import '../../../core/theme/astralith_theme.dart';
@@ -184,7 +188,8 @@ class CosmicRankMiniPill extends StatelessWidget {
 }
 
 /// Interactive Cosmic Rank Ladder Bottom Sheet (STARDUST -> SINGULARITY)
-class CosmicRankSheet extends StatelessWidget {
+/// with High-Resolution Shareable Rank & Streak Poster Image export.
+class CosmicRankSheet extends StatefulWidget {
   const CosmicRankSheet({
     super.key,
     required this.progress,
@@ -197,15 +202,87 @@ class CosmicRankSheet extends StatelessWidget {
   final String userName;
 
   @override
+  State<CosmicRankSheet> createState() => _CosmicRankSheetState();
+}
+
+class _CosmicRankSheetState extends State<CosmicRankSheet> {
+  final GlobalKey _posterKey = GlobalKey();
+  bool _isSharing = false;
+
+  Future<void> _shareRankAsImage() async {
+    if (_isSharing) return;
+    AstralithHaptics.medium();
+    setState(() => _isSharing = true);
+    final isId = widget.languageCode == 'id';
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      final boundary = _posterKey.currentContext?.findRenderObject()
+          as RenderRepaintBoundary?;
+      if (boundary == null) {
+        throw StateError('Poster boundary not ready');
+      }
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) {
+        throw StateError('PNG encoding failed');
+      }
+      final pngBytes = byteData.buffer.asUint8List();
+      final tempDir = await getTemporaryDirectory();
+      final file = File(
+        '${tempDir.path}/astralith_rank_${widget.progress.tier.name}_${DateTime.now().millisecondsSinceEpoch}.png',
+      );
+      await file.writeAsBytes(pngBytes, flush: true);
+
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'image/png')],
+        text: widget.progress.shareSummary(
+          userName: widget.userName,
+          isId: isId,
+        ),
+      );
+    } catch (_) {
+      // Fallback to text share if image capture fails on low-RAM devices
+      await Share.share(
+        widget.progress.shareSummary(
+          userName: widget.userName,
+          isId: isId,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSharing = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final isId = languageCode == 'id';
+    final progress = widget.progress;
+    final userName = widget.userName;
+    final isId = widget.languageCode == 'id';
     final tier = progress.tier;
     final next = progress.nextTier;
     final screenH = MediaQuery.sizeOf(context).height;
 
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: ConstrainedBox(
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // Off-canvas high-res shareable Rank & Streak Poster Card (rendered for RepaintBoundary)
+        Positioned(
+          left: -2000,
+          top: 0,
+          child: IgnorePointer(
+            child: RepaintBoundary(
+              key: _posterKey,
+              child: _CosmicRankSharePoster(
+                progress: progress,
+                userName: userName,
+                isId: isId,
+              ),
+            ),
+          ),
+        ),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: screenH * 0.88,
           maxWidth: 520,
@@ -501,15 +578,7 @@ class CosmicRankSheet extends StatelessWidget {
                                     ),
                                     const SizedBox(width: 8),
                                     GestureDetector(
-                                      onTap: () {
-                                        AstralithHaptics.light();
-                                        Share.share(
-                                          progress.shareSummary(
-                                            userName: userName,
-                                            isId: isId,
-                                          ),
-                                        );
-                                      },
+                                      onTap: _isSharing ? null : _shareRankAsImage,
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 12,
@@ -523,14 +592,26 @@ class CosmicRankSheet extends StatelessWidget {
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            const AstralithIcon(
-                                              AwesomeIcon.send,
-                                              size: 14,
-                                              color: AstralithColors.obsidianBg,
-                                            ),
+                                            if (_isSharing)
+                                              const SizedBox(
+                                                width: 14,
+                                                height: 14,
+                                                child: CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color: AstralithColors.obsidianBg,
+                                                ),
+                                              )
+                                            else
+                                              const AstralithIcon(
+                                                AwesomeIcon.send,
+                                                size: 14,
+                                                color: AstralithColors.obsidianBg,
+                                              ),
                                             const SizedBox(width: 5),
                                             Text(
-                                              isId ? 'Bagikan' : 'Share',
+                                              _isSharing
+                                                  ? (isId ? 'Membuat...' : 'Saving...')
+                                                  : (isId ? 'Bagikan Kartu' : 'Share Card'),
                                               style: const TextStyle(
                                                 color:
                                                     AstralithColors.obsidianBg,
@@ -796,6 +877,227 @@ class CosmicRankSheet extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    ),
+      ],
+    );
+  }
+}
+
+/// High-resolution Obsidian Cosmic Poster captured as PNG when sharing Rank & Streak.
+class _CosmicRankSharePoster extends StatelessWidget {
+  const _CosmicRankSharePoster({
+    required this.progress,
+    required this.userName,
+    required this.isId,
+  });
+
+  final CosmicRankProgress progress;
+  final String userName;
+  final bool isId;
+
+  @override
+  Widget build(BuildContext context) {
+    final tier = progress.tier;
+    final cleanName = userName.trim().isEmpty ? 'Astralith User' : userName.trim();
+
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        width: 360,
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(32),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.alphaBlend(
+                tier.primaryColor.withOpacity(0.24),
+                const Color(0xFF141521),
+              ),
+              const Color(0xFF0A0B10),
+              Color.alphaBlend(
+                tier.secondaryColor.withOpacity(0.18),
+                const Color(0xFF0D0E15),
+              ),
+            ],
+          ),
+          border: Border.all(
+            color: tier.primaryColor.withOpacity(0.45),
+            width: 1.5,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Brand Top Pill
+            Row(
+              children: [
+                ClipOval(
+                  child: Image.asset(
+                    'assets/images/astralith_logo.jpg',
+                    width: 24,
+                    height: 24,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Text(
+                  'ASTRALITH',
+                  style: TextStyle(
+                    color: AstralithColors.pureWhite,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 2.2,
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: tier.primaryColor.withOpacity(0.16),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: tier.primaryColor.withOpacity(0.42),
+                    ),
+                  ),
+                  child: Text(
+                    isId ? 'PERINGKAT STREAK' : 'COSMIC RANK',
+                    style: TextStyle(
+                      color: tier.primaryColor,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 22),
+
+            // Glowing Cosmic Emblem
+            CosmicRankEmblem(
+              tier: tier,
+              size: 132,
+              showGlow: true,
+            ),
+
+            const SizedBox(height: 14),
+
+            Text(
+              tier.title,
+              style: TextStyle(
+                color: tier.primaryColor,
+                fontSize: 28,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 2.4,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              tier.subtitle(isId: isId),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.72),
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            // User Name Badge
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.07),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white.withOpacity(0.12)),
+              ),
+              child: Text(
+                cleanName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AstralithColors.pureWhite,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // 3 Key Metric Cards
+            Row(
+              children: [
+                Expanded(
+                  child: _RankStatTile(
+                    label: isId ? 'Streak Aktif' : 'Active Streak',
+                    value: isId
+                        ? '${progress.currentStreakDays} hr'
+                        : '${progress.currentStreakDays} d',
+                    color: AstralithColors.solarYellow,
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: _RankStatTile(
+                    label: isId ? 'Terpanjang' : 'Best Streak',
+                    value: isId
+                        ? '${progress.longestStreakDays} hr'
+                        : '${progress.longestStreakDays} d',
+                    color: AstralithColors.mintEmerald,
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: _RankStatTile(
+                    label: isId ? 'Total Catat' : 'Total Logs',
+                    value: '${progress.totalTransactions}',
+                    color: AstralithColors.skyCyan,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 18),
+
+            // Footer watermark
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.04),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white.withOpacity(0.07)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AstralithIcon(
+                    AwesomeIcon.sparkle,
+                    size: 13,
+                    color: tier.primaryColor,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    isId
+                        ? 'Catat Uang Cerdas · Astralith App'
+                        : 'Smart Finance Tracker · Astralith App',
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.60),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
