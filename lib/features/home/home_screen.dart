@@ -13,6 +13,7 @@ import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../../services/cloud_sync_service.dart';
 import '../../services/cosmic_rank_service.dart';
+import '../../services/privacy_mode_service.dart';
 import '../../state/astralith_providers.dart';
 import '../legal/privacy_policy_sheet.dart';
 import '../notifications/notifications_sheet.dart';
@@ -22,6 +23,7 @@ import '../scanner/receipt_scanner_sheet.dart';
 import '../security/pin_lock_screen.dart';
 import '../sync/cloud_sync_sheet.dart';
 import '../transfer/send_request_sheet.dart';
+import '../transfer/smart_quick_log_sheet.dart';
 import '../update/app_update_sheet.dart';
 import 'widgets/cosmic_rank_sheet.dart';
 import 'widgets/market_ticker_banner.dart';
@@ -62,6 +64,7 @@ class HomeScreen extends ConsumerWidget {
 
     final s = state.strings;
     final cosmicRank = CosmicRankService.evaluate(state.transactions);
+    final privacyMode = ref.watch(privacyModeProvider);
     final hasAppUpdate = ref.watch(appUpdateProvider).hasUpdate;
     final unreadAnnouncements = ref
         .watch(announcementsProvider)
@@ -158,6 +161,7 @@ class HomeScreen extends ConsumerWidget {
                                         builder: (_) => CosmicRankSheet(
                                           progress: cosmicRank,
                                           languageCode: state.user.languageCode,
+                                          userName: state.user.name,
                                         ),
                                       );
                                     },
@@ -369,17 +373,54 @@ class HomeScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              s.totalBalance,
-                              style: const TextStyle(
-                                color: AstralithColors.mutedDarkText,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                              ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  s.totalBalance,
+                                  style: const TextStyle(
+                                    color: AstralithColors.mutedDarkText,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    AstralithHaptics.light();
+                                    ref
+                                        .read(privacyModeProvider.notifier)
+                                        .toggle();
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 2,
+                                    ),
+                                    child: AstralithIcon(
+                                      privacyMode
+                                          ? AwesomeIcon.eyeSlash
+                                          : AwesomeIcon.eye,
+                                      size: 16,
+                                      color: privacyMode
+                                          ? AstralithColors.solarYellow
+                                          : AstralithColors.mutedDarkText,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 6),
                             GestureDetector(
                               onTap: () {
+                                if (privacyMode) {
+                                  AstralithHaptics.light();
+                                  ref
+                                      .read(privacyModeProvider.notifier)
+                                      .toggle();
+                                  return;
+                                }
                                 if (state.totalActiveBalance.abs() >= 1e6) {
                                   AstralithHaptics.light();
                                   ScaffoldMessenger.of(context)
@@ -414,13 +455,24 @@ class HomeScreen extends ConsumerWidget {
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
-                                child: AstralithMoneyText(
-                                  amount: state.totalActiveBalance,
-                                  currency: state.displayCurrency,
-                                  languageCode: state.user.languageCode,
-                                  compact: true,
-                                  fontSize: 38,
-                                ),
+                                child: privacyMode
+                                    ? Text(
+                                        PrivacyModeService.maskedAmount(
+                                          state.displayCurrency,
+                                        ),
+                                        style: AstralithTheme.numericStyle(
+                                          fontSize: 34,
+                                          fontWeight: FontWeight.w800,
+                                          color: AstralithColors.pureWhite,
+                                        ),
+                                      )
+                                    : AstralithMoneyText(
+                                        amount: state.totalActiveBalance,
+                                        currency: state.displayCurrency,
+                                        languageCode: state.user.languageCode,
+                                        compact: true,
+                                        fontSize: 38,
+                                      ),
                               ),
                             ),
                             const SizedBox(height: 16),
@@ -468,6 +520,53 @@ class HomeScreen extends ConsumerWidget {
                                     );
                                   },
                                 ),
+                                // Smart Quick-Log NLP Sparkle Button ("Catat Kilat")
+                                Tooltip(
+                                  message: state.user.languageCode == 'id'
+                                      ? 'Catat Kilat (Teks/Suara)'
+                                      : 'Smart Quick-Log',
+                                  child: Material(
+                                    color: AstralithColors.solarYellow
+                                        .withOpacity(0.16),
+                                    shape: const CircleBorder(),
+                                    child: InkWell(
+                                      customBorder: const CircleBorder(),
+                                      onTap: () {
+                                        AstralithHaptics.light();
+                                        if (state.cards.isEmpty) {
+                                          onNavigateToCards();
+                                          return;
+                                        }
+                                        showModalBottomSheet<void>(
+                                          context: context,
+                                          isScrollControlled: true,
+                                          backgroundColor: Colors.transparent,
+                                          barrierColor:
+                                              Colors.black.withOpacity(0.55),
+                                          builder: (_) =>
+                                              const SmartQuickLogSheet(),
+                                        );
+                                      },
+                                      child: Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: AstralithColors.solarYellow
+                                                .withOpacity(0.45),
+                                          ),
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: const AstralithIcon(
+                                          AwesomeIcon.sparkle,
+                                          size: 18,
+                                          color: AstralithColors.solarYellow,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ],
@@ -498,6 +597,7 @@ class HomeScreen extends ConsumerWidget {
                   currency: state.displayCurrency,
                   languageCode: state.user.languageCode,
                   topMerchants: state.topSpendingItems,
+                  hideAmounts: privacyMode,
                   onTap: () {
                     AstralithHaptics.light();
                     onNavigateToInsights();
@@ -525,6 +625,7 @@ class HomeScreen extends ConsumerWidget {
             displayCurrency: state.displayCurrency,
             languageCode: state.user.languageCode,
             strings: s,
+            hideAmounts: privacyMode,
             headerKey: transactionsHeaderKey,
             onPullDownRefresh: () => _handlePullToRefresh(context, ref, state),
             onTapTransaction: (tx) {

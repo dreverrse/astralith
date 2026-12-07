@@ -12,6 +12,7 @@ import '../../core/widgets/wallet_brand_badge.dart';
 import '../../data/models/transaction_record.dart';
 import '../../services/receipt_scanner_service.dart';
 import '../../state/astralith_providers.dart';
+import '../split_bill/split_bill_screen.dart';
 import 'in_app_receipt_camera_screen.dart';
 
 /// Offline On-Device OCR Receipt Scanner Bottom Sheet (v2.1.6)
@@ -836,24 +837,86 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                   ),
                               ],
                               const SizedBox(height: 14),
-                              ElevatedButton(
-                                onPressed: _saveExpense,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AstralithColors.vibrantGreen,
-                                  foregroundColor: AstralithColors.obsidianBg,
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 15),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(18),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    flex: 3,
+                                    child: ElevatedButton(
+                                      onPressed: _saveExpense,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor:
+                                            AstralithColors.vibrantGreen,
+                                        foregroundColor:
+                                            AstralithColors.obsidianBg,
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 15,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(18),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        isId
+                                            ? 'Simpan Pengeluaran'
+                                            : 'Save Expense',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 14.5,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                child: Text(
-                                  isId ? 'Simpan Pengeluaran' : 'Save Expense',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 15,
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    flex: 2,
+                                    child: OutlinedButton(
+                                      onPressed: () {
+                                        AstralithHaptics.light();
+                                        final parsedAmt =
+                                            ThousandsSeparatorInputFormatter
+                                                    .parse(_amountCtrl.text) ??
+                                                0;
+                                        final title = _merchantCtrl.text.trim();
+                                        Navigator.of(context).pop();
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => SplitBillScreen(
+                                              initialTitle: title.isEmpty
+                                                  ? null
+                                                  : title,
+                                              initialAmount: parsedAmt > 0
+                                                  ? parsedAmt
+                                                  : null,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor:
+                                            AstralithColors.solarYellow,
+                                        side: BorderSide(
+                                          color: AstralithColors.solarYellow
+                                              .withOpacity(0.55),
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 15,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(18),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        isId ? 'Patungan' : 'Split',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 14.5,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                             ],
                           ],

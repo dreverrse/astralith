@@ -6,8 +6,10 @@ import '../../../core/theme/astralith_colors.dart';
 import '../../../core/theme/astralith_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/astralith_icon.dart';
+import '../../../core/widgets/astralith_page_route.dart';
 import '../../../services/market_ticker_service.dart';
 import '../../../state/astralith_providers.dart';
+import '../../portfolio/portfolio_screen.dart';
 
 /// Real-Time Continuous Scrolling Market Ticker Banner (Gold, BTC, ETH, IDX & US Stocks)
 /// Sits directly under SpendingSummaryWidget on Home; tap to open full Market Watchlist.
@@ -409,6 +411,41 @@ class _MarketWatchlistSheet extends ConsumerWidget {
                                     ),
                                   ),
                               ],
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              AstralithHaptics.light();
+                              Navigator.of(context).pop();
+                              Navigator.of(context).push(
+                                AstralithPageRoute(
+                                  builder: (_) => const PortfolioScreen(),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              margin: const EdgeInsets.only(right: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AstralithColors.solarYellow
+                                    .withOpacity(0.16),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: AstralithColors.solarYellow
+                                      .withOpacity(0.40),
+                                ),
+                              ),
+                              child: Text(
+                                isId ? 'Portofolio' : 'Portfolio',
+                                style: const TextStyle(
+                                  color: AstralithColors.solarYellow,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                           ),
                           Material(

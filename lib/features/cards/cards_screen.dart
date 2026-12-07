@@ -17,6 +17,7 @@ import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/wallet_brand_badge.dart';
 import '../../data/models/transaction_record.dart';
 import '../../data/models/wallet_card.dart';
+import '../../services/privacy_mode_service.dart';
 import '../../state/astralith_providers.dart';
 import '../home/widgets/transactions_bottom_sheet.dart';
 import 'widgets/astralith_glass_wallet.dart';
@@ -50,6 +51,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
     }
 
     final s = state.strings;
+    final privacyMode = ref.watch(privacyModeProvider);
 
     return Stack(
       children: [
@@ -83,7 +85,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                             ),
                           ),
                           Text(
-                            '${state.cards.where((c) => c.isActive).length}/${state.cards.length} ${s.activeLabel} · ${CurrencyFormatter.formatInline(state.totalActiveBalance, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}',
+                            '${state.cards.where((c) => c.isActive).length}/${state.cards.length} ${s.activeLabel} · ${privacyMode ? PrivacyModeService.maskedAmount(state.displayCurrency) : CurrencyFormatter.formatInline(state.totalActiveBalance, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -199,6 +201,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                                 totalActiveBalance: state.totalActiveBalance,
                                 displayCurrency: state.displayCurrency,
                                 languageCode: state.user.languageCode,
+                                hideAmounts: privacyMode,
                                 totalBalanceLabel: s.totalBalance,
                                 freezeLabel: s.freeze,
                                 unfreezeLabel: s.unfreeze,
@@ -341,14 +344,20 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                                               ),
                                               const SizedBox(width: 8),
                                               Text(
-                                                CurrencyFormatter.formatInline(
-                                                  dispBal,
-                                                  currency:
-                                                      state.displayCurrency,
-                                                  languageCode:
-                                                      state.user.languageCode,
-                                                  compact: true,
-                                                ),
+                                                privacyMode
+                                                    ? PrivacyModeService
+                                                        .maskedAmount(
+                                                        state.displayCurrency,
+                                                      )
+                                                    : CurrencyFormatter
+                                                        .formatInline(
+                                                        dispBal,
+                                                        currency: state
+                                                            .displayCurrency,
+                                                        languageCode: state
+                                                            .user.languageCode,
+                                                        compact: true,
+                                                      ),
                                                 style:
                                                     AstralithTheme.numericStyle(
                                                   fontSize: 14,
@@ -1415,6 +1424,7 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
     final state = ref.watch(astralithProvider).valueOrNull;
     if (state == null) return const SizedBox.shrink();
     final s = state.strings;
+    final privacyMode = ref.watch(privacyModeProvider);
 
     final category = WalletBrandCategory.values[_brandTabIndex];
     final presets = WalletBrandRegistry.byCategory(category);
@@ -1792,6 +1802,7 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
     final state = ref.watch(astralithProvider).valueOrNull;
     if (state == null) return const SizedBox.shrink();
     final s = state.strings;
+    final privacyMode = ref.watch(privacyModeProvider);
 
     return Container(
       decoration: const BoxDecoration(

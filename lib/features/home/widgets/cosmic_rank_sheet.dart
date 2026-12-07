@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../../core/theme/astralith_colors.dart';
 import '../../../core/theme/astralith_theme.dart';
 import '../../../core/utils/haptics.dart';
@@ -188,10 +189,12 @@ class CosmicRankSheet extends StatelessWidget {
     super.key,
     required this.progress,
     required this.languageCode,
+    this.userName = 'Astralith User',
   });
 
   final CosmicRankProgress progress;
   final String languageCode;
+  final String userName;
 
   @override
   Widget build(BuildContext context) {
@@ -423,20 +426,217 @@ class CosmicRankSheet extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                                Text(
-                                  isId
-                                      ? 'Capai ${next.requiredStreak} hari streak atau ${next.requiredTransactions} transaksi tercatat'
-                                      : 'Reach ${next.requiredStreak}-day streak or ${next.requiredTransactions} logged transactions',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: AstralithColors.mutedDarkText,
-                                    fontSize: 11,
+                                  Text(
+                                    isId
+                                        ? 'Capai ${next.requiredStreak} hari streak atau ${next.requiredTransactions} transaksi tercatat'
+                                        : 'Reach ${next.requiredStreak}-day streak or ${next.requiredTransactions} logged transactions',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: AstralithColors.mutedDarkText,
+                                      fontSize: 11,
+                                    ),
                                   ),
+                                ],
+
+                                const SizedBox(height: 14),
+                                // Streak Shield Status + Share Rank Row
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: (progress.shieldRemainingThisMonth > 0
+                                                  ? AstralithColors.skyCyan
+                                                  : AstralithColors.solarYellow)
+                                              .withOpacity(0.12),
+                                          borderRadius:
+                                              BorderRadius.circular(13),
+                                          border: Border.all(
+                                            color: (progress.shieldRemainingThisMonth >
+                                                        0
+                                                    ? AstralithColors.skyCyan
+                                                    : AstralithColors.solarYellow)
+                                                .withOpacity(0.32),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            AstralithIcon(
+                                              AwesomeIcon.shieldTick,
+                                              size: 16,
+                                              color: progress
+                                                          .shieldRemainingThisMonth >
+                                                      0
+                                                  ? AstralithColors.skyCyan
+                                                  : AstralithColors.solarYellow,
+                                            ),
+                                            const SizedBox(width: 7),
+                                            Expanded(
+                                              child: Text(
+                                                progress.shieldRemainingThisMonth >
+                                                        0
+                                                    ? (isId
+                                                        ? 'Streak Shield Siap (1×/bln)'
+                                                        : 'Streak Shield Ready (1×/mo)')
+                                                    : (isId
+                                                        ? 'Shield Melindungi Streakmu'
+                                                        : 'Shield Active This Month'),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color:
+                                                      AstralithColors.pureWhite,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    GestureDetector(
+                                      onTap: () {
+                                        AstralithHaptics.light();
+                                        Share.share(
+                                          progress.shareSummary(
+                                            userName: userName,
+                                            isId: isId,
+                                          ),
+                                        );
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: tier.primaryColor,
+                                          borderRadius:
+                                              BorderRadius.circular(13),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const AstralithIcon(
+                                              AwesomeIcon.send,
+                                              size: 14,
+                                              color: AstralithColors.obsidianBg,
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              isId ? 'Bagikan' : 'Share',
+                                              style: const TextStyle(
+                                                color:
+                                                    AstralithColors.obsidianBg,
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
-                            ],
+                            ),
                           ),
-                        ),
+
+                        if (progress.weeklyMissions.isNotEmpty) ...[
+                          const SizedBox(height: 18),
+                          Text(
+                            isId ? 'MISI MINGGUAN' : 'WEEKLY MISSIONS',
+                            style: const TextStyle(
+                              color: AstralithColors.mutedDarkText,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          ...progress.weeklyMissions.map(
+                            (m) => Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 11,
+                              ),
+                              decoration: BoxDecoration(
+                                color: m.completed
+                                    ? AstralithColors.vibrantGreen
+                                        .withOpacity(0.11)
+                                    : const Color(0xFF1A1A21),
+                                borderRadius: BorderRadius.circular(15),
+                                border: Border.all(
+                                  color: m.completed
+                                      ? AstralithColors.vibrantGreen
+                                          .withOpacity(0.42)
+                                      : Colors.white.withOpacity(0.07),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      AstralithIcon(
+                                        m.completed
+                                            ? AwesomeIcon.tickCircle
+                                            : AwesomeIcon.sparkle,
+                                        size: 16,
+                                        color: m.completed
+                                            ? AstralithColors.vibrantGreen
+                                            : tier.primaryColor,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          m.title(isId: isId),
+                                          style: const TextStyle(
+                                            color: AstralithColors.pureWhite,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        '${m.current.clamp(0, m.target)}/${m.target}',
+                                        style: AstralithTheme.numericStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: m.completed
+                                              ? AstralithColors.vibrantGreen
+                                              : tier.primaryColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 7),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: LinearProgressIndicator(
+                                      value: m.progress,
+                                      minHeight: 5,
+                                      backgroundColor:
+                                          Colors.white.withOpacity(0.08),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        m.completed
+                                            ? AstralithColors.vibrantGreen
+                                            : tier.primaryColor,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
 
                         const SizedBox(height: 18),
 

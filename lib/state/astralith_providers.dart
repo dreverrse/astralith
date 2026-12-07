@@ -8,6 +8,7 @@ import '../core/l10n/app_strings.dart';
 import '../core/theme/astralith_colors.dart';
 import '../core/utils/currency_formatter.dart';
 import '../data/models/debt_record.dart';
+import '../data/models/investment_holding.dart';
 import '../data/models/recipient.dart';
 import '../data/models/recurring_bill.dart';
 import '../data/models/savings_goal.dart';
@@ -19,6 +20,8 @@ import '../services/app_update_service.dart';
 import '../services/auth_service.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/market_ticker_service.dart';
+import '../services/portfolio_service.dart';
+import '../services/privacy_mode_service.dart';
 import '../services/reminder_service.dart';
 import '../services/security_service.dart';
 import '../services/telemetry_service.dart';
@@ -483,6 +486,95 @@ class MarketTickerNotifier extends Notifier<MarketTickerState> {
     } finally {
       _inFlight = false;
     }
+  }
+}
+
+final privacyModeProvider = NotifierProvider<PrivacyModeNotifier, bool>(
+  PrivacyModeNotifier.new,
+);
+
+class PrivacyModeNotifier extends Notifier<bool> {
+  final _service = PrivacyModeService();
+
+  @override
+  bool build() {
+    Future<void>.microtask(_load);
+    return false;
+  }
+
+  Future<void> _load() async {
+    state = await _service.load();
+  }
+
+  Future<void> toggle() async {
+    final next = !state;
+    state = next;
+    await _service.save(next);
+  }
+}
+
+final portfolioProvider =
+    NotifierProvider<PortfolioNotifier, List<InvestmentHolding>>(
+  PortfolioNotifier.new,
+);
+
+class PortfolioNotifier extends Notifier<List<InvestmentHolding>> {
+  final _service = PortfolioService();
+  final _uuid = const Uuid();
+
+  @override
+  List<InvestmentHolding> build() {
+    Future<void>.microtask(_load);
+    return const [];
+  }
+
+  Future<void> _load() async {
+    state = await _service.loadHoldings();
+  }
+
+  Future<void> addOrUpdateHolding({
+    required String symbol,
+    required String name,
+    required MarketAssetCategory category,
+    required double quantity,
+    required double avgBuyPriceIdr,
+  }) async {
+    final idx = state.indexWhere((h) => h.symbol == symbol);
+    final now = DateTime.now();
+    final updated = [...state];
+    if (idx >= 0) {
+      final old = updated[idx];
+      final totalQty = old.quantity + quantity;
+      final weightedBuy = totalQty > 0
+          ? ((old.quantity * old.avgBuyPriceIdr) + (quantity * avgBuyPriceIdr)) /
+              totalQty
+          : avgBuyPriceIdr;
+      updated[idx] = old.copyWith(
+        quantity: totalQty,
+        avgBuyPriceIdr: weightedBuy,
+        updatedAt: now,
+      );
+    } else {
+      updated.add(
+        InvestmentHolding(
+          id: _uuid.v4(),
+          symbol: symbol,
+          name: name,
+          category: category,
+          quantity: quantity,
+          avgBuyPriceIdr: avgBuyPriceIdr,
+          updatedAt: now,
+        ),
+      );
+    }
+    state = updated;
+    await _service.saveHoldings(updated);
+  }
+
+  Future<void> removeHolding(String id) async {
+    final updated = state.where((h) => h.id != id).toList();
+    state = updated;
+    await _service.saveHoldings(updated);
   }
 }
 

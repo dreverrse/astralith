@@ -5,6 +5,7 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/astralith_icon.dart';
 import '../../../core/widgets/merchant_avatar.dart';
 import '../../../data/models/transaction_record.dart';
+import '../../../services/privacy_mode_service.dart';
 
 /// Dark glassmorphic Spending Summary Widget with merchant icon cluster + "+N" badge (PRD 5.1.3)
 class SpendingSummaryWidget extends StatelessWidget {
@@ -16,6 +17,7 @@ class SpendingSummaryWidget extends StatelessWidget {
     this.languageCode = 'en',
     required this.topMerchants,
     required this.onTap,
+    this.hideAmounts = false,
   });
 
   final String label;
@@ -24,6 +26,7 @@ class SpendingSummaryWidget extends StatelessWidget {
   final String languageCode;
   final List<TransactionRecord> topMerchants;
   final VoidCallback onTap;
+  final bool hideAmounts;
 
   @override
   Widget build(BuildContext context) {
@@ -67,12 +70,14 @@ class SpendingSummaryWidget extends StatelessWidget {
                           duration: const Duration(milliseconds: 380),
                           curve: Curves.easeOutCubic,
                           builder: (_, animatedVal, __) => Text(
-                            CurrencyFormatter.formatInline(
-                              animatedVal,
-                              currency: currency,
-                              languageCode: languageCode,
-                              compact: true,
-                            ),
+                            hideAmounts
+                                ? PrivacyModeService.maskedAmount(currency)
+                                : CurrencyFormatter.formatInline(
+                                    animatedVal,
+                                    currency: currency,
+                                    languageCode: languageCode,
+                                    compact: true,
+                                  ),
                             style: AstralithTheme.numericStyle(
                               fontSize: 21,
                               fontWeight: FontWeight.w700,

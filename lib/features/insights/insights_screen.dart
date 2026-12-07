@@ -10,10 +10,14 @@ import '../../core/widgets/astralith_page_route.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../data/models/transaction_record.dart';
 import '../../services/export_service.dart';
+import '../../services/privacy_mode_service.dart';
 import '../../state/astralith_providers.dart';
+import '../calendar/cashflow_calendar_screen.dart';
 import '../debts/debts_screen.dart';
 import '../goals/savings_goals_screen.dart';
+import '../portfolio/portfolio_screen.dart';
 import '../recurring/recurring_bills_screen.dart';
+import '../split_bill/split_bill_screen.dart';
 import 'financial_health_calculator.dart';
 import 'widgets/financial_health_card.dart';
 import 'widgets/spending_donut_chart.dart';
@@ -201,6 +205,19 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       unpaidBillsThisMonth: unpaidBillsThisMonth,
       now: now,
     );
+    final privacyMode = ref.watch(privacyModeProvider);
+    final holdings = ref.watch(portfolioProvider);
+    final marketSnap = ref.watch(marketTickerProvider).snapshot;
+    final isId = state.user.languageCode == 'id';
+    double portfolioIdr = 0;
+    for (final h in holdings) {
+      portfolioIdr += h.currentValueIdr(marketSnap);
+    }
+    final portfolioDisplay = CurrencyFormatter.convert(
+      amount: portfolioIdr,
+      fromCurrency: 'IDR',
+      toCurrency: state.displayCurrency,
+    );
 
     return Stack(
       children: [
@@ -250,6 +267,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                       languageCode: state.user.languageCode,
                       accentColor: AstralithColors.vibrantGreen,
                       icon: AwesomeIcon.receive,
+                      hideAmount: privacyMode,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -261,6 +279,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                       languageCode: state.user.languageCode,
                       accentColor: AstralithColors.solarYellow,
                       icon: AwesomeIcon.send,
+                      hideAmount: privacyMode,
                     ),
                   ),
                 ],
@@ -298,12 +317,16 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                   Expanded(
                     child: _FinancialToolCard(
                       title: s.debtsAndLoans,
-                      amountText: CurrencyFormatter.formatInline(
-                        totalOpenDebtsAmount,
-                        currency: state.displayCurrency,
-                        languageCode: state.user.languageCode,
-                        compact: true,
-                      ),
+                      amountText: privacyMode
+                          ? PrivacyModeService.maskedAmount(
+                              state.displayCurrency,
+                            )
+                          : CurrencyFormatter.formatInline(
+                              totalOpenDebtsAmount,
+                              currency: state.displayCurrency,
+                              languageCode: state.user.languageCode,
+                              compact: true,
+                            ),
                       subtitle: s.activeDebtsCount(unpaidDebtsCount),
                       icon: AwesomeIcon.people,
                       accentColor: AstralithColors.skyCyan,
@@ -318,6 +341,140 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                     ),
                   ),
                 ],
+              ),
+
+              const SizedBox(height: 12),
+
+              // Row 2: Investment Portfolio & Net Worth + Smart Split Bill
+              Row(
+                children: [
+                  Expanded(
+                    child: _FinancialToolCard(
+                      title: isId ? 'Portofolio' : 'Portfolio',
+                      amountText: privacyMode
+                          ? PrivacyModeService.maskedAmount(
+                              state.displayCurrency,
+                            )
+                          : CurrencyFormatter.formatInline(
+                              portfolioDisplay,
+                              currency: state.displayCurrency,
+                              languageCode: state.user.languageCode,
+                              compact: true,
+                            ),
+                      subtitle: isId
+                          ? '${holdings.length} aset live'
+                          : '${holdings.length} live assets',
+                      icon: AwesomeIcon.money,
+                      accentColor: AstralithColors.solarYellow,
+                      onTap: () {
+                        AstralithHaptics.light();
+                        Navigator.of(context).push(
+                          AstralithPageRoute(
+                            builder: (_) => const PortfolioScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _FinancialToolCard(
+                      title: isId ? 'Patungan' : 'Split Bill',
+                      amountText: isId ? 'Bagi Tagihan' : 'Split Fairly',
+                      subtitle: isId
+                          ? 'Pajak + Share WA'
+                          : 'Tax + Share Chat',
+                      icon: AwesomeIcon.receipt,
+                      accentColor: AstralithColors.astralViolet,
+                      onTap: () {
+                        AstralithHaptics.light();
+                        Navigator.of(context).push(
+                          AstralithPageRoute(
+                            builder: (_) => const SplitBillScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 12),
+
+              // Row 3: Full-width Cashflow & Streak Calendar Entry Banner
+              GestureDetector(
+                onTap: () {
+                  AstralithHaptics.light();
+                  Navigator.of(context).push(
+                    AstralithPageRoute(
+                      builder: (_) => const CashflowCalendarScreen(),
+                    ),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1A1A22),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AstralithColors.skyCyan.withOpacity(0.28),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: AstralithColors.skyCyan.withOpacity(0.16),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        alignment: Alignment.center,
+                        child: const AstralithIcon(
+                          AwesomeIcon.repeat,
+                          size: 19,
+                          color: AstralithColors.skyCyan,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isId
+                                  ? 'Kalender Arus Kas & Streak'
+                                  : 'Cashflow & Streak Calendar',
+                              style: const TextStyle(
+                                color: AstralithColors.pureWhite,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              isId
+                                  ? 'Lihat peta pengeluaran, tagihan & riwayat per tanggal'
+                                  : 'Daily heatmap of income, spending & recurring bills',
+                              style: const TextStyle(
+                                color: AstralithColors.mutedDarkText,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const AstralithIcon(
+                        AwesomeIcon.arrowRight,
+                        size: 17,
+                        color: AstralithColors.skyCyan,
+                      ),
+                    ],
+                  ),
+                ),
               ),
 
               const SizedBox(height: 14),
@@ -916,6 +1073,7 @@ class _CashflowCard extends StatelessWidget {
     this.languageCode = 'en',
     required this.accentColor,
     required this.icon,
+    this.hideAmount = false,
   });
 
   final String label;
@@ -924,6 +1082,7 @@ class _CashflowCard extends StatelessWidget {
   final String languageCode;
   final Color accentColor;
   final AwesomeIcon icon;
+  final bool hideAmount;
 
   @override
   Widget build(BuildContext context) {
@@ -970,12 +1129,14 @@ class _CashflowCard extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    CurrencyFormatter.formatInline(
-                      amount,
-                      currency: currency,
-                      languageCode: languageCode,
-                      compact: true,
-                    ),
+                    hideAmount
+                        ? PrivacyModeService.maskedAmount(currency)
+                        : CurrencyFormatter.formatInline(
+                            amount,
+                            currency: currency,
+                            languageCode: languageCode,
+                            compact: true,
+                          ),
                     style: AstralithTheme.numericStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,

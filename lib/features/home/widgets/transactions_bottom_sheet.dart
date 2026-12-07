@@ -22,6 +22,7 @@ class TransactionsBottomSheet extends StatefulWidget {
     required this.onTapTransaction,
     this.headerKey,
     this.onPullDownRefresh,
+    this.hideAmounts = false,
   });
 
   final List<TransactionRecord> transactions;
@@ -32,6 +33,7 @@ class TransactionsBottomSheet extends StatefulWidget {
   final ValueChanged<TransactionRecord> onTapTransaction;
   final Key? headerKey;
   final Future<void> Function()? onPullDownRefresh;
+  final bool hideAmounts;
 
   @override
   State<TransactionsBottomSheet> createState() =>
@@ -433,6 +435,7 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                                 count: entry.count,
                                 displayCurrency: widget.displayCurrency,
                                 languageCode: widget.languageCode,
+                                hideAmounts: widget.hideAmounts,
                               ),
                             );
                           }
@@ -502,12 +505,17 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                                       ),
                                       const SizedBox(width: 10),
                                       Text(
-                                        CurrencyFormatter.formatTransactionRow(
-                                          displayAmount,
-                                          currency: widget.displayCurrency,
-                                          isIncome: isIncome,
-                                          languageCode: widget.languageCode,
-                                        ),
+                                        widget.hideAmounts
+                                            ? '••••••'
+                                            : CurrencyFormatter
+                                                .formatTransactionRow(
+                                                displayAmount,
+                                                currency:
+                                                    widget.displayCurrency,
+                                                isIncome: isIncome,
+                                                languageCode:
+                                                    widget.languageCode,
+                                              ),
                                         style: AstralithTheme.numericStyle(
                                           fontSize: 15.5,
                                           fontWeight: FontWeight.w700,
@@ -741,6 +749,7 @@ class TransactionDaySectionBar extends StatelessWidget {
     required this.count,
     required this.displayCurrency,
     required this.languageCode,
+    this.hideAmounts = false,
   });
 
   final DateTime day;
@@ -750,20 +759,23 @@ class TransactionDaySectionBar extends StatelessWidget {
   final int count;
   final String displayCurrency;
   final String languageCode;
+  final bool hideAmounts;
 
   @override
   Widget build(BuildContext context) {
     final label = formatTransactionDayLabel(day, isId: isId);
     final isPositive = netDisplay >= 0;
-    final rightText = hasFlow
-        ? CurrencyFormatter.formatTransactionRow(
-            netDisplay.abs(),
-            currency: displayCurrency,
-            isIncome: isPositive,
-            languageCode: languageCode,
-            compact: true,
-          )
-        : (isId ? '$count transaksi' : '$count items');
+    final rightText = hideAmounts
+        ? '••••••'
+        : hasFlow
+            ? CurrencyFormatter.formatTransactionRow(
+                netDisplay.abs(),
+                currency: displayCurrency,
+                isIncome: isPositive,
+                languageCode: languageCode,
+                compact: true,
+              )
+            : (isId ? '$count transaksi' : '$count items');
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),

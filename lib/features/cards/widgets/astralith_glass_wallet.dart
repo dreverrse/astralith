@@ -11,6 +11,7 @@ import '../../../core/widgets/astralith_icon.dart';
 import '../../../core/widgets/astralith_money_text.dart';
 import '../../../core/widgets/wallet_brand_badge.dart';
 import '../../../data/models/wallet_card.dart';
+import '../../../services/privacy_mode_service.dart';
 
 /// Interactive "Astralith Glass Wallet" Component (PRD v1.11.0)
 ///
@@ -49,12 +50,14 @@ class AstralithGlassWallet extends StatefulWidget {
     required this.onCardDetails,
     required this.onCardLimit,
     required this.onExpandToStack,
+    this.hideAmounts = false,
   });
 
   final List<WalletCard> cards;
   final double totalActiveBalance;
   final String displayCurrency;
   final String languageCode;
+  final bool hideAmounts;
   final String totalBalanceLabel;
   final String freezeLabel;
   final String unfreezeLabel;
@@ -500,29 +503,51 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                                                       const SizedBox(height: 6),
                                                       FittedBox(
                                                         fit: BoxFit.scaleDown,
-                                                        child:
-                                                            AstralithMoneyText(
-                                                          amount: shownAmount,
-                                                          currency: widget
-                                                              .displayCurrency,
-                                                          languageCode: widget
-                                                              .languageCode,
-                                                          compact: shownAmount
-                                                                  .abs() >=
-                                                              1e9,
-                                                          fontSize: 34,
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                          color: const Color(
-                                                            0xFFFFFFFF,
-                                                          ),
-                                                          decimalColor: Colors
-                                                              .white
-                                                              .withOpacity(
-                                                            0.50,
-                                                          ),
-                                                          duration:
-                                                              const Duration(
+                                                        child: widget.hideAmounts
+                                                            ? Text(
+                                                                PrivacyModeService
+                                                                    .maskedAmount(
+                                                                  widget
+                                                                      .displayCurrency,
+                                                                ),
+                                                                style: AstralithTheme
+                                                                    .numericStyle(
+                                                                  fontSize: 30,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                  color:
+                                                                      const Color(
+                                                                    0xFFFFFFFF,
+                                                                  ),
+                                                                ),
+                                                              )
+                                                            : AstralithMoneyText(
+                                                                amount:
+                                                                    shownAmount,
+                                                                currency: widget
+                                                                    .displayCurrency,
+                                                                languageCode:
+                                                                    widget
+                                                                        .languageCode,
+                                                                compact: shownAmount
+                                                                        .abs() >=
+                                                                    1e9,
+                                                                fontSize: 34,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w700,
+                                                                color:
+                                                                    const Color(
+                                                                  0xFFFFFFFF,
+                                                                ),
+                                                                decimalColor:
+                                                                    Colors.white
+                                                                        .withOpacity(
+                                                                  0.50,
+                                                                ),
+                                                                duration:
+                                                                    const Duration(
                                                             milliseconds: 360,
                                                           ),
                                                         ),
@@ -800,16 +825,20 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                     const SizedBox(height: 16),
                     // Card balance visible when card slides up out of pocket
                     Text(
-                      CurrencyFormatter.formatInline(
-                        CurrencyFormatter.convert(
-                          amount: card.balance,
-                          fromCurrency: card.currency,
-                          toCurrency: widget.displayCurrency,
-                        ),
-                        currency: widget.displayCurrency,
-                        languageCode: widget.languageCode,
-                        compact: true,
-                      ),
+                      widget.hideAmounts
+                          ? PrivacyModeService.maskedAmount(
+                              widget.displayCurrency,
+                            )
+                          : CurrencyFormatter.formatInline(
+                              CurrencyFormatter.convert(
+                                amount: card.balance,
+                                fromCurrency: card.currency,
+                                toCurrency: widget.displayCurrency,
+                              ),
+                              currency: widget.displayCurrency,
+                              languageCode: widget.languageCode,
+                              compact: true,
+                            ),
                       style: AstralithTheme.numericStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
