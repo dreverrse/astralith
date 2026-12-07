@@ -1016,9 +1016,8 @@ class _NfcManualBalanceInputSheetState
               controller: _ctrl,
               autofocus: true,
               keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                ThousandsInputFormatter(),
+              inputFormatters: const [
+                ThousandsSeparatorInputFormatter(allowDecimal: false),
               ],
               style: AstralithTheme.numericStyle(
                 fontSize: 20,
