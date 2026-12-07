@@ -15,6 +15,7 @@ import '../../services/cloud_sync_service.dart';
 import '../../services/cosmic_rank_service.dart';
 import '../../services/privacy_mode_service.dart';
 import '../../state/astralith_providers.dart';
+import '../astra_ai/astra_ai_screen.dart';
 import '../legal/privacy_policy_sheet.dart';
 import '../notifications/notifications_sheet.dart';
 import '../recipients/recipients_screen.dart';
@@ -23,7 +24,6 @@ import '../scanner/receipt_scanner_sheet.dart';
 import '../security/pin_lock_screen.dart';
 import '../sync/cloud_sync_sheet.dart';
 import '../transfer/send_request_sheet.dart';
-import '../transfer/smart_quick_log_sheet.dart';
 import '../update/app_update_sheet.dart';
 import 'widgets/cosmic_rank_sheet.dart';
 import 'widgets/market_ticker_banner.dart';
@@ -524,49 +524,68 @@ class HomeScreen extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                // Smart Quick-Log NLP Sparkle Button ("Catat Kilat")
+                                // Astra AI Chat Assistant Button
                                 Tooltip(
-                                  message: state.user.languageCode == 'id'
-                                      ? 'Catat Kilat (Teks/Suara)'
-                                      : 'Smart Quick-Log',
+                                  message: 'Astra AI',
                                   child: Material(
-                                    color: AstralithColors.solarYellow
-                                        .withOpacity(0.18),
-                                    shape: const CircleBorder(),
+                                    color: Colors.transparent,
+                                    borderRadius: BorderRadius.circular(24),
                                     child: InkWell(
-                                      customBorder: const CircleBorder(),
+                                      borderRadius: BorderRadius.circular(24),
                                       onTap: () {
                                         AstralithHaptics.light();
-                                        if (state.cards.isEmpty) {
-                                          onNavigateToCards();
-                                          return;
-                                        }
-                                        showModalBottomSheet<void>(
-                                          context: context,
-                                          isScrollControlled: true,
-                                          useSafeArea: true,
-                                          backgroundColor: Colors.transparent,
-                                          barrierColor:
-                                              Colors.black.withOpacity(0.58),
-                                          builder: (_) =>
-                                              const SmartQuickLogSheet(),
+                                        Navigator.of(context).push(
+                                          AstralithPageRoute(
+                                            builder: (_) =>
+                                                const AstraAiScreen(),
+                                          ),
                                         );
                                       },
                                       child: Container(
-                                        width: 40,
                                         height: 40,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 11,
+                                        ),
                                         decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              AstralithColors.solarYellow
+                                                  .withOpacity(0.24),
+                                              AstralithColors.astralViolet
+                                                  .withOpacity(0.28),
+                                            ],
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(24),
                                           border: Border.all(
                                             color: AstralithColors.solarYellow
-                                                .withOpacity(0.50),
+                                                .withOpacity(0.55),
                                           ),
                                         ),
                                         alignment: Alignment.center,
-                                        child: const AstralithIcon(
-                                          AwesomeIcon.sparkle,
-                                          size: 18,
-                                          color: AstralithColors.solarYellow,
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            AstralithIcon(
+                                              AwesomeIcon.sparkle,
+                                              size: 15,
+                                              color:
+                                                  AstralithColors.solarYellow,
+                                            ),
+                                            SizedBox(width: 4),
+                                            Text(
+                                              'AI',
+                                              style: TextStyle(
+                                                color:
+                                                    AstralithColors.pureWhite,
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: 0.3,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
