@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
@@ -15,6 +17,8 @@ import '../../data/models/wallet_card.dart';
 import '../../services/astra_ai_engine.dart';
 import '../../services/smart_quick_log_parser.dart';
 import '../../state/astralith_providers.dart';
+import '../scanner/in_app_receipt_camera_screen.dart';
+import '../scanner/receipt_scanner_sheet.dart';
 
 class AstraChatMessage {
   const AstraChatMessage({
@@ -56,6 +60,24 @@ class AstraChatMessage {
       followUpPrompts: followUpPrompts,
     );
   }
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'isUser': isUser,
+        'text': text,
+        'timestamp': timestamp.toIso8601String(),
+        'logSaved': logSaved,
+      };
+
+  factory AstraChatMessage.fromMap(Map<String, dynamic> map) =>
+      AstraChatMessage(
+        id: (map['id'] as String?) ?? '',
+        isUser: (map['isUser'] as bool?) ?? false,
+        text: (map['text'] as String?) ?? '',
+        timestamp: DateTime.tryParse((map['timestamp'] as String?) ?? '') ??
+            DateTime.now(),
+        logSaved: (map['logSaved'] as bool?) ?? false,
+      );
 }
 
 class AstraChatSession {
@@ -70,22 +92,48 @@ class AstraChatSession {
   final String title;
   final DateTime updatedAt;
   final List<AstraChatMessage> messages;
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'title': title,
+        'updatedAt': updatedAt.toIso8601String(),
+        'messages': messages.map((m) => m.toMap()).toList(),
+      };
+
+  factory AstraChatSession.fromMap(Map<String, dynamic> map) {
+    final rawMsgs = (map['messages'] as List?) ?? const [];
+    return AstraChatSession(
+      id: (map['id'] as String?) ?? '',
+      title: (map['title'] as String?) ?? 'Chat',
+      updatedAt: DateTime.tryParse((map['updatedAt'] as String?) ?? '') ??
+          DateTime.now(),
+      messages: rawMsgs
+          .whereType<Map<String, dynamic>>()
+          .map(AstraChatMessage.fromMap)
+          .toList(),
+    );
+  }
 }
 
 class AstraAiChatState {
   const AstraAiChatState({
+    this.activeTitle,
     this.messages = const [],
     this.history = const [],
   });
 
+  final String? activeTitle;
   final List<AstraChatMessage> messages;
   final List<AstraChatSession> history;
 
   AstraAiChatState copyWith({
+    String? activeTitle,
+    bool clearActiveTitle = false,
     List<AstraChatMessage>? messages,
     List<AstraChatSession>? history,
   }) {
     return AstraAiChatState(
+      activeTitle: clearActiveTitle ? null : (activeTitle ?? this.activeTitle),
       messages: messages ?? this.messages,
       history: history ?? this.history,
     );
@@ -98,11 +146,53 @@ final astraAiChatProvider =
 );
 
 class AstraAiChatNotifier extends Notifier<AstraAiChatState> {
-  @override
-  AstraAiChatState build() => const AstraAiChatState();
+  static const _storageKey = 'astralith_astra_ai_history_v1';
+  static const _storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(
+      encryptedSharedPreferences: true,
+      resetOnError: true,
+    ),
+  );
 
-  void addMessage(AstraChatMessage msg) {
-    state = state.copyWith(messages: [...state.messages, msg]);
+  @override
+  AstraAiChatState build() {
+    Future<void>.microtask(_loadPersistedHistory);
+    return const AstraAiChatState();
+  }
+
+  Future<void> _loadPersistedHistory() async {
+    try {
+      final raw = await _storage.read(key: _storageKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      final loaded = decoded
+          .whereType<Map<String, dynamic>>()
+          .map(AstraChatSession.fromMap)
+          .where((s) => s.messages.isNotEmpty)
+          .toList();
+      if (loaded.isNotEmpty) {
+        state = state.copyWith(history: loaded);
+      }
+    } catch (_) {
+      // Ignore storage read failures gracefully
+    }
+  }
+
+  Future<void> _persistHistory(List<AstraChatSession> history) async {
+    try {
+      final payload = jsonEncode(history.map((s) => s.toMap()).toList());
+      await _storage.write(key: _storageKey, value: payload);
+    } catch (_) {
+      // Ignore storage write failures gracefully
+    }
+  }
+
+  void addMessage(AstraChatMessage msg, {String? derivedTitle}) {
+    final nextTitle = state.activeTitle ?? derivedTitle;
+    state = state.copyWith(
+      activeTitle: nextTitle,
+      messages: [...state.messages, msg],
+    );
   }
 
   void updateMessage(
@@ -117,45 +207,69 @@ class AstraAiChatNotifier extends Notifier<AstraAiChatState> {
     );
   }
 
-  void startNewChat() {
+  Future<void> startNewChat({required bool isId}) async {
     if (state.messages.isEmpty) return;
     final firstUser = state.messages.where((m) => m.isUser).firstOrNull;
-    final title = firstUser?.text.trim() ?? 'Chat Astra AI';
+    final title = state.activeTitle ??
+        AstraAiEngine.deriveChatTitle(firstUser?.text ?? '', isId: isId);
     final session = AstraChatSession(
       id: 'sess_${DateTime.now().millisecondsSinceEpoch}',
-      title: title.length > 42 ? '${title.substring(0, 42)}…' : title,
+      title: title,
       updatedAt: DateTime.now(),
       messages: state.messages,
     );
+    final nextHistory = [session, ...state.history.take(19)];
     state = AstraAiChatState(
+      activeTitle: null,
       messages: const [],
-      history: [session, ...state.history.take(14)],
+      history: nextHistory,
     );
+    await _persistHistory(nextHistory);
   }
 
-  void restoreSession(AstraChatSession session) {
-    final nextHistory = state.history.where((s) => s.id != session.id).toList();
+  Future<void> restoreSession(
+    AstraChatSession session, {
+    required bool isId,
+  }) async {
+    final nextHistory =
+        state.history.where((s) => s.id != session.id).toList();
     if (state.messages.isNotEmpty) {
       final firstUser = state.messages.where((m) => m.isUser).firstOrNull;
-      final title = firstUser?.text.trim() ?? 'Chat Astra AI';
+      final curTitle = state.activeTitle ??
+          AstraAiEngine.deriveChatTitle(firstUser?.text ?? '', isId: isId);
       nextHistory.insert(
         0,
         AstraChatSession(
           id: 'sess_${DateTime.now().millisecondsSinceEpoch}',
-          title: title.length > 42 ? '${title.substring(0, 42)}…' : title,
+          title: curTitle,
           updatedAt: DateTime.now(),
           messages: state.messages,
         ),
       );
     }
+    final trimmed = nextHistory.take(20).toList();
     state = AstraAiChatState(
+      activeTitle: session.title,
       messages: session.messages,
-      history: nextHistory.take(15).toList(),
+      history: trimmed,
     );
+    await _persistHistory(trimmed);
+  }
+
+  Future<void> deleteSession(String sessionId) async {
+    final nextHistory =
+        state.history.where((s) => s.id != sessionId).toList();
+    state = state.copyWith(history: nextHistory);
+    await _persistHistory(nextHistory);
+  }
+
+  Future<void> clearAllHistory() async {
+    state = state.copyWith(history: const []);
+    await _persistHistory(const []);
   }
 }
 
-/// Reusable cleanly-framed Astra AI emblem (never over-zoomed).
+/// Reusable cleanly-framed Astra AI emblem (balanced scale, never over-zoomed).
 class _AstraLogoMark extends StatelessWidget {
   const _AstraLogoMark({
     required this.size,
@@ -208,8 +322,8 @@ class _AstraLogoMark extends StatelessWidget {
   }
 }
 
-/// Premium Obsidian Dark Editorial Chat Screen for Astra AI (Powered by OpenRouter LLM
-/// with real-time Astralith financial context & instant offline fallback).
+/// Premium Obsidian Dark Chat Screen for Astra AI (OpenRouter LLM + In-App Receipt OCR
+/// + Dynamic Contextual Header + Deletable Persistent Chat History).
 class AstraAiScreen extends ConsumerStatefulWidget {
   const AstraAiScreen({super.key});
 
@@ -247,6 +361,28 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     });
   }
 
+  Future<void> _openScanReceipt(String languageCode) async {
+    AstralithHaptics.light();
+    final nav = Navigator.of(context);
+    final capturedPath = await nav.push<String>(
+      MaterialPageRoute(
+        builder: (_) => InAppReceiptCameraScreen(
+          languageCode: languageCode,
+        ),
+      ),
+    );
+    if (capturedPath != null && capturedPath.isNotEmpty && mounted) {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => ReceiptScannerSheet(
+          initialImagePath: capturedPath,
+        ),
+      );
+    }
+  }
+
   Future<void> _send([String? preset]) async {
     final text = (preset ?? _inputCtrl.text).trim();
     if (text.isEmpty || _isThinking) return;
@@ -254,6 +390,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     final appState = ref.read(astralithProvider).valueOrNull;
     if (appState == null) return;
 
+    final isId = appState.user.languageCode == 'id';
     AstralithHaptics.light();
     if (preset == null) {
       _inputCtrl.clear();
@@ -266,6 +403,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
         .toList();
 
     final chatNotifier = ref.read(astraAiChatProvider.notifier);
+    final derivedTitle = AstraAiEngine.deriveChatTitle(text, isId: isId);
     chatNotifier.addMessage(
       AstraChatMessage(
         id: 'u_${DateTime.now().microsecondsSinceEpoch}',
@@ -273,6 +411,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
         text: text,
         timestamp: DateTime.now(),
       ),
+      derivedTitle: derivedTitle,
     );
     setState(() => _isThinking = true);
     _scrollToBottom();
@@ -460,45 +599,47 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
         child: SafeArea(
           top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(2),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.white24,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                isId ? 'Perintah Cepat Astra AI' : 'Quick Astra AI Prompts',
-                style: const TextStyle(
-                  color: AstralithColors.pureWhite,
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 12),
-              ...prompts.map(
-                (p) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _DarkSuggestionCard(
-                    icon: p.icon,
-                    iconColor: p.color,
-                    label: p.label,
-                    onTap: () {
-                      Navigator.of(ctx).pop();
-                      _send(p.query);
-                    },
+                const SizedBox(height: 14),
+                Text(
+                  isId ? 'Perintah Cepat' : 'Quick Prompts',
+                  style: const TextStyle(
+                    color: AstralithColors.pureWhite,
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                ...prompts.map(
+                  (p) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _DarkSuggestionCard(
+                      icon: p.icon,
+                      iconColor: p.color,
+                      label: p.label,
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        _send(p.query);
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -507,141 +648,199 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
 
   void _openHistorySheet({required bool isId}) {
     AstralithHaptics.light();
-    final history = ref.read(astraAiChatProvider).history;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       useSafeArea: true,
-      builder: (ctx) => Container(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF1A1B25), Color(0xFF101118)],
-          ),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border(
-            top: BorderSide(color: Colors.white.withOpacity(0.12)),
-          ),
-        ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
+      builder: (ctx) => Consumer(
+        builder: (context, sheetRef, _) {
+          final history = sheetRef.watch(astraAiChatProvider).history;
+          return Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF1A1B25), Color(0xFF101118)],
               ),
-              const SizedBox(height: 14),
-              Text(
-                isId ? 'Riwayat Percakapan' : 'Chat History',
-                style: const TextStyle(
-                  color: AstralithColors.pureWhite,
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w800,
-                ),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(28)),
+              border: Border(
+                top: BorderSide(color: Colors.white.withOpacity(0.12)),
               ),
-              const SizedBox(height: 12),
-              if (history.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 22),
-                  child: Text(
-                    isId
-                        ? 'Belum ada riwayat chat sebelumnya. Tekan + untuk memulai sesi baru.'
-                        : 'No previous sessions yet. Tap + to start a new chat.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AstralithColors.mutedDarkText,
-                      fontSize: 13.5,
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
-                )
-              else
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(context).height * 0.45,
-                  ),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: history.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (_, idx) {
-                      final sess = history[idx];
-                      return Material(
-                        color: _elevatedSurface,
-                        borderRadius: BorderRadius.circular(16),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          isId ? 'Riwayat Percakapan' : 'Chat History',
+                          style: const TextStyle(
+                            color: AstralithColors.pureWhite,
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      if (history.isNotEmpty)
+                        GestureDetector(
                           onTap: () {
-                            Navigator.of(ctx).pop();
-                            ref
+                            AstralithHaptics.medium();
+                            sheetRef
                                 .read(astraAiChatProvider.notifier)
-                                .restoreSession(sess);
+                                .clearAllHistory();
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 12,
+                              horizontal: 10,
+                              vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: Colors.white.withOpacity(0.07),
-                              ),
+                              color:
+                                  AstralithColors.novaCoral.withOpacity(0.14),
+                              borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        sess.title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: AstralithColors.pureWhite,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${sess.messages.length} ${isId ? 'pesan' : 'messages'} · ${DateFormat('HH:mm').format(sess.updatedAt)}',
-                                        style: const TextStyle(
-                                          color: AstralithColors.mutedDarkText,
-                                          fontSize: 11.5,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const AstralithIcon(
-                                  AwesomeIcon.arrowRight,
-                                  size: 16,
-                                  color: AstralithColors.mutedDarkText,
-                                ),
-                              ],
+                            child: Text(
+                              isId ? 'Hapus Semua' : 'Clear All',
+                              style: const TextStyle(
+                                color: AstralithColors.novaCoral,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
-                      );
-                    },
+                    ],
                   ),
-                ),
-            ],
-          ),
-        ),
+                  const SizedBox(height: 12),
+                  if (history.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 22),
+                      child: Text(
+                        isId
+                            ? 'Belum ada riwayat chat. Tekan + di atas untuk menyimpan sesi saat ini dan memulai chat baru.'
+                            : 'No previous chats yet. Tap + at top to archive current chat and start a new one.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AstralithColors.mutedDarkText,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    )
+                  else
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(context).height * 0.48,
+                      ),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: history.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (_, idx) {
+                          final sess = history[idx];
+                          return Material(
+                            color: _elevatedSurface,
+                            borderRadius: BorderRadius.circular(16),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () {
+                                AstralithHaptics.light();
+                                Navigator.of(ctx).pop();
+                                sheetRef
+                                    .read(astraAiChatProvider.notifier)
+                                    .restoreSession(sess, isId: isId);
+                              },
+                              child: Container(
+                                padding:
+                                    const EdgeInsets.fromLTRB(14, 10, 8, 10),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: Colors.white.withOpacity(0.07),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            sess.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: AstralithColors.pureWhite,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${sess.messages.length} ${isId ? 'pesan' : 'messages'} · ${DateFormat('dd MMM, HH:mm').format(sess.updatedAt)}',
+                                            style: const TextStyle(
+                                              color:
+                                                  AstralithColors.mutedDarkText,
+                                              fontSize: 11.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Material(
+                                      color: Colors.transparent,
+                                      shape: const CircleBorder(),
+                                      child: InkWell(
+                                        customBorder: const CircleBorder(),
+                                        onTap: () {
+                                          AstralithHaptics.light();
+                                          sheetRef
+                                              .read(
+                                                astraAiChatProvider.notifier,
+                                              )
+                                              .deleteSession(sess.id);
+                                        },
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(8),
+                                          child: AstralithIcon(
+                                            AwesomeIcon.trash,
+                                            size: 16,
+                                            color: AstralithColors.novaCoral
+                                                .withOpacity(0.85),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -664,6 +863,9 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     final isId = appState.user.languageCode == 'id';
     final firstName = appState.user.name.trim().split(' ').first;
     final hasText = _inputCtrl.text.trim().isNotEmpty;
+    final headerTitle = messages.isEmpty
+        ? (isId ? 'Chat Baru' : 'New Chat')
+        : (chatState.activeTitle ?? (isId ? 'Chat Baru' : 'New Chat'));
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -682,7 +884,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
             SafeArea(
               child: Column(
                 children: [
-                  // 1. Minimalist Luxury Obsidian Top Bar: [×]   Astra AI   [+] [History]
+                  // 1. Minimalist Luxury Obsidian Top Bar: [×]   Dynamic Title (NO green dot!)   [+] [History]
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                     child: Row(
@@ -699,38 +901,28 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                             ),
                           ),
                         ),
+                        const SizedBox(width: 10),
                         Expanded(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Text(
-                                'Astra AI',
-                                style: TextStyle(
-                                  color: AstralithColors.pureWhite,
-                                  fontSize: 16.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.2,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: const BoxDecoration(
-                                  color: AstralithColors.vibrantGreen,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            headerTitle,
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AstralithColors.pureWhite,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.2,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 10),
                         _DarkCircleIconButton(
                           onTap: () {
                             AstralithHaptics.light();
                             ref
                                 .read(astraAiChatProvider.notifier)
-                                .startNewChat();
+                                .startNewChat(isId: isId);
                           },
                           child: const CustomPaint(
                             size: Size(13, 13),
@@ -752,7 +944,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                     ),
                   ),
 
-                  // 2. Main Body: Clean Luxury Editorial Welcome (NO rainbow bubble!) OR Active Chat
+                  // 2. Main Body: Clean Luxury Editorial Welcome OR Active Chat
                   Expanded(
                     child: messages.isEmpty && !_isThinking
                         ? LayoutBuilder(
@@ -772,7 +964,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                     children: [
                                       const SizedBox(height: 12),
 
-                                      // Clean Luxury Editorial Hero (custom logo + crisp typography, ZERO rainbow orb)
+                                      // Clean Luxury Editorial Hero (custom logo, ZERO rainbow orb)
                                       Column(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
@@ -808,8 +1000,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                           const SizedBox(height: 8),
                                           Text(
                                             isId
-                                                ? 'Analisis keuangan nyata, simulasi belanja, hingga catat transaksi otomatis.'
-                                                : 'Real-time financial insights, affordability checks & instant transaction logging.',
+                                                ? 'Analisis keuangan, scan struk belanja, atau catat transaksi langsung lewat chat.'
+                                                : 'Financial insights, in-app receipt scanning & instant chat logging.',
                                             textAlign: TextAlign.center,
                                             style: const TextStyle(
                                               color:
@@ -821,7 +1013,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                         ],
                                       ),
 
-                                      // 3 Sleek Luxury Dark-Glass Suggestion Cards above Composer
+                                      // 3 Sleek Luxury Dark-Glass Action Cards above Composer
                                       Padding(
                                         padding: const EdgeInsets.only(
                                           top: 26,
@@ -830,16 +1022,14 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                         child: Column(
                                           children: [
                                             _DarkSuggestionCard(
-                                              icon: AwesomeIcon.edit,
+                                              icon: AwesomeIcon.receipt,
                                               iconColor:
                                                   AstralithColors.solarYellow,
                                               label: isId
-                                                  ? 'Catat transaksi cepat'
-                                                  : 'Log a quick transaction',
-                                              onTap: () => _send(
-                                                isId
-                                                    ? 'Kopi 28rb pakai GoPay'
-                                                    : 'Coffee 12 via GoPay',
+                                                  ? 'Scan struk belanja otomatis'
+                                                  : 'Scan shopping receipt',
+                                              onTap: () => _openScanReceipt(
+                                                appState.user.languageCode,
                                               ),
                                             ),
                                             const SizedBox(height: 9),
@@ -944,7 +1134,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                           ),
                   ),
 
-                  // 3. Floating Luxury Dark-Glass Pill Composer Bar
+                  // 3. Floating Luxury Dark-Glass Pill Composer Bar (Left button = Scan Struk!)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
                     child: Container(
@@ -970,26 +1160,33 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Material(
-                            color: Colors.transparent,
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () => _openQuickPromptsSheet(isId: isId),
-                              child: const SizedBox(
-                                width: 36,
-                                height: 36,
-                                child: Center(
-                                  child: CustomPaint(
-                                    size: Size(13, 13),
-                                    painter: _MinimalPlusPainter(
-                                      color: AstralithColors.mutedDarkText,
+                          // Scan Struk button (replaces + inside chat composer)
+                          Tooltip(
+                            message: isId ? 'Scan Struk' : 'Scan Receipt',
+                            child: Material(
+                              color:
+                                  AstralithColors.solarYellow.withOpacity(0.13),
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () => _openScanReceipt(
+                                  appState.user.languageCode,
+                                ),
+                                child: const SizedBox(
+                                  width: 36,
+                                  height: 36,
+                                  child: Center(
+                                    child: AstralithIcon(
+                                      AwesomeIcon.receipt,
+                                      size: 17,
+                                      color: AstralithColors.solarYellow,
                                     ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
+                          const SizedBox(width: 4),
                           Expanded(
                             child: TextField(
                               controller: _inputCtrl,
@@ -1006,8 +1203,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                               ),
                               decoration: InputDecoration(
                                 hintText: isId
-                                    ? 'Tanya Astra AI apa saja...'
-                                    : 'Ask Astra AI anything...',
+                                    ? 'Tanya apa saja atau catat transaksi...'
+                                    : 'Ask anything or log a transaction...',
                                 hintStyle: TextStyle(
                                   color: Colors.white.withOpacity(0.38),
                                   fontSize: 14.5,
@@ -1193,7 +1390,7 @@ class _DarkProcessingRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Text(
-            isId ? 'Astra AI sedang berpikir ...' : 'Astra AI thinking ...',
+            isId ? 'Sedang berpikir ...' : 'Thinking ...',
             style: const TextStyle(
               color: AstralithColors.mutedDarkText,
               fontSize: 13.5,

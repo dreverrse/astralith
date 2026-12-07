@@ -53,6 +53,55 @@ abstract final class AstraAiEngine {
 
   static bool get isOpenRouterConfigured => _openRouterApiKey.trim().isNotEmpty;
 
+  /// Generates a clean, concise contextual chat header title from the user's first prompt.
+  static String deriveChatTitle(
+    String userMessage, {
+    required bool isId,
+  }) {
+    final raw = userMessage.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (raw.isEmpty) return isId ? 'Chat Baru' : 'New Chat';
+    final lower = raw.toLowerCase();
+
+    if (_hasAny(lower, ['ringkasan', 'laporan', 'bulan ini', 'summary', 'analisis'])) {
+      return isId ? 'Analisis Keuangan Bulan Ini' : 'Monthly Finance Analysis';
+    }
+    if (_hasAny(lower, ['saldo', 'dompet', 'net worth', 'kekayaan', 'balance'])) {
+      return isId ? 'Saldo & Kekayaan Bersih' : 'Balances & Net Worth';
+    }
+    if (_hasAny(lower, ['emas', 'gold', 'btc', 'bitcoin', 'eth', 'saham', 'ihsg', 'bbca', 'portofolio'])) {
+      return isId ? 'Harga Pasar & Portofolio' : 'Market & Portfolio';
+    }
+    if (_hasAny(lower, ['bisa beli', 'aman beli', 'afford', 'can i buy'])) {
+      return isId ? 'Simulasi Rencana Belanja' : 'Affordability Check';
+    }
+    if (_hasAny(lower, ['nabung', 'target tabungan', 'save for'])) {
+      return isId ? 'Simulasi Target Tabungan' : 'Savings Goal Plan';
+    }
+    if (_hasAny(lower, ['tagihan', 'hutang', 'utang', 'piutang', 'bill', 'debt'])) {
+      return isId ? 'Status Tagihan & Hutang' : 'Bills & Debts Status';
+    }
+    if (_hasAny(lower, ['rank', 'streak', 'misi', 'shield', 'singularity'])) {
+      return isId ? 'Cosmic Rank & Streak' : 'Cosmic Rank & Streak';
+    }
+    if (_hasAny(lower, ['hemat', 'boros', 'tips', 'saran', 'terbesar'])) {
+      return isId ? 'Tips Hemat & Pengeluaran' : 'Saving Tips & Insights';
+    }
+
+    // If user typed a quick transaction log, use its cleaned merchant name
+    final parsed = SmartQuickLogParser.parse(raw, cards: const []);
+    if (parsed.isValid && parsed.merchantName.trim().isNotEmpty) {
+      final prefix = isId ? 'Catat' : 'Log';
+      final title = '$prefix: ${parsed.merchantName}';
+      return title.length > 28 ? '${title.substring(0, 28)}…' : title;
+    }
+
+    // Otherwise build a clean capitalized snippet from the user's message
+    final clean = raw.replaceAll(RegExp(r'[?!.]+$'), '').trim();
+    if (clean.isEmpty) return isId ? 'Chat Baru' : 'New Chat';
+    final cap = clean[0].toUpperCase() + clean.substring(1);
+    return cap.length > 28 ? '${cap.substring(0, 28)}…' : cap;
+  }
+
   /// Calls OpenRouter live LLM enriched with the user's real-time Astralith financial
   /// snapshot & recent chat history. Automatically attaches interactive transaction
   /// confirmation cards when logging intent is detected, and gracefully falls back

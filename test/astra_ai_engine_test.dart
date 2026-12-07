@@ -127,5 +127,20 @@ void main() {
       expect(reply.text, contains('EMAS'));
       expect(reply.text, contains('BTC'));
     });
+
+    test('derives contextual chat header titles from user prompts', () {
+      expect(
+        AstraAiEngine.deriveChatTitle('', isId: true),
+        'Chat Baru',
+      );
+      expect(
+        AstraAiEngine.deriveChatTitle('Ringkasan keuangan bulan ini', isId: true),
+        'Analisis Keuangan Bulan Ini',
+      );
+      expect(
+        AstraAiEngine.deriveChatTitle('Kopi kenangan 28rb pakai GoPay', isId: true),
+        contains('Catat:'),
+      );
+    });
   });
 }

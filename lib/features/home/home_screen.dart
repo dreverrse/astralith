@@ -19,8 +19,6 @@ import '../astra_ai/astra_ai_screen.dart';
 import '../legal/privacy_policy_sheet.dart';
 import '../notifications/notifications_sheet.dart';
 import '../recipients/recipients_screen.dart';
-import '../scanner/in_app_receipt_camera_screen.dart';
-import '../scanner/receipt_scanner_sheet.dart';
 import '../security/pin_lock_screen.dart';
 import '../sync/cloud_sync_sheet.dart';
 import '../transfer/send_request_sheet.dart';
@@ -174,49 +172,45 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
+                    // Astra AI button (placed right beside Notification bell, houses Scan Struk inside)
                     Tooltip(
-                      message: s.scanReceipt,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () async {
-                          AstralithHaptics.light();
-                          final nav = Navigator.of(context);
-                          final capturedPath = await nav.push<String>(
-                            MaterialPageRoute(
-                              builder: (_) => InAppReceiptCameraScreen(
-                                languageCode: state.user.languageCode,
-                              ),
-                            ),
-                          );
-                          if (capturedPath != null &&
-                              capturedPath.isNotEmpty &&
-                              context.mounted) {
-                            showModalBottomSheet(
-                              context: context,
-                              isScrollControlled: true,
-                              backgroundColor: Colors.transparent,
-                              builder: (_) => ReceiptScannerSheet(
-                                initialImagePath: capturedPath,
+                      message: 'Astra AI',
+                      child: Material(
+                        key: scanKey,
+                        color: Colors.black,
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () {
+                            AstralithHaptics.light();
+                            Navigator.of(context).push(
+                              AstralithPageRoute(
+                                builder: (_) => const AstraAiScreen(),
                               ),
                             );
-                          }
-                        },
-                        child: Container(
-                          key: scanKey,
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: AstralithColors.glassFill,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AstralithColors.glassBorder,
+                          },
+                          child: Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.black,
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.28),
+                                width: 1.1,
+                              ),
                             ),
-                          ),
-                          alignment: Alignment.center,
-                          child: const AstralithIcon(
-                            AwesomeIcon.receipt,
-                            color: AstralithColors.solarYellow,
-                            size: 20,
+                            child: ClipOval(
+                              child: Transform.scale(
+                                scale: 1.45,
+                                child: Image.asset(
+                                  'assets/images/astra_ai_icon.jpg',
+                                  fit: BoxFit.cover,
+                                  filterQuality: FilterQuality.high,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -521,51 +515,6 @@ class HomeScreen extends ConsumerWidget {
                                         ),
                                       );
                                     },
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                // Astra AI Icon-Only Button (custom metallic emblem, no "AI" text)
-                                Tooltip(
-                                  message: 'Astra AI',
-                                  child: Material(
-                                    color: Colors.black,
-                                    shape: const CircleBorder(),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: InkWell(
-                                      customBorder: const CircleBorder(),
-                                      onTap: () {
-                                        AstralithHaptics.light();
-                                        Navigator.of(context).push(
-                                          AstralithPageRoute(
-                                            builder: (_) =>
-                                                const AstraAiScreen(),
-                                          ),
-                                        );
-                                      },
-                                      child: Container(
-                                        width: 42,
-                                        height: 42,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: Colors.black,
-                                          border: Border.all(
-                                            color:
-                                                Colors.white.withOpacity(0.28),
-                                            width: 1.1,
-                                          ),
-                                        ),
-                                        child: ClipOval(
-                                          child: Transform.scale(
-                                            scale: 1.45,
-                                            child: Image.asset(
-                                              'assets/images/astra_ai_icon.jpg',
-                                              fit: BoxFit.cover,
-                                              filterQuality: FilterQuality.high,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
                                   ),
                                 ),
                               ],
