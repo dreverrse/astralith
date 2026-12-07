@@ -15,7 +15,8 @@ import '../debts/debts_screen.dart';
 import '../goals/savings_goals_screen.dart';
 import '../recurring/recurring_bills_screen.dart';
 import '../scanner/receipt_scanner_sheet.dart';
-import '../transfer/send_request_sheet.dart';
+import 'financial_health_calculator.dart';
+import 'widgets/financial_health_card.dart';
 import 'widgets/spending_donut_chart.dart';
 
 enum InsightsPeriod { weekly, monthly, yearly }
@@ -94,17 +95,6 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     }
   }
 
-  void _openQuickCashLog(TransferMode mode) {
-    AstralithHaptics.light();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withOpacity(0.55),
-      builder: (_) => SendRequestSheet(initialMode: mode),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(astralithProvider).valueOrNull;
@@ -163,6 +153,55 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         state.debtRecords.where((d) => !d.isSettled).length;
     final totalOpenDebtsAmount =
         state.totalPayableRemainingDisplay + state.totalReceivableRemainingDisplay;
+
+    // Monthly Financial Health Score & Safe-to-Spend Metrics (always current month)
+    final now = DateTime.now();
+    double currentMonthIncome = 0;
+    double currentMonthSpend = 0;
+    for (final tx in state.transactions) {
+      if (tx.createdAt.year == now.year && tx.createdAt.month == now.month) {
+        final amt = CurrencyFormatter.convert(
+          amount: tx.amount,
+          fromCurrency: tx.currency,
+          toCurrency: state.displayCurrency,
+        );
+        if (tx.type == TransactionType.income) {
+          currentMonthIncome += amt;
+        } else if (tx.type == TransactionType.expense) {
+          currentMonthSpend += amt;
+        }
+      }
+    }
+    double totalMonthlyBudget = 0;
+    for (final c in state.cards) {
+      if (!c.isActive || c.monthlyLimit == null || c.monthlyLimit! <= 0) {
+        continue;
+      }
+      totalMonthlyBudget += CurrencyFormatter.convert(
+        amount: c.monthlyLimit!,
+        fromCurrency: c.currency,
+        toCurrency: state.displayCurrency,
+      );
+    }
+    double unpaidBillsThisMonth = 0;
+    for (final b in state.recurringBills) {
+      if (!b.isActive || b.isPaidForDate(now)) continue;
+      unpaidBillsThisMonth += CurrencyFormatter.convert(
+        amount: b.amount,
+        fromCurrency: b.currency,
+        toCurrency: state.displayCurrency,
+      );
+    }
+    final healthMetrics = FinancialHealthCalculator.compute(
+      monthlyIncome: currentMonthIncome,
+      monthlySpending: currentMonthSpend,
+      totalActiveBalance: state.totalActiveBalance,
+      totalMonthlyBudget: totalMonthlyBudget,
+      totalPayableRemaining: state.totalPayableRemainingDisplay,
+      totalSavingsSaved: state.totalSavingsSavedDisplay,
+      unpaidBillsThisMonth: unpaidBillsThisMonth,
+      now: now,
+    );
 
     return Stack(
       children: [
@@ -528,101 +567,11 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
 
               const SizedBox(height: 14),
 
-              // 2. Quick Cash Logging
-              _GlassSectionCard(
-                title: s.quickCashLogging,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () =>
-                            _openQuickCashLog(TransferMode.cashExpense),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AstralithColors.pureWhite,
-                          foregroundColor: AstralithColors.obsidianBg,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 14,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const AstralithIcon(
-                                AwesomeIcon.minusCircle,
-                                size: 17,
-                                color: AstralithColors.obsidianBg,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                s.logCashExpense,
-                                maxLines: 1,
-                                softWrap: false,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () =>
-                            _openQuickCashLog(TransferMode.cashIncome),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor:
-                              AstralithColors.vibrantGreen.withOpacity(0.16),
-                          foregroundColor: AstralithColors.vibrantGreen,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 14,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            side: BorderSide(
-                              color: AstralithColors.vibrantGreen
-                                  .withOpacity(0.45),
-                            ),
-                          ),
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const AstralithIcon(
-                                AwesomeIcon.addCircle,
-                                size: 17,
-                                color: AstralithColors.vibrantGreen,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                s.logCashIncome,
-                                maxLines: 1,
-                                softWrap: false,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              // 2. Financial Health Score & Safe-to-Spend Daily Advisor (v2.4.0)
+              FinancialHealthCard(
+                metrics: healthMetrics,
+                displayCurrency: state.displayCurrency,
+                languageCode: state.user.languageCode,
               ),
 
               const SizedBox(height: 14),
