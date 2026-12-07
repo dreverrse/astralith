@@ -524,14 +524,15 @@ class HomeScreen extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                // Astra AI Chat Assistant Button
+                                // Astra AI Icon-Only Button (custom metallic emblem, no "AI" text)
                                 Tooltip(
                                   message: 'Astra AI',
                                   child: Material(
-                                    color: Colors.transparent,
-                                    borderRadius: BorderRadius.circular(24),
+                                    color: Colors.black,
+                                    shape: const CircleBorder(),
+                                    clipBehavior: Clip.antiAlias,
                                     child: InkWell(
-                                      borderRadius: BorderRadius.circular(24),
+                                      customBorder: const CircleBorder(),
                                       onTap: () {
                                         AstralithHaptics.light();
                                         Navigator.of(context).push(
@@ -542,50 +543,26 @@ class HomeScreen extends ConsumerWidget {
                                         );
                                       },
                                       child: Container(
-                                        height: 40,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 11,
-                                        ),
+                                        width: 42,
+                                        height: 42,
                                         decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                            colors: [
-                                              AstralithColors.solarYellow
-                                                  .withOpacity(0.24),
-                                              AstralithColors.astralViolet
-                                                  .withOpacity(0.28),
-                                            ],
-                                          ),
-                                          borderRadius:
-                                              BorderRadius.circular(24),
+                                          shape: BoxShape.circle,
+                                          color: Colors.black,
                                           border: Border.all(
-                                            color: AstralithColors.solarYellow
-                                                .withOpacity(0.55),
+                                            color:
+                                                Colors.white.withOpacity(0.28),
+                                            width: 1.1,
                                           ),
                                         ),
-                                        alignment: Alignment.center,
-                                        child: const Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            AstralithIcon(
-                                              AwesomeIcon.sparkle,
-                                              size: 15,
-                                              color:
-                                                  AstralithColors.solarYellow,
+                                        child: ClipOval(
+                                          child: Transform.scale(
+                                            scale: 2.08,
+                                            child: Image.asset(
+                                              'assets/images/astra_ai_icon.jpg',
+                                              fit: BoxFit.cover,
+                                              filterQuality: FilterQuality.high,
                                             ),
-                                            SizedBox(width: 4),
-                                            Text(
-                                              'AI',
-                                              style: TextStyle(
-                                                color:
-                                                    AstralithColors.pureWhite,
-                                                fontSize: 12.5,
-                                                fontWeight: FontWeight.w800,
-                                                letterSpacing: 0.3,
-                                              ),
-                                            ),
-                                          ],
+                                          ),
                                         ),
                                       ),
                                     ),

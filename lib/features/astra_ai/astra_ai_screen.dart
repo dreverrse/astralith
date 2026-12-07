@@ -1,12 +1,12 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/utils/wallet_brand_registry.dart';
-import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/wallet_brand_badge.dart';
 import '../../data/models/transaction_record.dart';
@@ -57,58 +57,107 @@ class AstraChatMessage {
   }
 }
 
+class AstraChatSession {
+  const AstraChatSession({
+    required this.id,
+    required this.title,
+    required this.updatedAt,
+    required this.messages,
+  });
+
+  final String id;
+  final String title;
+  final DateTime updatedAt;
+  final List<AstraChatMessage> messages;
+}
+
+class AstraAiChatState {
+  const AstraAiChatState({
+    this.messages = const [],
+    this.history = const [],
+  });
+
+  final List<AstraChatMessage> messages;
+  final List<AstraChatSession> history;
+
+  AstraAiChatState copyWith({
+    List<AstraChatMessage>? messages,
+    List<AstraChatSession>? history,
+  }) {
+    return AstraAiChatState(
+      messages: messages ?? this.messages,
+      history: history ?? this.history,
+    );
+  }
+}
+
 final astraAiChatProvider =
-    NotifierProvider<AstraAiChatNotifier, List<AstraChatMessage>>(
+    NotifierProvider<AstraAiChatNotifier, AstraAiChatState>(
   AstraAiChatNotifier.new,
 );
 
-class AstraAiChatNotifier extends Notifier<List<AstraChatMessage>> {
+class AstraAiChatNotifier extends Notifier<AstraAiChatState> {
   @override
-  List<AstraChatMessage> build() => const [];
-
-  void ensureWelcome({required String userName, required bool isId}) {
-    if (state.isNotEmpty) return;
-    final w = AstraAiEngine.welcome(userName: userName, isId: isId);
-    state = [
-      AstraChatMessage(
-        id: 'welcome_${DateTime.now().millisecondsSinceEpoch}',
-        isUser: false,
-        text: w.text,
-        timestamp: DateTime.now(),
-        followUpPrompts: w.followUpPrompts,
-      ),
-    ];
-  }
+  AstraAiChatState build() => const AstraAiChatState();
 
   void addMessage(AstraChatMessage msg) {
-    state = [...state, msg];
+    state = state.copyWith(messages: [...state.messages, msg]);
   }
 
   void updateMessage(
     String id,
     AstraChatMessage Function(AstraChatMessage old) updater,
   ) {
-    state = [
-      for (final m in state)
-        if (m.id == id) updater(m) else m,
-    ];
+    state = state.copyWith(
+      messages: [
+        for (final m in state.messages)
+          if (m.id == id) updater(m) else m,
+      ],
+    );
   }
 
-  void clear({required String userName, required bool isId}) {
-    final w = AstraAiEngine.welcome(userName: userName, isId: isId);
-    state = [
-      AstraChatMessage(
-        id: 'welcome_${DateTime.now().millisecondsSinceEpoch}',
-        isUser: false,
-        text: w.text,
-        timestamp: DateTime.now(),
-        followUpPrompts: w.followUpPrompts,
-      ),
-    ];
+  void startNewChat() {
+    if (state.messages.isEmpty) return;
+    final firstUser = state.messages.where((m) => m.isUser).firstOrNull;
+    final title = firstUser?.text.trim() ?? 'Chat Astra AI';
+    final session = AstraChatSession(
+      id: 'sess_${DateTime.now().millisecondsSinceEpoch}',
+      title: title.length > 42 ? '${title.substring(0, 42)}…' : title,
+      updatedAt: DateTime.now(),
+      messages: state.messages,
+    );
+    state = AstraAiChatState(
+      messages: const [],
+      history: [session, ...state.history.take(14)],
+    );
+  }
+
+  void restoreSession(AstraChatSession session) {
+    final nextHistory = state.history.where((s) => s.id != session.id).toList();
+    if (state.messages.isNotEmpty) {
+      final firstUser = state.messages.where((m) => m.isUser).firstOrNull;
+      final title = firstUser?.text.trim() ?? 'Chat Astra AI';
+      nextHistory.insert(
+        0,
+        AstraChatSession(
+          id: 'sess_${DateTime.now().millisecondsSinceEpoch}',
+          title: title.length > 42 ? '${title.substring(0, 42)}…' : title,
+          updatedAt: DateTime.now(),
+          messages: state.messages,
+        ),
+      );
+    }
+    state = AstraAiChatState(
+      messages: session.messages,
+      history: nextHistory.take(15).toList(),
+    );
   }
 }
 
-/// Full-Screen Responsive Chat Interface with Astra AI (Astralith Personal Finance AI)
+/// Minimalist Pure-White Editorial Astra AI Chat Interface
+/// Inspired by clean luxury AI assistant UX: glowing iridescent orb welcome,
+/// crisp rounded suggestion pills, light-gray user bubbles, 4-dot Processing indicator,
+/// and floating pill composer bar.
 class AstraAiScreen extends ConsumerStatefulWidget {
   const AstraAiScreen({super.key});
 
@@ -116,30 +165,36 @@ class AstraAiScreen extends ConsumerStatefulWidget {
   ConsumerState<AstraAiScreen> createState() => _AstraAiScreenState();
 }
 
-class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
+class _AstraAiScreenState extends ConsumerState<AstraAiScreen>
+    with SingleTickerProviderStateMixin {
   final _inputCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
+  final _focusNode = FocusNode();
+  late final AnimationController _orbAnim;
   bool _isThinking = false;
   final Set<String> _savingMessageIds = {};
+
+  static const Color _bgWhite = Color(0xFFFFFFFF);
+  static const Color _surfaceGray = Color(0xFFF3F4F6);
+  static const Color _borderSubtle = Color(0xFFE8EAEF);
+  static const Color _inkPrimary = Color(0xFF141416);
+  static const Color _inkMuted = Color(0xFF8E8E93);
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final state = ref.read(astralithProvider).valueOrNull;
-      if (state != null) {
-        ref.read(astraAiChatProvider.notifier).ensureWelcome(
-              userName: state.user.name,
-              isId: state.user.languageCode == 'id',
-            );
-      }
-    });
+    _orbAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 4),
+    )..repeat(reverse: true);
   }
 
   @override
   void dispose() {
+    _orbAnim.dispose();
     _inputCtrl.dispose();
     _scrollCtrl.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -147,7 +202,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollCtrl.hasClients) return;
       _scrollCtrl.animateTo(
-        _scrollCtrl.position.maxScrollExtent + 120,
+        _scrollCtrl.position.maxScrollExtent + 140,
         duration: const Duration(milliseconds: 260),
         curve: Curves.easeOutCubic,
       );
@@ -162,7 +217,9 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     if (appState == null) return;
 
     AstralithHaptics.light();
-    if (preset == null) _inputCtrl.clear();
+    if (preset == null) {
+      _inputCtrl.clear();
+    }
 
     final chatNotifier = ref.read(astraAiChatProvider.notifier);
     chatNotifier.addMessage(
@@ -176,8 +233,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     setState(() => _isThinking = true);
     _scrollToBottom();
 
-    // Brief natural thinking pulse so replies feel conversational & responsive
-    await Future<void>.delayed(const Duration(milliseconds: 240));
+    await Future<void>.delayed(const Duration(milliseconds: 360));
     if (!mounted) return;
 
     final holdings = ref.read(portfolioProvider);
@@ -252,8 +308,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
             id: 'ai_saved_${DateTime.now().microsecondsSinceEpoch}',
             isUser: false,
             text: isId
-                ? '✅ **${log.merchantName}** (${CurrencyFormatter.formatInline(log.amount, currency: appState.displayCurrency, languageCode: appState.user.languageCode)}) berhasil dicatat ke **${effectiveCard.label}**! Streak harianmu juga langsung diperbarui.'
-                : '✅ **${log.merchantName}** (${CurrencyFormatter.formatInline(log.amount, currency: appState.displayCurrency, languageCode: appState.user.languageCode)}) has been saved to **${effectiveCard.label}**!',
+                ? 'Berhasil! **${log.merchantName}** (${CurrencyFormatter.formatInline(log.amount, currency: appState.displayCurrency, languageCode: appState.user.languageCode)}) sudah dicatat ke **${effectiveCard.label}**.'
+                : 'Done! **${log.merchantName}** (${CurrencyFormatter.formatInline(log.amount, currency: appState.displayCurrency, languageCode: appState.user.languageCode)}) has been saved to **${effectiveCard.label}**.',
             timestamp: DateTime.now(),
             followUpPrompts: isId
                 ? const ['Ringkasan bulan ini', 'Cek rank & streak saya']
@@ -263,327 +319,829 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     _scrollToBottom();
   }
 
+  void _openQuickPromptsSheet({required bool isId}) {
+    AstralithHaptics.light();
+    final prompts = isId
+        ? const [
+            (
+              icon: AwesomeIcon.send,
+              color: Color(0xFF3B82F6),
+              label: 'Catat: Kopi 28rb pakai GoPay',
+              query: 'Kopi 28rb pakai GoPay',
+            ),
+            (
+              icon: AwesomeIcon.insights,
+              color: Color(0xFFD97706),
+              label: 'Ringkasan keuangan bulan ini',
+              query: 'Ringkasan bulan ini',
+            ),
+            (
+              icon: AwesomeIcon.wallet,
+              color: Color(0xFF10B981),
+              label: 'Cek saldo semua dompet & Net Worth',
+              query: 'Cek saldo semua dompet',
+            ),
+            (
+              icon: AwesomeIcon.money,
+              color: Color(0xFFEAB308),
+              label: 'Harga Emas & BTC real-time',
+              query: 'Harga emas & BTC sekarang',
+            ),
+            (
+              icon: AwesomeIcon.calculator,
+              color: Color(0xFF8B5CF6),
+              label: 'Simulasi: Bisa beli barang 500rb?',
+              query: 'Bisa beli barang 500rb gak?',
+            ),
+            (
+              icon: AwesomeIcon.sparkle,
+              color: Color(0xFF06B6D4),
+              label: 'Cek Cosmic Rank & Streak saya',
+              query: 'Cek rank & streak saya',
+            ),
+          ]
+        : const [
+            (
+              icon: AwesomeIcon.send,
+              color: Color(0xFF3B82F6),
+              label: 'Log: Coffee 12 via GoPay',
+              query: 'Coffee 12 via GoPay',
+            ),
+            (
+              icon: AwesomeIcon.insights,
+              color: Color(0xFFD97706),
+              label: 'Monthly financial summary',
+              query: 'Monthly summary',
+            ),
+            (
+              icon: AwesomeIcon.wallet,
+              color: Color(0xFF10B981),
+              label: 'Check all wallet balances & Net Worth',
+              query: 'Check all wallet balances',
+            ),
+            (
+              icon: AwesomeIcon.money,
+              color: Color(0xFFEAB308),
+              label: 'Live Gold & BTC prices',
+              query: 'Gold & BTC prices',
+            ),
+            (
+              icon: AwesomeIcon.calculator,
+              color: Color(0xFF8B5CF6),
+              label: 'Check: Can I afford 500?',
+              query: 'Can I afford 500?',
+            ),
+            (
+              icon: AwesomeIcon.sparkle,
+              color: Color(0xFF06B6D4),
+              label: 'Check my Cosmic Rank & Streak',
+              query: 'My cosmic rank & streak',
+            ),
+          ];
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      builder: (ctx) => Container(
+        decoration: const BoxDecoration(
+          color: _bgWhite,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDCDFE5),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                isId ? 'Perintah Cepat Astra AI' : 'Quick Astra AI Prompts',
+                style: const TextStyle(
+                  color: _inkPrimary,
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ...prompts.map(
+                (p) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _SuggestionPillCard(
+                    icon: p.icon,
+                    iconColor: p.color,
+                    label: p.label,
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _send(p.query);
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openHistorySheet({required bool isId}) {
+    AstralithHaptics.light();
+    final history = ref.read(astraAiChatProvider).history;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      builder: (ctx) => Container(
+        decoration: const BoxDecoration(
+          color: _bgWhite,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDCDFE5),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                isId ? 'Riwayat Percakapan' : 'Chat History',
+                style: const TextStyle(
+                  color: _inkPrimary,
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (history.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 22),
+                  child: Text(
+                    isId
+                        ? 'Belum ada riwayat chat sebelumnya. Tekan + untuk memulai percakapan baru.'
+                        : 'No previous sessions yet. Tap + to start a new chat.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: _inkMuted, fontSize: 13.5),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * 0.45,
+                  ),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: history.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (_, idx) {
+                      final sess = history[idx];
+                      return Material(
+                        color: _surfaceGray,
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () {
+                            Navigator.of(ctx).pop();
+                            ref
+                                .read(astraAiChatProvider.notifier)
+                                .restoreSession(sess);
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        sess.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: _inkPrimary,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${sess.messages.length} ${isId ? 'pesan' : 'messages'} · ${DateFormat('HH:mm').format(sess.updatedAt)}',
+                                        style: const TextStyle(
+                                          color: _inkMuted,
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const AstralithIcon(
+                                  AwesomeIcon.arrowRight,
+                                  size: 16,
+                                  color: _inkMuted,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = ref.watch(astralithProvider).valueOrNull;
-    final messages = ref.watch(astraAiChatProvider);
+    final chatState = ref.watch(astraAiChatProvider);
+    final messages = chatState.messages;
 
     if (appState == null) {
       return const Scaffold(
-        backgroundColor: AstralithColors.obsidianBg,
+        backgroundColor: _bgWhite,
         body: Center(
-          child: CircularProgressIndicator(color: AstralithColors.solarYellow),
+          child: CircularProgressIndicator(color: _inkPrimary),
         ),
       );
     }
 
     final isId = appState.user.languageCode == 'id';
+    final firstName = appState.user.name.trim().split(' ').first;
+    final hasText = _inputCtrl.text.trim().isNotEmpty;
 
-    return Scaffold(
-      backgroundColor: AstralithColors.obsidianBg,
-      resizeToAvoidBottomInset: true,
-      body: Stack(
-        children: [
-          const Positioned.fill(
-            child: AmbientAuroraBackdrop(
-              primaryGlow: AstralithColors.astralViolet,
-              secondaryGlow: AstralithColors.solarYellow,
-              intensity: 0.14,
-            ),
-          ),
-          SafeArea(
-            child: Column(
-              children: [
-                // 1. Top Astra AI Header
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-                  child: Row(
-                    children: [
-                      Material(
-                        color: AstralithColors.glassFill,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () {
-                            AstralithHaptics.light();
-                            Navigator.of(context).pop();
-                          },
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AstralithColors.glassBorder,
-                              ),
-                            ),
-                            alignment: Alignment.center,
-                            child: const AstralithIcon(
-                              AwesomeIcon.arrowLeft,
-                              size: 19,
-                              color: AstralithColors.pureWhite,
-                            ),
-                          ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: _bgWhite,
+        resizeToAvoidBottomInset: true,
+        body: SafeArea(
+          child: Column(
+            children: [
+              // 1. Minimalist Top Bar: [X]   Astra AI   [+] [History]
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                child: Row(
+                  children: [
+                    _TopCircleIconButton(
+                      onTap: () {
+                        AstralithHaptics.light();
+                        Navigator.of(context).pop();
+                      },
+                      child: const CustomPaint(
+                        size: Size(14, 14),
+                        painter: _MinimalCrossPainter(color: _inkPrimary),
+                      ),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'Astra AI',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: _inkPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AstralithColors.solarYellow,
-                              AstralithColors.astralViolet,
-                            ],
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AstralithColors.astralViolet
-                                  .withOpacity(0.35),
-                              blurRadius: 14,
-                            ),
-                          ],
-                        ),
-                        alignment: Alignment.center,
-                        child: const AstralithIcon(
-                          AwesomeIcon.sparkle,
-                          size: 20,
-                          color: AstralithColors.obsidianBg,
-                        ),
+                    ),
+                    _TopCircleIconButton(
+                      onTap: () {
+                        AstralithHaptics.light();
+                        ref.read(astraAiChatProvider.notifier).startNewChat();
+                      },
+                      child: const CustomPaint(
+                        size: Size(14, 14),
+                        painter: _MinimalPlusPainter(color: _inkPrimary),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Astra AI',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: AstralithColors.pureWhite,
-                                fontSize: 17.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.2,
+                    ),
+                    const SizedBox(width: 8),
+                    _TopCircleIconButton(
+                      onTap: () => _openHistorySheet(isId: isId),
+                      child: const AstralithIcon(
+                        AwesomeIcon.repeat,
+                        size: 16,
+                        color: _inkPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // 2. Main Body: Either Centered Orb Welcome State OR Active Chat Feed
+              Expanded(
+                child: messages.isEmpty && !_isThinking
+                    ? LayoutBuilder(
+                        builder: (context, constraints) {
+                          return SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: constraints.maxHeight,
                               ),
-                            ),
-                            Row(
-                              children: [
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: const BoxDecoration(
-                                    color: AstralithColors.vibrantGreen,
-                                    shape: BoxShape.circle,
+                              child: Column(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const SizedBox(height: 16),
+                                  // Centered Iridescent Orb + Editorial Greeting
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      AnimatedBuilder(
+                                        animation: _orbAnim,
+                                        builder: (_, __) => _IridescentOrb(
+                                          phase: _orbAnim.value,
+                                          size: 82,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 22),
+                                      Text(
+                                        isId
+                                            ? 'Ada yang bisa saya\nbantu, $firstName?'
+                                            : 'What can I help\nyou with, $firstName?',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          color: _inkPrimary,
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w700,
+                                          height: 1.28,
+                                          letterSpacing: -0.4,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                const SizedBox(width: 5),
-                                Expanded(
-                                  child: Text(
-                                    isId
-                                        ? 'Asisten Keuangan · Privat & Instan'
-                                        : 'Personal Finance AI · Private & Instant',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AstralithColors.mutedDarkText,
-                                      fontSize: 11.5,
+
+                                  // 3 Clean Full-Width Suggestion Pills above Composer
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      top: 28,
+                                      bottom: 10,
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        _SuggestionPillCard(
+                                          icon: AwesomeIcon.send,
+                                          iconColor: const Color(0xFF3B82F6),
+                                          label: isId
+                                              ? 'Catat transaksi cepat'
+                                              : 'Log a quick expense',
+                                          onTap: () => _send(
+                                            isId
+                                                ? 'Kopi 28rb pakai GoPay'
+                                                : 'Coffee 12 via GoPay',
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        _SuggestionPillCard(
+                                          icon: AwesomeIcon.insights,
+                                          iconColor: const Color(0xFFC26A46),
+                                          label: isId
+                                              ? 'Ringkasan keuangan bulan ini'
+                                              : 'Monthly financial summary',
+                                          onTap: () => _send(
+                                            isId
+                                                ? 'Ringkasan bulan ini'
+                                                : 'Monthly summary',
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        _SuggestionPillCard(
+                                          icon: AwesomeIcon.wallet,
+                                          iconColor: const Color(0xFF16A34A),
+                                          label: isId
+                                              ? 'Cek saldo & harga emas live'
+                                              : 'Check balances & gold price',
+                                          onTap: () => _send(
+                                            isId
+                                                ? 'Cek saldo semua dompet'
+                                                : 'Check all wallet balances',
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ],
-                        ),
-                      ),
-                      Tooltip(
-                        message: isId ? 'Reset Chat' : 'Reset Chat',
-                        child: Material(
-                          color: AstralithColors.glassFill,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () {
+                          );
+                        },
+                      )
+                    : ListView.builder(
+                        controller: _scrollCtrl,
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
+                        itemCount: messages.length + (_isThinking ? 1 : 0),
+                        itemBuilder: (context, idx) {
+                          if (_isThinking && idx == messages.length) {
+                            return _MinimalProcessingRow(isId: isId);
+                          }
+                          final msg = messages[idx];
+                          final isLast = idx == messages.length - 1;
+                          return _MinimalChatMessageRow(
+                            message: msg,
+                            appState: appState,
+                            isLastMessage: isLast,
+                            isSaving: _savingMessageIds.contains(msg.id),
+                            onTapPrompt: (p) => _send(p),
+                            onToggleLogType: () {
+                              final log = msg.pendingLog;
+                              if (log == null || msg.logSaved) return;
                               AstralithHaptics.light();
-                              ref.read(astraAiChatProvider.notifier).clear(
-                                    userName: appState.user.name,
-                                    isId: isId,
+                              final cur = msg.overrideType ?? log.type;
+                              ref
+                                  .read(astraAiChatProvider.notifier)
+                                  .updateMessage(
+                                    msg.id,
+                                    (old) => old.copyWith(
+                                      overrideType:
+                                          cur == TransactionType.income
+                                              ? TransactionType.expense
+                                              : TransactionType.income,
+                                    ),
                                   );
                             },
-                            child: Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AstralithColors.glassBorder,
-                                ),
-                              ),
-                              alignment: Alignment.center,
-                              child: const AstralithIcon(
-                                AwesomeIcon.trash,
-                                size: 16,
-                                color: AstralithColors.mutedDarkText,
-                              ),
-                            ),
-                          ),
-                        ),
+                            onCycleWallet: () {
+                              final log = msg.pendingLog;
+                              if (log == null ||
+                                  msg.logSaved ||
+                                  appState.cards.length <= 1) {
+                                return;
+                              }
+                              AstralithHaptics.light();
+                              final curId =
+                                  msg.overrideCardId ?? log.matchedCard?.id;
+                              final curIdx = appState.cards
+                                  .indexWhere((c) => c.id == curId);
+                              final nextCard = appState
+                                  .cards[(curIdx + 1) % appState.cards.length];
+                              ref
+                                  .read(astraAiChatProvider.notifier)
+                                  .updateMessage(
+                                    msg.id,
+                                    (old) => old.copyWith(
+                                      overrideCardId: nextCard.id,
+                                    ),
+                                  );
+                            },
+                            onConfirmLog: () =>
+                                _confirmPendingLog(msg, appState),
+                          );
+                        },
+                      ),
+              ),
+
+              // 3. Floating Pure-White Pill Composer Bar (matches reference screenshot!)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: _bgWhite,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: _borderSubtle, width: 1.1),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x0E000000),
+                        blurRadius: 18,
+                        offset: Offset(0, 4),
                       ),
                     ],
                   ),
-                ),
-
-                Divider(height: 1, color: Colors.white.withOpacity(0.08)),
-
-                // 2. Chat Messages Stream
-                Expanded(
-                  child: ListView.builder(
-                    controller: _scrollCtrl,
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
-                    itemCount: messages.length + (_isThinking ? 1 : 0),
-                    itemBuilder: (context, idx) {
-                      if (_isThinking && idx == messages.length) {
-                        return _ThinkingBubble(isId: isId);
-                      }
-                      final msg = messages[idx];
-                      final isLast = idx == messages.length - 1;
-                      return _ChatBubbleRow(
-                        message: msg,
-                        appState: appState,
-                        isLastMessage: isLast,
-                        isSaving: _savingMessageIds.contains(msg.id),
-                        onTapPrompt: (p) => _send(p),
-                        onToggleLogType: () {
-                          final log = msg.pendingLog;
-                          if (log == null || msg.logSaved) return;
-                          AstralithHaptics.light();
-                          final cur = msg.overrideType ?? log.type;
-                          ref.read(astraAiChatProvider.notifier).updateMessage(
-                                msg.id,
-                                (old) => old.copyWith(
-                                  overrideType: cur == TransactionType.income
-                                      ? TransactionType.expense
-                                      : TransactionType.income,
-                                ),
-                              );
-                        },
-                        onCycleWallet: () {
-                          final log = msg.pendingLog;
-                          if (log == null ||
-                              msg.logSaved ||
-                              appState.cards.length <= 1) {
-                            return;
-                          }
-                          AstralithHaptics.light();
-                          final curId =
-                              msg.overrideCardId ?? log.matchedCard?.id;
-                          final curIdx =
-                              appState.cards.indexWhere((c) => c.id == curId);
-                          final nextCard = appState
-                              .cards[(curIdx + 1) % appState.cards.length];
-                          ref.read(astraAiChatProvider.notifier).updateMessage(
-                                msg.id,
-                                (old) => old.copyWith(
-                                  overrideCardId: nextCard.id,
-                                ),
-                              );
-                        },
-                        onConfirmLog: () => _confirmPendingLog(msg, appState),
-                      );
-                    },
-                  ),
-                ),
-
-                // 3. Bottom Composer Bar (always pinned smoothly above keyboard)
-                Container(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF12121A).withOpacity(0.95),
-                    border: Border(
-                      top: BorderSide(color: Colors.white.withOpacity(0.08)),
-                    ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
                   ),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
+                      // Left "+" Quick Prompts trigger
+                      Material(
+                        color: Colors.transparent,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => _openQuickPromptsSheet(isId: isId),
+                          child: const SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: Center(
+                              child: CustomPaint(
+                                size: Size(14, 14),
+                                painter: _MinimalPlusPainter(
+                                  color: Color(0xFF52525B),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                       Expanded(
                         child: TextField(
                           controller: _inputCtrl,
+                          focusNode: _focusNode,
                           minLines: 1,
-                          maxLines: 4,
+                          maxLines: 3,
                           textInputAction: TextInputAction.send,
+                          onChanged: (_) => setState(() {}),
                           onSubmitted: (_) => _send(),
                           style: const TextStyle(
-                            color: AstralithColors.pureWhite,
+                            color: _inkPrimary,
                             fontSize: 14.5,
                             fontWeight: FontWeight.w500,
                           ),
                           decoration: InputDecoration(
                             hintText: isId
-                                ? 'Tanya Astra AI atau catat transaksi...'
-                                : 'Ask Astra AI or log a transaction...',
-                            hintStyle: TextStyle(
-                              color: Colors.white.withOpacity(0.38),
-                              fontSize: 14,
+                                ? 'Ada yang bisa saya bantu?'
+                                : 'What can I help you with?',
+                            hintStyle: const TextStyle(
+                              color: _inkMuted,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w400,
                             ),
-                            filled: true,
-                            fillColor: const Color(0xFF1B1C26),
+                            isDense: true,
                             contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
+                              horizontal: 6,
+                              vertical: 9,
                             ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(22),
-                              borderSide: BorderSide(
-                                color: Colors.white.withOpacity(0.10),
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(22),
-                              borderSide: BorderSide(
-                                color: Colors.white.withOpacity(0.10),
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(22),
-                              borderSide: BorderSide(
-                                color: AstralithColors.solarYellow
-                                    .withOpacity(0.65),
-                                width: 1.3,
-                              ),
-                            ),
+                            border: InputBorder.none,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Material(
-                        color: AstralithColors.solarYellow,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: _isThinking ? null : () => _send(),
-                          child: const SizedBox(
-                            width: 46,
-                            height: 46,
-                            child: Center(
-                              child: AstralithIcon(
-                                AwesomeIcon.send,
-                                size: 20,
-                                color: AstralithColors.obsidianBg,
+                      if (hasText)
+                        Material(
+                          color: _inkPrimary,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: _isThinking ? null : () => _send(),
+                            child: const SizedBox(
+                              width: 36,
+                              height: 36,
+                              child: Center(
+                                child: AstralithIcon(
+                                  AwesomeIcon.send,
+                                  size: 16,
+                                  color: _bgWhite,
+                                ),
                               ),
                             ),
                           ),
+                        )
+                      else
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Material(
+                              color: Colors.transparent,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () {
+                                  AstralithHaptics.light();
+                                  _focusNode.requestFocus();
+                                },
+                                child: const SizedBox(
+                                  width: 34,
+                                  height: 34,
+                                  child: Center(
+                                    child: AstralithIcon(
+                                      AwesomeIcon.sparkle,
+                                      size: 16,
+                                      color: Color(0xFF52525B),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Material(
+                              color: _surfaceGray,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () => _openQuickPromptsSheet(isId: isId),
+                                child: const SizedBox(
+                                  width: 34,
+                                  height: 34,
+                                  child: Center(
+                                    child: CustomPaint(
+                                      size: Size(14, 14),
+                                      painter: _SoundwaveBarsPainter(
+                                        color: _inkPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
                     ],
                   ),
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TopCircleIconButton extends StatelessWidget {
+  const _TopCircleIconButton({
+    required this.onTap,
+    required this.child,
+  });
+
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFFF3F4F6),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 38,
+          height: 38,
+          child: Center(child: child),
+        ),
+      ),
+    );
+  }
+}
+
+class _IridescentOrb extends StatelessWidget {
+  const _IridescentOrb({
+    required this.phase,
+    required this.size,
+  });
+
+  final double phase;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = 1.0 + (math.sin(phase * math.pi) * 0.035);
+    return Transform.scale(
+      scale: scale,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF38BDF8).withOpacity(0.24),
+              blurRadius: 24,
+              spreadRadius: 2,
+            ),
+            BoxShadow(
+              color: const Color(0xFFA78BFA).withOpacity(0.18),
+              blurRadius: 30,
+              offset: const Offset(-6, -4),
+            ),
+          ],
+          gradient: const RadialGradient(
+            center: Alignment(0.28, -0.35),
+            radius: 0.92,
+            colors: [
+              Color(0xFFFAD06C), // warm gold top-right
+              Color(0xFFE0877B), // soft coral mid
+              Color(0xFF8B72D6), // cosmic violet left
+              Color(0xFF0E94B4), // ocean cyan-teal bottom
+            ],
+            stops: [0.0, 0.34, 0.68, 1.0],
+          ),
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(0.26),
+                Colors.transparent,
+                const Color(0xFF0A6C8B).withOpacity(0.22),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SuggestionPillCard extends StatelessWidget {
+  const _SuggestionPillCard({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.onTap,
+  });
+
+  final AwesomeIcon icon;
+  final Color iconColor;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFFFFFFFF),
+      borderRadius: BorderRadius.circular(25),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(25),
+        onTap: onTap,
+        child: Container(
+          height: 50,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(25),
+            border: Border.all(color: const Color(0xFFE9EBEF), width: 1),
+          ),
+          child: Row(
+            children: [
+              AstralithIcon(icon, size: 18, color: iconColor),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF1F2329),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MinimalProcessingRow extends StatelessWidget {
+  const _MinimalProcessingRow({required this.isId});
+
+  final bool isId;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CustomPaint(
+            size: Size(12, 12),
+            painter: _FourDotsPainter(color: Color(0xFF6B7280)),
+          ),
+          const SizedBox(width: 9),
+          Text(
+            isId ? 'Memproses ...' : 'Processing ...',
+            style: const TextStyle(
+              color: Color(0xFF8E8E93),
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -592,8 +1150,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
   }
 }
 
-class _ChatBubbleRow extends StatelessWidget {
-  const _ChatBubbleRow({
+class _MinimalChatMessageRow extends StatelessWidget {
+  const _MinimalChatMessageRow({
     required this.message,
     required this.appState,
     required this.isLastMessage,
@@ -618,147 +1176,112 @@ class _ChatBubbleRow extends StatelessWidget {
     final isUser = message.isUser;
     final maxBubbleW = MediaQuery.sizeOf(context).width * 0.84;
 
+    if (isUser) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxBubbleW),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3F4F6),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                message.text,
+                style: const TextStyle(
+                  color: Color(0xFF18181B),
+                  fontSize: 14,
+                  height: 1.4,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Editorial clean AI response directly on white canvas
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 18),
       child: Column(
-        crossAxisAlignment:
-            isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment:
-                isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!isUser) ...[
-                Container(
-                  width: 28,
-                  height: 28,
-                  margin: const EdgeInsets.only(right: 8, bottom: 2),
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [
-                        AstralithColors.solarYellow,
-                        AstralithColors.astralViolet,
-                      ],
+              Container(
+                width: 24,
+                height: 24,
+                margin: const EdgeInsets.only(top: 1, right: 10),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.black,
+                ),
+                child: ClipOval(
+                  child: Transform.scale(
+                    scale: 2.08,
+                    child: Image.asset(
+                      'assets/images/astra_ai_icon.jpg',
+                      fit: BoxFit.cover,
+                      filterQuality: FilterQuality.high,
                     ),
-                  ),
-                  alignment: Alignment.center,
-                  child: const AstralithIcon(
-                    AwesomeIcon.sparkle,
-                    size: 14,
-                    color: AstralithColors.obsidianBg,
                   ),
                 ),
-              ],
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: maxBubbleW),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 11,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: isUser
-                        ? const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AstralithColors.solarYellow,
-                              Color(0xFFE9BA24),
-                            ],
-                          )
-                        : const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF1E1F2A), Color(0xFF161721)],
-                          ),
-                    borderRadius: BorderRadius.only(
-                      topLeft: const Radius.circular(18),
-                      topRight: const Radius.circular(18),
-                      bottomLeft: Radius.circular(isUser ? 18 : 6),
-                      bottomRight: Radius.circular(isUser ? 6 : 18),
-                    ),
-                    border: isUser
-                        ? null
-                        : Border.all(color: Colors.white.withOpacity(0.09)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _RichChatText(
-                        text: message.text,
-                        baseColor: isUser
-                            ? AstralithColors.obsidianBg
-                            : AstralithColors.pureWhite,
-                        boldColor: isUser
-                            ? AstralithColors.obsidianBg
-                            : AstralithColors.solarYellow,
-                      ),
-                      if (message.pendingLog != null) ...[
-                        const SizedBox(height: 11),
-                        _InlineQuickLogCard(
-                          message: message,
-                          appState: appState,
-                          isSaving: isSaving,
-                          onToggleType: onToggleLogType,
-                          onCycleWallet: onCycleWallet,
-                          onConfirm: onConfirmLog,
-                        ),
-                      ],
-                      const SizedBox(height: 4),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          DateFormat('HH:mm').format(message.timestamp),
-                          style: TextStyle(
-                            color: isUser
-                                ? AstralithColors.obsidianBg.withOpacity(0.60)
-                                : AstralithColors.mutedDarkText,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _RichLightChatText(text: message.text),
+                    if (message.pendingLog != null) ...[
+                      const SizedBox(height: 12),
+                      _InlineLightQuickLogCard(
+                        message: message,
+                        appState: appState,
+                        isSaving: isSaving,
+                        onToggleType: onToggleLogType,
+                        onCycleWallet: onCycleWallet,
+                        onConfirm: onConfirmLog,
                       ),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ],
           ),
-
-          // Quick follow-up suggestion chips under the latest AI reply
-          if (!isUser && isLastMessage && message.followUpPrompts.isNotEmpty) ...[
-            const SizedBox(height: 9),
+          if (isLastMessage && message.followUpPrompts.isNotEmpty) ...[
+            const SizedBox(height: 12),
             Padding(
-              padding: const EdgeInsets.only(left: 36),
+              padding: const EdgeInsets.only(left: 34),
               child: Wrap(
-                spacing: 7,
-                runSpacing: 7,
+                spacing: 8,
+                runSpacing: 8,
                 children: message.followUpPrompts.map((prompt) {
                   return Material(
-                    color: Colors.white.withOpacity(0.07),
-                    borderRadius: BorderRadius.circular(16),
+                    color: const Color(0xFFFFFFFF),
+                    borderRadius: BorderRadius.circular(20),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(20),
                       onTap: () => onTapPrompt(prompt),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
+                          horizontal: 12,
                           vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: AstralithColors.solarYellow.withOpacity(0.32),
-                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFFE5E7EB)),
                         ),
                         child: Text(
                           prompt,
                           style: const TextStyle(
-                            color: AstralithColors.pureWhite,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF27272A),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -774,8 +1297,8 @@ class _ChatBubbleRow extends StatelessWidget {
   }
 }
 
-class _InlineQuickLogCard extends StatelessWidget {
-  const _InlineQuickLogCard({
+class _InlineLightQuickLogCard extends StatelessWidget {
+  const _InlineLightQuickLogCard({
     required this.message,
     required this.appState,
     required this.isSaving,
@@ -805,15 +1328,14 @@ class _InlineQuickLogCard extends StatelessWidget {
         : null;
 
     return Container(
-      padding: const EdgeInsets.all(11),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: const Color(0xFF11121A),
-        borderRadius: BorderRadius.circular(14),
+        color: const Color(0xFFF8F9FB),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: (message.logSaved
-                  ? AstralithColors.vibrantGreen
-                  : AstralithColors.solarYellow)
-              .withOpacity(0.38),
+          color: message.logSaved
+              ? const Color(0xFFBBF7D0)
+              : const Color(0xFFE5E7EB),
         ),
       ),
       child: Column(
@@ -830,9 +1352,9 @@ class _InlineQuickLogCard extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: (isIncome
-                            ? AstralithColors.vibrantGreen
-                            : AstralithColors.novaCoral)
-                        .withOpacity(0.18),
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFFEF4444))
+                        .withOpacity(0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -841,8 +1363,8 @@ class _InlineQuickLogCard extends StatelessWidget {
                         : (isId ? 'PENGELUARAN ⇄' : 'EXPENSE ⇄'),
                     style: TextStyle(
                       color: isIncome
-                          ? AstralithColors.vibrantGreen
-                          : AstralithColors.novaCoral,
+                          ? const Color(0xFF15803D)
+                          : const Color(0xFFDC2626),
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
                     ),
@@ -856,15 +1378,15 @@ class _InlineQuickLogCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: AstralithColors.mutedDarkText,
-                    fontSize: 11,
+                    color: Color(0xFF6B7280),
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               const SizedBox(width: 6),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 112),
+                constraints: const BoxConstraints(maxWidth: 115),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
@@ -876,18 +1398,18 @@ class _InlineQuickLogCard extends StatelessWidget {
                       languageCode: appState.user.languageCode,
                     ),
                     style: AstralithTheme.numericStyle(
-                      fontSize: 14,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w800,
                       color: isIncome
-                          ? AstralithColors.vibrantGreen
-                          : AstralithColors.pureWhite,
+                          ? const Color(0xFF15803D)
+                          : const Color(0xFF141416),
                     ),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 9),
           Row(
             children: [
               Expanded(
@@ -896,8 +1418,8 @@ class _InlineQuickLogCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: AstralithColors.pureWhite,
-                    fontSize: 14,
+                    color: Color(0xFF141416),
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -905,24 +1427,25 @@ class _InlineQuickLogCard extends StatelessWidget {
               if (effectiveCard != null) ...[
                 const SizedBox(width: 8),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 120),
+                  constraints: const BoxConstraints(maxWidth: 125),
                   child: GestureDetector(
                     onTap: message.logSaved ? null : onCycleWallet,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
+                        horizontal: 9,
+                        vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.08),
-                        borderRadius: BorderRadius.circular(9),
+                        color: const Color(0xFFFFFFFF),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (brand != null) ...[
                             WalletBrandBadge(brand: brand, size: 15),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 5),
                           ],
                           Flexible(
                             child: Text(
@@ -930,8 +1453,8 @@ class _InlineQuickLogCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: AstralithColors.pureWhite,
-                                fontSize: 11,
+                                color: Color(0xFF18181B),
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -944,13 +1467,13 @@ class _InlineQuickLogCard extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 11),
           if (message.logSaved)
             Container(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: 9),
               decoration: BoxDecoration(
-                color: AstralithColors.vibrantGreen.withOpacity(0.16),
-                borderRadius: BorderRadius.circular(11),
+                color: const Color(0xFFDCFCE7),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -958,15 +1481,15 @@ class _InlineQuickLogCard extends StatelessWidget {
                   const AstralithIcon(
                     AwesomeIcon.tickCircle,
                     size: 16,
-                    color: AstralithColors.vibrantGreen,
+                    color: Color(0xFF15803D),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     isId ? 'Transaksi Tersimpan' : 'Transaction Saved',
                     style: const TextStyle(
-                      color: AstralithColors.vibrantGreen,
+                      color: Color(0xFF15803D),
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
@@ -976,11 +1499,12 @@ class _InlineQuickLogCard extends StatelessWidget {
             ElevatedButton(
               onPressed: isSaving ? null : onConfirm,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AstralithColors.solarYellow,
-                foregroundColor: AstralithColors.obsidianBg,
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                backgroundColor: const Color(0xFF141416),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 11),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
               child: isSaving
@@ -989,14 +1513,14 @@ class _InlineQuickLogCard extends StatelessWidget {
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AstralithColors.obsidianBg,
+                        color: Colors.white,
                       ),
                     )
                   : Text(
                       isId ? 'Simpan Transaksi' : 'Save Transaction',
                       style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
             ),
@@ -1006,84 +1530,10 @@ class _InlineQuickLogCard extends StatelessWidget {
   }
 }
 
-class _ThinkingBubble extends StatelessWidget {
-  const _ThinkingBubble({required this.isId});
-
-  final bool isId;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Row(
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            margin: const EdgeInsets.only(right: 8),
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [
-                  AstralithColors.solarYellow,
-                  AstralithColors.astralViolet,
-                ],
-              ),
-            ),
-            alignment: Alignment.center,
-            child: const AstralithIcon(
-              AwesomeIcon.sparkle,
-              size: 14,
-              color: AstralithColors.obsidianBg,
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1A1B25),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withOpacity(0.08)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(
-                  width: 12,
-                  height: 12,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 1.8,
-                    color: AstralithColors.solarYellow,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  isId ? 'Astra AI sedang menganalisis...' : 'Astra AI thinking...',
-                  style: const TextStyle(
-                    color: AstralithColors.mutedDarkText,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Lightweight markdown renderer supporting **bold** and *italic* cleanly inside chat bubbles.
-class _RichChatText extends StatelessWidget {
-  const _RichChatText({
-    required this.text,
-    required this.baseColor,
-    required this.boldColor,
-  });
+class _RichLightChatText extends StatelessWidget {
+  const _RichLightChatText({required this.text});
 
   final String text;
-  final Color baseColor;
-  final Color boldColor;
 
   @override
   Widget build(BuildContext context) {
@@ -1098,9 +1548,9 @@ class _RichChatText extends StatelessWidget {
         spans.add(
           TextSpan(
             text: m.group(1),
-            style: TextStyle(
-              color: boldColor,
-              fontWeight: FontWeight.w800,
+            style: const TextStyle(
+              color: Color(0xFF09090B),
+              fontWeight: FontWeight.w700,
             ),
           ),
         );
@@ -1108,8 +1558,8 @@ class _RichChatText extends StatelessWidget {
         spans.add(
           TextSpan(
             text: m.group(2),
-            style: TextStyle(
-              color: baseColor.withOpacity(0.86),
+            style: const TextStyle(
+              color: Color(0xFF52525B),
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -1123,14 +1573,104 @@ class _RichChatText extends StatelessWidget {
 
     return RichText(
       text: TextSpan(
-        style: TextStyle(
-          color: baseColor,
-          fontSize: 13.5,
-          height: 1.42,
-          fontWeight: FontWeight.w500,
+        style: const TextStyle(
+          color: Color(0xFF27272A),
+          fontSize: 14.2,
+          height: 1.5,
+          fontWeight: FontWeight.w400,
         ),
         children: spans,
       ),
     );
   }
+}
+
+class _MinimalCrossPainter extends CustomPainter {
+  const _MinimalCrossPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 1.7
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      Offset(2, 2),
+      Offset(size.width - 2, size.height - 2),
+      p,
+    );
+    canvas.drawLine(
+      Offset(size.width - 2, 2),
+      Offset(2, size.height - 2),
+      p,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _MinimalCrossPainter old) => old.color != color;
+}
+
+class _MinimalPlusPainter extends CustomPainter {
+  const _MinimalPlusPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 1.7
+      ..strokeCap = StrokeCap.round;
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    canvas.drawLine(Offset(cx, 1.5), Offset(cx, size.height - 1.5), p);
+    canvas.drawLine(Offset(1.5, cy), Offset(size.width - 1.5, cy), p);
+  }
+
+  @override
+  bool shouldRepaint(covariant _MinimalPlusPainter old) => old.color != color;
+}
+
+class _FourDotsPainter extends CustomPainter {
+  const _FourDotsPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = color;
+    const r = 1.6;
+    canvas.drawCircle(const Offset(3, 3), r, p);
+    canvas.drawCircle(Offset(size.width - 3, 3), r, p);
+    canvas.drawCircle(Offset(3, size.height - 3), r, p);
+    canvas.drawCircle(Offset(size.width - 3, size.height - 3), r, p);
+  }
+
+  @override
+  bool shouldRepaint(covariant _FourDotsPainter old) => old.color != color;
+}
+
+class _SoundwaveBarsPainter extends CustomPainter {
+  const _SoundwaveBarsPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 1.7
+      ..strokeCap = StrokeCap.round;
+    final cy = size.height / 2;
+    final heights = [3.5, 6.0, 4.5, 2.8];
+    final xs = [2.5, 5.5, 8.5, 11.5];
+    for (int i = 0; i < 4; i++) {
+      canvas.drawLine(
+        Offset(xs[i], cy - heights[i]),
+        Offset(xs[i], cy + heights[i]),
+        p,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SoundwaveBarsPainter old) => old.color != color;
 }
