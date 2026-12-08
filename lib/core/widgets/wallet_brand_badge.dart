@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../utils/wallet_brand_registry.dart';
+import 'astralith_icon.dart';
 
 /// Official Payment & Indonesian Financial SVG Logo Badge powered by:
 /// - https://github.com/datatrans/payment-logos (Global wallets & card networks)
@@ -88,11 +89,32 @@ class WalletBrandBadge extends StatelessWidget {
       );
     }
 
-    // 2. Crisp custom vector emblems for Crypto Wallets & additional E-Wallets
+    // 2. Crisp custom vector emblems for Cash, Crypto Wallets & additional E-Wallets
     final bgColor = onColoredSurface
         ? Colors.white.withOpacity(0.20)
-        : brand.primary.withOpacity(0.20);
+        : brand.primary.withOpacity(0.18);
     final fgColor = onColoredSurface ? brand.foreground : brand.primary;
+
+    if (brand.category == WalletBrandCategory.cash) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(size * 0.30),
+          border: Border.all(
+            color: fgColor.withOpacity(0.32),
+            width: 0.9,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: AstralithIcon(
+          AwesomeIcon.money,
+          size: size * 0.56,
+          color: fgColor,
+        ),
+      );
+    }
 
     return Container(
       width: size,

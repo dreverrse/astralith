@@ -33,10 +33,12 @@ class CardsScreen extends ConsumerStatefulWidget {
   const CardsScreen({
     super.key,
     this.addCardKey,
+    this.nfcVaultKey,
     this.glassWalletKey,
   });
 
   final Key? addCardKey;
+  final Key? nfcVaultKey;
   final Key? glassWalletKey;
 
   @override
@@ -220,6 +222,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
 
               // Glass Wallet Quick Bar: NFC Auto-Tracking & QR/Barcode Vault
               Padding(
+                key: widget.nfcVaultKey,
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                 child: Row(
                   children: [
@@ -1574,11 +1577,12 @@ class _AddCardSheet extends ConsumerStatefulWidget {
 
 class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
   final _labelCtrl = TextEditingController();
-  final _balanceCtrl = TextEditingController(text: '500');
-  final _limitCtrl = TextEditingController(text: '400');
-  CardColorTheme _theme = CardColorTheme.purple;
-  int _brandTabIndex = 0; // 0 = E-Wallet, 1 = Crypto, 2 = Bank
+  final _balanceCtrl = TextEditingController();
+  final _limitCtrl = TextEditingController();
+  CardColorTheme _theme = CardColorTheme.green;
+  int _brandTabIndex = 0; // 0 = Cash, 1 = E-Wallet, 2 = Crypto, 3 = Bank
   WalletBrand? _matchedBrand;
+  String? _validationError;
 
   @override
   void initState() {
@@ -1588,11 +1592,27 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
 
   void _onLabelChanged() {
     final next = WalletBrandRegistry.match(_labelCtrl.text);
-    if (next?.id != _matchedBrand?.id) {
-      setState(() => _matchedBrand = next);
-    } else {
-      setState(() {});
-    }
+    setState(() {
+      _matchedBrand = next;
+      if (_validationError != null && _labelCtrl.text.trim().isNotEmpty) {
+        _validationError = null;
+      }
+    });
+  }
+
+  void _selectPresetBrand(WalletBrand b) {
+    AstralithHaptics.light();
+    _labelCtrl.text = b.displayName;
+    _labelCtrl.selection = TextSelection.collapsed(
+      offset: b.displayName.length,
+    );
+    setState(() {
+      _matchedBrand = b;
+      _validationError = null;
+      if (b.category == WalletBrandCategory.cash) {
+        _theme = CardColorTheme.green;
+      }
+    });
   }
 
   @override
@@ -1609,323 +1629,492 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
     final state = ref.watch(astralithProvider).valueOrNull;
     if (state == null) return const SizedBox.shrink();
     final s = state.strings;
+    final isId = state.user.languageCode == 'id';
+    final media = MediaQuery.of(context);
+    final isCompact = media.size.width < 365;
 
     final category = WalletBrandCategory.values[_brandTabIndex];
     final presets = WalletBrandRegistry.byCategory(category);
+    final isCashMode = category == WalletBrandCategory.cash ||
+        _matchedBrand?.category == WalletBrandCategory.cash;
     final previewGrad = _matchedBrand != null
         ? _matchedBrand!.gradient
         : [_theme.primary, _theme.secondary];
     final previewFg = _matchedBrand?.foreground ?? _theme.onCard;
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AstralithColors.pureWhite,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AstralithTheme.sheetRadius),
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 520,
+          maxHeight: media.size.height * 0.90,
         ),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        22,
-        14,
-        22,
-        MediaQuery.of(context).viewInsets.bottom + 28,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCDCE0),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: AstralithColors.pureWhite,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AstralithTheme.sheetRadius),
             ),
-            const SizedBox(height: 16),
-            Text(
-              s.addWallet,
-              style: const TextStyle(
-                color: AstralithColors.expenseInk,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
+          ),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                isCompact ? 16 : 22,
+                12,
+                isCompact ? 16 : 22,
+                media.viewInsets.bottom + 24,
               ),
-            ),
-            const SizedBox(height: 12),
-
-            // Live Auto-Styled Brand Preview Card
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: previewGrad,
-                ),
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x28000000),
-                    blurRadius: 12,
-                    offset: Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (_matchedBrand != null)
-                    WalletBrandBadge(
-                      brand: _matchedBrand!,
-                      size: 38,
-                      onColoredSurface: true,
-                    )
-                  else
-                    Container(
-                      width: 38,
-                      height: 38,
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
                       decoration: BoxDecoration(
-                        color: previewFg.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      alignment: Alignment.center,
-                      child: AstralithIcon(
-                        AwesomeIcon.wallet,
-                        size: 20,
-                        color: previewFg,
+                        color: const Color(0xFFDCDCE0),
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _labelCtrl.text.trim().isEmpty
-                              ? 'GoPay / PayPal / Bitcoin...'
-                              : _labelCtrl.text.trim(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: previewFg,
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w800,
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Header Row with Title & Close Button
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s.addWallet,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AstralithColors.expenseInk,
+                                fontSize: 19.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            Text(
+                              isId
+                                  ? 'Pilih Uang Tunai, E-Wallet, Bank, atau Crypto'
+                                  : 'Choose Cash, E-Wallet, Bank, or Crypto',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AstralithColors.secondaryGray,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Material(
+                        color: AstralithColors.softGrayPill,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () {
+                            AstralithHaptics.light();
+                            Navigator.of(context).pop();
+                          },
+                          child: const SizedBox(
+                            width: 34,
+                            height: 34,
+                            child: Center(
+                              child: AstralithIcon(
+                                AwesomeIcon.closeCircle,
+                                size: 18,
+                                color: AstralithColors.secondaryGray,
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _matchedBrand?.categoryLabel ?? 'ASTRALITH WALLET',
-                          style: TextStyle(
-                            color: previewFg.withOpacity(0.75),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.0,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Live Auto-Styled Brand Preview Card
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isCompact ? 13 : 16,
+                      vertical: 13,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: previewGrad,
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x26000000),
+                          blurRadius: 12,
+                          offset: Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        if (_matchedBrand != null)
+                          WalletBrandBadge(
+                            brand: _matchedBrand!,
+                            size: isCompact ? 34 : 38,
+                            onColoredSurface: true,
+                          )
+                        else
+                          Container(
+                            width: isCompact ? 34 : 38,
+                            height: isCompact ? 34 : 38,
+                            decoration: BoxDecoration(
+                              color: previewFg.withOpacity(0.18),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            alignment: Alignment.center,
+                            child: AstralithIcon(
+                              isCashMode
+                                  ? AwesomeIcon.money
+                                  : AwesomeIcon.wallet,
+                              size: 19,
+                              color: previewFg,
+                            ),
+                          ),
+                        const SizedBox(width: 11),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _labelCtrl.text.trim().isEmpty
+                                    ? (isCashMode
+                                        ? (isId ? 'Uang Tunai' : 'Cash Wallet')
+                                        : 'GoPay / BCA / DANA...')
+                                    : _labelCtrl.text.trim(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: previewFg,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _matchedBrand?.categoryLabel ??
+                                    (isCashMode
+                                        ? (isId
+                                            ? 'UANG TUNAI / CASH'
+                                            : 'PHYSICAL CASH')
+                                        : 'ASTRALITH WALLET'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: previewFg.withOpacity(0.78),
+                                  fontSize: 9.8,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.9,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: previewFg.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            state.displayCurrency,
+                            style: AstralithTheme.numericStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: previewFg,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
+                  const SizedBox(height: 14),
+
+                  // 4-Way Responsive Category Switcher: Tunai | E-Wallet | Crypto | Bank
+                  SmoothSegmentedControl(
+                    isLightSurface: true,
+                    height: 38,
+                    labels: [
+                      isId ? 'Tunai' : 'Cash',
+                      'E-Wallet',
+                      'Crypto',
+                      'Bank',
+                    ],
+                    selectedIndex: _brandTabIndex,
+                    onChanged: (idx) {
+                      AstralithHaptics.light();
+                      setState(() {
+                        _brandTabIndex = idx;
+                        if (idx == 0 && _labelCtrl.text.trim().isEmpty) {
+                          final cashBrand = WalletBrandRegistry.byCategory(
+                            WalletBrandCategory.cash,
+                          ).first;
+                          _labelCtrl.text = isId ? 'Uang Tunai' : 'Cash';
+                          _matchedBrand = cashBrand;
+                          _theme = CardColorTheme.green;
+                        }
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 10),
+
+                  // 1-Tap Horizontal Brand & Cash Presets
+                  SizedBox(
+                    height: 38,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: presets.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (_, idx) {
+                        final b = presets[idx];
+                        final selected = _matchedBrand?.id == b.id;
+                        return GestureDetector(
+                          onTap: () => _selectPresetBrand(b),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: selected
+                                  ? LinearGradient(colors: b.gradient)
+                                  : null,
+                              color: selected
+                                  ? null
+                                  : AstralithColors.softGrayPill,
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                WalletBrandBadge(
+                                  brand: b,
+                                  size: 22,
+                                  onColoredSurface: selected,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  b.displayName,
+                                  style: TextStyle(
+                                    color: selected
+                                        ? b.foreground
+                                        : AstralithColors.expenseInk,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                    decoration: BoxDecoration(
-                      color: previewFg.withOpacity(0.14),
-                      borderRadius: BorderRadius.circular(10),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Card / Cash Label Input
+                  _SheetTextField(
+                    controller: _labelCtrl,
+                    label: isCashMode
+                        ? (isId ? 'Nama Dompet Tunai' : 'Cash Wallet Name')
+                        : s.cardLabel,
+                    hint: isCashMode
+                        ? (isId
+                            ? 'Uang Tunai, Kas Harian, Dompet Saku...'
+                            : 'Cash, Petty Cash, Pocket Money...')
+                        : 'GoPay, BCA, DANA, Mandiri, Bitcoin...',
+                  ),
+                  if (_validationError != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _validationError!,
+                      style: const TextStyle(
+                        color: AstralithColors.errorRed,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+
+                  // Responsive Balance & Monthly Limit Inputs (2-col on normal/wide, stacked on compact)
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final balanceField = _SheetTextField(
+                        controller: _balanceCtrl,
+                        label: '${s.initialBalance} (${state.displayCurrency})',
+                        hint: '0',
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: const [
+                          ThousandsSeparatorInputFormatter(),
+                        ],
+                      );
+                      final limitField = _SheetTextField(
+                        controller: _limitCtrl,
+                        label: isId
+                            ? 'Batas/Bln (opsional)'
+                            : 'Monthly limit (opt.)',
+                        hint: '0',
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: const [
+                          ThousandsSeparatorInputFormatter(),
+                        ],
+                      );
+                      if (constraints.maxWidth >= 340) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: balanceField),
+                            const SizedBox(width: 10),
+                            Expanded(child: limitField),
+                          ],
+                        );
+                      }
+                      return Column(
+                        children: [
+                          balanceField,
+                          const SizedBox(height: 12),
+                          limitField,
+                        ],
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 14),
+                  Text(
+                    s.selectColor,
+                    style: const TextStyle(
+                      color: AstralithColors.secondaryGray,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 12,
+                    runSpacing: 10,
+                    children: CardColorTheme.values.map((theme) {
+                      final selected = _theme == theme;
+                      final circleSize = isCompact ? 40.0 : 44.0;
+                      return GestureDetector(
+                        onTap: () {
+                          AstralithHaptics.light();
+                          setState(() => _theme = theme);
+                        },
+                        child: Container(
+                          width: circleSize,
+                          height: circleSize,
+                          decoration: BoxDecoration(
+                            color: theme.primary,
+                            shape: BoxShape.circle,
+                            border: selected
+                                ? Border.all(
+                                    color: AstralithColors.expenseInk,
+                                    width: 2.8,
+                                  )
+                                : null,
+                          ),
+                          alignment: Alignment.center,
+                          child: selected
+                              ? AstralithIcon(
+                                  AwesomeIcon.tickCircle,
+                                  color: theme.onCard,
+                                  size: 20,
+                                )
+                              : null,
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 20),
+
+                  ElevatedButton(
+                    onPressed: () async {
+                      final rawLabel = _labelCtrl.text.trim();
+                      final label = rawLabel.isEmpty && isCashMode
+                          ? (isId ? 'Uang Tunai' : 'Cash')
+                          : rawLabel;
+                      if (label.isEmpty) {
+                        AstralithHaptics.error();
+                        setState(() {
+                          _validationError = isId
+                              ? 'Masukkan nama dompet atau pilih salah satu preset di atas.'
+                              : 'Enter a wallet name or pick a preset above.';
+                        });
+                        return;
+                      }
+                      final bal = ThousandsSeparatorInputFormatter.parse(
+                            _balanceCtrl.text,
+                          ) ??
+                          0;
+                      final parsedLim = ThousandsSeparatorInputFormatter.parse(
+                        _limitCtrl.text,
+                      );
+                      final lim = (parsedLim != null && parsedLim > 0)
+                          ? parsedLim
+                          : null;
+                      AstralithHaptics.medium();
+                      await ref.read(astralithProvider.notifier).addCard(
+                            label: label,
+                            lastFour: '',
+                            colorTheme: _theme,
+                            initialBalanceDisplayCurrency: bal,
+                            monthlyLimitDisplayCurrency: lim,
+                          );
+                      if (context.mounted) Navigator.of(context).pop();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AstralithColors.expenseInk,
+                      foregroundColor: AstralithColors.pureWhite,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
                     ),
                     child: Text(
-                      state.displayCurrency,
-                      style: AstralithTheme.numericStyle(
-                        fontSize: 11.5,
+                      isCashMode
+                          ? (isId ? 'Simpan Dompet Tunai' : 'Save Cash Wallet')
+                          : s.createWallet,
+                      style: const TextStyle(
+                        fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: previewFg,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 14),
-
-            // Category Switcher (E-Wallet / Crypto / Bank) + 1-Tap Brand Presets
-            SmoothSegmentedControl(
-              isLightSurface: true,
-              height: 38,
-              labels: const ['E-Wallet', 'Crypto', 'Bank'],
-              selectedIndex: _brandTabIndex,
-              onChanged: (idx) => setState(() => _brandTabIndex = idx),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 40,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: presets.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (_, idx) {
-                  final b = presets[idx];
-                  final selected = _matchedBrand?.id == b.id;
-                  return GestureDetector(
-                    onTap: () {
-                      AstralithHaptics.light();
-                      _labelCtrl.text = b.displayName;
-                      _labelCtrl.selection = TextSelection.collapsed(
-                        offset: b.displayName.length,
-                      );
-                      setState(() => _matchedBrand = b);
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: selected
-                            ? LinearGradient(colors: b.gradient)
-                            : null,
-                        color: selected ? null : AstralithColors.softGrayPill,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          WalletBrandBadge(
-                            brand: b,
-                            size: 24,
-                            onColoredSurface: selected,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            b.displayName,
-                            style: TextStyle(
-                              color: selected
-                                  ? b.foreground
-                                  : AstralithColors.expenseInk,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 14),
-            _SheetTextField(
-              controller: _labelCtrl,
-              label: s.cardLabel,
-              hint: 'GoPay, ShopeePay, PayPal, Bitcoin, MetaMask...',
-            ),
-            const SizedBox(height: 12),
-            _SheetTextField(
-              controller: _balanceCtrl,
-              label: '${s.initialBalance} (${state.displayCurrency})',
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: const [
-                ThousandsSeparatorInputFormatter(),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _SheetTextField(
-              controller: _limitCtrl,
-              label: '${s.monthlyBudget} (${state.displayCurrency})',
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: const [
-                ThousandsSeparatorInputFormatter(),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              s.selectColor,
-              style: const TextStyle(
-                color: AstralithColors.secondaryGray,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: CardColorTheme.values.map((theme) {
-                final selected = _theme == theme;
-                return GestureDetector(
-                  onTap: () {
-                    AstralithHaptics.light();
-                    setState(() => _theme = theme);
-                  },
-                  child: Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: theme.primary,
-                      shape: BoxShape.circle,
-                      border: selected
-                          ? Border.all(
-                              color: AstralithColors.expenseInk,
-                              width: 3,
-                            )
-                          : null,
-                    ),
-                    alignment: Alignment.center,
-                    child: selected
-                        ? AstralithIcon(
-                            AwesomeIcon.tickCircle,
-                            color: theme.onCard,
-                            size: 22,
-                          )
-                        : null,
-                  ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 22),
-            ElevatedButton(
-              onPressed: () async {
-                final label = _labelCtrl.text.trim();
-                if (label.isEmpty) {
-                  AstralithHaptics.error();
-                  return;
-                }
-                final bal =
-                    ThousandsSeparatorInputFormatter.parse(_balanceCtrl.text) ??
-                        0;
-                final lim =
-                    ThousandsSeparatorInputFormatter.parse(_limitCtrl.text);
-                AstralithHaptics.medium();
-                await ref.read(astralithProvider.notifier).addCard(
-                      label: label,
-                      lastFour: '',
-                      colorTheme: _theme,
-                      initialBalanceDisplayCurrency: bal,
-                      monthlyLimitDisplayCurrency: lim,
-                    );
-                if (context.mounted) Navigator.of(context).pop();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AstralithColors.expenseInk,
-                foregroundColor: AstralithColors.pureWhite,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
-              child: Text(
-                s.createWallet,
-                style:
-                    const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

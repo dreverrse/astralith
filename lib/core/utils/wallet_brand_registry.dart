@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum WalletBrandCategory { eWallet, crypto, bank }
+enum WalletBrandCategory { cash, eWallet, crypto, bank }
 
 class WalletBrand {
   const WalletBrand({
@@ -33,6 +33,7 @@ class WalletBrand {
   Color get secondary => gradient.last;
 
   String get categoryLabel => switch (category) {
+        WalletBrandCategory.cash => 'UANG TUNAI / CASH',
         WalletBrandCategory.eWallet => 'E-WALLET',
         WalletBrandCategory.crypto => 'CRYPTO WALLET',
         WalletBrandCategory.bank => 'BANK & CARD',
@@ -44,6 +45,44 @@ class WalletBrand {
 /// datatrans/payment-logos and hafidznoor/idn-finlogos.
 abstract final class WalletBrandRegistry {
   static const List<WalletBrand> all = [
+    // ==================== UANG TUNAI / CASH ====================
+    WalletBrand(
+      id: 'cash',
+      displayName: 'Uang Tunai',
+      category: WalletBrandCategory.cash,
+      keywords: ['uang tunai', 'uang cash', 'tunai', 'cash', 'dompet tunai'],
+      gradient: [Color(0xFF14B86E), Color(0xFF0B8A52), Color(0xFF07633B)],
+      foreground: Color(0xFFFFFFFF),
+      monogram: 'CASH',
+    ),
+    WalletBrand(
+      id: 'cash_daily',
+      displayName: 'Kas Harian',
+      category: WalletBrandCategory.cash,
+      keywords: ['kas harian', 'petty cash', 'uang jajan', 'kas'],
+      gradient: [Color(0xFF16A085), Color(0xFF0F766E), Color(0xFF0A4F4A)],
+      foreground: Color(0xFFFFFFFF),
+      monogram: 'KAS',
+    ),
+    WalletBrand(
+      id: 'cash_pocket',
+      displayName: 'Dompet Saku',
+      category: WalletBrandCategory.cash,
+      keywords: ['dompet saku', 'uang saku', 'pocket cash'],
+      gradient: [Color(0xFF22C55E), Color(0xFF15803D), Color(0xFF14532D)],
+      foreground: Color(0xFFFFFFFF),
+      monogram: 'SAKU',
+    ),
+    WalletBrand(
+      id: 'cash_stash',
+      displayName: 'Celengan Cash',
+      category: WalletBrandCategory.cash,
+      keywords: ['celengan cash', 'celengan', 'brankas', 'tabungan cash', 'cash stash'],
+      gradient: [Color(0xFF334155), Color(0xFF1E293B), Color(0xFF0F172A)],
+      foreground: Color(0xFFFFE033),
+      monogram: 'RP',
+    ),
+
     // ==================== E-WALLETS (INDONESIA & GLOBAL) ====================
     WalletBrand(
       id: 'gopay',

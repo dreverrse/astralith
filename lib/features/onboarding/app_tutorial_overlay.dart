@@ -12,6 +12,8 @@ class TutorialTargets {
   final GlobalKey homeTransactionsKey = GlobalKey(debugLabel: 'tut_tx_sheet');
   final GlobalKey dockCardsKey = GlobalKey(debugLabel: 'tut_dock_cards');
   final GlobalKey cardsAddKey = GlobalKey(debugLabel: 'tut_cards_add');
+  final GlobalKey cardsNfcVaultKey =
+      GlobalKey(debugLabel: 'tut_cards_nfc_vault');
   final GlobalKey cardsDeckKey = GlobalKey(debugLabel: 'tut_cards_deck');
   final GlobalKey dockInsightsKey = GlobalKey(debugLabel: 'tut_dock_insights');
   final GlobalKey insightsToolsKey = GlobalKey(debugLabel: 'tut_insights_tools');
@@ -135,14 +137,14 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
         targetKey: t.homeQuickActionsKey,
         icon: AwesomeIcon.edit,
         accent: AstralithColors.solarYellow,
-        areaId: 'Beranda',
-        areaEn: 'Home',
-        titleId: 'Catat & Transfer cepat di sini',
+        areaId: 'Beranda · Catat & Transfer',
+        areaEn: 'Home · Record & Transfer',
+        titleId: 'Catat & Transfer super cepat',
         titleEn: 'Record & transfer in seconds',
         descId:
-            'Ketuk Catat untuk langsung mencatat pengeluaran atau pemasukan, atau Transfer untuk pindah saldo antar dompet & kontak. Ada kalkulator otomatisnya!',
+            'Ketuk Catat untuk transaksi dengan kalkulator bawaan, atau Transfer untuk pindah saldo antar dompet. Pantau juga harga emas, kripto & saham live di ticker atas!',
         descEn:
-            'Tap Record to log expenses or income directly, or Transfer to move money between wallets & contacts. Built-in calculator included!',
+            'Tap Record to log with the built-in calculator, or Transfer between wallets. Track live Gold, Crypto & Stock prices on the ticker above!',
         actionHintId: 'Ketuk area ini untuk lanjut',
         actionHintEn: 'Tap here to continue',
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -155,14 +157,14 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
         accent: AstralithColors.solarYellow,
         areaId: 'Astra AI & Scan Struk',
         areaEn: 'Astra AI & Receipt Scan',
-        titleId: 'Asisten AI & Scan Struk otomatis',
-        titleEn: 'AI Assistant & Auto Receipt Scan',
+        titleId: 'Chat Astra AI & Scan Struk',
+        titleEn: 'Astra AI Chat & Receipt Scan',
         descId:
-            'Ketuk ikon ini untuk membuka Astra AI: konsultasi keuangan, catat lewat chat, atau foto struk belanja otomatis.',
+            'Ketuk ikon ini untuk membuka Astra AI: konsultasi keuangan personal, catat transaksi lewat chat, atau foto struk belanja otomatis langsung di dalam chat.',
         descEn:
-            'Tap this icon to open Astra AI: ask finance insights, log via chat, or scan shopping receipts in-app.',
-        actionHintId: 'Ketuk ikon Astra AI ini',
-        actionHintEn: 'Tap this Astra AI icon',
+            'Tap to open Astra AI: get personal financial advice, log via chat, or scan shopping receipts automatically inside the chat.',
+        actionHintId: 'Ketuk ikon Astra AI',
+        actionHintEn: 'Tap Astra AI icon',
         shape: _SpotlightShape.circle,
         padding: const EdgeInsets.all(8),
         borderRadius: 32,
@@ -172,14 +174,14 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
         targetKey: t.homeTransactionsKey,
         icon: AwesomeIcon.search,
         accent: AstralithColors.skyCyan,
-        areaId: 'Riwayat Transaksi',
-        areaEn: 'Transactions',
-        titleId: 'Tarik & cari riwayat transaksi',
-        titleEn: 'Pull up & search transactions',
+        areaId: 'Riwayat & Peringkat Streak',
+        areaEn: 'Transactions & Cosmic Rank',
+        titleId: 'Riwayat per hari & Streak',
+        titleEn: 'Daily history & Cosmic Streak',
         descId:
-            'Ketuk atau tarik panel putih ini ke atas untuk melihat semua transaksi, memfilter jenisnya, atau mencari nama toko.',
+            'Tarik panel putih ini untuk mencari & filter transaksi yang rapi per tanggal. Catat rutin setiap hari agar Cosmic Rank naik dan bisa dibagikan jadi poster gambar!',
         descEn:
-            'Tap or drag this white sheet up to browse all transactions, filter by type, or search any merchant.',
+            'Pull this white sheet up to search & filter transactions grouped by day. Log daily to climb Cosmic Ranks and share your poster card!',
         actionHintId: 'Ketuk panel ini',
         actionHintEn: 'Tap this bar',
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -192,12 +194,12 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
         accent: AstralithColors.skyCyan,
         areaId: 'Navigasi · Kartu',
         areaEn: 'Dock · Cards',
-        titleId: 'Coba buka tab Kartu sekarang!',
-        titleEn: 'Tap to open Cards tab now!',
+        titleId: 'Buka Glass Wallet sekarang!',
+        titleEn: 'Open Glass Wallet now!',
         descId:
-            'Ketuk ikon Kartu di bawah ini (atau geser layar ke kiri) untuk mengelola semua rekening bank & e-wallet kamu.',
+            'Ketuk ikon Kartu di bawah (atau geser layar ke kiri) untuk mengelola dompet tunai, e-wallet, bank, NFC e-Money & QRIS Vault.',
         descEn:
-            'Tap this Cards icon below (or swipe left) to manage all your bank accounts and e-wallets.',
+            'Tap Cards below (or swipe left) to manage cash wallets, e-wallets, banks, NFC e-Money cards & QRIS Vault.',
         actionHintId: 'Ketuk ikon Kartu!',
         actionHintEn: 'Tap Cards icon!',
         padding: const EdgeInsets.all(6),
@@ -210,16 +212,34 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
         accent: AstralithColors.solarYellow,
         areaId: 'Tambah Dompet',
         areaEn: 'Add Wallet',
-        titleId: 'Tambah bank atau e-wallet baru',
-        titleEn: 'Add any bank or e-wallet',
+        titleId: 'Tambah Tunai, E-Wallet & Bank',
+        titleEn: 'Add Cash, E-Wallet & Bank',
         descId:
-            'Ketuk + Kartu lalu ketik nama seperti GoPay, BCA, DANA, OVO, atau PayPal — logo & warna kartunya otomatis cocok!',
+            'Ketuk + Kartu untuk menambah Uang Tunai (Cash), GoPay, DANA, OVO, BCA, Mandiri, atau Crypto — logo & warna kartunya langsung menyesuaikan otomatis!',
         descEn:
-            'Tap + Add Card and type GoPay, BCA, DANA, or PayPal — official logos and card colors match automatically!',
+            'Tap + Add Card to create Cash wallets, GoPay, DANA, BCA, or Crypto — official logos and card colors match automatically!',
         actionHintId: 'Ketuk + Kartu',
         actionHintEn: 'Tap + Add Card',
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         borderRadius: 26,
+      ),
+      _CoachStep(
+        tabIndex: 2,
+        targetKey: t.cardsNfcVaultKey,
+        icon: AwesomeIcon.wifi,
+        accent: AstralithColors.vibrantGreen,
+        areaId: 'NFC e-Money & QRIS Vault',
+        areaEn: 'NFC & QRIS Vault',
+        titleId: 'Tempel NFC & Buat QRIS Dinamis',
+        titleEn: 'NFC Auto-Track & Dynamic QRIS',
+        descId:
+            'Tempel e-Money, Flazz, BRIZZI, atau TapCash di belakang HP untuk catat pengeluaran otomatis (auto-save 5 detik), atau buat QRIS Dinamis & simpan kartu member di Vault!',
+        descEn:
+            'Tap e-Money, Flazz, BRIZZI, or TapCash on the back of your phone for auto expense logging, or generate Dynamic QRIS & store loyalty cards!',
+        actionHintId: 'Ketuk bar NFC & QRIS',
+        actionHintEn: 'Tap NFC & QRIS bar',
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+        borderRadius: 20,
       ),
       _CoachStep(
         tabIndex: 2,
@@ -228,17 +248,17 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
         accent: AstralithColors.skyCyan,
         areaId: 'Dompet Kaca',
         areaEn: 'Glass Wallet',
-        titleId: 'Ketuk dompet untuk buka semua kartu',
-        titleEn: 'Tap wallet to expand your cards',
+        titleId: 'Ketuk dompet untuk kelola kartu',
+        titleEn: 'Tap wallet to manage cards',
         descId:
-            'Di sini semua kartumu tersimpan rapi. Ketuk dompet kaca untuk melihat detail kartu, atur batas bulanan, atau bekukan kartu.',
+            'Semua kartumu tersimpan rapi di sini. Ketuk dompet kaca untuk melihat detail transaksi per kartu, atur batas bulanan, atau bekukan kartu.',
         descEn:
-            'All your cards live here. Tap the glass wallet to inspect cards, set monthly spending limits, or freeze a card.',
+            'All your cards live here. Tap the glass wallet to inspect card transactions, set monthly budgets, or freeze any card.',
         actionHintId: 'Ketuk dompet kaca',
         actionHintEn: 'Tap glass wallet',
         padding: const EdgeInsets.all(6),
         borderRadius: 28,
-        maxCutoutHeight: 270,
+        maxCutoutHeight: 260,
       ),
       _CoachStep(
         tabIndex: 2,
@@ -250,9 +270,9 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
         titleId: 'Sekarang buka tab Analitik!',
         titleEn: 'Now tap to open Insights!',
         descId:
-            'Ketuk ikon Analitik di pojok kiri dock bawah ini untuk melihat grafik pengeluaran & alat keuangan lengkap.',
+            'Ketuk ikon Analitik di kiri dock bawah untuk melihat grafik pengeluaran, skor kesehatan finansial & alat keuangan lengkap.',
         descEn:
-            'Tap this Insights icon on the left of the bottom dock for spending charts and financial tools.',
+            'Tap Insights on the left of the dock for spending charts, financial health score & smart money tools.',
         actionHintId: 'Ketuk ikon Analitik!',
         actionHintEn: 'Tap Insights icon!',
         padding: const EdgeInsets.all(6),
@@ -263,16 +283,16 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
         targetKey: t.insightsToolsKey,
         icon: AwesomeIcon.sparkle,
         accent: AstralithColors.vibrantGreen,
-        areaId: 'Alat Keuangan',
-        areaEn: 'Financial Tools',
-        titleId: 'Target tabungan, utang & laporan',
-        titleEn: 'Goals, debts & financial reports',
+        areaId: 'Alat Keuangan Lengkap',
+        areaEn: 'Smart Money Tools',
+        titleId: 'Portofolio, Split Bill & Kalender',
+        titleEn: 'Portfolio, Split Bill & Calendar',
         descId:
-            'Kelola Target Tabungan dan Utang & Piutang di sini. Scroll ke bawah untuk Tagihan Berulang, grafik kategori, & ekspor CSV/PDF.',
+            'Kelola Portofolio & Net Worth, Split Bill (kirim tagihan WA), Kalender Arus Kas, Target Tabungan, Utang/Piutang, Tagihan Berulang & ekspor CSV/PDF.',
         descEn:
-            'Manage Savings Goals and Debts & Loans here. Scroll down for Recurring Bills, category charts, & CSV/PDF export.',
-        actionHintId: 'Ketuk kartu alat',
-        actionHintEn: 'Tap tools row',
+            'Access Portfolio & Net Worth, Split Bill, Cashflow Calendar, Savings Goals, Debts, Recurring Bills & CSV/PDF reports.',
+        actionHintId: 'Ketuk area alat ini',
+        actionHintEn: 'Tap tools section',
         padding: const EdgeInsets.all(8),
         borderRadius: 22,
         ensureVerticalVisible: true,
@@ -282,14 +302,14 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
         targetKey: t.homeProfileKey,
         icon: AwesomeIcon.shieldTick,
         accent: AstralithColors.mintEmerald,
-        areaId: 'Profil & Keamanan',
-        areaEn: 'Profile & Security',
-        titleId: 'PIN, backup & putar ulang panduan',
-        titleEn: 'PIN lock, backup & replay guide',
+        areaId: 'Profil, Privasi & Keamanan',
+        areaEn: 'Profile, Privacy & Security',
+        titleId: 'PIN, Mode Privasi & Notifikasi',
+        titleEn: 'PIN, Privacy Mode & Alerts',
         descId:
-            'Terakhir! Ketuk profil di sini kapan saja untuk aktifkan PIN / Sidik Jari, pengingat harian, Cloud Sync, atau ulangi panduan ini.',
+            'Terakhir! Ketuk profil kapan saja untuk aktifkan PIN 6-digit & Sidik Jari, Mode Privasi anti-screenshot, Pengingat Cerdas, Cloud Sync, atau putar ulang panduan ini.',
         descEn:
-            'Last tip! Tap your profile anytime to enable PIN / Biometrics, daily reminders, Cloud Sync, or replay this walkthrough.',
+            'Last tip! Tap your profile anytime for 6-digit PIN & Biometrics, anti-screenshot Privacy Mode, Smart Alerts, Cloud Sync, or to replay this guide.',
         actionHintId: 'Ketuk untuk selesai!',
         actionHintEn: 'Tap to finish!',
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),

@@ -133,216 +133,470 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Container(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF1A1B26), Color(0xFF101118)],
-            ),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border(
-              top: BorderSide(color: Colors.white.withOpacity(0.12)),
-            ),
-          ),
-          padding: EdgeInsets.fromLTRB(
-            20,
-            12,
-            20,
-            MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.white24,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
+        builder: (ctx, setSheetState) {
+          final media = MediaQuery.of(ctx);
+          final isCompact = media.size.width < 365;
+          final rawPayload = payloadCtrl.text.trim();
+          final isValidLive = QrisDynamicConverter.isValidQrisPayload(rawPayload);
+          final detectedInfo = isValidLive
+              ? QrisDynamicConverter.extractMerchantInfo(rawPayload)
+              : null;
+
+          void applyPayload(String raw) {
+            final clean = raw.trim();
+            payloadCtrl.text = clean;
+            payloadCtrl.selection = TextSelection.collapsed(
+              offset: clean.length,
+            );
+            if (QrisDynamicConverter.isValidQrisPayload(clean)) {
+              final info = QrisDynamicConverter.extractMerchantInfo(clean);
+              if (labelCtrl.text.trim().isEmpty) {
+                labelCtrl.text = info.merchantName;
+              }
+              errorMsg = null;
+            }
+            setSheetState(() {});
+          }
+
+          return Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 520,
+                maxHeight: media.size.height * 0.90,
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF1B1C28), Color(0xFF101118)],
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    isId ? 'Tambah QRIS Statis' : 'Add Static QRIS',
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(28)),
+                  border: Border(
+                    top: BorderSide(color: Colors.white.withOpacity(0.14)),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    isId
-                        ? 'Tempel string QRIS statis (000201...) dari aplikasi bank/merchant kamu agar bisa diubah jadi QRIS Dinamis berisi nominal otomatis.'
-                        : 'Paste your static EMVCo QRIS string (000201...) to generate exact-amount dynamic QRIS invoices.',
-                    style: const TextStyle(
-                      color: AstralithColors.mutedDarkText,
-                      fontSize: 12.5,
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      isCompact ? 16 : 20,
+                      12,
+                      isCompact ? 16 : 20,
+                      media.viewInsets.bottom + 24,
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: labelCtrl,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: isId
-                          ? 'Label (mis. QRIS Freelance / Toko)'
-                          : 'Label (e.g. Freelance QRIS)',
-                      hintStyle: const TextStyle(
-                        color: AstralithColors.mutedDarkText,
-                      ),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.06),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: payloadCtrl,
-                    maxLines: 4,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 12.5,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: '00020101021126...',
-                      hintStyle: const TextStyle(
-                        color: AstralithColors.mutedDarkText,
-                      ),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.06),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                  if (errorMsg != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      errorMsg!,
-                      style: const TextStyle(
-                        color: AstralithColors.novaCoral,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 38,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.white24,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Header with Close Button
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    isId
+                                        ? 'Tambah QRIS Statis'
+                                        : 'Add Static QRIS',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AstralithColors.pureWhite,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    isId
+                                        ? 'Tempel kode QRIS untuk ubah ke nominal dinamis.'
+                                        : 'Paste static QRIS string for dynamic invoices.',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AstralithColors.mutedDarkText,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Material(
+                              color: Colors.white.withOpacity(0.08),
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () {
+                                  AstralithHaptics.light();
+                                  Navigator.of(ctx).pop();
+                                },
+                                child: const SizedBox(
+                                  width: 34,
+                                  height: 34,
+                                  child: Center(
+                                    child: AstralithIcon(
+                                      AwesomeIcon.closeCircle,
+                                      size: 18,
+                                      color: AstralithColors.mutedDarkText,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Inline Label + Paste Action Pill above QRIS Text Box
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                isId
+                                    ? 'Kode String QRIS (000201...)'
+                                    : 'QRIS Payload String (000201...)',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AstralithColors.mutedDarkText,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            if (rawPayload.isNotEmpty) ...[
+                              Material(
+                                color: Colors.white.withOpacity(0.07),
+                                borderRadius: BorderRadius.circular(12),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () {
+                                    AstralithHaptics.light();
+                                    payloadCtrl.clear();
+                                    errorMsg = null;
+                                    setSheetState(() {});
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 5,
+                                    ),
+                                    child: Text(
+                                      isId ? 'Hapus' : 'Clear',
+                                      style: const TextStyle(
+                                        color: AstralithColors.mutedDarkText,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                            Material(
+                              color: AstralithColors.skyCyan.withOpacity(0.18),
+                              borderRadius: BorderRadius.circular(12),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () async {
+                                  AstralithHaptics.light();
+                                  final clip =
+                                      await Clipboard.getData('text/plain');
+                                  final txt = clip?.text?.trim() ?? '';
+                                  if (txt.isNotEmpty) {
+                                    applyPayload(txt);
+                                  }
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 11,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: AstralithColors.skyCyan
+                                          .withOpacity(0.40),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const AstralithIcon(
+                                        AwesomeIcon.note,
+                                        size: 13,
+                                        color: AstralithColors.skyCyan,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        isId ? 'Tempel' : 'Paste',
+                                        style: const TextStyle(
+                                          color: AstralithColors.skyCyan,
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+
+                        TextField(
+                          controller: payloadCtrl,
+                          maxLines: 3,
+                          minLines: 3,
+                          onChanged: (_) {
+                            if (QrisDynamicConverter.isValidQrisPayload(
+                              payloadCtrl.text.trim(),
+                            )) {
+                              final info =
+                                  QrisDynamicConverter.extractMerchantInfo(
+                                payloadCtrl.text.trim(),
+                              );
+                              if (labelCtrl.text.trim().isEmpty) {
+                                labelCtrl.text = info.merchantName;
+                              }
+                              errorMsg = null;
+                            }
+                            setSheetState(() {});
+                          },
+                          style: const TextStyle(
+                            color: AstralithColors.pureWhite,
+                            fontSize: 12.5,
+                            height: 1.4,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: '00020101021126...',
+                            hintStyle: TextStyle(
+                              color: Colors.white.withOpacity(0.28),
+                            ),
+                            filled: true,
+                            fillColor: Colors.white.withOpacity(0.06),
+                            contentPadding: const EdgeInsets.all(13),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide(
+                                color: isValidLive
+                                    ? AstralithColors.vibrantGreen
+                                        .withOpacity(0.55)
+                                    : Colors.white.withOpacity(0.09),
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide(
+                                color: isValidLive
+                                    ? AstralithColors.vibrantGreen
+                                    : AstralithColors.solarYellow,
+                                width: 1.3,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+
+                        // Live Detection Status Banner
+                        if (detectedInfo != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 9,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AstralithColors.vibrantGreen
+                                  .withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AstralithColors.vibrantGreen
+                                    .withOpacity(0.35),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const AstralithIcon(
+                                  AwesomeIcon.tickCircle,
+                                  size: 16,
+                                  color: AstralithColors.vibrantGreen,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '${detectedInfo.merchantName} · ${detectedInfo.city}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AstralithColors.vibrantGreen,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (errorMsg != null)
+                          Text(
+                            errorMsg!,
+                            style: const TextStyle(
+                              color: AstralithColors.novaCoral,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          )
+                        else
+                          Text(
+                            isId
+                                ? 'Tip: Salin teks QRIS statis dari GoPay Merchant, DANA Bisnis, atau m-Banking lalu ketuk Tempel.'
+                                : 'Tip: Copy your static EMVCo QRIS text from your merchant app and tap Paste.',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.45),
+                              fontSize: 11.5,
+                              height: 1.35,
+                            ),
+                          ),
+
+                        const SizedBox(height: 12),
+
+                        // Optional Custom Label Field
+                        Text(
+                          isId ? 'Nama / Label QRIS' : 'QRIS Profile Label',
+                          style: const TextStyle(
+                            color: AstralithColors.mutedDarkText,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: labelCtrl,
+                          style: const TextStyle(
+                            color: AstralithColors.pureWhite,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: isId
+                                ? 'Mis. QRIS Freelance / Toko Saya'
+                                : 'e.g. Freelance QRIS / My Shop',
+                            hintStyle: TextStyle(
+                              color: Colors.white.withOpacity(0.32),
+                            ),
+                            filled: true,
+                            fillColor: Colors.white.withOpacity(0.06),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 13,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        ElevatedButton(
                           onPressed: () async {
-                            final clip = await Clipboard.getData('text/plain');
-                            if (clip?.text != null) {
-                              payloadCtrl.text = clip!.text!.trim();
+                            final raw = payloadCtrl.text.trim();
+                            if (!QrisDynamicConverter.isValidQrisPayload(raw)) {
+                              AstralithHaptics.error();
+                              setSheetState(() {
+                                errorMsg = isId
+                                    ? 'Format QRIS tidak valid. Pastikan dimulai dengan 000201.'
+                                    : 'Invalid EMVCo QRIS string. Must start with 000201.';
+                              });
+                              return;
                             }
+                            final info =
+                                QrisDynamicConverter.extractMerchantInfo(raw);
+                            final item = SavedQrisProfile(
+                              id: 'qris_${DateTime.now().millisecondsSinceEpoch}',
+                              label: labelCtrl.text.trim().isEmpty
+                                  ? info.merchantName
+                                  : labelCtrl.text.trim(),
+                              merchantName: info.merchantName,
+                              city: info.city,
+                              rawStaticPayload: raw,
+                            );
+                            final updated = [item, ..._qrisProfiles];
+                            await QrVaultService.instance
+                                .saveQrisProfiles(updated);
+                            if (!mounted) return;
+                            setState(() {
+                              _qrisProfiles = updated;
+                              _selectedQrisId = item.id;
+                            });
+                            AstralithHaptics.success();
+                            if (ctx.mounted) Navigator.of(ctx).pop();
                           },
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AstralithColors.skyCyan,
-                            side: BorderSide(
-                              color: AstralithColors.skyCyan.withOpacity(0.35),
-                            ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AstralithColors.solarYellow,
+                            foregroundColor: AstralithColors.obsidianBg,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(18),
                             ),
                           ),
-                          child: Text(isId ? 'Tempel Clipboard' : 'Paste'),
+                          child: Text(
+                            isId ? 'Simpan ke Vault' : 'Save to Vault',
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton(
+                        const SizedBox(height: 6),
+                        TextButton(
                           onPressed: () {
-                            payloadCtrl.text =
-                                '00020101021126570011ID.DANA.WWW011893600915300000000102090000000010303UMI51440014ID.CO.QRIS.WWW0215ID10200000000010303UMI5204549953033605802ID5914ASTRALITH STUDIO6007JAKARTA6105121906304B1A2';
-                            if (labelCtrl.text.isEmpty) {
-                              labelCtrl.text = 'Demo QRIS Studio';
-                            }
+                            AstralithHaptics.light();
+                            applyPayload(
+                              '00020101021126570011ID.DANA.WWW011893600915300000000102090000000010303UMI51440014ID.CO.QRIS.WWW0215ID10200000000010303UMI5204549953033605802ID5914ASTRALITH STUDIO6007JAKARTA6105121906304B1A2',
+                            );
+                            labelCtrl.text = 'Demo QRIS Studio';
+                            setSheetState(() {});
                           },
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AstralithColors.solarYellow,
-                            side: BorderSide(
-                              color:
-                                  AstralithColors.solarYellow.withOpacity(0.35),
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                          child: Text(
+                            isId
+                                ? 'Coba pakai contoh QRIS demo'
+                                : 'Try with a sample demo QRIS',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.55),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          child: Text(isId ? 'Isi Contoh' : 'Use Sample'),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  ElevatedButton(
-                    onPressed: () async {
-                      final raw = payloadCtrl.text.trim();
-                      if (!QrisDynamicConverter.isValidQrisPayload(raw)) {
-                        setSheetState(() {
-                          errorMsg = isId
-                              ? 'Format QRIS tidak valid. Pastikan dimulai dengan 000201.'
-                              : 'Invalid EMVCo QRIS string. Must start with 000201.';
-                        });
-                        return;
-                      }
-                      final info =
-                          QrisDynamicConverter.extractMerchantInfo(raw);
-                      final item = SavedQrisProfile(
-                        id: 'qris_${DateTime.now().millisecondsSinceEpoch}',
-                        label: labelCtrl.text.trim().isEmpty
-                            ? info.merchantName
-                            : labelCtrl.text.trim(),
-                        merchantName: info.merchantName,
-                        city: info.city,
-                        rawStaticPayload: raw,
-                      );
-                      final updated = [item, ..._qrisProfiles];
-                      await QrVaultService.instance.saveQrisProfiles(updated);
-                      if (!mounted) return;
-                      setState(() {
-                        _qrisProfiles = updated;
-                        _selectedQrisId = item.id;
-                      });
-                      AstralithHaptics.success();
-                      if (ctx.mounted) Navigator.of(ctx).pop();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AstralithColors.solarYellow,
-                      foregroundColor: AstralithColors.obsidianBg,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                    ),
-                    child: Text(
-                      isId ? 'Simpan ke Vault' : 'Save to Vault',
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
     labelCtrl.dispose();
@@ -1014,10 +1268,16 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 30),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final qrSize = (constraints.maxWidth * 0.56).clamp(164.0, 215.0);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
           if (_qrisProfiles.length > 1) ...[
             SizedBox(
               height: 36,
@@ -1223,12 +1483,12 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                         errorCorrectLevel: BarcodeQRCorrectionLevel.medium,
                       ),
                       data: dynamicPayload,
-                      width: 210,
-                      height: 210,
-                      errorBuilder: (context, error) => const SizedBox(
-                        width: 210,
-                        height: 210,
-                        child: Center(
+                      width: qrSize,
+                      height: qrSize,
+                      errorBuilder: (context, error) => SizedBox(
+                        width: qrSize,
+                        height: qrSize,
+                        child: const Center(
                           child: Text(
                             'Invalid QRIS',
                             style: TextStyle(color: Colors.black87),
@@ -1277,7 +1537,6 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
           Row(
             children: [
               Expanded(
-                flex: 3,
                 child: ElevatedButton(
                   onPressed: _sharingPoster
                       ? null
@@ -1290,52 +1549,108 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                       borderRadius: BorderRadius.circular(18),
                     ),
                   ),
-                  child: Text(
-                    _sharingPoster
-                        ? (isId ? 'Membuat PNG...' : 'Exporting...')
-                        : (isId ? 'Bagikan Gambar QRIS' : 'Share QRIS Image'),
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _sharingPoster
+                          ? (isId ? 'Membuat PNG...' : 'Exporting...')
+                          : (isId ? 'Bagikan Gambar QRIS' : 'Share QRIS Image'),
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: OutlinedButton(
-                  onPressed: () async {
-                    final updated = _qrisProfiles
-                        .where((e) => e.id != activeQris.id)
-                        .toList();
-                    await QrVaultService.instance.saveQrisProfiles(updated);
-                    if (!mounted) return;
-                    setState(() {
-                      _qrisProfiles = updated;
-                      _selectedQrisId =
-                          updated.isNotEmpty ? updated.first.id : null;
-                    });
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AstralithColors.novaCoral,
-                    side: BorderSide(
-                      color: AstralithColors.novaCoral.withOpacity(0.40),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
+              Tooltip(
+                message: isId ? 'Salin Payload QRIS' : 'Copy QRIS Payload',
+                child: Material(
+                  color: const Color(0xFF1A1B26),
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () {
+                      Clipboard.setData(ClipboardData(text: dynamicPayload));
+                      AstralithHaptics.light();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          behavior: SnackBarBehavior.floating,
+                          duration: const Duration(seconds: 2),
+                          content: Text(
+                            isId
+                                ? 'Kode QRIS disalin ke clipboard'
+                                : 'QRIS payload copied',
+                          ),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.14),
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: const AstralithIcon(
+                        AwesomeIcon.note,
+                        size: 18,
+                        color: AstralithColors.pureWhite,
+                      ),
                     ),
                   ),
-                  child: Text(
-                    isId ? 'Hapus' : 'Delete',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: isId ? 'Hapus QRIS' : 'Delete QRIS',
+                child: Material(
+                  color: AstralithColors.novaCoral.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () async {
+                      final updated = _qrisProfiles
+                          .where((e) => e.id != activeQris.id)
+                          .toList();
+                      await QrVaultService.instance.saveQrisProfiles(updated);
+                      if (!mounted) return;
+                      setState(() {
+                        _qrisProfiles = updated;
+                        _selectedQrisId =
+                            updated.isNotEmpty ? updated.first.id : null;
+                      });
+                    },
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AstralithColors.novaCoral.withOpacity(0.35),
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: const AstralithIcon(
+                        AwesomeIcon.trash,
+                        size: 18,
+                        color: AstralithColors.novaCoral,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-        ],
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }

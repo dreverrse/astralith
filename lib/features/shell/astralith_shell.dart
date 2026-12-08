@@ -307,6 +307,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                       _KeepAliveTab(
                         child: CardsScreen(
                           addCardKey: _tutorialTargets.cardsAddKey,
+                          nfcVaultKey: _tutorialTargets.cardsNfcVaultKey,
                           glassWalletKey: _tutorialTargets.cardsDeckKey,
                         ),
                       ),
