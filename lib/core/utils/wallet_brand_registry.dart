@@ -736,11 +736,30 @@ abstract final class WalletBrandRegistry {
     final normalized = label.trim().toLowerCase();
     if (normalized.isEmpty) return null;
 
+    // Pass 1: match specific E-Wallet, Crypto, and Bank brands first
+    // (so labels like "OVO Cash" or "Cash App" resolve to OVO / Cash App, not generic Cash).
+    final specific = _matchFrom(
+      normalized,
+      all.where((b) => b.category != WalletBrandCategory.cash),
+    );
+    if (specific != null) return specific;
+
+    // Pass 2: match physical Cash / Tunai wallets
+    return _matchFrom(
+      normalized,
+      all.where((b) => b.category == WalletBrandCategory.cash),
+    );
+  }
+
+  static WalletBrand? _matchFrom(
+    String normalized,
+    Iterable<WalletBrand> candidates,
+  ) {
     WalletBrand? bestBrand;
     int bestLen = -1;
     int bestIndex = 1 << 30;
 
-    for (final brand in all) {
+    for (final brand in candidates) {
       for (final kw in brand.keywords) {
         int matchIdx = -1;
         if (kw.length <= 3) {

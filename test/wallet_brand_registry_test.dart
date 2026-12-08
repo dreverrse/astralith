@@ -8,6 +8,9 @@ void main() {
       expect(WalletBrandRegistry.match('My ShopeePay')?.id, 'shopeepay');
       expect(WalletBrandRegistry.match('DANA Wallet')?.id, 'dana');
       expect(WalletBrandRegistry.match('OVO Cash')?.id, 'ovo');
+      expect(WalletBrandRegistry.match('Uang Tunai')?.id, 'cash');
+      expect(WalletBrandRegistry.match('Cash')?.id, 'cash');
+      expect(WalletBrandRegistry.match('Kas Harian')?.id, 'cash_daily');
       expect(WalletBrandRegistry.match('PayPal Business')?.id, 'paypal');
       expect(WalletBrandRegistry.match('Wise USD')?.id, 'wise');
       expect(WalletBrandRegistry.match('Revolut Metal')?.id, 'revolut');
