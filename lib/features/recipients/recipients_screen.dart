@@ -108,6 +108,8 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
     }).toList();
 
     final p = AstralithPalette.of(context);
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final collapseTopSection = _showSearch || keyboardOpen;
     return Scaffold(
       backgroundColor: p.bg,
       body: SafeArea(
@@ -117,7 +119,7 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
           children: [
             // 1. Header: Back + "Transfer" (left), pill "Add" (right)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 20, 14),
+              padding: const EdgeInsets.fromLTRB(16, 10, 20, 10),
               child: Row(
                 children: [
                   GestureDetector(
@@ -183,124 +185,141 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
               ),
             ),
 
-            // 2. Focused Transfer Context Banner (Own Wallets & Contacts)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                padding: const EdgeInsets.all(15),
-                decoration: BoxDecoration(
-                  color: p.surface,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: p.border),
-                  boxShadow: p.cardShadow,
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
+            // 2. Collapsible Transfer Context Banner + Frequent Contacts Grid
+            // Automatically collapses when Search is open or keyboard appears so
+            // the Search TextField & results ALWAYS stay clearly visible above the keyboard!
+            AnimatedCrossFade(
+              duration: const Duration(milliseconds: 220),
+              sizeCurve: Curves.easeOutCubic,
+              crossFadeState: collapseTopSection
+                  ? CrossFadeState.showSecond
+                  : CrossFadeState.showFirst,
+              secondChild: const SizedBox.shrink(),
+              firstChild: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Container(
+                      padding: const EdgeInsets.all(15),
                       decoration: BoxDecoration(
-                        color: AstralithColors.skyCyan.withOpacity(0.16),
-                        shape: BoxShape.circle,
+                        color: p.surface,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: p.border),
+                        boxShadow: p.cardShadow,
                       ),
-                      alignment: Alignment.center,
-                      child: const AstralithIcon(
-                        AwesomeIcon.swap,
-                        size: 21,
-                        color: AstralithColors.skyCyan,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          Text(
-                            s.transferHeroTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: p.ink,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: AstralithColors.skyCyan.withOpacity(0.16),
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: const AstralithIcon(
+                              AwesomeIcon.swap,
+                              size: 21,
+                              color: AstralithColors.skyCyan,
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            s.transferHeroSub,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: p.inkSecondary,
-                              fontSize: 12,
-                              height: 1.3,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  s.transferHeroTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: p.ink,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  s.transferHeroSub,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: p.inkSecondary,
+                                    fontSize: 12,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ),
+
+                  // 2b. User's own saved frequent contacts (high-contrast in Light & Dark!)
+                  if (frequent.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: frequent.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 1.0,
+                        ),
+                        itemBuilder: (context, index) {
+                          final rec = frequent[index];
+                          return GestureDetector(
+                            onTap: () => _openSendRequestSheet(rec),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(2.5),
+                                  decoration: BoxDecoration(
+                                    color: p.surface,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: rec.colorTheme.primary
+                                          .withOpacity(0.85),
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: MerchantAvatar(
+                                    name: rec.name,
+                                    size: 50,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  rec.firstName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: p.ink,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ],
-                ),
+
+                  const SizedBox(height: 14),
+                ],
               ),
             ),
-
-            // 2b. User's own saved frequent contacts (only shown if user actually added some!)
-            if (frequent.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: frequent.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 1.0,
-                  ),
-                  itemBuilder: (context, index) {
-                    final rec = frequent[index];
-                    return GestureDetector(
-                      onTap: () => _openSendRequestSheet(rec),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(2.5),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: rec.colorTheme.primary.withOpacity(0.85),
-                                width: 2,
-                              ),
-                            ),
-                            child: MerchantAvatar(
-                              name: rec.name,
-                              size: 50,
-                              backgroundColor: p.surfaceElevated,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            rec.firstName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: p.ink,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-
-            const SizedBox(height: 16),
 
             // 3. All Contacts / My Accounts Pure-White Bottom Sheet
             Expanded(
@@ -1138,24 +1157,28 @@ class _PhoneContactsSyncSheetState
     final allVisibleSelected = unsyncedVisible.isNotEmpty &&
         unsyncedVisible.every((c) => _selectedKeys.contains(c.uniqueKey));
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.84,
-      ),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AstralithTheme.sheetRadius),
-        ),
-        border: Border(top: BorderSide(color: p.borderStrong)),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        20,
-        12,
-        20,
-        MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: Column(
+    final mq = MediaQuery.of(context);
+    final bottomInset = mq.viewInsets.bottom;
+    final maxH = (mq.size.height - bottomInset - mq.padding.top - 24)
+        .clamp(280.0, mq.size.height * 0.86);
+
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 140),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Container(
+          constraints: BoxConstraints(maxHeight: maxH),
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AstralithTheme.sheetRadius),
+            ),
+            border: Border(top: BorderSide(color: p.borderStrong)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1549,6 +1572,8 @@ class _PhoneContactsSyncSheetState
           ],
         ],
       ),
+    ),
+    ),
     );
   }
 }

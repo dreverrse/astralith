@@ -266,14 +266,16 @@ class MerchantAvatar extends StatelessWidget {
 
   static Color tintForName(String name) {
     const palette = [
-      Color(0xFF1C1C1E),
-      Color(0xFF2C2C2E),
-      Color(0xFF1D3557),
-      Color(0xFF2A4D3E),
-      Color(0xFF4A2C40),
-      Color(0xFF3E3122),
+      Color(0xFF2563EB), // Royal Blue
+      Color(0xFF7C3AED), // Vivid Violet
+      Color(0xFF0D9488), // Deep Teal
+      Color(0xFFD97706), // Warm Amber
+      Color(0xFFDB2777), // Vibrant Rose
+      Color(0xFF059669), // Emerald Green
+      Color(0xFF4F46E5), // Indigo
+      Color(0xFFE11D48), // Crimson
     ];
-    final hash = name.codeUnits.fold<int>(0, (acc, c) => acc + c);
+    final hash = name.codeUnits.fold<int>(0, (acc, c) => (acc * 31 + c) & 0x7FFFFFFF);
     return palette[hash % palette.length];
   }
 
@@ -293,11 +295,15 @@ class MerchantAvatar extends StatelessWidget {
             ? visual.color.withOpacity(p.isDark ? 0.20 : 0.14)
             : tintForName(name));
     final fg = foregroundColor ??
-        (visual != null ? visual.color : AstralithColors.pureWhite);
+        (visual != null
+            ? visual.color
+            : (bg.computeLuminance() > 0.55
+                ? AstralithColors.obsidianBg
+                : AstralithColors.pureWhite));
     final effectiveBorder = borderColor ??
         (visual != null
             ? visual.color.withOpacity(p.isDark ? 0.34 : 0.24)
-            : null);
+            : p.border);
 
     return SizedBox(
       width: size,
