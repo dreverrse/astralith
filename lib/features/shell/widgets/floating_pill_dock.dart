@@ -1,13 +1,15 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../core/theme/astralith_colors.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/astralith_icon.dart';
 import '../../../core/widgets/spring_pressable.dart';
 
-/// Ultra-fast 120 FPS Split Glass Bottom Dock (Opsi A):
+/// Ultra-fast 120 FPS Adaptive Frosted Glass Bottom Dock:
+/// - Dark Mode: True Dark Blur Glassmorphism (smoky frosted dark glass + specular hairline)
+/// - Light Mode: Airy Light Frosted Glass (milky translucent blur + soft shadow)
 /// - Left: Symmetric 3-tab frosted pill (Insights · Home · Wallet) with continuous sliding pill
-/// - Right: Dedicated circular Astra AI logo button in thumb reach (tap = Astra AI, long-press = Quick Hub)
-/// Adapts seamlessly to True OLED Dark & crisp Light Mode.
+/// - Right: Dedicated circular Astra AI button framed in a matching frosted glass ring
 class FloatingPillDock extends StatelessWidget {
   const FloatingPillDock({
     super.key,
@@ -40,6 +42,30 @@ class FloatingPillDock extends StatelessWidget {
     final pos = (pagePosition ?? activeIndex.toDouble()).clamp(0.0, 2.0);
     final pillLeft = pos * (_itemWidth + _itemGap);
 
+    final glassGradient = p.isDark
+        ? const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xA61E1E24), Color(0xC20D0D11)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xCCFFFFFF), Color(0xB3EEF0F5)],
+          );
+    final glassBorder = p.isDark
+        ? Colors.white.withOpacity(0.17)
+        : Colors.black.withOpacity(0.08);
+    final glassShadow = [
+      BoxShadow(
+        color: p.isDark
+            ? const Color(0x88000000)
+            : const Color(0x1E000000),
+        blurRadius: 26,
+        offset: const Offset(0, 10),
+      ),
+    ];
+
     return RepaintBoundary(
       child: SafeArea(
         top: false,
@@ -48,91 +74,100 @@ class FloatingPillDock extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // 1. Symmetric 3-Tab Frosted Pill
-              Container(
-                height: 60,
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+              // 1. Symmetric 3-Tab Adaptive Frosted Blur Glass Pill
+              DecoratedBox(
                 decoration: BoxDecoration(
-                  color: p.dockBg,
                   borderRadius: BorderRadius.circular(34),
-                  border: Border.all(
-                    color: p.dockBorder,
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: p.isDark
-                          ? const Color(0x88000000)
-                          : const Color(0x1C000000),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+                  boxShadow: glassShadow,
                 ),
-                child: SizedBox(
-                  width: (_itemWidth * 3) + (_itemGap * 2),
-                  height: _itemHeight,
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        left: pillLeft,
-                        top: 0,
-                        bottom: 0,
-                        width: _itemWidth,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: p.pillActiveBg,
-                            borderRadius: const BorderRadius.all(
-                              Radius.circular(24),
-                            ),
-                          ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(34),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                    child: Container(
+                      height: 60,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: glassGradient,
+                        borderRadius: BorderRadius.circular(34),
+                        border: Border.all(
+                          color: glassBorder,
+                          width: 1.0,
                         ),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _DockIcon(
-                            key: insightsTabKey,
-                            activeIcon: AwesomeIcon.insights,
-                            inactiveIcon: AwesomeIcon.insightsLinear,
-                            proximity: (1.0 - (pos - 0.0).abs()).clamp(0.0, 1.0),
-                            palette: p,
-                            onTap: () {
-                              AstralithHaptics.light();
-                              onSelect(0);
-                            },
-                          ),
-                          const SizedBox(width: _itemGap),
-                          _DockIcon(
-                            activeIcon: AwesomeIcon.home,
-                            inactiveIcon: AwesomeIcon.homeLinear,
-                            proximity: (1.0 - (pos - 1.0).abs()).clamp(0.0, 1.0),
-                            palette: p,
-                            onTap: () {
-                              AstralithHaptics.light();
-                              onSelect(1);
-                            },
-                          ),
-                          const SizedBox(width: _itemGap),
-                          _DockIcon(
-                            key: cardsTabKey,
-                            activeIcon: AwesomeIcon.cards,
-                            inactiveIcon: AwesomeIcon.cardsLinear,
-                            proximity: (1.0 - (pos - 2.0).abs()).clamp(0.0, 1.0),
-                            palette: p,
-                            onTap: () {
-                              AstralithHaptics.light();
-                              onSelect(2);
-                            },
-                          ),
-                        ],
+                      child: SizedBox(
+                        width: (_itemWidth * 3) + (_itemGap * 2),
+                        height: _itemHeight,
+                        child: Stack(
+                          children: [
+                            Positioned(
+                              left: pillLeft,
+                              top: 0,
+                              bottom: 0,
+                              width: _itemWidth,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: p.pillActiveBg,
+                                  borderRadius: const BorderRadius.all(
+                                    Radius.circular(24),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _DockIcon(
+                                  key: insightsTabKey,
+                                  activeIcon: AwesomeIcon.insights,
+                                  inactiveIcon: AwesomeIcon.insightsLinear,
+                                  proximity: (1.0 - (pos - 0.0).abs())
+                                      .clamp(0.0, 1.0),
+                                  palette: p,
+                                  onTap: () {
+                                    AstralithHaptics.light();
+                                    onSelect(0);
+                                  },
+                                ),
+                                const SizedBox(width: _itemGap),
+                                _DockIcon(
+                                  activeIcon: AwesomeIcon.home,
+                                  inactiveIcon: AwesomeIcon.homeLinear,
+                                  proximity: (1.0 - (pos - 1.0).abs())
+                                      .clamp(0.0, 1.0),
+                                  palette: p,
+                                  onTap: () {
+                                    AstralithHaptics.light();
+                                    onSelect(1);
+                                  },
+                                ),
+                                const SizedBox(width: _itemGap),
+                                _DockIcon(
+                                  key: cardsTabKey,
+                                  activeIcon: AwesomeIcon.cards,
+                                  inactiveIcon: AwesomeIcon.cardsLinear,
+                                  proximity: (1.0 - (pos - 2.0).abs())
+                                      .clamp(0.0, 1.0),
+                                  palette: p,
+                                  onTap: () {
+                                    AstralithHaptics.light();
+                                    onSelect(2);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
 
-              // 2. Dedicated Split Astra AI Logo Button (tap = Astra AI, long-press = Quick Actions)
+              // 2. Dedicated Split Astra AI Button in Matching Frosted Glass Ring
               if (onQuickAction != null) ...[
                 const SizedBox(width: 12),
                 Tooltip(
@@ -150,34 +185,35 @@ class FloatingPillDock extends StatelessWidget {
                         AstralithHaptics.light();
                         onQuickAction!();
                       },
-                      child: Container(
+                      child: DecoratedBox(
                         key: quickActionKey,
-                        width: 60,
-                        height: 60,
                         decoration: BoxDecoration(
-                          color: Colors.black,
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color: p.isDark
-                                ? Colors.white.withOpacity(0.24)
-                                : Colors.black.withOpacity(0.16),
-                            width: 1.2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: p.isDark
-                                  ? const Color(0x99000000)
-                                  : const Color(0x28000000),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
+                          boxShadow: glassShadow,
                         ),
                         child: ClipOval(
-                          child: Image.asset(
-                            'assets/images/astra_ai_icon.jpg',
-                            fit: BoxFit.cover,
-                            filterQuality: FilterQuality.high,
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                            child: Container(
+                              width: 60,
+                              height: 60,
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                gradient: glassGradient,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: glassBorder,
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: ClipOval(
+                                child: Image.asset(
+                                  'assets/images/astra_ai_icon.jpg',
+                                  fit: BoxFit.cover,
+                                  filterQuality: FilterQuality.high,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),

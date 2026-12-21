@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1094,93 +1095,52 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
         : (chatState.activeTitle ?? 'Astra AI');
     final greetingText = _currentGreeting(isId: isId, firstName: firstName);
 
+    final glassBarGradient = p.isDark
+        ? const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xA61A1A20), Color(0xC00D0D11)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xD2FFFFFF), Color(0xB8F1F2F6)],
+          );
+    final glassBorderColor = p.isDark
+        ? Colors.white.withOpacity(0.15)
+        : Colors.black.withOpacity(0.08);
+    final glassShadow = [
+      BoxShadow(
+        color: p.isDark
+            ? const Color(0x88000000)
+            : const Color(0x1B000000),
+        blurRadius: 24,
+        offset: const Offset(0, 8),
+      ),
+    ];
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: p.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: p.bg,
         resizeToAvoidBottomInset: true,
         body: SafeArea(
-          child: Column(
+          child: Stack(
             children: [
-              // 1. Ultra-Clean Minimal Top Bar: [←]   Title   [New Chat] [History]
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                child: Row(
-                  children: [
-                    _DarkCircleIconButton(
-                      tooltip: isId ? 'Kembali' : 'Back',
-                      onTap: () {
-                        AstralithHaptics.light();
-                        Navigator.of(context).pop();
-                      },
-                      child: AstralithIcon(
-                        AwesomeIcon.arrowLeft,
-                        size: 18,
-                        color: p.ink,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        headerTitle,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AstralithTheme.displayStyle(
-                          color: p.ink,
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    _DarkCircleIconButton(
-                      tooltip: isId ? 'Chat Baru' : 'New Chat',
-                      onTap: () {
-                        AstralithHaptics.light();
-                        ref
-                            .read(astraAiChatProvider.notifier)
-                            .startNewChat(isId: isId);
-                        setState(() {
-                          _greetingIndex =
-                              _pickNextGreetingIndex(_greetingIndex);
-                          _activeSuggestions = _pickRandomSuggestions(
-                            avoid: _activeSuggestions,
-                          );
-                        });
-                      },
-                      child: AstralithIcon(
-                        AwesomeIcon.chatNew,
-                        size: 17,
-                        color: p.ink,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    _DarkCircleIconButton(
-                      tooltip: isId ? 'Riwayat Chat' : 'Chat History',
-                      onTap: () => _openHistorySheet(isId: isId),
-                      child: AstralithIcon(
-                        AwesomeIcon.historyClock,
-                        size: 17.5,
-                        color: p.ink,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // 2. Main Body: Ultra-Clean Welcome OR Active Chat
-              Expanded(
+              // 1. Scrollable Welcome OR Active Chat (flows smoothly behind blurred top & bottom glass bars)
+              Positioned.fill(
                 child: messages.isEmpty && !_isThinking
                     ? LayoutBuilder(
                         builder: (context, constraints) {
                           return SingleChildScrollView(
                             physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.symmetric(horizontal: 22),
+                            padding: const EdgeInsets.fromLTRB(22, 68, 22, 82),
                             child: ConstrainedBox(
                               constraints: BoxConstraints(
-                                minHeight: constraints.maxHeight,
+                                minHeight: math.max(
+                                  0,
+                                  constraints.maxHeight - 150,
+                                ),
                               ),
                               child: Column(
                                 mainAxisAlignment:
@@ -1273,7 +1233,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                   Padding(
                                     padding: const EdgeInsets.only(
                                       top: 24,
-                                      bottom: 12,
+                                      bottom: 6,
                                     ),
                                     child: Column(
                                       crossAxisAlignment:
@@ -1319,7 +1279,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                     : ListView.builder(
                         controller: _scrollCtrl,
                         physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
+                        padding: const EdgeInsets.fromLTRB(18, 72, 18, 92),
                         itemCount: messages.length + (_isThinking ? 1 : 0),
                         itemBuilder: (context, idx) {
                           if (_isThinking && idx == messages.length) {
@@ -1406,131 +1366,251 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                       ),
               ),
 
-              // 3. Clean Floating Pill Composer Bar
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-                child: Container(
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: p.surface,
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(color: p.border, width: 1.0),
-                    boxShadow: p.cardShadow,
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 7),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      // Scan Struk button (clean monochrome neutral)
-                      Tooltip(
-                        message: isId ? 'Scan Struk' : 'Scan Receipt',
-                        child: Material(
-                          color: p.surfaceElevated,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () => _openScanReceipt(
-                              appState.user.languageCode,
+              // 2. Floating Adaptive Blur Glassmorph Top Navigation Bar
+              Positioned(
+                top: 8,
+                left: 14,
+                right: 14,
+                child: RepaintBoundary(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      boxShadow: glassShadow,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(28),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                        child: Container(
+                          height: 52,
+                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          decoration: BoxDecoration(
+                            gradient: glassBarGradient,
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(
+                              color: glassBorderColor,
+                              width: 1.0,
                             ),
-                            child: SizedBox(
-                              width: 38,
-                              height: 38,
-                              child: Center(
+                          ),
+                          child: Row(
+                            children: [
+                              _DarkCircleIconButton(
+                                tooltip: isId ? 'Kembali' : 'Back',
+                                onTap: () {
+                                  AstralithHaptics.light();
+                                  Navigator.of(context).pop();
+                                },
                                 child: AstralithIcon(
-                                  AwesomeIcon.scanReceipt,
+                                  AwesomeIcon.arrowLeft,
                                   size: 18,
                                   color: p.ink,
                                 ),
                               ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: _inputCtrl,
-                          focusNode: _focusNode,
-                          maxLines: 1,
-                          textAlignVertical: TextAlignVertical.center,
-                          textInputAction: TextInputAction.send,
-                          onChanged: (_) => setState(() {}),
-                          onSubmitted: (_) => _send(),
-                          style: TextStyle(
-                            color: p.ink,
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: isId
-                                ? 'Tanya Astra AI...'
-                                : 'Ask Astra AI...',
-                            hintMaxLines: 1,
-                            hintStyle: TextStyle(
-                              color: p.inkTertiary,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w400,
-                            ),
-                            filled: false,
-                            isCollapsed: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 12,
-                            ),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      if (hasText)
-                        Tooltip(
-                          message: isId ? 'Kirim' : 'Send',
-                          child: Material(
-                            color: p.pillActiveBg,
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: _isThinking ? null : () => _send(),
-                              child: SizedBox(
-                                width: 38,
-                                height: 38,
-                                child: Center(
-                                  child: AstralithIcon(
-                                    AwesomeIcon.arrowUp,
-                                    size: 18,
-                                    color: p.pillActiveInk,
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  headerTitle,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AstralithTheme.displayStyle(
+                                    color: p.ink,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.3,
                                   ),
                                 ),
                               ),
+                              const SizedBox(width: 8),
+                              _DarkCircleIconButton(
+                                tooltip: isId ? 'Chat Baru' : 'New Chat',
+                                onTap: () {
+                                  AstralithHaptics.light();
+                                  ref
+                                      .read(astraAiChatProvider.notifier)
+                                      .startNewChat(isId: isId);
+                                  setState(() {
+                                    _greetingIndex =
+                                        _pickNextGreetingIndex(_greetingIndex);
+                                    _activeSuggestions = _pickRandomSuggestions(
+                                      avoid: _activeSuggestions,
+                                    );
+                                  });
+                                },
+                                child: AstralithIcon(
+                                  AwesomeIcon.chatNew,
+                                  size: 17,
+                                  color: p.ink,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              _DarkCircleIconButton(
+                                tooltip: isId ? 'Riwayat Chat' : 'Chat History',
+                                onTap: () => _openHistorySheet(isId: isId),
+                                child: AstralithIcon(
+                                  AwesomeIcon.historyClock,
+                                  size: 17.5,
+                                  color: p.ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // 3. Floating Adaptive Blur Glassmorph Composer Pill Bar
+              Positioned(
+                left: 14,
+                right: 14,
+                bottom: 12,
+                child: RepaintBoundary(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      boxShadow: glassShadow,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(28),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                        child: Container(
+                          height: 54,
+                          decoration: BoxDecoration(
+                            gradient: glassBarGradient,
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(
+                              color: glassBorderColor,
+                              width: 1.0,
                             ),
                           ),
-                        )
-                      else
-                        Tooltip(
-                          message: isId ? 'Perintah Cepat' : 'Quick Prompts',
-                          child: Material(
-                            color: p.surfaceElevated,
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () => _openQuickPromptsSheet(isId: isId),
-                              child: SizedBox(
-                                width: 38,
-                                height: 38,
-                                child: Center(
-                                  child: AstralithIcon(
-                                    AwesomeIcon.sparkle,
-                                    size: 17,
-                                    color: p.inkSecondary,
+                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              // Scan Struk button (glass neutral circle)
+                              Tooltip(
+                                message: isId ? 'Scan Struk' : 'Scan Receipt',
+                                child: Material(
+                                  color: p.isDark
+                                      ? Colors.white.withOpacity(0.10)
+                                      : Colors.black.withOpacity(0.06),
+                                  shape: const CircleBorder(),
+                                  child: InkWell(
+                                    customBorder: const CircleBorder(),
+                                    onTap: () => _openScanReceipt(
+                                      appState.user.languageCode,
+                                    ),
+                                    child: SizedBox(
+                                      width: 38,
+                                      height: 38,
+                                      child: Center(
+                                        child: AstralithIcon(
+                                          AwesomeIcon.scanReceipt,
+                                          size: 18,
+                                          color: p.ink,
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextField(
+                                  controller: _inputCtrl,
+                                  focusNode: _focusNode,
+                                  maxLines: 1,
+                                  textAlignVertical: TextAlignVertical.center,
+                                  textInputAction: TextInputAction.send,
+                                  onChanged: (_) => setState(() {}),
+                                  onSubmitted: (_) => _send(),
+                                  style: TextStyle(
+                                    color: p.ink,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: isId
+                                        ? 'Tanya Astra AI...'
+                                        : 'Ask Astra AI...',
+                                    hintMaxLines: 1,
+                                    hintStyle: TextStyle(
+                                      color: p.inkTertiary,
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                    filled: false,
+                                    isCollapsed: true,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 12,
+                                    ),
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              if (hasText)
+                                Tooltip(
+                                  message: isId ? 'Kirim' : 'Send',
+                                  child: Material(
+                                    color: p.pillActiveBg,
+                                    shape: const CircleBorder(),
+                                    child: InkWell(
+                                      customBorder: const CircleBorder(),
+                                      onTap: _isThinking ? null : () => _send(),
+                                      child: SizedBox(
+                                        width: 38,
+                                        height: 38,
+                                        child: Center(
+                                          child: AstralithIcon(
+                                            AwesomeIcon.arrowUp,
+                                            size: 18,
+                                            color: p.pillActiveInk,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                Tooltip(
+                                  message:
+                                      isId ? 'Perintah Cepat' : 'Quick Prompts',
+                                  child: Material(
+                                    color: p.isDark
+                                        ? Colors.white.withOpacity(0.10)
+                                        : Colors.black.withOpacity(0.06),
+                                    shape: const CircleBorder(),
+                                    child: InkWell(
+                                      customBorder: const CircleBorder(),
+                                      onTap: () =>
+                                          _openQuickPromptsSheet(isId: isId),
+                                      child: SizedBox(
+                                        width: 38,
+                                        height: 38,
+                                        child: Center(
+                                          child: AstralithIcon(
+                                            AwesomeIcon.sparkle,
+                                            size: 17,
+                                            color: p.inkSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                    ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1557,20 +1637,17 @@ class _DarkCircleIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
     final btn = Material(
-      color: p.surface,
+      color: p.isDark
+          ? Colors.white.withOpacity(0.09)
+          : Colors.black.withOpacity(0.05),
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
-        child: Container(
+        child: SizedBox(
           width: 38,
           height: 38,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: p.border),
-          ),
-          alignment: Alignment.center,
-          child: child,
+          child: Center(child: child),
         ),
       ),
     );
