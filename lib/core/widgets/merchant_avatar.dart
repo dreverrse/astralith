@@ -317,9 +317,7 @@ class MerchantAvatar extends StatelessWidget {
             decoration: BoxDecoration(
               color: bg,
               shape: BoxShape.circle,
-              border: effectiveBorder != null
-                  ? Border.all(color: effectiveBorder, width: 1.2)
-                  : null,
+              border: Border.all(color: effectiveBorder, width: 1.2),
             ),
             alignment: Alignment.center,
             child: visual != null
