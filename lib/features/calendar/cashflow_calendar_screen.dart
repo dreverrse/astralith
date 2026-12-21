@@ -574,7 +574,7 @@ class _CashflowCalendarScreenState
                                   child: Row(
                                     children: [
                                       const AstralithIcon(
-                                        AwesomeIcon.repeat,
+                                        AwesomeIcon.calendarBill,
                                         size: 15,
                                         color: AstralithColors.skyCyanDeep,
                                       ),

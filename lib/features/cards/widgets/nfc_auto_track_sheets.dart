@@ -306,7 +306,7 @@ class _NfcRegisterCardSheetState extends ConsumerState<NfcRegisterCardSheet> {
                       ),
                       alignment: Alignment.center,
                       child: const AstralithIcon(
-                        AwesomeIcon.wifi,
+                        AwesomeIcon.nfcWave,
                         size: 20,
                         color: AstralithColors.solarYellowDeep,
                       ),
@@ -619,7 +619,7 @@ class _NfcExpenseAutoSaveSheetState
                   ),
                   alignment: Alignment.center,
                   child: const AstralithIcon(
-                    AwesomeIcon.wifi,
+                    AwesomeIcon.nfcWave,
                     size: 19,
                     color: AstralithColors.novaCoral,
                   ),

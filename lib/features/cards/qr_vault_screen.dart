@@ -1229,7 +1229,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                 ),
                 alignment: Alignment.center,
                 child: const AstralithIcon(
-                  AwesomeIcon.receipt,
+                  AwesomeIcon.qrCode,
                   size: 30,
                   color: AstralithColors.solarYellowDeep,
                 ),

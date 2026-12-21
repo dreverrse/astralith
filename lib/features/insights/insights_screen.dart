@@ -317,7 +317,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const AstralithIcon(
-                              AwesomeIcon.repeat,
+                              AwesomeIcon.calendarBill,
                               size: 14,
                               color: AstralithColors.astralViolet,
                             ),
@@ -673,7 +673,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                         title: s.savingsGoals,
                         amountText: fmtAmt(state.totalSavingsSavedDisplay),
                         subtitle: s.activeGoalsCount(state.savingsGoals.length),
-                        icon: AwesomeIcon.sparkle,
+                        icon: AwesomeIcon.piggyBank,
                         accentColor: p.positiveGreen,
                         onTap: () {
                           AstralithHaptics.light();
@@ -691,7 +691,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                         title: s.debtsAndLoans,
                         amountText: fmtAmt(totalOpenDebtsAmount),
                         subtitle: s.activeDebtsCount(unpaidDebtsCount),
-                        icon: AwesomeIcon.people,
+                        icon: AwesomeIcon.debtHandshake,
                         accentColor: AstralithColors.skyCyan,
                         onTap: () {
                           AstralithHaptics.light();
@@ -717,7 +717,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                         subtitle: isId
                             ? '${holdings.length} aset live'
                             : '${holdings.length} live assets',
-                        icon: AwesomeIcon.money,
+                        icon: AwesomeIcon.chartTrend,
                         accentColor: AstralithColors.solarYellowDeep,
                         onTap: () {
                           AstralithHaptics.light();
@@ -737,7 +737,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                         subtitle: isId
                             ? 'Pajak + Share WA'
                             : 'Tax + Share Chat',
-                        icon: AwesomeIcon.receipt,
+                        icon: AwesomeIcon.splitBill,
                         accentColor: AstralithColors.astralViolet,
                         onTap: () {
                           AstralithHaptics.light();
@@ -1001,16 +1001,23 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                                 ],
                                 const SizedBox(width: 8),
                                 Flexible(
-                                  child: Text(
-                                    limitDisplay != null
-                                        ? '${fmtAmt(spentDisplay)} / ${fmtAmt(limitDisplay)}'
-                                        : fmtAmt(spentDisplay),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.right,
-                                    style: AstralithTheme.numericStyle(
-                                      fontSize: 11.5,
-                                      color: p.inkSecondary,
+                                  child: Align(
+                                    alignment: Alignment.centerRight,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerRight,
+                                      child: Text(
+                                        limitDisplay != null
+                                            ? '${fmtAmt(spentDisplay)} / ${fmtAmt(limitDisplay)}'
+                                            : fmtAmt(spentDisplay),
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        textAlign: TextAlign.right,
+                                        style: AstralithTheme.numericStyle(
+                                          fontSize: 11.5,
+                                          color: p.inkSecondary,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1073,7 +1080,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                           ),
                           alignment: Alignment.center,
                           child: const AstralithIcon(
-                            AwesomeIcon.repeat,
+                            AwesomeIcon.calendar,
                             size: 19,
                             color: AstralithColors.skyCyan,
                           ),
@@ -1278,43 +1285,59 @@ class _BudgetPaceHeroCard extends StatelessWidget {
         children: [
           Text(
             isId ? 'Sisa jajan bulan ini' : 'Left to spend',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: p.inkSecondary,
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    fmt(leftToSpend),
-                    style: AstralithTheme.numericStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w800,
-                      color: p.ink,
+                child: SizedBox(
+                  height: 36,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      fmt(leftToSpend),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: AstralithTheme.numericStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: p.ink,
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.16),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  statusLabel,
-                  style: TextStyle(
-                    color: statusColor,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
+              const SizedBox(width: 10),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 112),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: statusColor.withOpacity(0.16),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      statusLabel,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                        color: statusColor,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1367,23 +1390,35 @@ class _BudgetPaceHeroCard extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              Text(
-                '${(spentRatio * 100).round()}% ${isId ? 'terpakai' : 'spent'}',
-                style: TextStyle(
-                  color: p.inkSecondary,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  '${(spentRatio * 100).round()}% ${isId ? 'terpakai' : 'spent'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: p.inkSecondary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-              const Spacer(),
-              Text(
-                isId
-                    ? '${metrics.daysRemaining} hari lagi'
-                    : '${metrics.daysRemaining} days left',
-                style: TextStyle(
-                  color: p.inkSecondary,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
+              const SizedBox(width: 10),
+              Flexible(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    isId
+                        ? '${metrics.daysRemaining} hari lagi'
+                        : '${metrics.daysRemaining} days left',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      color: p.inkSecondary,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -1431,20 +1466,19 @@ class _BudgetKeyRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: palette.inkSecondary,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w500,
-            ),
+        Text(
+          label,
+          maxLines: 1,
+          softWrap: false,
+          style: TextStyle(
+            color: palette.inkSecondary,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         Expanded(
           child: Align(
             alignment: Alignment.centerRight,
@@ -1454,6 +1488,7 @@ class _BudgetKeyRow extends StatelessWidget {
               child: Text(
                 value,
                 maxLines: 1,
+                softWrap: false,
                 style: AstralithTheme.numericStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,

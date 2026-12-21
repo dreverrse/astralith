@@ -421,7 +421,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         badgeText: marketSnap != null
             ? (isId ? 'Live' : 'Live')
             : (isId ? 'Pasar' : 'Market'),
-        icon: AwesomeIcon.money,
+        icon: AwesomeIcon.chartTrend,
         gradient: const [Color(0xFF3969E3), Color(0xFF2348B2)],
         onTap: () {
           AstralithHaptics.light();
@@ -436,7 +436,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         subtitle: s.activeGoalsCount(state.savingsGoals.length),
         amountText: fmt(state.totalSavingsSavedDisplay),
         badgeText: isId ? 'Target' : 'Goals',
-        icon: AwesomeIcon.sparkle,
+        icon: AwesomeIcon.piggyBank,
         gradient: const [Color(0xFFC28612), Color(0xFF966309)],
         onTap: () {
           AstralithHaptics.light();
@@ -455,7 +455,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             : (isId ? 'Semua lunas bulan ini' : 'All settled this month'),
         amountText: fmt(state.monthlyRecurringCommitment),
         badgeText: isId ? '/bln' : '/mo',
-        icon: AwesomeIcon.repeat,
+        icon: AwesomeIcon.calendarBill,
         gradient: const [Color(0xFF7248CE), Color(0xFF522FA4)],
         onTap: () {
           AstralithHaptics.light();
@@ -474,7 +474,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         badgeText: state.totalPayableRemainingDisplay > 0
             ? (isId ? 'Hutang' : 'Payable')
             : (isId ? 'Piutang' : 'Receivable'),
-        icon: AwesomeIcon.people,
+        icon: AwesomeIcon.debtHandshake,
         gradient: const [Color(0xFFB53B4B), Color(0xFF8C2534)],
         onTap: () {
           AstralithHaptics.light();
@@ -2422,6 +2422,11 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                         labels: isId
                                             ? const ['Dark OLED', 'Terang', 'Auto']
                                             : const ['Dark OLED', 'Light', 'Auto'],
+                                        awesomeIcons: const [
+                                          AwesomeIcon.moon,
+                                          AwesomeIcon.sun,
+                                          AwesomeIcon.themeAuto,
+                                        ],
                                         selectedIndex: themeIdx,
                                         onChanged: (idx) {
                                           final next = switch (idx) {
@@ -2485,7 +2490,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                               child: Column(
                                 children: [
                                   _SettingsActionRow(
-                                    icon: AwesomeIcon.shieldTick,
+                                    icon: AwesomeIcon.dailyLimit,
                                     iconColor: AstralithColors.solarYellowDeep,
                                     title: isId
                                         ? 'Batas Pengeluaran Harian'
@@ -2524,7 +2529,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                       final autoState =
                                           ref.watch(autoTrackProvider);
                                       return _SettingsActionRow(
-                                        icon: AwesomeIcon.notificationBing,
+                                        icon: AwesomeIcon.autoTrack,
                                         iconColor: autoState.isFullyActive
                                             ? p.positiveGreen
                                             : AstralithColors.skyCyan,
@@ -2837,7 +2842,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                       final latestVer = updateState
                                           .lastResult?.release?.version;
                                       return _SettingsActionRow(
-                                        icon: AwesomeIcon.sparkle,
+                                        icon: AwesomeIcon.appUpdate,
                                         iconColor: hasUpdate
                                             ? p.positiveGreen
                                             : AstralithColors.solarYellowDeep,
@@ -2900,7 +2905,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                       color: p.divider,
                                     ),
                                     _SettingsActionRow(
-                                      icon: AwesomeIcon.note,
+                                      icon: AwesomeIcon.tutorialBook,
                                       iconColor: AstralithColors.astralViolet,
                                       title: s.appTutorialTitle,
                                       subtitle: s.appTutorialSubtitle,

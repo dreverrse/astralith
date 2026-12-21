@@ -142,7 +142,7 @@ class _DailyLimitSheetState extends ConsumerState<DailyLimitSheet> {
                   ),
                   alignment: Alignment.center,
                   child: const AstralithIcon(
-                    AwesomeIcon.shieldTick,
+                    AwesomeIcon.dailyLimit,
                     size: 19,
                     color: AstralithColors.solarYellowDeep,
                   ),
@@ -423,7 +423,7 @@ class DailyLimitProgressStrip extends StatelessWidget {
             child: Row(
               children: [
                 const AstralithIcon(
-                  AwesomeIcon.shieldTick,
+                  AwesomeIcon.dailyLimit,
                   size: 16,
                   color: AstralithColors.solarYellowDeep,
                 ),

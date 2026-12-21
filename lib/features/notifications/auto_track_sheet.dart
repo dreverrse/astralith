@@ -104,7 +104,7 @@ class _AutoTrackSheetState extends ConsumerState<AutoTrackSheet>
                             ),
                             alignment: Alignment.center,
                             child: AstralithIcon(
-                              AwesomeIcon.notificationBing,
+                              AwesomeIcon.autoTrack,
                               size: 20,
                               color: autoState.isFullyActive
                                   ? p.positiveGreen

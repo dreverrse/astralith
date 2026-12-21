@@ -445,7 +445,7 @@ class PortfolioScreen extends ConsumerWidget {
                           child: Column(
                             children: [
                               const AstralithIcon(
-                                AwesomeIcon.sparkle,
+                                AwesomeIcon.chartTrend,
                                 size: 32,
                                 color: AstralithColors.solarYellowDeep,
                               ),

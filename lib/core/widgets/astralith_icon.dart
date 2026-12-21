@@ -62,7 +62,23 @@ enum AwesomeIcon {
   tickCircle('tick_circle.svg'),
   closeCircle('close_circle.svg'),
   warning('warning.svg'),
-  backspace('backspace.svg');
+  backspace('backspace.svg'),
+  chartTrend('chart_trend.svg'),
+  piggyBank('piggy_bank.svg'),
+  calendarBill('calendar_bill.svg'),
+  debtHandshake('debt_handshake.svg'),
+  splitBill('split_bill.svg'),
+  calendar('calendar.svg'),
+  qrCode('qr_code.svg'),
+  nfcWave('nfc_wave.svg'),
+  palette('palette.svg'),
+  autoTrack('auto_track.svg'),
+  dailyLimit('daily_limit.svg'),
+  appUpdate('app_update.svg'),
+  tutorialBook('tutorial_book.svg'),
+  moon('moon.svg'),
+  sun('sun.svg'),
+  themeAuto('theme_auto.svg');
 
   const AwesomeIcon(this.fileName);
   final String fileName;

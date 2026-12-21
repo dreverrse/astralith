@@ -287,7 +287,7 @@ class NotificationsSheet extends ConsumerWidget {
                                 ),
                                 alignment: Alignment.center,
                                 child: const AstralithIcon(
-                                  AwesomeIcon.notificationBing,
+                                  AwesomeIcon.autoTrack,
                                   size: 20,
                                   color: AstralithColors.skyCyan,
                                 ),
@@ -367,7 +367,7 @@ class NotificationsSheet extends ConsumerWidget {
                                 ),
                                 alignment: Alignment.center,
                                 child: const AstralithIcon(
-                                  AwesomeIcon.sparkle,
+                                  AwesomeIcon.appUpdate,
                                   size: 20,
                                   color: AstralithColors.vibrantGreen,
                                 ),
@@ -415,7 +415,7 @@ class NotificationsSheet extends ConsumerWidget {
                       ),
                       _NotificationTile(
                         isUnread: true,
-                        icon: AwesomeIcon.warning,
+                        icon: AwesomeIcon.dailyLimit,
                         iconColor: dailyStatus.isExceeded
                             ? AstralithColors.errorRed
                             : AstralithColors.warningAmber,
@@ -456,7 +456,7 @@ class NotificationsSheet extends ConsumerWidget {
                         };
                         final icon = switch (ann.severity) {
                           'warning' => AwesomeIcon.warning,
-                          'update' => AwesomeIcon.sparkle,
+                          'update' => AwesomeIcon.appUpdate,
                           _ => AwesomeIcon.notificationBing,
                         };
                         final body = ann.bodyFor(state.user.languageCode);
@@ -545,7 +545,7 @@ class NotificationsSheet extends ConsumerWidget {
                           background: _dismissBg(),
                           child: _NotificationTile(
                             isUnread: isUnread,
-                            icon: AwesomeIcon.people,
+                            icon: AwesomeIcon.debtHandshake,
                             iconColor: debt.isOverdue
                                 ? AstralithColors.novaCoral
                                 : AstralithColors.warningAmber,
@@ -583,7 +583,7 @@ class NotificationsSheet extends ConsumerWidget {
                           background: _dismissBg(),
                           child: _NotificationTile(
                             isUnread: isUnread,
-                            icon: AwesomeIcon.tickCircle,
+                            icon: AwesomeIcon.piggyBank,
                             iconColor: AstralithColors.vibrantGreen,
                             title: isId
                                 ? 'Target "${goal.title}" Sudah $pct%! 🎯'
@@ -657,7 +657,7 @@ class NotificationsSheet extends ConsumerWidget {
                           background: _dismissBg(),
                           child: _NotificationTile(
                             isUnread: isUnread,
-                            icon: AwesomeIcon.repeat,
+                            icon: AwesomeIcon.calendarBill,
                             iconColor: card?.colorTheme.primary ??
                                 AstralithColors.skyCyan,
                             title: bill.title,

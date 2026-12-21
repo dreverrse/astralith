@@ -26,21 +26,21 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
 
   static const List<({String id, AwesomeIcon icon, String labelId, String labelEn})>
       _goalIcons = [
-    (id: 'sparkle', icon: AwesomeIcon.sparkle, labelId: 'Impian', labelEn: 'Dream'),
+    (id: 'sparkle', icon: AwesomeIcon.piggyBank, labelId: 'Impian', labelEn: 'Dream'),
     (id: 'shield', icon: AwesomeIcon.shieldTick, labelId: 'Darurat', labelEn: 'Safety'),
     (id: 'devices', icon: AwesomeIcon.devices, labelId: 'Gadget', labelEn: 'Tech'),
     (id: 'airplane', icon: AwesomeIcon.airplane, labelId: 'Liburan', labelEn: 'Travel'),
     (id: 'car', icon: AwesomeIcon.car, labelId: 'Kendaraan', labelEn: 'Vehicle'),
     (id: 'home', icon: AwesomeIcon.home, labelId: 'Hunian', labelEn: 'Home'),
     (id: 'bag', icon: AwesomeIcon.bag, labelId: 'Belanja', labelEn: 'Shopping'),
-    (id: 'wallet', icon: AwesomeIcon.wallet, labelId: 'Investasi', labelEn: 'Reserve'),
+    (id: 'wallet', icon: AwesomeIcon.chartTrend, labelId: 'Investasi', labelEn: 'Reserve'),
   ];
 
   static AwesomeIcon _resolveGoalIcon(String name) {
     for (final item in _goalIcons) {
       if (item.id == name) return item.icon;
     }
-    return AwesomeIcon.sparkle;
+    return AwesomeIcon.piggyBank;
   }
 
   @override
@@ -985,7 +985,7 @@ class _SavingsHeroCard extends StatelessWidget {
                 Row(
                   children: [
                     AstralithIcon(
-                      AwesomeIcon.sparkle,
+                      AwesomeIcon.piggyBank,
                       size: 14,
                       color: p.positiveGreen,
                     ),

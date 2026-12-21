@@ -688,7 +688,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
               ),
               const SizedBox(height: 12),
               _CardToolTile(
-                icon: AwesomeIcon.notificationBing,
+                icon: AwesomeIcon.autoTrack,
                 accent: autoTrackActive
                     ? sp.positiveGreen
                     : AstralithColors.astralViolet,
@@ -726,7 +726,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
               ),
               const SizedBox(height: 8),
               _CardToolTile(
-                icon: AwesomeIcon.wifi,
+                icon: AwesomeIcon.nfcWave,
                 accent:
                     _nfcEnabled ? sp.positiveGreen : AstralithColors.skyCyan,
                 title: isId ? 'NFC e-Money Tap' : 'NFC Tap Scanner',
@@ -752,7 +752,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
               ),
               const SizedBox(height: 8),
               _CardToolTile(
-                icon: AwesomeIcon.receipt,
+                icon: AwesomeIcon.qrCode,
                 accent: AstralithColors.solarYellowDeep,
                 title: isId ? 'QRIS & Vault' : 'QRIS & Code Vault',
                 subtitle: isId
@@ -1622,7 +1622,7 @@ class _FocusedWalletCardPanel extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: _FocusedActionBtn(
-                      icon: AwesomeIcon.sparkle,
+                      icon: AwesomeIcon.palette,
                       label: settingsLabel,
                       palette: p,
                       accent: AstralithColors.solarYellowDeep,
@@ -1799,6 +1799,7 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
     final isId = state.user.languageCode == 'id';
     final media = MediaQuery.of(context);
     final isCompact = media.size.width < 365;
+    final keyboardOpen = media.viewInsets.bottom > 0;
 
     final category = WalletBrandCategory.values[_brandTabIndex];
     final presets = WalletBrandRegistry.byCategory(category);
@@ -1842,6 +1843,7 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
           child: SafeArea(
             top: false,
             child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               physics: const BouncingScrollPhysics(),
               padding: EdgeInsets.fromLTRB(
                 isCompact ? 16 : 20,
@@ -1907,18 +1909,42 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                   ),
                   const SizedBox(height: 14),
 
-                  // LIVE 3D PHYSICAL CARD PREVIEW (bare logo + chip + real finish!)
-                  PhysicalWalletCard(
-                    card: previewCard,
-                    style: _style,
-                    holderName: state.user.name.toUpperCase(),
-                    displayCurrency: state.displayCurrency,
-                    languageCode: state.user.languageCode,
-                    height: 196,
-                    enable3DTilt: true,
-                    enableShimmer: true,
+                  // LIVE 3D PHYSICAL CARD PREVIEW — auto-compacts when keyboard opens
+                  // so card name & balance inputs are ALWAYS immediately visible above keyboard!
+                  AnimatedCrossFade(
+                    duration: const Duration(milliseconds: 220),
+                    sizeCurve: Curves.easeOutCubic,
+                    crossFadeState: keyboardOpen
+                        ? CrossFadeState.showSecond
+                        : CrossFadeState.showFirst,
+                    firstChild: Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: PhysicalWalletCard(
+                        card: previewCard,
+                        style: _style,
+                        holderName: state.user.name.toUpperCase(),
+                        displayCurrency: state.displayCurrency,
+                        languageCode: state.user.languageCode,
+                        height: 196,
+                        enable3DTilt: true,
+                        enableShimmer: true,
+                      ),
+                    ),
+                    secondChild: Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _CompactCardPreviewBar(
+                        label: previewCard.label,
+                        balanceText: CurrencyFormatter.formatInline(
+                          parsedBal,
+                          currency: state.displayCurrency,
+                          languageCode: state.user.languageCode,
+                        ),
+                        brand: _matchedBrand,
+                        fallbackColor: _theme.primary,
+                        palette: p,
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 14),
 
                   // 1-Tap Category Pills: Bank | E-Wallet | Tunai | Crypto
                   SmoothSegmentedControl(
@@ -2015,6 +2041,7 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                         ? (isId ? 'Nama Dompet Tunai' : 'Cash Wallet Name')
                         : (isId ? 'Nama Kartu / Bank' : s.cardLabel),
                     hint: 'BCA, Mandiri, GoPay, DANA, Jago...',
+                    textInputAction: TextInputAction.next,
                   ),
                   if (_validationError != null) ...[
                     const SizedBox(height: 6),
@@ -2035,6 +2062,7 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                     hint: '0',
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
+                    textInputAction: TextInputAction.done,
                     inputFormatters: const [ThousandsSeparatorInputFormatter()],
                   ),
 
@@ -2045,7 +2073,7 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                     children: [
                       Expanded(
                         child: _ToggleSectionPill(
-                          icon: AwesomeIcon.sparkle,
+                          icon: AwesomeIcon.palette,
                           label: isId ? 'Kustom Desain' : 'Custom Design',
                           expanded: _showDesignStudio,
                           palette: p,
@@ -2274,6 +2302,7 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
     final s = state.strings;
     final isId = state.user.languageCode == 'id';
     final media = MediaQuery.of(context);
+    final keyboardOpen = media.viewInsets.bottom > 0;
 
     final previewCard = widget.card.copyWith(
       label: _labelCtrl.text.trim().isEmpty
@@ -2306,6 +2335,7 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
           child: SafeArea(
             top: false,
             child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               physics: const BouncingScrollPhysics(),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -2334,34 +2364,69 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Live 3D Physical Card Preview
-                  PhysicalWalletCard(
-                    card: previewCard,
-                    style: _style,
-                    holderName: state.user.name.toUpperCase(),
-                    displayCurrency: state.displayCurrency,
-                    languageCode: state.user.languageCode,
-                    height: 196,
-                    enable3DTilt: true,
-                    enableShimmer: true,
+                  // Live 3D Physical Card Preview + Design Studio — auto-collapse when
+                  // typing so card label & budget limit inputs stay clearly above keyboard.
+                  AnimatedCrossFade(
+                    duration: const Duration(milliseconds: 220),
+                    sizeCurve: Curves.easeOutCubic,
+                    crossFadeState: keyboardOpen
+                        ? CrossFadeState.showSecond
+                        : CrossFadeState.showFirst,
+                    firstChild: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        PhysicalWalletCard(
+                          card: previewCard,
+                          style: _style,
+                          holderName: state.user.name.toUpperCase(),
+                          displayCurrency: state.displayCurrency,
+                          languageCode: state.user.languageCode,
+                          height: 196,
+                          enable3DTilt: true,
+                          enableShimmer: true,
+                        ),
+                        const SizedBox(height: 14),
+                        _CardDesignCustomizerPanel(
+                          style: _style,
+                          isId: isId,
+                          palette: p,
+                          onChanged: (next) => setState(() => _style = next),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                    ),
+                    secondChild: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _CompactCardPreviewBar(
+                        label: previewCard.label,
+                        balanceText: CurrencyFormatter.formatInline(
+                          CurrencyFormatter.convert(
+                            amount: widget.card.balance,
+                            fromCurrency: widget.card.currency,
+                            toCurrency: state.displayCurrency,
+                          ),
+                          currency: state.displayCurrency,
+                          languageCode: state.user.languageCode,
+                        ),
+                        brand: WalletBrandRegistry.match(previewCard.label),
+                        fallbackColor: _theme.primary,
+                        palette: p,
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 14),
 
-                  _CardDesignCustomizerPanel(
-                    style: _style,
-                    isId: isId,
-                    palette: p,
-                    onChanged: (next) => setState(() => _style = next),
+                  _SheetTextField(
+                    controller: _labelCtrl,
+                    label: s.cardLabel,
+                    textInputAction: TextInputAction.next,
                   ),
-                  const SizedBox(height: 14),
-
-                  _SheetTextField(controller: _labelCtrl, label: s.cardLabel),
                   const SizedBox(height: 10),
                   _SheetTextField(
                     controller: _limitCtrl,
                     label: '${s.monthlyBudget} (${state.displayCurrency})',
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
+                    textInputAction: TextInputAction.done,
                     inputFormatters: const [ThousandsSeparatorInputFormatter()],
                   ),
                   const SizedBox(height: 18),
@@ -2725,12 +2790,91 @@ class _SmallChoiceChip extends StatelessWidget {
   }
 }
 
-class _SheetTextField extends StatelessWidget {
+class _CompactCardPreviewBar extends StatelessWidget {
+  const _CompactCardPreviewBar({
+    required this.label,
+    required this.balanceText,
+    required this.brand,
+    required this.fallbackColor,
+    required this.palette,
+  });
+
+  final String label;
+  final String balanceText;
+  final WalletBrand? brand;
+  final Color fallbackColor;
+  final AstralithPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: palette.surfaceElevated,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.border),
+      ),
+      child: Row(
+        children: [
+          if (brand != null)
+            WalletBrandBadge(
+              brand: brand!,
+              size: 24,
+              bareOnCard: true,
+              tintColor: palette.ink,
+              surfaceColor: palette.surfaceElevated,
+            )
+          else
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: fallbackColor.withOpacity(0.22),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              alignment: Alignment.center,
+              child: AstralithIcon(
+                AwesomeIcon.wallet,
+                size: 14,
+                color: fallbackColor,
+              ),
+            ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AstralithTheme.displayStyle(
+                color: palette.ink,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            balanceText,
+            maxLines: 1,
+            style: AstralithTheme.numericStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: palette.inkSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SheetTextField extends StatefulWidget {
   const _SheetTextField({
     required this.controller,
     required this.label,
     this.hint,
     this.keyboardType,
+    this.textInputAction,
     this.inputFormatters,
   });
 
@@ -2738,23 +2882,61 @@ class _SheetTextField extends StatelessWidget {
   final String label;
   final String? hint;
   final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
   final List<TextInputFormatter>? inputFormatters;
+
+  @override
+  State<_SheetTextField> createState() => _SheetTextFieldState();
+}
+
+class _SheetTextFieldState extends State<_SheetTextField> {
+  final FocusNode _focusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_onFocusChanged);
+  }
+
+  void _onFocusChanged() {
+    if (_focusNode.hasFocus) {
+      Future<void>.delayed(const Duration(milliseconds: 240), () {
+        if (!mounted || !_focusNode.hasFocus) return;
+        Scrollable.ensureVisible(
+          context,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: 0.35,
+        );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_onFocusChanged);
+    _focusNode.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
     return TextField(
-      controller: controller,
-      keyboardType: keyboardType,
-      inputFormatters: inputFormatters,
+      controller: widget.controller,
+      focusNode: _focusNode,
+      keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      inputFormatters: widget.inputFormatters,
+      scrollPadding: const EdgeInsets.only(bottom: 130),
       style: TextStyle(
         color: p.ink,
         fontSize: 15,
         fontWeight: FontWeight.w600,
       ),
       decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
+        labelText: widget.label,
+        hintText: widget.hint,
         counterText: '',
         labelStyle: TextStyle(color: p.inkSecondary),
         hintStyle: TextStyle(color: p.inkTertiary),
@@ -2767,6 +2949,10 @@ class _SheetTextField extends StatelessWidget {
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: p.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: p.ink, width: 1.5),
         ),
       ),
     );
