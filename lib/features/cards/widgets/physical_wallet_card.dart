@@ -226,11 +226,11 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
                                   widget.card.label,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
+                                  style: AstralithTheme.displayStyle(
                                     color: fg,
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.2,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.3,
                                     shadows: textShadow,
                                   ),
                                 ),

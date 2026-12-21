@@ -181,11 +181,11 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.visible,
                         softWrap: false,
-                        style: TextStyle(
+                        style: AstralithTheme.displayStyle(
                           color: p.ink,
-                          fontSize: 27,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.7,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.8,
                         ),
                       ),
                     ),

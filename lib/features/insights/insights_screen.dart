@@ -282,11 +282,11 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                               : (isId ? 'Peta Harian' : 'Heatmap'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: AstralithTheme.displayStyle(
                         color: p.ink,
                         fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.7,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.8,
                       ),
                     ),
                   ),

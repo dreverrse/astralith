@@ -149,11 +149,11 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                       s.transferAction,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: AstralithTheme.displayStyle(
                         color: p.ink,
                         fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.7,
                       ),
                     ),
                   ),

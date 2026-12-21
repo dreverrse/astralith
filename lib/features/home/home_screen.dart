@@ -576,11 +576,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                               state.user.name,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
+                                              style: AstralithTheme.displayStyle(
                                                 color: p.ink,
-                                                fontSize: 15.5,
-                                                fontWeight: FontWeight.w800,
-                                                letterSpacing: -0.2,
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: -0.3,
                                               ),
                                             ),
                                           ),
@@ -797,11 +797,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         Expanded(
                           child: Text(
                             isId ? 'Ringkasan' : 'Overview',
-                            style: TextStyle(
+                            style: AstralithTheme.displayStyle(
                               color: p.ink,
                               fontSize: 28,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.7,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.8,
                             ),
                           ),
                         ),

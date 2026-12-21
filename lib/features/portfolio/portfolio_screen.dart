@@ -159,11 +159,11 @@ class PortfolioScreen extends ConsumerWidget {
                               isId
                                   ? 'Portofolio & Kekayaan'
                                   : 'Portfolio & Net Worth',
-                              style: TextStyle(
+                              style: AstralithTheme.displayStyle(
                                 color: p.ink,
-                                fontSize: 19,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.3,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.5,
                               ),
                             ),
                             Text(
