@@ -7,6 +7,7 @@ import '../../core/utils/haptics.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_page_route.dart';
+import '../../core/widgets/merchant_avatar.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../data/models/transaction_record.dart';
 import '../../services/daily_limit_service.dart';
@@ -441,18 +442,39 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                                   ),
                                   child: Row(
                                     children: [
-                                      Container(
-                                        width: 10,
-                                        height: 10,
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            colors: [
-                                              seg.color,
-                                              seg.secondaryColor,
-                                            ],
-                                          ),
-                                          shape: BoxShape.circle,
-                                        ),
+                                      Builder(
+                                        builder: (_) {
+                                          final rawCat =
+                                              sortedCategories[i].key;
+                                          final visual =
+                                              MerchantAvatar.visualFor(
+                                            rawCat,
+                                            rawCat,
+                                          );
+                                          return Container(
+                                            width: 30,
+                                            height: 30,
+                                            decoration: BoxDecoration(
+                                              color: seg.color.withOpacity(
+                                                p.isDark ? 0.20 : 0.14,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              border: Border.all(
+                                                color: seg.color.withOpacity(
+                                                  0.35,
+                                                ),
+                                              ),
+                                            ),
+                                            alignment: Alignment.center,
+                                            child: Icon(
+                                              visual?.icon ??
+                                                  Icons.receipt_long_rounded,
+                                              size: 16,
+                                              color: seg.color,
+                                            ),
+                                          );
+                                        },
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(

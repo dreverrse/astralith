@@ -506,67 +506,118 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
 
                 if (_showNoteField) ...[
                   const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _noteCtrl,
-                          style: TextStyle(
-                            color: p.ink,
-                            fontSize: 13.5,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: _isCashFlow ? s.txTitleHint : s.addNoteHint,
-                            hintStyle: TextStyle(
-                              color: p.inkTertiary,
-                              fontSize: 13,
-                            ),
-                            isDense: true,
-                            filled: true,
-                            fillColor: p.surfaceElevated,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide(color: p.border),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide(color: p.border),
-                            ),
-                          ),
+                  TextField(
+                    controller: _noteCtrl,
+                    onChanged: (_) => setState(() {}),
+                    style: TextStyle(
+                      color: p.ink,
+                      fontSize: 13.5,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: _isCashFlow ? s.txTitleHint : s.addNoteHint,
+                      hintStyle: TextStyle(
+                        color: p.inkTertiary,
+                        fontSize: 13,
+                      ),
+                      prefixIcon: Padding(
+                        padding: const EdgeInsets.only(left: 10, right: 6),
+                        child: Icon(
+                          MerchantAvatar.visualFor(
+                                _noteCtrl.text.trim().isNotEmpty
+                                    ? _noteCtrl.text.trim()
+                                    : _category,
+                                _category,
+                              )?.icon ??
+                              Icons.receipt_long_rounded,
+                          size: 18,
+                          color: MerchantAvatar.visualFor(
+                                _noteCtrl.text.trim().isNotEmpty
+                                    ? _noteCtrl.text.trim()
+                                    : _category,
+                                _category,
+                              )?.color ??
+                              p.inkSecondary,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      DropdownButtonHideUnderline(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          decoration: BoxDecoration(
-                            color: p.surfaceElevated,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: p.border),
-                          ),
-                          child: DropdownButton<String>(
-                            value: _category,
-                            dropdownColor: p.surface,
-                            style: TextStyle(
-                              color: p.ink,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
+                      prefixIconConstraints: const BoxConstraints(
+                        minWidth: 34,
+                        minHeight: 34,
+                      ),
+                      isDense: true,
+                      filled: true,
+                      fillColor: p.surfaceElevated,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: p.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: p.border),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  // Sleek Horizontal Category Picker with Colored Icons (Makan, Transport, Belanja, dll.)
+                  SizedBox(
+                    height: 36,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: _quickCategories.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 6),
+                      itemBuilder: (_, idx) {
+                        final cat = _quickCategories[idx];
+                        final selected = _category == cat;
+                        final visual = MerchantAvatar.visualFor(cat, cat);
+                        final accent = visual?.color ?? p.inkSecondary;
+                        return GestureDetector(
+                          onTap: () {
+                            AstralithHaptics.light();
+                            setState(() => _category = cat);
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
                             ),
-                            items: _quickCategories
-                                .map(
-                                  (c) => DropdownMenuItem(
-                                    value: c,
-                                    child: Text(s.categoryLabel(c)),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? accent.withOpacity(p.isDark ? 0.24 : 0.16)
+                                  : p.surfaceElevated,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: selected
+                                    ? accent.withOpacity(0.75)
+                                    : p.border,
+                                width: selected ? 1.2 : 1.0,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  visual?.icon ?? Icons.receipt_long_rounded,
+                                  size: 15,
+                                  color: selected ? accent : p.inkSecondary,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  s.categoryLabel(cat),
+                                  style: TextStyle(
+                                    color: selected ? p.ink : p.inkSecondary,
+                                    fontSize: 12,
+                                    fontWeight: selected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
                                   ),
-                                )
-                                .toList(),
-                            onChanged: (v) {
-                              if (v != null) setState(() => _category = v);
-                            },
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ),
-                    ],
+                        );
+                      },
+                    ),
                   ),
                 ],
 
@@ -601,8 +652,11 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                         duration: const Duration(milliseconds: 220),
                         opacity: canConfirm ? 1.0 : 0.0,
                         child: MerchantAvatar(
-                          name: widget.recipient?.name ?? selectedCard.label,
-                          size: 32,
+                          name: _noteCtrl.text.trim().isNotEmpty
+                              ? _noteCtrl.text.trim()
+                              : (widget.recipient?.name ?? _category),
+                          category: _category,
+                          size: 34,
                           dotColor: selectedCard.colorTheme.primary,
                         ),
                       ),
