@@ -61,8 +61,8 @@ class ApkInstallResult {
 /// 3. Falls back to public GitHub Releases API (`dreverrse/astralith-web`).
 /// 4. Sends a native Android status-bar notification once per new release & installs APK via FileProvider.
 class AppUpdateService {
-  static const String fallbackAppVersion = '2.13.1';
-  static const int fallbackBuildNumber = 55;
+  static const String fallbackAppVersion = '2.14.0';
+  static const int fallbackBuildNumber = 56;
 
   static const String _vercelFeedUrl = String.fromEnvironment(
     'UPDATE_FEED_URL',

@@ -11,7 +11,9 @@ import '../../../core/widgets/astralith_icon.dart';
 import '../../../core/widgets/astralith_money_text.dart';
 import '../../../core/widgets/wallet_brand_badge.dart';
 import '../../../data/models/wallet_card.dart';
+import '../../../services/card_design_service.dart';
 import '../../../services/privacy_mode_service.dart';
+import 'physical_wallet_card.dart';
 
 /// Interactive "Astralith Glass Wallet" Component (PRD v1.11.0)
 ///
@@ -51,6 +53,7 @@ class AstralithGlassWallet extends StatefulWidget {
     required this.onCardLimit,
     required this.onExpandToStack,
     this.hideAmounts = false,
+    this.cardStyles = const {},
   });
 
   final List<WalletCard> cards;
@@ -58,6 +61,7 @@ class AstralithGlassWallet extends StatefulWidget {
   final String displayCurrency;
   final String languageCode;
   final bool hideAmounts;
+  final Map<String, CardVisualStyle> cardStyles;
   final String totalBalanceLabel;
   final String freezeLabel;
   final String unfreezeLabel;
@@ -285,6 +289,7 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final visibleCards = widget.cards.take(4).toList();
     final selectedCard = _selectedCardId == null
         ? null
@@ -304,8 +309,6 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
     final shownLabel =
         selectedCard != null ? selectedCard.label : widget.totalBalanceLabel;
 
-    // Render order: back cards first (highest slot index -> 0),
-    // and move selected card right on top of the stack (still behind or rising cleanly above pocket)
     final drawOrder = <int>[
       for (int i = visibleCards.length - 1; i >= 0; i--) i,
     ];
@@ -320,7 +323,7 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // 1. OUTER WALLET BACKPLATE (36dp Squircle, #1A1A1D Dark Matte Charcoal)
+        // 1. OUTER WALLET BACKPLATE (Adapts cleanly to Dark OLED & Light Mode)
         LayoutBuilder(
           builder: (context, constraints) {
             final walletWidth = constraints.maxWidth.clamp(280.0, 390.0);
@@ -335,17 +338,23 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                   width: walletWidth,
                   height: walletHeight,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1A1A1D),
+                    color: p.isDark
+                        ? const Color(0xFF18181C)
+                        : const Color(0xFFE7E9F0),
                     borderRadius: BorderRadius.circular(36),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.11),
+                      color: p.isDark
+                          ? Colors.white.withOpacity(0.11)
+                          : Colors.black.withOpacity(0.07),
                       width: 1.2,
                     ),
-                    boxShadow: const [
+                    boxShadow: [
                       BoxShadow(
-                        color: Color(0x78000000),
+                        color: p.isDark
+                            ? const Color(0x78000000)
+                            : const Color(0x22000000),
                         blurRadius: 28,
-                        offset: Offset(0, 14),
+                        offset: const Offset(0, 14),
                       ),
                     ],
                   ),
@@ -366,18 +375,24 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                                   gradient: LinearGradient(
                                     begin: Alignment.topCenter,
                                     end: Alignment.bottomCenter,
-                                    colors: [
-                                      const Color(0xFF202024),
-                                      const Color(0xFF1A1A1D),
-                                      const Color(0xFF141417),
-                                    ],
+                                    colors: p.isDark
+                                        ? const [
+                                            Color(0xFF202024),
+                                            Color(0xFF1A1A1D),
+                                            Color(0xFF141417),
+                                          ]
+                                        : const [
+                                            Color(0xFFEDF0F6),
+                                            Color(0xFFE3E7F0),
+                                            Color(0xFFD9DEE9),
+                                          ],
                                   ),
                                 ),
                               ),
                             ),
 
-                            // Top-center "Wallet" label (#8E8E93, semi-bold)
-                            const Positioned(
+                            // Top-center "Wallet" label
+                            Positioned(
                               top: 18,
                               left: 0,
                               right: 0,
@@ -385,7 +400,7 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                                 'Wallet',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: Color(0xFF8E8E93),
+                                  color: p.inkSecondary,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 0.3,
@@ -646,7 +661,7 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                       AstralithIcon(
                         AwesomeIcon.cardsLinear,
                         size: 15,
-                        color: AstralithColors.mutedDarkText,
+                        color: p.inkSecondary,
                       ),
                       const SizedBox(width: 7),
                       Flexible(
@@ -654,8 +669,8 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                           widget.tapCardHintLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AstralithColors.mutedDarkText,
+                          style: TextStyle(
+                            color: p.inkSecondary,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w500,
                           ),
@@ -679,13 +694,22 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
     required double springVal,
   }) {
     final brand = WalletBrandRegistry.match(card.label);
-    final style = _vividStyleForSlot(slotIndex, card, brand);
+    final customStyle = widget.cardStyles[card.id] ?? const CardVisualStyle();
+    final (customGrad, customFg) =
+        customStyle.resolveColors(card: card, brand: brand);
+    final fallback = _vividStyleForSlot(slotIndex, card, brand);
+    final useCustomOrBrand =
+        customStyle.paletteId != CardPalettePreset.autoId ||
+            brand != null ||
+            card.isFrozen;
+    final gradient = useCustomOrBrand ? customGrad : fallback.gradient;
+    final foreground = useCustomOrBrand ? customFg : fallback.foreground;
+
     final baseTop = _baseTopForSlot(slotIndex, walletHeight);
     final baseRot = _rotationRadForSlot(slotIndex);
     final baseDx = _horizontalOffsetForSlot(slotIndex);
 
     final liftProgress = isSelected ? springVal : 0.0;
-    // Slide card cleanly up out of the frosted glass pocket toward y=48
     final targetTop = 44.0;
     final currentTop = lerpDouble(baseTop, targetTop, liftProgress)!;
     final currentRot = lerpDouble(baseRot, 0.0, liftProgress.clamp(0.0, 1.0))!;
@@ -716,13 +740,13 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.90),
-                    width: 1.5,
+                    color: Colors.white.withOpacity(0.45),
+                    width: 1.1,
                   ),
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: style.gradient,
+                    colors: gradient,
                   ),
                   boxShadow: const [
                     BoxShadow(
@@ -732,118 +756,131 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                     ),
                   ],
                 ),
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Top row: Brand Logo / Wallet Badge (top-left) + Card Label + Last 4
+                    // Top row: Bare Brand Logo directly on card (NO box!) + Currency/Chip hint
                     Row(
                       children: [
                         if (brand != null)
-                          WalletBrandBadge(
-                            brand: brand,
-                            size: 32,
-                            onColoredSurface: true,
+                          Flexible(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                WalletBrandBadge(
+                                  brand: brand,
+                                  size: 20,
+                                  bareOnCard: true,
+                                  tintColor: foreground,
+                                ),
+                                if (brand.svgAsset == null ||
+                                    card.label.toLowerCase() !=
+                                        brand.displayName.toLowerCase()) ...[
+                                  const SizedBox(width: 7),
+                                  Flexible(
+                                    child: Text(
+                                      card.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: foreground,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.2,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           )
                         else
-                          Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: style.badgeBg,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            alignment: Alignment.center,
-                            child: AstralithIcon(
-                              _iconForCard(card),
-                              size: 17,
-                              color: style.foreground,
-                            ),
-                          ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                card.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: style.foreground,
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.2,
+                          Expanded(
+                            child: Row(
+                              children: [
+                                AstralithIcon(
+                                  _iconForCard(card),
+                                  size: 17,
+                                  color: foreground,
                                 ),
-                              ),
-                              if (brand != null)
-                                Text(
-                                  brand.categoryLabel,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: style.foreground.withOpacity(0.70),
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.9,
+                                const SizedBox(width: 7),
+                                Expanded(
+                                  child: Text(
+                                    card.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: foreground,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.2,
+                                    ),
                                   ),
                                 ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
                         const SizedBox(width: 8),
                         if (card.isFrozen)
                           Padding(
                             padding: const EdgeInsets.only(right: 6),
                             child: AstralithIcon(
                               AwesomeIcon.snow,
-                              size: 14,
-                              color: style.foreground,
+                              size: 13,
+                              color: foreground,
                             ),
                           ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: style.foreground.withOpacity(0.14),
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                          child: Text(
-                            widget.displayCurrency,
-                            style: AstralithTheme.numericStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: style.foreground.withOpacity(0.92),
-                            ),
+                        Transform.rotate(
+                          angle: pi / 2,
+                          child: AstralithIcon(
+                            AwesomeIcon.wifi,
+                            size: 14,
+                            color: foreground.withOpacity(0.76),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
-                    // Card balance visible when card slides up out of pocket
-                    Text(
-                      widget.hideAmounts
-                          ? PrivacyModeService.maskedAmount(
-                              widget.displayCurrency,
-                            )
-                          : CurrencyFormatter.formatInline(
-                              CurrencyFormatter.convert(
-                                amount: card.balance,
-                                fromCurrency: card.currency,
-                                toCurrency: widget.displayCurrency,
+                    const SizedBox(height: 12),
+                    // Metallic EMV Chip + Card Balance visible when card rises out of pocket
+                    Row(
+                      children: [
+                        if (customStyle.hasChip) ...[
+                          PhysicalEmvChip(
+                            chipStyle: customStyle.chipStyle,
+                            width: 34,
+                            height: 24,
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              widget.hideAmounts
+                                  ? PrivacyModeService.maskedAmount(
+                                      widget.displayCurrency,
+                                    )
+                                  : CurrencyFormatter.formatInline(
+                                      CurrencyFormatter.convert(
+                                        amount: card.balance,
+                                        fromCurrency: card.currency,
+                                        toCurrency: widget.displayCurrency,
+                                      ),
+                                      currency: widget.displayCurrency,
+                                      languageCode: widget.languageCode,
+                                      compact: true,
+                                    ),
+                              style: AstralithTheme.numericStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: foreground,
                               ),
-                              currency: widget.displayCurrency,
-                              languageCode: widget.languageCode,
-                              compact: true,
                             ),
-                      style: AstralithTheme.numericStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: style.foreground,
-                      ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -943,12 +980,14 @@ class _QuickActionsTray extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1A1D),
+        color: p.surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withOpacity(0.10)),
+        border: Border.all(color: p.border),
+        boxShadow: p.cardShadow,
       ),
       child: Row(
         children: [
@@ -1002,8 +1041,9 @@ class _QuickActionPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Material(
-      color: active ? activeColor : Colors.white.withOpacity(0.08),
+      color: active ? activeColor : p.surfaceElevated,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -1018,9 +1058,7 @@ class _QuickActionPillButton extends StatelessWidget {
                 AstralithIcon(
                   icon,
                   size: 16,
-                  color: active
-                      ? AstralithColors.obsidianBg
-                      : AstralithColors.pureWhite,
+                  color: active ? AstralithColors.obsidianBg : p.ink,
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -1028,9 +1066,7 @@ class _QuickActionPillButton extends StatelessWidget {
                   maxLines: 1,
                   softWrap: false,
                   style: TextStyle(
-                    color: active
-                        ? AstralithColors.obsidianBg
-                        : AstralithColors.pureWhite,
+                    color: active ? AstralithColors.obsidianBg : p.ink,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                   ),

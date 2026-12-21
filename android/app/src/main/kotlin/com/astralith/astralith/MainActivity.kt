@@ -34,6 +34,8 @@ class MainActivity : FlutterFragmentActivity() {
         private const val SECURITY_CHANNEL = "com.astralith/security"
         private const val NFC_CHANNEL = "com.astralith/nfc"
         private const val NFC_EVENTS_CHANNEL = "com.astralith/nfc_events"
+        private const val AUTO_TRACK_CHANNEL = "com.astralith/auto_track"
+        private const val AUTO_TRACK_EVENTS_CHANNEL = "com.astralith/auto_track_events"
         private const val REQUEST_PICK_GOOGLE_ACCOUNT = 9401
         private const val REQUEST_PICK_JSON_FILE = 9402
         private const val REQUEST_POST_NOTIFICATIONS = 9403
@@ -44,6 +46,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var nfcAdapter: NfcAdapter? = null
     private var nfcEventSink: EventChannel.EventSink? = null
     private var nfcListeningEnabled: Boolean = false
+    private var autoTrackEventSink: EventChannel.EventSink? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -552,6 +555,92 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+
+        // ==================== AUTO-TRACK FINANCIAL NOTIFICATIONS ====================
+        EventChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            AUTO_TRACK_EVENTS_CHANNEL
+        ).setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                autoTrackEventSink = events
+                AstralithNotificationListener.liveCallback = { payload ->
+                    runOnUiThread {
+                        autoTrackEventSink?.success(payload)
+                    }
+                }
+            }
+
+            override fun onCancel(arguments: Any?) {
+                autoTrackEventSink = null
+                AstralithNotificationListener.liveCallback = null
+            }
+        })
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            AUTO_TRACK_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "isPermissionGranted" -> {
+                    result.success(isNotificationListenerEnabled())
+                }
+                "openPermissionSettings" -> {
+                    try {
+                        val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+                "setConfig" -> {
+                    val enabled = call.argument<Boolean>("enabled") ?: false
+                    val trackBanks = call.argument<Boolean>("trackBanks") ?: true
+                    val trackEWallets = call.argument<Boolean>("trackEWallets") ?: true
+                    val trackInvestments = call.argument<Boolean>("trackInvestments") ?: true
+                    val trackAllApps = call.argument<Boolean>("trackAllApps") ?: true
+                    getSharedPreferences(
+                        AstralithNotificationListener.PREFS_NAME,
+                        Context.MODE_PRIVATE
+                    ).edit()
+                        .putBoolean(AstralithNotificationListener.KEY_ENABLED, enabled)
+                        .putBoolean(AstralithNotificationListener.KEY_TRACK_BANKS, trackBanks)
+                        .putBoolean(AstralithNotificationListener.KEY_TRACK_EWALLETS, trackEWallets)
+                        .putBoolean(AstralithNotificationListener.KEY_TRACK_INVEST, trackInvestments)
+                        .putBoolean(AstralithNotificationListener.KEY_TRACK_ALL, trackAllApps)
+                        .apply()
+                    result.success(true)
+                }
+                "getPendingQueue" -> {
+                    result.success(AstralithNotificationListener.drainPendingQueue(this))
+                }
+                "clearPendingQueue" -> {
+                    AstralithNotificationListener.clearPendingQueue(this)
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun isNotificationListenerEnabled(): Boolean {
+        return try {
+            val enabledListeners = Settings.Secure.getString(
+                contentResolver,
+                "enabled_notification_listeners"
+            ) ?: return false
+            val target = "$packageName/${AstralithNotificationListener::class.java.name}"
+            val shortTarget = "$packageName/.AstralithNotificationListener"
+            enabledListeners.split(":").any {
+                it.equals(target, ignoreCase = true) ||
+                    it.equals(shortTarget, ignoreCase = true) ||
+                    it.contains(packageName, ignoreCase = true)
+            }
+        } catch (_: Exception) {
+            false
         }
     }
 

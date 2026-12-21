@@ -138,11 +138,13 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
     WidgetsBinding.instance.addObserver(this);
     _pageController = PageController(initialPage: 1);
     _pageController.addListener(_onPageScroll);
+    Future<void>.microtask(() => ref.read(autoTrackProvider.notifier).bootstrap());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
     if (lifecycleState == AppLifecycleState.resumed) {
+      ref.read(autoTrackProvider.notifier).refreshPermissionAndDrain();
       final current = ref.read(astralithProvider).valueOrNull;
       if (current != null && current.user.isAuthenticated && !current.isLocked) {
         _maybeAutoCheckUpdates(current, force: true);
@@ -421,6 +423,32 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
           _maybeShowFirstTimeTutorial(state);
           _maybeAutoCheckUpdates(state);
         }
+        ref.listen<AutoTrackState>(autoTrackProvider, (prev, next) {
+          if (prev != null &&
+              next.autoSavedCount > prev.autoSavedCount &&
+              next.lastAutoSavedTitle != null &&
+              mounted) {
+            final isId = state.user.languageCode == 'id';
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  behavior: SnackBarBehavior.floating,
+                  backgroundColor: AstralithColors.vibrantGreen,
+                  duration: const Duration(seconds: 3),
+                  content: Text(
+                    isId
+                        ? 'Auto-Catat: ${next.lastAutoSavedTitle}'
+                        : 'Auto-Logged: ${next.lastAutoSavedTitle}',
+                    style: const TextStyle(
+                      color: AstralithColors.obsidianBg,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              );
+          }
+        });
         final Widget activeScreen;
         if (!state.user.isAuthenticated) {
           activeScreen = const LoginScreen(key: ValueKey('login_screen'));

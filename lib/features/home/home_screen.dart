@@ -24,6 +24,7 @@ import '../debts/debts_screen.dart';
 import '../goals/savings_goals_screen.dart';
 import '../insights/widgets/daily_limit_sheet.dart';
 import '../legal/privacy_policy_sheet.dart';
+import '../notifications/auto_track_sheet.dart';
 import '../notifications/notifications_sheet.dart';
 import '../portfolio/portfolio_screen.dart';
 import '../recipients/recipients_screen.dart';
@@ -97,10 +98,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .length;
     final dailyAlertCount =
         (dailyLimitStatus.isWarning || dailyLimitStatus.isExceeded) ? 1 : 0;
+    final autoTrackPendingCount =
+        ref.watch(autoTrackProvider).pendingInbox.length;
     final unreadCount = state.unreadNotificationCount +
         (hasAppUpdate ? 1 : 0) +
         unreadAnnouncements +
-        dailyAlertCount;
+        dailyAlertCount +
+        autoTrackPendingCount;
 
     // Live Investment Portfolio in displayCurrency
     double portfolioIdr = 0;
@@ -2146,6 +2150,48 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                         isScrollControlled: true,
                                         backgroundColor: Colors.transparent,
                                         builder: (_) => const DailyLimitSheet(),
+                                      );
+                                    },
+                                  ),
+                                  Divider(
+                                    height: 1,
+                                    indent: 58,
+                                    color: p.divider,
+                                  ),
+                                  Builder(
+                                    builder: (_) {
+                                      final autoState =
+                                          ref.watch(autoTrackProvider);
+                                      return _SettingsActionRow(
+                                        icon: AwesomeIcon.notificationBing,
+                                        iconColor: autoState.isFullyActive
+                                            ? p.positiveGreen
+                                            : AstralithColors.skyCyan,
+                                        title: isId
+                                            ? 'Auto-Catat Notifikasi'
+                                            : 'Auto-Track Notifications',
+                                        subtitle: autoState.isFullyActive
+                                            ? (isId
+                                                ? 'Aktif · Bank, E-Wallet, Investasi'
+                                                : 'Active · Bank, E-Wallet, Invest')
+                                            : (isId
+                                                ? 'Deteksi transaksi otomatis'
+                                                : 'Auto-detect transactions'),
+                                        subtitleColor: autoState.isFullyActive
+                                            ? p.positiveGreen
+                                            : null,
+                                        compact: compact,
+                                        onTap: () {
+                                          AstralithHaptics.light();
+                                          showModalBottomSheet<void>(
+                                            context: context,
+                                            isScrollControlled: true,
+                                            useSafeArea: true,
+                                            backgroundColor: Colors.transparent,
+                                            builder: (_) =>
+                                                const AutoTrackSheet(),
+                                          );
+                                        },
                                       );
                                     },
                                   ),

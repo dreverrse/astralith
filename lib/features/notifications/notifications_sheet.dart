@@ -18,6 +18,7 @@ import '../home/widgets/transaction_detail_sheet.dart';
 import '../insights/widgets/daily_limit_sheet.dart';
 import '../recurring/recurring_bills_screen.dart';
 import '../update/app_update_sheet.dart';
+import 'auto_track_sheet.dart';
 
 /// Working Interactive Notification Center (v1.6.0):
 /// - Budget limit alerts (tap -> opens Insights)
@@ -112,8 +113,11 @@ class NotificationsSheet extends ConsumerWidget {
       spentToday: state.todaySpending,
     );
     final showDailyAlert = dailyStatus.isWarning || dailyStatus.isExceeded;
+    final autoTrack = ref.watch(autoTrackProvider);
+    final hasAutoTrackPending = autoTrack.pendingInbox.isNotEmpty;
 
     final hasAny = hasUpdate ||
+        hasAutoTrackPending ||
         showDailyAlert ||
         visibleAnnouncements.isNotEmpty ||
         visibleBudgetAlerts.isNotEmpty ||
@@ -260,7 +264,86 @@ class NotificationsSheet extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 0. App Update Alert (always shown at top when a new release is available)
+                    // 0. Pending Auto-Detected Transactions + App Update Alert
+                    if (hasAutoTrackPending) ...[
+                      GestureDetector(
+                        onTap: () {
+                          AstralithHaptics.medium();
+                          final nav = Navigator.of(context);
+                          nav.pop();
+                          showModalBottomSheet<void>(
+                            context: nav.context,
+                            isScrollControlled: true,
+                            useSafeArea: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) => const AutoTrackSheet(),
+                          );
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AstralithColors.skyCyan.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: AstralithColors.skyCyan.withOpacity(0.45),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: AstralithColors.skyCyan
+                                      .withOpacity(0.20),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                alignment: Alignment.center,
+                                child: const AstralithIcon(
+                                  AwesomeIcon.notificationBing,
+                                  size: 20,
+                                  color: AstralithColors.skyCyan,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      isId
+                                          ? '${autoTrack.pendingInbox.length} Transaksi Auto-Catat Menunggu'
+                                          : '${autoTrack.pendingInbox.length} Auto-Detected Transactions Ready',
+                                      style: TextStyle(
+                                        color: p.ink,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      isId
+                                          ? 'Ketuk untuk konfirmasi & simpan ke dompet'
+                                          : 'Tap to review & save into your wallet',
+                                      style: TextStyle(
+                                        color: p.inkSecondary,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              AstralithIcon(
+                                AwesomeIcon.arrowRight,
+                                size: 16,
+                                color: p.inkSecondary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                     if (hasUpdate) ...[
                       GestureDetector(
                         onTap: () {

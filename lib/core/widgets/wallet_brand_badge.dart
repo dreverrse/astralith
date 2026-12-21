@@ -13,15 +13,28 @@ class WalletBrandBadge extends StatelessWidget {
     required this.brand,
     this.size = 34,
     this.onColoredSurface = true,
+    this.bareOnCard = false,
+    this.tintColor,
   });
 
   final WalletBrand brand;
   final double size;
   final bool onColoredSurface;
 
+  /// When true, stamps the logo DIRECTLY onto the physical card surface
+  /// with ZERO background plate/box — matching real-world debit/credit cards.
+  final bool bareOnCard;
+
+  /// Optional foreground tint color used when [bareOnCard] is true.
+  final Color? tintColor;
+
   @override
   Widget build(BuildContext context) {
     final svgPath = brand.svgAsset;
+
+    if (bareOnCard) {
+      return _buildBareCardLogo(svgPath);
+    }
 
     // 1. Official SVG logo from datatrans/payment-logos or hafidznoor/idn-finlogos
     if (svgPath != null) {
@@ -129,6 +142,128 @@ class WalletBrandBadge extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: _buildCryptoGlyph(fgColor),
+    );
+  }
+
+  /// Renders the brand logo directly onto the card surface without any box/background.
+  Widget _buildBareCardLogo(String? svgPath) {
+    final fg = tintColor ?? brand.foreground;
+
+    // 1. Transparent vector wordmarks (BCA, Mandiri, BRI, BNI, GoPay, DANA, OVO,
+    // ShopeePay, Jago, SeaBank, Blu, Jenius, Wise, etc.) stamped cleanly in card ink!
+    if (svgPath != null && !brand.isCardPlateSvg) {
+      final logoHeight = size.clamp(16.0, 36.0);
+      final logoMaxWidth = (logoHeight * 3.2).clamp(56.0, 118.0);
+      return ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: logoMaxWidth,
+          maxHeight: logoHeight,
+        ),
+        child: SvgPicture.asset(
+          svgPath,
+          height: logoHeight,
+          fit: BoxFit.contain,
+          alignment: Alignment.centerLeft,
+          colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),
+        ),
+      );
+    }
+
+    // 2. Global card networks & payment plates (datatrans SVGs have baked white rects,
+    // so render authentic transparent marks directly on the physical card!)
+    if (brand.id == 'mastercard') {
+      final circleD = (size * 0.88).clamp(16.0, 32.0);
+      return SizedBox(
+        width: circleD * 1.62,
+        height: circleD,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              child: Container(
+                width: circleD,
+                height: circleD,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFEB001B),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Positioned(
+              left: circleD * 0.58,
+              child: Container(
+                width: circleD,
+                height: circleD,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF79E1B).withOpacity(0.92),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (brand.id == 'visa') {
+      return Text(
+        'VISA',
+        style: TextStyle(
+          color: fg,
+          fontSize: (size * 0.78).clamp(16.0, 26.0),
+          fontWeight: FontWeight.w900,
+          fontStyle: FontStyle.italic,
+          letterSpacing: 1.2,
+          height: 1.0,
+        ),
+      );
+    }
+
+    if (brand.isCardPlateSvg) {
+      return Text(
+        brand.displayName.toUpperCase(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: fg,
+          fontSize: (size * 0.62).clamp(13.0, 20.0),
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.8,
+          height: 1.0,
+        ),
+      );
+    }
+
+    // 3. Cash & Crypto transparent marks directly on the card
+    if (brand.category == WalletBrandCategory.cash) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AstralithIcon(
+            AwesomeIcon.money,
+            size: (size * 0.82).clamp(16.0, 26.0),
+            color: fg,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            brand.monogram,
+            style: TextStyle(
+              color: fg,
+              fontSize: (size * 0.58).clamp(12.0, 18.0),
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.1,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return SizedBox(
+      height: size,
+      child: Center(
+        widthFactor: 1.0,
+        child: _buildCryptoGlyph(fg),
+      ),
     );
   }
 

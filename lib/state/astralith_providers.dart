@@ -19,10 +19,13 @@ import '../data/models/wallet_card.dart';
 import '../data/repositories/astralith_repository.dart';
 import '../services/app_update_service.dart';
 import '../services/auth_service.dart';
+import '../services/auto_track_notification_service.dart';
+import '../services/card_design_service.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/cosmic_rank_service.dart';
 import '../services/daily_limit_service.dart';
 import '../services/market_ticker_service.dart';
+import '../services/notification_transaction_parser.dart';
 import '../services/portfolio_service.dart';
 import '../services/privacy_mode_service.dart';
 import '../services/reminder_service.dart';
@@ -569,6 +572,263 @@ class DailyLimitNotifier extends Notifier<DailyLimitConfig> {
     const next = DailyLimitConfig();
     state = next;
     await _service.save(next);
+  }
+}
+
+final cardDesignProvider =
+    NotifierProvider<CardDesignNotifier, Map<String, CardVisualStyle>>(
+  CardDesignNotifier.new,
+);
+
+class CardDesignNotifier extends Notifier<Map<String, CardVisualStyle>> {
+  final _service = CardDesignService();
+
+  @override
+  Map<String, CardVisualStyle> build() {
+    Future<void>.microtask(_load);
+    return const {};
+  }
+
+  Future<void> _load() async {
+    state = await _service.loadAll();
+  }
+
+  CardVisualStyle styleFor(String cardId) {
+    return state[cardId] ?? const CardVisualStyle();
+  }
+
+  Future<void> setStyle(String cardId, CardVisualStyle style) async {
+    final next = {...state, cardId: style};
+    state = next;
+    await _service.saveAll(next);
+  }
+
+  Future<void> removeStyle(String cardId) async {
+    if (!state.containsKey(cardId)) return;
+    final next = {...state}..remove(cardId);
+    state = next;
+    await _service.saveAll(next);
+  }
+}
+
+class AutoTrackState {
+  const AutoTrackState({
+    this.settings = const AutoTrackSettings(),
+    this.permissionGranted = false,
+    this.pendingInbox = const [],
+    this.autoSavedCount = 0,
+    this.lastAutoSavedTitle,
+  });
+
+  final AutoTrackSettings settings;
+  final bool permissionGranted;
+  final List<DetectedNotificationTx> pendingInbox;
+  final int autoSavedCount;
+  final String? lastAutoSavedTitle;
+
+  bool get isFullyActive => settings.enabled && permissionGranted;
+
+  AutoTrackState copyWith({
+    AutoTrackSettings? settings,
+    bool? permissionGranted,
+    List<DetectedNotificationTx>? pendingInbox,
+    int? autoSavedCount,
+    String? lastAutoSavedTitle,
+    bool clearLastAutoSaved = false,
+  }) {
+    return AutoTrackState(
+      settings: settings ?? this.settings,
+      permissionGranted: permissionGranted ?? this.permissionGranted,
+      pendingInbox: pendingInbox ?? this.pendingInbox,
+      autoSavedCount: autoSavedCount ?? this.autoSavedCount,
+      lastAutoSavedTitle: clearLastAutoSaved
+          ? null
+          : (lastAutoSavedTitle ?? this.lastAutoSavedTitle),
+    );
+  }
+}
+
+final autoTrackProvider = NotifierProvider<AutoTrackNotifier, AutoTrackState>(
+  AutoTrackNotifier.new,
+);
+
+class AutoTrackNotifier extends Notifier<AutoTrackState> {
+  final _service = AutoTrackNotificationService.instance;
+  StreamSubscription<RawNotificationEvent>? _sub;
+  bool _initialized = false;
+
+  @override
+  AutoTrackState build() {
+    ref.onDispose(() => _sub?.cancel());
+    Future<void>.microtask(bootstrap);
+    return const AutoTrackState();
+  }
+
+  Future<void> bootstrap() async {
+    if (_initialized) return;
+    _initialized = true;
+    final settings = await _service.loadSettings();
+    final granted = await _service.isPermissionGranted();
+    final pending = await _service.loadPendingInbox();
+    state = state.copyWith(
+      settings: settings,
+      permissionGranted: granted,
+      pendingInbox: pending,
+    );
+    await _service.syncNativeConfig(settings);
+
+    _sub = _service.eventStream.listen(
+      (raw) => _handleRawEvent(raw),
+      onError: (_) {},
+    );
+    await drainNativeQueue();
+  }
+
+  Future<void> refreshPermissionAndDrain() async {
+    final granted = await _service.isPermissionGranted();
+    state = state.copyWith(permissionGranted: granted);
+    if (granted && state.settings.enabled) {
+      await _service.syncNativeConfig(state.settings);
+      await drainNativeQueue();
+    }
+  }
+
+  Future<void> openPermissionSettings() async {
+    await _service.openPermissionSettings();
+  }
+
+  Future<void> updateSettings(AutoTrackSettings next) async {
+    state = state.copyWith(settings: next);
+    await _service.saveSettings(next);
+    if (next.enabled) {
+      await refreshPermissionAndDrain();
+    }
+  }
+
+  Future<void> drainNativeQueue() async {
+    final items = await _service.drainNativePendingQueue();
+    for (final raw in items) {
+      await _handleRawEvent(raw);
+    }
+  }
+
+  Future<DetectedNotificationTx?> _handleRawEvent(
+    RawNotificationEvent raw, {
+    bool forceProcess = false,
+  }) async {
+    if (!forceProcess && !state.settings.enabled) return null;
+
+    final appState = ref.read(astralithProvider).valueOrNull;
+    if (appState == null || appState.cards.isEmpty) return null;
+
+    final parsed = NotificationTransactionParser.parse(
+      raw,
+      cards: appState.cards,
+    );
+    if (parsed == null) return null;
+
+    // Deduplicate against existing pending inbox
+    if (state.pendingInbox.any((e) => e.id == parsed.id)) return null;
+
+    if (state.settings.autoCommit) {
+      final ok = await _commitDetected(parsed, appState);
+      if (ok) {
+        state = state.copyWith(
+          autoSavedCount: state.autoSavedCount + 1,
+          lastAutoSavedTitle:
+              '${parsed.merchantName} (${parsed.sourceAppName})',
+        );
+        return parsed;
+      }
+    }
+
+    final nextInbox = [parsed, ...state.pendingInbox].take(40).toList();
+    state = state.copyWith(pendingInbox: nextInbox);
+    await _service.savePendingInbox(nextInbox);
+    return parsed;
+  }
+
+  Future<bool> _commitDetected(
+    DetectedNotificationTx item,
+    AstralithState appState,
+  ) async {
+    final targetCard = (item.matchedCardId != null
+            ? appState.cardsById[item.matchedCardId!]
+            : null) ??
+        appState.cards.firstWhere(
+          (c) => c.isActive && !c.isFrozen,
+          orElse: () => appState.cards.first,
+        );
+
+    final amtDisplay = CurrencyFormatter.convert(
+      amount: item.amount,
+      fromCurrency: item.currency,
+      toCurrency: appState.displayCurrency,
+    );
+    if (amtDisplay <= 0) return false;
+
+    await ref.read(astralithProvider.notifier).commitTransaction(
+          sourceCardId: targetCard.id,
+          amountInDisplayCurrency: amtDisplay,
+          type: item.type,
+          merchantName: item.merchantName,
+          category: item.category,
+          note: 'Auto-Catat (${item.sourceAppName})',
+        );
+    return true;
+  }
+
+  Future<bool> confirmPendingItem(
+    DetectedNotificationTx item, {
+    String? overrideCardId,
+  }) async {
+    final appState = ref.read(astralithProvider).valueOrNull;
+    if (appState == null || appState.cards.isEmpty) return false;
+
+    final effective = overrideCardId != null
+        ? item.copyWith(matchedCardId: overrideCardId)
+        : item;
+    final ok = await _commitDetected(effective, appState);
+    if (ok) {
+      final next = state.pendingInbox.where((e) => e.id != item.id).toList();
+      state = state.copyWith(
+        pendingInbox: next,
+        autoSavedCount: state.autoSavedCount + 1,
+        lastAutoSavedTitle:
+            '${effective.merchantName} (${effective.sourceAppName})',
+      );
+      await _service.savePendingInbox(next);
+    }
+    return ok;
+  }
+
+  Future<void> dismissPendingItem(String id) async {
+    final next = state.pendingInbox.where((e) => e.id != id).toList();
+    state = state.copyWith(pendingInbox: next);
+    await _service.savePendingInbox(next);
+  }
+
+  Future<void> clearAllPending() async {
+    state = state.copyWith(pendingInbox: const []);
+    await _service.savePendingInbox(const []);
+  }
+
+  /// Simulates an incoming financial notification so users can preview Auto-Track instantly.
+  Future<DetectedNotificationTx?> simulateNotification({
+    required String packageName,
+    required String sourceCategory,
+    required String title,
+    required String text,
+  }) async {
+    final raw = RawNotificationEvent(
+      id: 'sim_${DateTime.now().microsecondsSinceEpoch}',
+      packageName: packageName,
+      sourceCategory: sourceCategory,
+      title: title,
+      text: text,
+      timestamp: DateTime.now(),
+    );
+    return _handleRawEvent(raw, forceProcess: true);
   }
 }
 
@@ -1701,7 +1961,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     _scheduleBackgroundCloudSync();
   }
 
-  Future<void> addCard({
+  Future<String?> addCard({
     required String label,
     required String lastFour,
     required CardColorTheme colorTheme,
@@ -1709,7 +1969,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     double? monthlyLimitDisplayCurrency,
   }) async {
     final current = state.valueOrNull;
-    if (current == null) return;
+    if (current == null) return null;
 
     final balanceUsd = CurrencyFormatter.convert(
       amount: initialBalanceDisplayCurrency,
@@ -1757,6 +2017,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     );
     await _reload();
     _scheduleBackgroundCloudSync();
+    return cardId;
   }
 
   Future<void> updateCardSettings({

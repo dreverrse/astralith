@@ -76,6 +76,17 @@
             </intent-filter>
         </receiver>
 
+        <!-- Privacy-first Opt-In Financial Notification Listener (Bank, E-Wallet, Invest) -->
+        <service
+            android:name=".AstralithNotificationListener"
+            android:label="Astralith Auto-Catat"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- Use Skia renderer for broad Android 13 GPU stability -->
         <meta-data
             android:name="io.flutter.embedding.android.EnableImpeller"
