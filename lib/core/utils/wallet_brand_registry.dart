@@ -12,6 +12,7 @@ class WalletBrand {
     required this.foreground,
     required this.monogram,
     this.svgAsset,
+    this.bareSvgAsset,
     this.isCardPlateSvg = false,
   });
 
@@ -23,8 +24,13 @@ class WalletBrand {
   final Color foreground;
   final String monogram;
 
-  /// Official SVG logo asset sourced from datatrans/payment-logos or hafidznoor/idn-finlogos.
+  /// Official SVG logo asset sourced from datatrans/payment-logos, hafidznoor/idn-finlogos,
+  /// simple-icons, and web3icons.
   final String? svgAsset;
+
+  /// Optional transparent bare vector SVG used when stamping card-plate brands directly
+  /// onto physical cards (`bareOnCard: true`) with zero white box and zero plain-text fallback.
+  final String? bareSvgAsset;
 
   /// True for 3:2 card-plate SVGs from datatrans/payment-logos (120x80 with own plate).
   final bool isCardPlateSvg;
@@ -143,6 +149,7 @@ abstract final class WalletBrandRegistry {
       foreground: Color(0xFFFFFFFF),
       monogram: 'PP',
       svgAsset: 'assets/wallet_logos/paypal.svg',
+      bareSvgAsset: 'assets/wallet_logos/paypal_bare.svg',
       isCardPlateSvg: true,
     ),
     WalletBrand(
@@ -154,6 +161,7 @@ abstract final class WalletBrandRegistry {
       foreground: Color(0xFFFFFFFF),
       monogram: 'AP',
       svgAsset: 'assets/wallet_logos/applepay.svg',
+      bareSvgAsset: 'assets/wallet_logos/applepay_bare.svg',
       isCardPlateSvg: true,
     ),
     WalletBrand(
@@ -165,6 +173,7 @@ abstract final class WalletBrandRegistry {
       foreground: Color(0xFFFFFFFF),
       monogram: 'G',
       svgAsset: 'assets/wallet_logos/googlepay.svg',
+      bareSvgAsset: 'assets/wallet_logos/googlepay_bare.svg',
       isCardPlateSvg: true,
     ),
     WalletBrand(
@@ -176,6 +185,7 @@ abstract final class WalletBrandRegistry {
       foreground: Color(0xFFFFFFFF),
       monogram: 'SP',
       svgAsset: 'assets/wallet_logos/samsungpay.svg',
+      bareSvgAsset: 'assets/wallet_logos/samsungpay_bare.svg',
       isCardPlateSvg: true,
     ),
     WalletBrand(
@@ -257,6 +267,7 @@ abstract final class WalletBrandRegistry {
       foreground: Color(0xFFFFFFFF),
       monogram: '支',
       svgAsset: 'assets/wallet_logos/alipay.svg',
+      bareSvgAsset: 'assets/wallet_logos/alipay_bare.svg',
       isCardPlateSvg: true,
     ),
     WalletBrand(
@@ -268,6 +279,7 @@ abstract final class WalletBrandRegistry {
       foreground: Color(0xFFFFFFFF),
       monogram: 'WC',
       svgAsset: 'assets/wallet_logos/wechatpay.svg',
+      bareSvgAsset: 'assets/wallet_logos/wechatpay_bare.svg',
       isCardPlateSvg: true,
     ),
     WalletBrand(
@@ -279,6 +291,7 @@ abstract final class WalletBrandRegistry {
       foreground: Color(0xFFFFFFFF),
       monogram: 'Sk',
       svgAsset: 'assets/wallet_logos/skrill.svg',
+      bareSvgAsset: 'assets/wallet_logos/skrill_bare.svg',
       isCardPlateSvg: true,
     ),
     WalletBrand(
@@ -290,6 +303,7 @@ abstract final class WalletBrandRegistry {
       foreground: Color(0xFF1A0B11),
       monogram: 'K',
       svgAsset: 'assets/wallet_logos/klarna.svg',
+      bareSvgAsset: 'assets/wallet_logos/klarna_bare.svg',
       isCardPlateSvg: true,
     ),
     WalletBrand(
@@ -301,6 +315,7 @@ abstract final class WalletBrandRegistry {
       foreground: Color(0xFFFFFFFF),
       monogram: 'AZ',
       svgAsset: 'assets/wallet_logos/amazonpay.svg',
+      bareSvgAsset: 'assets/wallet_logos/amazonpay_bare.svg',
       isCardPlateSvg: true,
     ),
     WalletBrand(
@@ -311,6 +326,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF23272F), Color(0xFF0E3B7D), Color(0xFF0075EB)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'R',
+      svgAsset: 'assets/wallet_logos/revolut.svg',
     ),
     WalletBrand(
       id: 'cashapp',
@@ -320,6 +336,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF00E639), Color(0xFF00D632), Color(0xFF009B24)],
       foreground: Color(0xFF04260B),
       monogram: '\$',
+      svgAsset: 'assets/wallet_logos/cashapp.svg',
     ),
     WalletBrand(
       id: 'venmo',
@@ -329,6 +346,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF33A3FF), Color(0xFF008CFF), Color(0xFF0062B8)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'V',
+      svgAsset: 'assets/wallet_logos/venmo.svg',
     ),
     WalletBrand(
       id: 'payoneer',
@@ -338,9 +356,10 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFFFF5E3A), Color(0xFFFF2A54), Color(0xFF6B38FB)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'P',
+      svgAsset: 'assets/wallet_logos/payoneer.svg',
     ),
 
-    // ==================== CRYPTO WALLETS & COINS ====================
+    // ==================== CRYPTO WALLETS & COINS (ALL OFFICIAL SVGs) ====================
     WalletBrand(
       id: 'bitcoin',
       displayName: 'Bitcoin',
@@ -349,6 +368,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFFFFB240), Color(0xFFF7931A), Color(0xFFC86800)],
       foreground: Color(0xFFFFFFFF),
       monogram: '₿',
+      svgAsset: 'assets/wallet_logos/bitcoin.svg',
     ),
     WalletBrand(
       id: 'ethereum',
@@ -358,6 +378,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF8CA4FF), Color(0xFF627EEA), Color(0xFF3A4EA8)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'Ξ',
+      svgAsset: 'assets/wallet_logos/ethereum.svg',
     ),
     WalletBrand(
       id: 'solana',
@@ -367,6 +388,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF9945FF), Color(0xFF5499D4), Color(0xFF14F195)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'SOL',
+      svgAsset: 'assets/wallet_logos/solana.svg',
     ),
     WalletBrand(
       id: 'usdt',
@@ -376,6 +398,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF39C498), Color(0xFF26A17B), Color(0xFF156E52)],
       foreground: Color(0xFFFFFFFF),
       monogram: '₮',
+      svgAsset: 'assets/wallet_logos/usdt.svg',
     ),
     WalletBrand(
       id: 'usdc',
@@ -385,15 +408,17 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF4796EB), Color(0xFF2775CA), Color(0xFF184D8C)],
       foreground: Color(0xFFFFFFFF),
       monogram: '\$',
+      svgAsset: 'assets/wallet_logos/usdc.svg',
     ),
     WalletBrand(
       id: 'metamask',
       displayName: 'MetaMask',
       category: WalletBrandCategory.crypto,
       keywords: ['metamask', 'meta mask'],
-      gradient: [Color(0xFFFFA043), Color(0xFFF6851B), Color(0xFFC45208)],
+      gradient: [Color(0xFF272B36), Color(0xFF171A22), Color(0xFF0B0D12)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'MM',
+      svgAsset: 'assets/wallet_logos/metamask.svg',
     ),
     WalletBrand(
       id: 'phantom',
@@ -403,6 +428,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFFAB9FF2), Color(0xFF7B6CE0), Color(0xFF4D3FA3)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'PH',
+      svgAsset: 'assets/wallet_logos/phantom.svg',
     ),
     WalletBrand(
       id: 'trustwallet',
@@ -412,6 +438,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF3B82FF), Color(0xFF0500FF), Color(0xFF1D3EB3)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'TW',
+      svgAsset: 'assets/wallet_logos/trustwallet.svg',
     ),
     WalletBrand(
       id: 'binance',
@@ -421,6 +448,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFFFFD452), Color(0xFFF3BA2F), Color(0xFFC48B08)],
       foreground: Color(0xFF1B1504),
       monogram: 'BNB',
+      svgAsset: 'assets/wallet_logos/binance.svg',
     ),
     WalletBrand(
       id: 'coinbase',
@@ -430,6 +458,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF2B75FF), Color(0xFF0052FF), Color(0xFF0035A8)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'C',
+      svgAsset: 'assets/wallet_logos/coinbase.svg',
     ),
     WalletBrand(
       id: 'tonkeeper',
@@ -439,6 +468,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF33B8FF), Color(0xFF0098EA), Color(0xFF0068A8)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'TON',
+      svgAsset: 'assets/wallet_logos/tonkeeper.svg',
     ),
     WalletBrand(
       id: 'okx',
@@ -448,6 +478,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF2D2D32), Color(0xFF18181B), Color(0xFF0A0A0C)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'OKX',
+      svgAsset: 'assets/wallet_logos/okx.svg',
     ),
     WalletBrand(
       id: 'bybit',
@@ -457,6 +488,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF2A2A30), Color(0xFF1A1A1E), Color(0xFFD48D00)],
       foreground: Color(0xFFF7A600),
       monogram: 'BY',
+      svgAsset: 'assets/wallet_logos/bybit.svg',
     ),
     WalletBrand(
       id: 'indodax',
@@ -466,6 +498,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF2988FF), Color(0xFF1773E8), Color(0xFF0B4696)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'IDX',
+      svgAsset: 'assets/wallet_logos/indodax.svg',
     ),
     WalletBrand(
       id: 'pintu',
@@ -475,6 +508,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF3378FF), Color(0xFF0052FF), Color(0xFF0036AB)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'PT',
+      svgAsset: 'assets/wallet_logos/pintu.svg',
     ),
     WalletBrand(
       id: 'tokocrypto',
@@ -484,6 +518,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF1AD6A4), Color(0xFF00B488), Color(0xFF007A5B)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'TKO',
+      svgAsset: 'assets/wallet_logos/tokocrypto.svg',
     ),
     WalletBrand(
       id: 'ledger',
@@ -493,8 +528,7 @@ abstract final class WalletBrandRegistry {
       gradient: [Color(0xFF36363D), Color(0xFF1E1E24), Color(0xFF111114)],
       foreground: Color(0xFFFFFFFF),
       monogram: 'L',
-      svgAsset: 'assets/wallet_logos/crypto_generic.svg',
-      isCardPlateSvg: true,
+      svgAsset: 'assets/wallet_logos/ledger.svg',
     ),
 
     // ==================== INDONESIAN BANKS & GLOBAL CARD NETWORKS ====================
@@ -659,6 +693,106 @@ abstract final class WalletBrandRegistry {
       svgAsset: 'assets/wallet_logos/danamon.svg',
     ),
     WalletBrand(
+      id: 'btn',
+      displayName: 'BTN',
+      category: WalletBrandCategory.bank,
+      keywords: ['btn', 'bale by btn'],
+      gradient: [Color(0xFF1E6BFF), Color(0xFF015BFD), Color(0xFF003599)],
+      foreground: Color(0xFFFFFFFF),
+      monogram: 'BTN',
+      svgAsset: 'assets/wallet_logos/btn.svg',
+    ),
+    WalletBrand(
+      id: 'ocbc',
+      displayName: 'OCBC',
+      category: WalletBrandCategory.bank,
+      keywords: ['ocbc', 'ocbc nisp'],
+      gradient: [Color(0xFFE61A20), Color(0xFFD10A10), Color(0xFF8C060A)],
+      foreground: Color(0xFFFFFFFF),
+      monogram: 'OCBC',
+      svgAsset: 'assets/wallet_logos/ocbc.svg',
+    ),
+    WalletBrand(
+      id: 'maybank',
+      displayName: 'Maybank',
+      category: WalletBrandCategory.bank,
+      keywords: ['maybank'],
+      gradient: [Color(0xFFFFD533), Color(0xFFFFC600), Color(0xFFD69F00)],
+      foreground: Color(0xFF1D1A06),
+      monogram: 'MB',
+      svgAsset: 'assets/wallet_logos/maybank.svg',
+    ),
+    WalletBrand(
+      id: 'mega',
+      displayName: 'Bank Mega',
+      category: WalletBrandCategory.bank,
+      keywords: ['bank mega', 'mega'],
+      gradient: [Color(0xFFFF8C24), Color(0xFFF37022), Color(0xFF9E3A00)],
+      foreground: Color(0xFFFFFFFF),
+      monogram: 'MG',
+      svgAsset: 'assets/wallet_logos/mega.svg',
+    ),
+    WalletBrand(
+      id: 'panin',
+      displayName: 'Panin Bank',
+      category: WalletBrandCategory.bank,
+      keywords: ['panin', 'paninbank'],
+      gradient: [Color(0xFF0095EB), Color(0xFF007DC5), Color(0xFF004C7A)],
+      foreground: Color(0xFFFFFFFF),
+      monogram: 'PN',
+      svgAsset: 'assets/wallet_logos/panin.svg',
+    ),
+    WalletBrand(
+      id: 'banksaqu',
+      displayName: 'Bank Saqu',
+      category: WalletBrandCategory.bank,
+      keywords: ['bank saqu', 'banksaqu', 'saqu'],
+      gradient: [Color(0xFF2E6BFF), Color(0xFF1751EC), Color(0xFF0B2E8F)],
+      foreground: Color(0xFFFFFFFF),
+      monogram: 'SQ',
+      svgAsset: 'assets/wallet_logos/banksaqu.svg',
+    ),
+    WalletBrand(
+      id: 'linebank',
+      displayName: 'LINE Bank',
+      category: WalletBrandCategory.bank,
+      keywords: ['line bank', 'linebank'],
+      gradient: [Color(0xFF00D200), Color(0xFF00A859), Color(0xFF007840)],
+      foreground: Color(0xFFFFFFFF),
+      monogram: 'LB',
+      svgAsset: 'assets/wallet_logos/linebank.svg',
+    ),
+    WalletBrand(
+      id: 'dbs',
+      displayName: 'DBS digibank',
+      category: WalletBrandCategory.bank,
+      keywords: ['dbs', 'digibank'],
+      gradient: [Color(0xFFEB1B23), Color(0xFFB31217), Color(0xFF2B1215)],
+      foreground: Color(0xFFFFFFFF),
+      monogram: 'DBS',
+      svgAsset: 'assets/wallet_logos/dbs.svg',
+    ),
+    WalletBrand(
+      id: 'uob',
+      displayName: 'UOB TMRW',
+      category: WalletBrandCategory.bank,
+      keywords: ['uob', 'tmrw'],
+      gradient: [Color(0xFF0042A8), Color(0xFF002469), Color(0xFF00143D)],
+      foreground: Color(0xFFFFFFFF),
+      monogram: 'UOB',
+      svgAsset: 'assets/wallet_logos/uob.svg',
+    ),
+    WalletBrand(
+      id: 'hsbc',
+      displayName: 'HSBC',
+      category: WalletBrandCategory.bank,
+      keywords: ['hsbc'],
+      gradient: [Color(0xFFDB0011), Color(0xFFA3000D), Color(0xFF241416)],
+      foreground: Color(0xFFFFFFFF),
+      monogram: 'HSBC',
+      svgAsset: 'assets/wallet_logos/hsbc.svg',
+    ),
+    WalletBrand(
       id: 'visa',
       displayName: 'Visa',
       category: WalletBrandCategory.bank,
@@ -667,6 +801,7 @@ abstract final class WalletBrandRegistry {
       foreground: Color(0xFFFFFFFF),
       monogram: 'VISA',
       svgAsset: 'assets/wallet_logos/visa.svg',
+      bareSvgAsset: 'assets/wallet_logos/visa_bare.svg',
       isCardPlateSvg: true,
     ),
     WalletBrand(
@@ -689,6 +824,7 @@ abstract final class WalletBrandRegistry {
       foreground: Color(0xFFFFFFFF),
       monogram: 'AMEX',
       svgAsset: 'assets/wallet_logos/amex.svg',
+      bareSvgAsset: 'assets/wallet_logos/amex_bare.svg',
       isCardPlateSvg: true,
     ),
     WalletBrand(
@@ -700,6 +836,7 @@ abstract final class WalletBrandRegistry {
       foreground: Color(0xFFFFFFFF),
       monogram: 'JCB',
       svgAsset: 'assets/wallet_logos/jcb.svg',
+      bareSvgAsset: 'assets/wallet_logos/jcb_bare.svg',
       isCardPlateSvg: true,
     ),
     WalletBrand(
@@ -711,6 +848,7 @@ abstract final class WalletBrandRegistry {
       foreground: Color(0xFFFFFFFF),
       monogram: 'DC',
       svgAsset: 'assets/wallet_logos/discover.svg',
+      bareSvgAsset: 'assets/wallet_logos/discover_bare.svg',
       isCardPlateSvg: true,
     ),
     WalletBrand(

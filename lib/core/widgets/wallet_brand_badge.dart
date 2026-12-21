@@ -146,21 +146,59 @@ class WalletBrandBadge extends StatelessWidget {
         ),
       ),
       alignment: Alignment.center,
-      child: _buildCryptoGlyph(fgColor),
+      child: _buildFallbackMonogram(fgColor),
     );
   }
 
   /// SVGs whose outer shape is a filled box/circle around a white inner glyph
   /// (removing the outer box makes the pure logo sit directly on the card).
-  static const _stripBoxBrands = {'seabank', 'flip', 'doku', 'krom', 'neobank'};
+  static const _stripBoxBrands = {'flip', 'doku', 'krom', 'neobank'};
 
   /// SVGs that have white cutout details inside colored icons + wordmark text
   /// (mapping white -> card surfaceColor preserves crisp inner details with ZERO blobs).
-  static const _layeredCutoutBrands = {'gopay', 'dana', 'shopeepay', 'cimb'};
+  static const _layeredCutoutBrands = {
+    'gopay',
+    'dana',
+    'shopeepay',
+    'cimb',
+    'dbs',
+    'hsbc',
+  };
+
+  /// Multi-color vector marks rendered in their full authentic brand colors on cards.
+  static const _fullColorBareBrands = {'metamask'};
 
   /// Square/emblem-only SVGs that don't include a readable horizontal wordmark,
   /// so cards and chips should show the brand label right next to the bare icon.
-  static const _iconOnlySvgBrands = {'ovo', 'isaku', 'krom', 'neobank', 'cimb'};
+  static const _iconOnlySvgBrands = {
+    'isaku',
+    'krom',
+    'neobank',
+    'cimb',
+    'ocbc',
+    'linebank',
+    'revolut',
+    'cashapp',
+    'venmo',
+    'payoneer',
+    'bitcoin',
+    'ethereum',
+    'solana',
+    'usdt',
+    'usdc',
+    'metamask',
+    'phantom',
+    'trustwallet',
+    'binance',
+    'coinbase',
+    'tonkeeper',
+    'okx',
+    'bybit',
+    'ledger',
+    'pintu',
+    'indodax',
+    'tokocrypto',
+  };
 
   static bool isIconOnlySvg(String brandId) =>
       _iconOnlySvgBrands.contains(brandId);
@@ -169,12 +207,79 @@ class WalletBrandBadge extends StatelessWidget {
   Widget _buildBareCardLogo(String? svgPath) {
     final fg = tintColor ?? brand.foreground;
     final cutout = (surfaceColor ?? brand.primary).withOpacity(1.0);
+    final logoHeight = size.clamp(16.0, 34.0);
+    final logoMaxWidth = (logoHeight * 3.5).clamp(58.0, 122.0);
 
-    // 1. Transparent vector wordmarks & icons (BCA, Mandiri, BRI, BNI, GoPay, DANA,
-    // OVO, ShopeePay, Jago, SeaBank, Blu, Jenius, Wise, etc.) stamped cleanly on card!
+    // 1. Official Mastercard overlapping red/amber circles directly on physical cards
+    if (brand.id == 'mastercard') {
+      final circleD = (size * 0.88).clamp(16.0, 32.0);
+      return SizedBox(
+        width: circleD * 1.62,
+        height: circleD,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              child: Container(
+                width: circleD,
+                height: circleD,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFEB001B),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Positioned(
+              left: circleD * 0.58,
+              child: Container(
+                width: circleD,
+                height: circleD,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF79E1B).withOpacity(0.92),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // 2. Global card networks & payment plates with dedicated bare transparent official SVGs
+    final barePath = brand.bareSvgAsset;
+    if (barePath != null) {
+      return ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: logoMaxWidth,
+          maxHeight: logoHeight,
+        ),
+        child: SvgPicture.asset(
+          barePath,
+          height: logoHeight,
+          fit: BoxFit.contain,
+          alignment: Alignment.centerLeft,
+          colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),
+        ),
+      );
+    }
+
+    // 3. Transparent vector wordmarks & official icons (BCA, BRI, Mandiri, BNI, BTN,
+    // GoPay, DANA, OVO, ShopeePay, Jago, SeaBank, Superbank, Bitcoin, Ethereum, MetaMask, etc.)
     if (svgPath != null && !brand.isCardPlateSvg) {
-      final logoHeight = size.clamp(16.0, 34.0);
-      final logoMaxWidth = (logoHeight * 3.4).clamp(58.0, 118.0);
+      if (_fullColorBareBrands.contains(brand.id)) {
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: logoMaxWidth,
+            maxHeight: logoHeight,
+          ),
+          child: SvgPicture.asset(
+            svgPath,
+            height: logoHeight,
+            fit: BoxFit.contain,
+            alignment: Alignment.centerLeft,
+          ),
+        );
+      }
 
       if (_stripBoxBrands.contains(brand.id) ||
           _layeredCutoutBrands.contains(brand.id)) {
@@ -213,72 +318,21 @@ class WalletBrandBadge extends StatelessWidget {
       );
     }
 
-    // 2. Global card networks & payment plates (datatrans SVGs have baked white rects,
-    // so render authentic transparent marks directly on the physical card!)
-    if (brand.id == 'mastercard') {
-      final circleD = (size * 0.88).clamp(16.0, 32.0);
-      return SizedBox(
-        width: circleD * 1.62,
-        height: circleD,
-        child: Stack(
-          children: [
-            Positioned(
-              left: 0,
-              child: Container(
-                width: circleD,
-                height: circleD,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEB001B),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            Positioned(
-              left: circleD * 0.58,
-              child: Container(
-                width: circleD,
-                height: circleD,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF79E1B).withOpacity(0.92),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-          ],
+    // 4. Card-plate fallback (e.g. UnionPay full color rounded pill)
+    if (svgPath != null && brand.isCardPlateSvg) {
+      final plateW = (logoHeight * 1.54).clamp(30.0, 56.0);
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(logoHeight * 0.22),
+        child: SvgPicture.asset(
+          svgPath,
+          width: plateW,
+          height: logoHeight,
+          fit: BoxFit.cover,
         ),
       );
     }
 
-    if (brand.id == 'visa') {
-      return Text(
-        'VISA',
-        style: TextStyle(
-          color: fg,
-          fontSize: (size * 0.78).clamp(16.0, 26.0),
-          fontWeight: FontWeight.w900,
-          fontStyle: FontStyle.italic,
-          letterSpacing: 1.2,
-          height: 1.0,
-        ),
-      );
-    }
-
-    if (brand.isCardPlateSvg) {
-      return Text(
-        brand.displayName.toUpperCase(),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          color: fg,
-          fontSize: (size * 0.62).clamp(13.0, 20.0),
-          fontWeight: FontWeight.w900,
-          letterSpacing: 0.8,
-          height: 1.0,
-        ),
-      );
-    }
-
-    // 3. Cash & Crypto transparent marks directly on the card
+    // 5. Cash transparent mark directly on the card
     if (brand.category == WalletBrandCategory.cash) {
       return Row(
         mainAxisSize: MainAxisSize.min,
@@ -306,83 +360,26 @@ class WalletBrandBadge extends StatelessWidget {
       height: size,
       child: Center(
         widthFactor: 1.0,
-        child: _buildCryptoGlyph(fg),
+        child: _buildFallbackMonogram(fg),
       ),
     );
   }
 
-  Widget _buildCryptoGlyph(Color color) {
-    final iconSize = size * 0.56;
-    switch (brand.id) {
-      case 'ethereum':
-        return CustomPaint(
-          size: Size.square(iconSize),
-          painter: _EthereumPainter(color),
-        );
-      case 'solana':
-        return CustomPaint(
-          size: Size.square(iconSize),
-          painter: _SolanaPainter(color),
-        );
-      case 'binance':
-        return CustomPaint(
-          size: Size.square(iconSize),
-          painter: _BinancePainter(color),
-        );
-      case 'metamask':
-        return CustomPaint(
-          size: Size.square(iconSize),
-          painter: _MetaMaskPainter(color),
-        );
-      case 'trustwallet':
-        return CustomPaint(
-          size: Size.square(iconSize),
-          painter: _ShieldPainter(color),
-        );
-      case 'phantom':
-        return CustomPaint(
-          size: Size.square(iconSize),
-          painter: _PhantomPainter(color),
-        );
-      case 'tonkeeper':
-        return CustomPaint(
-          size: Size.square(iconSize),
-          painter: _TonPainter(color),
-        );
-      case 'okx':
-        return CustomPaint(
-          size: Size.square(iconSize),
-          painter: _OkxPainter(color),
-        );
-      case 'bitcoin':
-      case 'usdt':
-      case 'usdc':
-      case 'cashapp':
-        return Text(
-          brand.monogram,
-          style: TextStyle(
-            color: color,
-            fontSize: size * 0.48,
-            fontWeight: FontWeight.w900,
-            height: 1.0,
-          ),
-        );
-      default:
-        final len = brand.monogram.length;
-        return Text(
-          brand.monogram,
-          maxLines: 1,
-          style: TextStyle(
-            color: color,
-            fontSize: len >= 3
-                ? size * 0.27
-                : (len == 2 ? size * 0.34 : size * 0.44),
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.4,
-            height: 1.0,
-          ),
-        );
-    }
+  Widget _buildFallbackMonogram(Color color) {
+    final len = brand.monogram.length;
+    return Text(
+      brand.monogram,
+      maxLines: 1,
+      style: TextStyle(
+        color: color,
+        fontSize: len >= 3
+            ? size * 0.27
+            : (len == 2 ? size * 0.34 : size * 0.44),
+        fontWeight: FontWeight.w900,
+        letterSpacing: -0.4,
+        height: 1.0,
+      ),
+    );
   }
 }
 
@@ -417,15 +414,11 @@ class _BareCardLogoColorMapper extends ColorMapper {
     if (color.alpha == 0) return color;
 
     if (stripOuterBox) {
-      // SVGs like SeaBank, Flip, DOKU, Krom, Neobank have a colored outer box
-      // behind a white inner logo: erase the box and stamp the inner logo in `foreground`!
       if (_isNearWhite(color)) return foreground;
       if (brandId == 'neobank' && _isNearBlack(color)) return cutoutColor;
       return Colors.transparent;
     }
 
-    // Layered cutout SVGs (GoPay, DANA, ShopeePay, CIMB):
-    // Keep inner white cutouts punched cleanly in `cutoutColor`, stamp everything else in `foreground`!
     if (_isNearWhite(color)) return cutoutColor;
     return foreground;
   }
@@ -443,257 +436,4 @@ class _BareCardLogoColorMapper extends ColorMapper {
   @override
   int get hashCode =>
       Object.hash(brandId, foreground, cutoutColor, stripOuterBox);
-}
-
-class _EthereumPainter extends CustomPainter {
-  const _EthereumPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final top = Path()
-      ..moveTo(cx, size.height * 0.04)
-      ..lineTo(size.width * 0.84, size.height * 0.50)
-      ..lineTo(cx, size.height * 0.66)
-      ..lineTo(size.width * 0.16, size.height * 0.50)
-      ..close();
-    canvas.drawPath(top, Paint()..color = color);
-
-    final bottom = Path()
-      ..moveTo(size.width * 0.18, size.height * 0.58)
-      ..lineTo(cx, size.height * 0.74)
-      ..lineTo(size.width * 0.82, size.height * 0.58)
-      ..lineTo(cx, size.height * 0.96)
-      ..close();
-    canvas.drawPath(bottom, Paint()..color = color.withOpacity(0.76));
-  }
-
-  @override
-  bool shouldRepaint(covariant _EthereumPainter old) => old.color != color;
-}
-
-class _SolanaPainter extends CustomPainter {
-  const _SolanaPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    final h = size.height * 0.17;
-
-    void drawBar(double y, bool slantRight) {
-      final path = Path();
-      if (slantRight) {
-        path
-          ..moveTo(size.width * 0.22, y)
-          ..lineTo(size.width * 0.92, y)
-          ..lineTo(size.width * 0.78, y + h)
-          ..lineTo(size.width * 0.08, y + h)
-          ..close();
-      } else {
-        path
-          ..moveTo(size.width * 0.08, y)
-          ..lineTo(size.width * 0.78, y)
-          ..lineTo(size.width * 0.92, y + h)
-          ..lineTo(size.width * 0.22, y + h)
-          ..close();
-      }
-      canvas.drawPath(path, paint);
-    }
-
-    drawBar(size.height * 0.16, true);
-    drawBar(size.height * 0.42, false);
-    drawBar(size.height * 0.68, true);
-  }
-
-  @override
-  bool shouldRepaint(covariant _SolanaPainter old) => old.color != color;
-}
-
-class _BinancePainter extends CustomPainter {
-  const _BinancePainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-    final p = Paint()..color = color;
-
-    void diamond(double x, double y, double r) {
-      final path = Path()
-        ..moveTo(x, y - r)
-        ..lineTo(x + r, y)
-        ..lineTo(x, y + r)
-        ..lineTo(x - r, y)
-        ..close();
-      canvas.drawPath(path, p);
-    }
-
-    diamond(cx, cy, size.width * 0.15);
-    diamond(cx, size.height * 0.18, size.width * 0.14);
-    diamond(cx, size.height * 0.82, size.width * 0.14);
-    diamond(size.width * 0.18, cy, size.width * 0.14);
-    diamond(size.width * 0.82, cy, size.width * 0.14);
-  }
-
-  @override
-  bool shouldRepaint(covariant _BinancePainter old) => old.color != color;
-}
-
-class _MetaMaskPainter extends CustomPainter {
-  const _MetaMaskPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final head = Path()
-      ..moveTo(size.width * 0.14, size.height * 0.12)
-      ..lineTo(size.width * 0.42, size.height * 0.34)
-      ..lineTo(size.width * 0.58, size.height * 0.34)
-      ..lineTo(size.width * 0.86, size.height * 0.12)
-      ..lineTo(size.width * 0.90, size.height * 0.58)
-      ..lineTo(size.width * 0.50, size.height * 0.90)
-      ..lineTo(size.width * 0.10, size.height * 0.58)
-      ..close();
-    canvas.drawPath(head, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(covariant _MetaMaskPainter old) => old.color != color;
-}
-
-class _ShieldPainter extends CustomPainter {
-  const _ShieldPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(size.width * 0.50, size.height * 0.08)
-      ..lineTo(size.width * 0.86, size.height * 0.24)
-      ..quadraticBezierTo(
-        size.width * 0.84,
-        size.height * 0.72,
-        size.width * 0.50,
-        size.height * 0.92,
-      )
-      ..quadraticBezierTo(
-        size.width * 0.16,
-        size.height * 0.72,
-        size.width * 0.14,
-        size.height * 0.24,
-      )
-      ..close();
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = size.width * 0.14
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _ShieldPainter old) => old.color != color;
-}
-
-class _PhantomPainter extends CustomPainter {
-  const _PhantomPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final body = Path()
-      ..moveTo(size.width * 0.18, size.height * 0.82)
-      ..lineTo(size.width * 0.18, size.height * 0.48)
-      ..quadraticBezierTo(
-        size.width * 0.18,
-        size.height * 0.12,
-        size.width * 0.50,
-        size.height * 0.12,
-      )
-      ..quadraticBezierTo(
-        size.width * 0.82,
-        size.height * 0.12,
-        size.width * 0.82,
-        size.height * 0.48,
-      )
-      ..lineTo(size.width * 0.82, size.height * 0.82)
-      ..quadraticBezierTo(
-        size.width * 0.66,
-        size.height * 0.70,
-        size.width * 0.50,
-        size.height * 0.84,
-      )
-      ..quadraticBezierTo(
-        size.width * 0.34,
-        size.height * 0.70,
-        size.width * 0.18,
-        size.height * 0.82,
-      )
-      ..close();
-    canvas.drawPath(body, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(covariant _PhantomPainter old) => old.color != color;
-}
-
-class _TonPainter extends CustomPainter {
-  const _TonPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(size.width * 0.16, size.height * 0.22)
-      ..lineTo(size.width * 0.84, size.height * 0.22)
-      ..lineTo(size.width * 0.50, size.height * 0.88)
-      ..close();
-    final p = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * 0.13
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(path, p);
-    canvas.drawLine(
-      Offset(size.width * 0.50, size.height * 0.22),
-      Offset(size.width * 0.50, size.height * 0.86),
-      p,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _TonPainter old) => old.color != color;
-}
-
-class _OkxPainter extends CustomPainter {
-  const _OkxPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = color;
-    final sq = size.width * 0.26;
-    final r = Radius.circular(size.width * 0.05);
-    final pts = [
-      Offset(size.width * 0.10, size.height * 0.10),
-      Offset(size.width * 0.64, size.height * 0.10),
-      Offset(size.width * 0.37, size.height * 0.37),
-      Offset(size.width * 0.10, size.height * 0.64),
-      Offset(size.width * 0.64, size.height * 0.64),
-    ];
-    for (final pt in pts) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(pt.dx, pt.dy, sq, sq), r),
-        p,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _OkxPainter old) => old.color != color;
 }

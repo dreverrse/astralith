@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -6,6 +7,7 @@ import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
+import '../../core/widgets/asset_logo_badge.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../data/models/debt_record.dart';
 import '../../data/models/investment_holding.dart';
@@ -17,18 +19,6 @@ import '../home/widgets/market_ticker_banner.dart';
 /// Investment Portfolio & Total Net Worth Tracker powered by live MarketTickerService prices.
 class PortfolioScreen extends ConsumerWidget {
   const PortfolioScreen({super.key});
-
-  static Color _accentFor(MarketAssetCategory cat, String symbol) {
-    if (symbol == 'EMAS') return AstralithColors.solarYellow;
-    if (symbol == 'BTC') return AstralithColors.warningAmber;
-    if (symbol == 'ETH') return AstralithColors.astralViolet;
-    return switch (cat) {
-      MarketAssetCategory.commodity => AstralithColors.solarYellow,
-      MarketAssetCategory.crypto => AstralithColors.warningAmber,
-      MarketAssetCategory.idStock => AstralithColors.skyCyan,
-      MarketAssetCategory.globalStock => AstralithColors.mintEmerald,
-    };
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -487,7 +477,6 @@ class PortfolioScreen extends ConsumerWidget {
                         )
                       else
                         ...holdings.map((h) {
-                          final accent = _accentFor(h.category, h.symbol);
                           final valIdr = h.currentValueIdr(snap);
                           final valDisp = CurrencyFormatter.convert(
                             amount: valIdr,
@@ -514,30 +503,10 @@ class PortfolioScreen extends ConsumerWidget {
                             ),
                             child: Row(
                               children: [
-                                Container(
-                                  width: 42,
-                                  height: 42,
-                                  decoration: BoxDecoration(
-                                    color: accent.withOpacity(0.16),
-                                    borderRadius: BorderRadius.circular(13),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 4,
-                                      ),
-                                      child: Text(
-                                        h.symbol,
-                                        style: TextStyle(
-                                          color: accent,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                                AssetLogoBadge(
+                                  symbol: h.symbol,
+                                  category: h.category,
+                                  size: 44,
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -545,15 +514,30 @@ class PortfolioScreen extends ConsumerWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        h.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: p.ink,
-                                          fontSize: 14.5,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                      Row(
+                                        children: [
+                                          Text(
+                                            h.symbol,
+                                            style: TextStyle(
+                                              color: p.ink,
+                                              fontSize: 14.5,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Flexible(
+                                            child: Text(
+                                              h.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                color: p.inkSecondary,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
@@ -678,14 +662,22 @@ class _NetWorthPill extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AstralithTheme.numericStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w800,
-              color: p.ink,
+          SizedBox(
+            width: double.infinity,
+            height: 20,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                maxLines: 1,
+                softWrap: false,
+                style: AstralithTheme.numericStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: p.ink,
+                ),
+              ),
             ),
           ),
         ],
@@ -708,99 +700,126 @@ class _AddHoldingSheet extends ConsumerStatefulWidget {
 }
 
 class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
-  static const _presets = <({
-    String symbol,
-    String nameId,
-    String nameEn,
-    MarketAssetCategory cat,
-  })>[
-    (
-      symbol: 'EMAS',
-      nameId: 'Emas (gram)',
-      nameEn: 'Gold (g)',
-      cat: MarketAssetCategory.commodity,
-    ),
-    (
-      symbol: 'PERAK',
-      nameId: 'Perak (gram)',
-      nameEn: 'Silver (g)',
-      cat: MarketAssetCategory.commodity,
-    ),
-    (
-      symbol: 'BTC',
-      nameId: 'Bitcoin',
-      nameEn: 'Bitcoin',
-      cat: MarketAssetCategory.crypto,
-    ),
-    (
-      symbol: 'ETH',
-      nameId: 'Ethereum',
-      nameEn: 'Ethereum',
-      cat: MarketAssetCategory.crypto,
-    ),
-    (
-      symbol: 'SOL',
-      nameId: 'Solana',
-      nameEn: 'Solana',
-      cat: MarketAssetCategory.crypto,
-    ),
-    (
-      symbol: 'BBCA',
-      nameId: 'Bank BCA (lot)',
-      nameEn: 'Bank BCA (lot)',
-      cat: MarketAssetCategory.idStock,
-    ),
-    (
-      symbol: 'BBRI',
-      nameId: 'Bank BRI (lot)',
-      nameEn: 'Bank BRI (lot)',
-      cat: MarketAssetCategory.idStock,
-    ),
-    (
-      symbol: 'BMRI',
-      nameId: 'Bank Mandiri (lot)',
-      nameEn: 'Bank Mandiri (lot)',
-      cat: MarketAssetCategory.idStock,
-    ),
-    (
-      symbol: 'TLKM',
-      nameId: 'Telkom (lot)',
-      nameEn: 'Telkom (lot)',
-      cat: MarketAssetCategory.idStock,
-    ),
-    (
-      symbol: 'ANTM',
-      nameId: 'Antam (lot)',
-      nameEn: 'Antam (lot)',
-      cat: MarketAssetCategory.idStock,
-    ),
-    (
-      symbol: 'NVDA',
-      nameId: 'NVIDIA',
-      nameEn: 'NVIDIA',
-      cat: MarketAssetCategory.globalStock,
-    ),
-    (
-      symbol: 'AAPL',
-      nameId: 'Apple',
-      nameEn: 'Apple',
-      cat: MarketAssetCategory.globalStock,
-    ),
-  ];
-
-  int _selectedIdx = 0;
+  final _marketService = MarketTickerService();
+  final _searchCtrl = TextEditingController();
   final _qtyCtrl = TextEditingController();
   final _buyPriceCtrl = TextEditingController();
 
+  MarketAssetCategory? _categoryFilter; // null = All
+  String _query = '';
+  bool _searching = false;
+  bool _fetchingQuote = false;
+  List<MarketQuote> _liveSearchResults = const [];
+  Timer? _debounce;
+
+  // Currently selected asset (default: BBCA or EMAS)
+  String _selSymbol = 'BBCA';
+  String _selName = 'Bank Central Asia';
+  MarketAssetCategory _selCategory = MarketAssetCategory.idStock;
+  MarketQuote? _selLiveQuote;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectAsset(
+      symbol: 'BBCA',
+      name: 'Bank Central Asia',
+      category: MarketAssetCategory.idStock,
+    );
+  }
+
   @override
   void dispose() {
+    _debounce?.cancel();
+    _searchCtrl.dispose();
     _qtyCtrl.dispose();
     _buyPriceCtrl.dispose();
     super.dispose();
   }
 
+  void _onSearchChanged(String raw) {
+    setState(() => _query = raw);
+    _debounce?.cancel();
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      setState(() {
+        _liveSearchResults = const [];
+        _searching = false;
+      });
+      return;
+    }
+    setState(() => _searching = true);
+    _debounce = Timer(const Duration(milliseconds: 360), () async {
+      final results = await _marketService.searchAssets(
+        query: trimmed,
+        category: _categoryFilter,
+      );
+      if (!mounted || _searchCtrl.text.trim() != trimmed) return;
+      setState(() {
+        _liveSearchResults = results;
+        _searching = false;
+      });
+    });
+  }
+
+  Future<void> _selectAsset({
+    required String symbol,
+    required String name,
+    required MarketAssetCategory category,
+    MarketQuote? knownQuote,
+  }) async {
+    final snap = ref.read(marketTickerProvider).snapshot;
+    final snapQuote = knownQuote ??
+        snap?.quotes
+            .where((q) => q.symbol.toUpperCase() == symbol.toUpperCase())
+            .firstOrNull;
+
+    setState(() {
+      _selSymbol = symbol.toUpperCase();
+      _selName = name;
+      _selCategory = category;
+      _selLiveQuote = snapQuote;
+      _fetchingQuote = snapQuote == null;
+    });
+
+    if (snapQuote != null) {
+      ref.read(marketTickerProvider.notifier).upsertQuote(snapQuote);
+      return;
+    }
+
+    final fetched = await _marketService.fetchSingleQuote(
+      symbol: symbol,
+      category: category,
+      fallbackName: name,
+    );
+    if (!mounted || _selSymbol != symbol.toUpperCase()) return;
+    setState(() {
+      _selLiveQuote = fetched;
+      _fetchingQuote = false;
+    });
+    if (fetched != null) {
+      ref.read(marketTickerProvider.notifier).upsertQuote(fetched);
+    }
+  }
+
+  double? _resolveLiveUnitPriceIdr(MarketSnapshot? snap) {
+    final rate = snap?.usdIdrRate ?? 16200.0;
+    final q = _selLiveQuote ??
+        snap?.quotes
+            .where((x) => x.symbol.toUpperCase() == _selSymbol.toUpperCase())
+            .firstOrNull;
+    if (q == null) return null;
+    if (_selSymbol == 'EMAS' || _selSymbol == 'PERAK') {
+      return MarketTickerService.goldIdrPerGram(q.price, rate);
+    }
+    if (_selCategory == MarketAssetCategory.idStock) {
+      return q.price * 100.0; // 1 lot = 100 shares
+    }
+    if (q.currency == 'IDR') return q.price;
+    return q.price * rate;
+  }
+
   Future<void> _submit() async {
-    final preset = _presets[_selectedIdx];
     final qty =
         double.tryParse(_qtyCtrl.text.trim().replaceAll(',', '.')) ?? 0;
     if (qty <= 0) {
@@ -809,14 +828,14 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
     }
 
     final snap = ref.read(marketTickerProvider).snapshot;
-    final liveIdr = InvestmentHolding.liveUnitPriceIdr(
-      symbol: preset.symbol,
-      category: preset.cat,
-      snapshot: snap,
-    );
+    if (_selLiveQuote != null) {
+      ref.read(marketTickerProvider.notifier).upsertQuote(_selLiveQuote!);
+    }
+    final liveIdr = _resolveLiveUnitPriceIdr(snap);
 
-    final rawBuy =
-        double.tryParse(_buyPriceCtrl.text.trim().replaceAll('.', '').replaceAll(',', '.'));
+    final rawBuy = double.tryParse(
+      _buyPriceCtrl.text.trim().replaceAll('.', '').replaceAll(',', '.'),
+    );
     double buyIdr;
     if (rawBuy != null && rawBuy > 0) {
       buyIdr = CurrencyFormatter.convert(
@@ -828,14 +847,15 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
       buyIdr = liveIdr ?? 100000;
     }
 
-    final isId = widget.languageCode == 'id';
     await ref.read(portfolioProvider.notifier).addOrUpdateHolding(
-          symbol: preset.symbol,
-          name: isId ? preset.nameId : preset.nameEn,
-          category: preset.cat,
+          symbol: _selSymbol,
+          name: _selName,
+          category: _selCategory,
           quantity: qty,
           avgBuyPriceIdr: buyIdr,
         );
+    // Refresh live ticker so this new asset's real price stays synced
+    ref.read(marketTickerProvider.notifier).refresh(silent: true);
     if (!mounted) return;
     AstralithHaptics.success();
     Navigator.of(context).pop();
@@ -844,13 +864,9 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
   @override
   Widget build(BuildContext context) {
     final isId = widget.languageCode == 'id';
-    final preset = _presets[_selectedIdx];
     final snap = ref.watch(marketTickerProvider).snapshot;
-    final liveIdr = InvestmentHolding.liveUnitPriceIdr(
-      symbol: preset.symbol,
-      category: preset.cat,
-      snapshot: snap,
-    );
+    final usdIdrRate = snap?.usdIdrRate ?? 16200.0;
+    final liveIdr = _resolveLiveUnitPriceIdr(snap);
     final liveDisp = liveIdr != null
         ? CurrencyFormatter.convert(
             amount: liveIdr,
@@ -859,20 +875,73 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
           )
         : null;
 
-    final unitHint = preset.symbol == 'EMAS' || preset.symbol == 'PERAK'
+    final qLower = _query.trim().toLowerCase();
+    // Merge live universal search results + curated catalog (deduped)
+    final displayed = <({
+      String symbol,
+      String name,
+      MarketAssetCategory cat,
+      MarketQuote? quote,
+    })>[];
+    final seen = <String>{};
+
+    for (final q in _liveSearchResults) {
+      if (_categoryFilter != null && q.category != _categoryFilter) continue;
+      if (seen.add('${q.category.name}:${q.symbol.toUpperCase()}')) {
+        displayed.add((
+          symbol: q.symbol,
+          name: isId ? q.nameId : q.nameEn,
+          cat: q.category,
+          quote: q,
+        ));
+      }
+    }
+
+    for (final c in MarketTickerService.popularCatalog) {
+      if (_categoryFilter != null && c.category != _categoryFilter) continue;
+      if (qLower.isNotEmpty &&
+          !c.symbol.toLowerCase().contains(qLower) &&
+          !c.nameId.toLowerCase().contains(qLower) &&
+          !c.nameEn.toLowerCase().contains(qLower)) {
+        continue;
+      }
+      if (seen.add('${c.category.name}:${c.symbol.toUpperCase()}')) {
+        final matchQ = snap?.quotes
+            .where((q) => q.symbol.toUpperCase() == c.symbol.toUpperCase())
+            .firstOrNull;
+        displayed.add((
+          symbol: c.symbol,
+          name: c.name(isId),
+          cat: c.category,
+          quote: matchQ,
+        ));
+      }
+    }
+
+    final unitHint = _selSymbol == 'EMAS' || _selSymbol == 'PERAK'
         ? (isId ? 'Jumlah (gram), misal: 5' : 'Quantity (grams), e.g. 5')
-        : preset.cat == MarketAssetCategory.idStock
+        : _selCategory == MarketAssetCategory.idStock
             ? (isId
                 ? 'Jumlah (lot, 1 lot = 100 lbr), misal: 10'
                 : 'Quantity (lots, 1 lot = 100 sh)')
-            : (isId ? 'Jumlah unit/koin, misal: 0.05' : 'Quantity, e.g. 0.05');
+            : (isId
+                ? 'Jumlah unit/koin, misal: 0.25'
+                : 'Quantity (coins/shares), e.g. 0.25');
 
     final mq = MediaQuery.of(context);
     final bottomInset = mq.viewInsets.bottom;
-    final maxH = (mq.size.height - bottomInset - mq.padding.top - 24)
-        .clamp(280.0, mq.size.height * 0.88);
+    final maxH = (mq.size.height - bottomInset - mq.padding.top - 16)
+        .clamp(320.0, mq.size.height * 0.92);
 
     final p = AstralithPalette.of(context);
+    final filterTabs = <(MarketAssetCategory?, String)>[
+      (null, isId ? 'Semua' : 'All'),
+      (MarketAssetCategory.idStock, isId ? 'Saham IDX' : 'IDX Stocks'),
+      (MarketAssetCategory.crypto, isId ? 'Kripto' : 'Crypto'),
+      (MarketAssetCategory.globalStock, isId ? 'Global' : 'Global'),
+      (MarketAssetCategory.commodity, isId ? 'Komoditas' : 'Commodities'),
+    ];
+
     return AnimatedPadding(
       duration: const Duration(milliseconds: 120),
       curve: Curves.easeOut,
@@ -916,51 +985,392 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 7,
-                      runSpacing: 7,
-                      children: List.generate(_presets.length, (i) {
-                        final item = _presets[i];
-                        final sel = i == _selectedIdx;
-                        return GestureDetector(
-                          onTap: () {
-                            AstralithHaptics.light();
-                            setState(() => _selectedIdx = i);
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              color: sel ? p.pillActiveBg : p.surfaceElevated,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              item.symbol,
-                              style: TextStyle(
-                                color: sel ? p.pillActiveInk : p.ink,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        );
-                      }),
+                    const SizedBox(height: 3),
+                    Text(
+                      isId
+                          ? 'Semua saham IDX (Stockbit), kripto Binance, saham US & komoditas'
+                          : 'All IDX stocks, Binance crypto, US/Global stocks & commodities',
+                      style: TextStyle(
+                        color: p.inkSecondary,
+                        fontSize: 11.5,
+                      ),
                     ),
                     const SizedBox(height: 12),
-                    if (liveDisp != null)
-                      Text(
-                        '${isId ? 'Harga live saat ini' : 'Current live price'}: ${CurrencyFormatter.formatInline(liveDisp, currency: widget.displayCurrency, languageCode: widget.languageCode)}',
-                        style: TextStyle(
-                          color: p.isDark
-                              ? AstralithColors.solarYellow
-                              : const Color(0xFF9A7200),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+
+                    // 1. Live Universal Search Field
+                    TextField(
+                      controller: _searchCtrl,
+                      onChanged: _onSearchChanged,
+                      style: TextStyle(color: p.ink, fontSize: 13.5),
+                      decoration: InputDecoration(
+                        hintText: isId
+                            ? 'Cari kode/nama (BBCA, BREN, PEPE, SUI, NVDA...)'
+                            : 'Search ticker or name (BBCA, SUI, NVDA...)',
+                        hintStyle:
+                            TextStyle(color: p.inkTertiary, fontSize: 13),
+                        prefixIcon: Padding(
+                          padding: const EdgeInsets.all(11),
+                          child: AstralithIcon(
+                            AwesomeIcon.search,
+                            size: 17,
+                            color: p.inkSecondary,
+                          ),
+                        ),
+                        suffixIcon: _searching
+                            ? const Padding(
+                                padding: EdgeInsets.all(12),
+                                child: SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AstralithColors.solarYellow,
+                                  ),
+                                ),
+                              )
+                            : (_query.isNotEmpty
+                                ? IconButton(
+                                    icon: Icon(
+                                      Icons.close_rounded,
+                                      size: 18,
+                                      color: p.inkSecondary,
+                                    ),
+                                    onPressed: () {
+                                      _searchCtrl.clear();
+                                      _onSearchChanged('');
+                                    },
+                                  )
+                                : null),
+                        isDense: true,
+                        filled: true,
+                        fillColor: p.surfaceElevated,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15),
+                          borderSide: BorderSide(color: p.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15),
+                          borderSide: BorderSide(color: p.border),
                         ),
                       ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // 2. Category Filter Tabs
+                    SizedBox(
+                      height: 34,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: filterTabs.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 6),
+                        itemBuilder: (_, idx) {
+                          final (cat, label) = filterTabs[idx];
+                          final active = _categoryFilter == cat;
+                          return GestureDetector(
+                            onTap: () {
+                              AstralithHaptics.light();
+                              setState(() => _categoryFilter = cat);
+                              if (_query.trim().isNotEmpty) {
+                                _onSearchChanged(_query);
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? p.pillActiveBg
+                                    : p.surfaceElevated,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: active
+                                      ? Colors.transparent
+                                      : p.border,
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                label,
+                                style: TextStyle(
+                                  color: active
+                                      ? p.pillActiveInk
+                                      : p.inkSecondary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // 3. Scrollable Asset Selector List with REAL Official Logos
+                    Container(
+                      height: 178,
+                      decoration: BoxDecoration(
+                        color: p.surfaceElevated,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: p.border),
+                      ),
+                      child: displayed.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Text(
+                                  _searching
+                                      ? (isId
+                                          ? 'Mencari di Stockbit IDX, Binance & Global...'
+                                          : 'Searching IDX, Binance & Global markets...')
+                                      : (isId
+                                          ? 'Aset tidak ditemukan. Coba ketik kode ticker resmi (misal BREN, SUI, META).'
+                                          : 'No asset found. Try typing the exact ticker symbol.'),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: p.inkSecondary,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : ListView.separated(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              itemCount: displayed.length.clamp(0, 50),
+                              separatorBuilder: (_, __) => Divider(
+                                height: 1,
+                                indent: 56,
+                                color: p.divider,
+                              ),
+                              itemBuilder: (_, idx) {
+                                final item = displayed[idx];
+                                final isSel = item.symbol.toUpperCase() ==
+                                        _selSymbol &&
+                                    item.cat == _selCategory;
+                                final catTag = switch (item.cat) {
+                                  MarketAssetCategory.idStock => 'IDX',
+                                  MarketAssetCategory.crypto => 'Binance',
+                                  MarketAssetCategory.globalStock => 'US',
+                                  MarketAssetCategory.commodity =>
+                                    isId ? 'Komoditas' : 'Comm',
+                                };
+                                final q = item.quote;
+                                return InkWell(
+                                  onTap: () {
+                                    AstralithHaptics.light();
+                                    _selectAsset(
+                                      symbol: item.symbol,
+                                      name: item.name,
+                                      category: item.cat,
+                                      knownQuote: q,
+                                    );
+                                  },
+                                  child: Container(
+                                    color: isSel
+                                        ? p.pillActiveBg.withOpacity(
+                                            p.isDark ? 0.14 : 0.08,
+                                          )
+                                        : Colors.transparent,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        AssetLogoBadge(
+                                          symbol: item.symbol,
+                                          category: item.cat,
+                                          size: 34,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Text(
+                                                    item.symbol,
+                                                    style: TextStyle(
+                                                      color: p.ink,
+                                                      fontSize: 13.5,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 5,
+                                                      vertical: 1.5,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: p.surface,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                        6,
+                                                      ),
+                                                      border: Border.all(
+                                                        color: p.border,
+                                                      ),
+                                                    ),
+                                                    child: Text(
+                                                      catTag,
+                                                      style: TextStyle(
+                                                        color: p.inkSecondary,
+                                                        fontSize: 9.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              Text(
+                                                item.name,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  color: p.inkSecondary,
+                                                  fontSize: 11.5,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (q != null) ...[
+                                          const SizedBox(width: 8),
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.end,
+                                            children: [
+                                              Text(
+                                                MarketTickerBanner
+                                                    .formatMarketPrice(
+                                                  q,
+                                                  displayCurrency:
+                                                      widget.displayCurrency,
+                                                  usdIdrRate: usdIdrRate,
+                                                  isId: isId,
+                                                ),
+                                                style:
+                                                    AstralithTheme.numericStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: p.ink,
+                                                ),
+                                              ),
+                                              Text(
+                                                '${q.isPositive ? '+' : ''}${q.changePercent.toStringAsFixed(1)}%',
+                                                style:
+                                                    AstralithTheme.numericStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: q.isPositive
+                                                      ? p.positiveGreen
+                                                      : AstralithColors
+                                                          .novaCoral,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                        if (isSel) ...[
+                                          const SizedBox(width: 6),
+                                          Icon(
+                                            Icons.check_circle_rounded,
+                                            size: 18,
+                                            color: p.positiveGreen,
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // 4. Selected Asset Summary Banner with Official Logo & Live Price
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: p.surfaceElevated,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: p.border),
+                      ),
+                      child: Row(
+                        children: [
+                          AssetLogoBadge(
+                            symbol: _selSymbol,
+                            category: _selCategory,
+                            size: 36,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '$_selSymbol · $_selName',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: p.ink,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                if (_fetchingQuote)
+                                  Text(
+                                    isId
+                                        ? 'Mengambil harga live...'
+                                        : 'Fetching live price...',
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
+                                      fontSize: 11.5,
+                                    ),
+                                  )
+                                else if (liveDisp != null)
+                                  Text(
+                                    '${isId ? 'Harga live' : 'Live price'}: ${CurrencyFormatter.formatInline(liveDisp, currency: widget.displayCurrency, languageCode: widget.languageCode)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: p.isDark
+                                          ? AstralithColors.solarYellow
+                                          : const Color(0xFF9A7200),
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  )
+                                else
+                                  Text(
+                                    isId
+                                        ? 'Masukkan harga beli manual di bawah'
+                                        : 'Enter buy price below',
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
                     const SizedBox(height: 10),
                     TextField(
                       controller: _qtyCtrl,

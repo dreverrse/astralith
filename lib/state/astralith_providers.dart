@@ -507,7 +507,17 @@ class MarketTickerNotifier extends Notifier<MarketTickerState> {
       state = state.copyWith(isLoading: true);
     }
     try {
-      final live = await _service.fetchLive();
+      final holdings = ref.read(portfolioProvider);
+      final extra = holdings
+          .map(
+            (h) => (
+              symbol: h.symbol,
+              category: h.category,
+              name: h.name,
+            ),
+          )
+          .toList();
+      final live = await _service.fetchLive(extraAssets: extra);
       if (live != null) {
         state = MarketTickerState(snapshot: live, isLoading: false);
       } else {
@@ -518,6 +528,13 @@ class MarketTickerNotifier extends Notifier<MarketTickerState> {
     } finally {
       _inFlight = false;
     }
+  }
+
+  /// Immediately caches a newly searched asset's live quote into the active snapshot.
+  void upsertQuote(MarketQuote quote) {
+    final cur = state.snapshot;
+    if (cur == null) return;
+    state = state.copyWith(snapshot: cur.withUpsertedQuote(quote));
   }
 }
 

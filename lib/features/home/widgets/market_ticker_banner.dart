@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/astralith_colors.dart';
 import '../../../core/theme/astralith_theme.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/asset_logo_badge.dart';
 import '../../../core/widgets/astralith_icon.dart';
 import '../../../core/widgets/astralith_page_route.dart';
 import '../../../services/market_ticker_service.dart';
@@ -22,6 +23,19 @@ class MarketTickerBanner extends ConsumerStatefulWidget {
 
   final String displayCurrency;
   final String languageCode;
+
+  static String formatMarketPrice(
+    MarketQuote q, {
+    required String displayCurrency,
+    required double usdIdrRate,
+    required bool isId,
+  }) =>
+      _MarketTickerBannerState.formatMarketPrice(
+        q,
+        displayCurrency: displayCurrency,
+        usdIdrRate: usdIdrRate,
+        isId: isId,
+      );
 
   @override
   ConsumerState<MarketTickerBanner> createState() => _MarketTickerBannerState();
@@ -323,6 +337,19 @@ class _MarketWatchlistSheet extends ConsumerWidget {
   final String displayCurrency;
   final String languageCode;
 
+  static String formatMarketPrice(
+    MarketQuote q, {
+    required String displayCurrency,
+    required double usdIdrRate,
+    required bool isId,
+  }) =>
+      _MarketTickerBannerState.formatMarketPrice(
+        q,
+        displayCurrency: displayCurrency,
+        usdIdrRate: usdIdrRate,
+        isId: isId,
+      );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = AstralithPalette.of(context);
@@ -586,10 +613,6 @@ class _WatchlistRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
-    final accent = _MarketTickerBannerState._dotColor(
-      quote.category,
-      quote.symbol,
-    );
     final priceStr = _MarketTickerBannerState.formatMarketPrice(
       quote,
       displayCurrency: displayCurrency,
@@ -610,32 +633,10 @@ class _WatchlistRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: accent.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            alignment: Alignment.center,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  quote.symbol == 'EMAS' && !isId
-                      ? 'XAU'
-                      : (quote.symbol == 'PERAK' && !isId
-                          ? 'XAG'
-                          : quote.symbol),
-                  style: TextStyle(
-                    color: accent,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
+          AssetLogoBadge(
+            symbol: quote.symbol,
+            category: quote.category,
+            size: 38,
           ),
           const SizedBox(width: 12),
           Expanded(
