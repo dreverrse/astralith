@@ -449,15 +449,16 @@ class _RecurringBillsScreenState extends ConsumerState<RecurringBillsScreen> {
     RecurringBill bill,
   ) async {
     final isId = state.user.languageCode == 'id';
+    final p = AstralithPalette.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dlgCtx) => AlertDialog(
-        backgroundColor: const Color(0xFF1F1F25),
+        backgroundColor: p.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Text(
           isId ? 'Hapus Tagihan?' : 'Delete Recurring Bill?',
-          style: const TextStyle(
-            color: AstralithColors.pureWhite,
+          style: TextStyle(
+            color: p.ink,
             fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
@@ -466,8 +467,8 @@ class _RecurringBillsScreenState extends ConsumerState<RecurringBillsScreen> {
           isId
               ? 'Tagihan "${bill.title}" akan dihapus dari jadwal rutinmu.'
               : '"${bill.title}" will be removed from your recurring schedule.',
-          style: const TextStyle(
-            color: AstralithColors.mutedDarkText,
+          style: TextStyle(
+            color: p.inkSecondary,
             fontSize: 13.5,
             height: 1.45,
           ),
@@ -477,7 +478,7 @@ class _RecurringBillsScreenState extends ConsumerState<RecurringBillsScreen> {
             onPressed: () => Navigator.of(dlgCtx).pop(false),
             child: Text(
               state.strings.cancel,
-              style: const TextStyle(color: AstralithColors.mutedDarkText),
+              style: TextStyle(color: p.inkSecondary),
             ),
           ),
           ElevatedButton(
@@ -805,6 +806,7 @@ class _EmptyBillsStarter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final templates = [
       (
         title: isId ? 'Wi-Fi / Internet' : 'Home Internet',
@@ -825,14 +827,14 @@ class _EmptyBillsStarter extends StatelessWidget {
         sub: isId ? 'PLN, PDAM, iuran' : 'Utilities & upkeep',
         category: 'Utilities',
         icon: AwesomeIcon.home,
-        accent: AstralithColors.solarYellow,
+        accent: AstralithColors.solarYellowDeep,
       ),
       (
         title: isId ? 'Transport & Parkir' : 'Commute & Pass',
         sub: isId ? 'Langganan tol / parkir' : 'Transit & parking',
         category: 'Transport',
         icon: AwesomeIcon.car,
-        accent: AstralithColors.mintEmerald,
+        accent: AstralithColors.mintEmeraldDeep,
       ),
     ];
 
@@ -845,8 +847,8 @@ class _EmptyBillsStarter extends StatelessWidget {
             isId
                 ? 'Mulai cepat dari template tagihan'
                 : 'Quick start from bill templates',
-            style: const TextStyle(
-              color: AstralithColors.pureWhite,
+            style: TextStyle(
+              color: p.ink,
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
             ),
@@ -872,19 +874,10 @@ class _EmptyBillsStarter extends StatelessWidget {
                 child: Container(
                   padding: EdgeInsets.all(compact ? 12 : 14),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color.alphaBlend(
-                          t.accent.withOpacity(0.14),
-                          const Color(0xFF1D1D23),
-                        ),
-                        const Color(0xFF151519),
-                      ],
-                    ),
+                    color: p.surface,
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: t.accent.withOpacity(0.28)),
+                    border: Border.all(color: p.border),
+                    boxShadow: p.cardShadow,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -895,7 +888,7 @@ class _EmptyBillsStarter extends StatelessWidget {
                             width: 34,
                             height: 34,
                             decoration: BoxDecoration(
-                              color: t.accent.withOpacity(0.18),
+                              color: t.accent.withOpacity(0.16),
                               borderRadius: BorderRadius.circular(11),
                             ),
                             alignment: Alignment.center,
@@ -918,8 +911,8 @@ class _EmptyBillsStarter extends StatelessWidget {
                         t.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AstralithColors.pureWhite,
+                        style: TextStyle(
+                          color: p.ink,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -929,8 +922,8 @@ class _EmptyBillsStarter extends StatelessWidget {
                         t.sub,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AstralithColors.mutedDarkText,
+                        style: TextStyle(
+                          color: p.inkSecondary,
                           fontSize: 11,
                         ),
                       ),
@@ -945,8 +938,8 @@ class _EmptyBillsStarter extends StatelessWidget {
         OutlinedButton(
           onPressed: onCreateCustom,
           style: OutlinedButton.styleFrom(
-            foregroundColor: AstralithColors.pureWhite,
-            side: BorderSide(color: Colors.white.withOpacity(0.18)),
+            foregroundColor: p.ink,
+            side: BorderSide(color: p.borderStrong),
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
@@ -1432,6 +1425,7 @@ class _RecurringBillFormSheetState
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final state = ref.watch(astralithProvider).valueOrNull;
     if (state == null) return const SizedBox.shrink();
     final s = state.strings;
@@ -1442,12 +1436,12 @@ class _RecurringBillFormSheetState
       top: false,
       child: Container(
         decoration: BoxDecoration(
-          color: AstralithColors.charcoalBg,
+          color: p.surface,
           borderRadius: const BorderRadius.vertical(
             top: Radius.circular(AstralithTheme.sheetRadius),
           ),
           border: Border(
-            top: BorderSide(color: Colors.white.withOpacity(0.12)),
+            top: BorderSide(color: p.borderStrong),
           ),
         ),
         padding: EdgeInsets.fromLTRB(
@@ -1466,7 +1460,7 @@ class _RecurringBillFormSheetState
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: p.borderStrong,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -1476,18 +1470,19 @@ class _RecurringBillFormSheetState
                 widget.existing == null
                     ? s.addBill
                     : (isId ? 'Edit Tagihan' : 'Edit Recurring Bill'),
-                style: const TextStyle(
-                  color: AstralithColors.pureWhite,
+                style: TextStyle(
+                  color: p.ink,
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 14),
-              _darkInput(_titleCtrl, s.billTitle),
+              _darkInput(_titleCtrl, s.billTitle, p),
               const SizedBox(height: 10),
               _darkInput(
                 _amountCtrl,
                 '${isId ? 'Nominal' : 'Amount'} ($sym)',
+                p,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: const [
@@ -1497,8 +1492,8 @@ class _RecurringBillFormSheetState
               const SizedBox(height: 12),
               Text(
                 isId ? 'Siklus Tagihan' : 'Billing Cycle',
-                style: const TextStyle(
-                  color: AstralithColors.mutedDarkText,
+                style: TextStyle(
+                  color: p.inkSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1533,14 +1528,15 @@ class _RecurringBillFormSheetState
                     child: DropdownButtonFormField<String>(
                       value: _selectedCardId,
                       isExpanded: true,
-                      dropdownColor: const Color(0xFF222228),
-                      style: const TextStyle(
-                        color: AstralithColors.pureWhite,
+                      dropdownColor: p.surface,
+                      style: TextStyle(
+                        color: p.ink,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
                       ),
                       decoration: _darkDropDeco(
                         isId ? 'Dompet Sumber' : 'Source Wallet',
+                        p,
                       ),
                       items: widget.cards
                           .map(
@@ -1565,14 +1561,15 @@ class _RecurringBillFormSheetState
                     child: DropdownButtonFormField<int>(
                       value: _dueDay,
                       isExpanded: true,
-                      dropdownColor: const Color(0xFF222228),
-                      style: const TextStyle(
-                        color: AstralithColors.pureWhite,
+                      dropdownColor: p.surface,
+                      style: TextStyle(
+                        color: p.ink,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
                       ),
                       decoration: _darkDropDeco(
                         isId ? 'Tgl Jatuh Tempo' : 'Due Day',
+                        p,
                       ),
                       items: List.generate(
                         28,
@@ -1595,8 +1592,8 @@ class _RecurringBillFormSheetState
               const SizedBox(height: 14),
               Text(
                 s.category,
-                style: const TextStyle(
-                  color: AstralithColors.mutedDarkText,
+                style: TextStyle(
+                  color: p.inkSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1619,14 +1616,10 @@ class _RecurringBillFormSheetState
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: active
-                            ? AstralithColors.solarYellow.withOpacity(0.18)
-                            : AstralithColors.glassFill,
+                        color: active ? p.pillActiveBg : p.surfaceElevated,
                         borderRadius: BorderRadius.circular(13),
                         border: Border.all(
-                          color: active
-                              ? AstralithColors.solarYellow
-                              : Colors.white.withOpacity(0.08),
+                          color: active ? Colors.transparent : p.border,
                         ),
                       ),
                       child: Row(
@@ -1635,9 +1628,7 @@ class _RecurringBillFormSheetState
                           AstralithIcon(
                             cat.icon,
                             size: 15,
-                            color: active
-                                ? AstralithColors.solarYellow
-                                : AstralithColors.pureWhite,
+                            color: active ? p.pillActiveInk : p.ink,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -1646,9 +1637,7 @@ class _RecurringBillFormSheetState
                               isId,
                             ),
                             style: TextStyle(
-                              color: active
-                                  ? AstralithColors.solarYellow
-                                  : AstralithColors.pureWhite,
+                              color: active ? p.pillActiveInk : p.ink,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1664,8 +1653,8 @@ class _RecurringBillFormSheetState
                 contentPadding: EdgeInsets.zero,
                 title: Text(
                   s.autoPostLabel,
-                  style: const TextStyle(
-                    color: AstralithColors.pureWhite,
+                  style: TextStyle(
+                    color: p.ink,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1674,13 +1663,13 @@ class _RecurringBillFormSheetState
                   isId
                       ? 'Catat transaksi otomatis saat tanggal jatuh tempo tiba'
                       : 'Automatically log expense when due date arrives',
-                  style: const TextStyle(
-                    color: AstralithColors.mutedDarkText,
+                  style: TextStyle(
+                    color: p.inkSecondary,
                     fontSize: 11.5,
                   ),
                 ),
                 value: _autoPost,
-                activeColor: AstralithColors.vibrantGreen,
+                activeColor: p.positiveGreen,
                 onChanged: (v) => setState(() => _autoPost = v),
               ),
               const SizedBox(height: 14),
@@ -1729,8 +1718,8 @@ class _RecurringBillFormSheetState
                   if (context.mounted) Navigator.of(context).pop();
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AstralithColors.pureWhite,
-                  foregroundColor: AstralithColors.obsidianBg,
+                  backgroundColor: p.pillActiveBg,
+                  foregroundColor: p.pillActiveInk,
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),
@@ -1751,14 +1740,15 @@ class _RecurringBillFormSheetState
     );
   }
 
-  InputDecoration _darkDropDeco(String label) => InputDecoration(
+  InputDecoration _darkDropDeco(String label, AstralithPalette p) =>
+      InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(
-          color: AstralithColors.mutedDarkText,
+        labelStyle: TextStyle(
+          color: p.inkSecondary,
           fontSize: 12.5,
         ),
         filled: true,
-        fillColor: AstralithColors.glassFill,
+        fillColor: p.surfaceElevated,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 13,
@@ -1771,7 +1761,8 @@ class _RecurringBillFormSheetState
 
   Widget _darkInput(
     TextEditingController ctrl,
-    String label, {
+    String label,
+    AstralithPalette p, {
     TextInputType? keyboardType,
     List<TextInputFormatter>? inputFormatters,
   }) {
@@ -1779,19 +1770,19 @@ class _RecurringBillFormSheetState
       controller: ctrl,
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
-      style: const TextStyle(
-        color: AstralithColors.pureWhite,
+      style: TextStyle(
+        color: p.ink,
         fontSize: 14.5,
         fontWeight: FontWeight.w600,
       ),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(
-          color: AstralithColors.mutedDarkText,
+        labelStyle: TextStyle(
+          color: p.inkSecondary,
           fontSize: 13,
         ),
         filled: true,
-        fillColor: AstralithColors.glassFill,
+        fillColor: p.surfaceElevated,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,

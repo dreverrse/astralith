@@ -59,15 +59,17 @@ class PrivacyPolicySheet extends StatelessWidget {
             ),
           ];
 
+    final p = AstralithPalette.of(context);
     return Container(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.84,
       ),
-      decoration: const BoxDecoration(
-        color: AstralithColors.charcoalBg,
-        borderRadius: BorderRadius.vertical(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AstralithTheme.sheetRadius),
         ),
+        border: Border(top: BorderSide(color: p.borderStrong)),
       ),
       padding: EdgeInsets.fromLTRB(
         22,
@@ -84,7 +86,7 @@ class PrivacyPolicySheet extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.white24,
+                color: p.borderStrong,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -96,14 +98,14 @@ class PrivacyPolicySheet extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: AstralithColors.vibrantGreen.withOpacity(0.14),
+                  color: p.positiveGreen.withOpacity(0.14),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 alignment: Alignment.center,
-                child: const AstralithIcon(
+                child: AstralithIcon(
                   AwesomeIcon.shieldTick,
                   size: 21,
-                  color: AstralithColors.vibrantGreen,
+                  color: p.positiveGreen,
                 ),
               ),
               const SizedBox(width: 12),
@@ -115,8 +117,8 @@ class PrivacyPolicySheet extends StatelessWidget {
                       isId
                           ? 'Kebijakan Privasi & Ketentuan'
                           : 'Privacy Policy & Terms',
-                      style: const TextStyle(
-                        color: AstralithColors.pureWhite,
+                      style: TextStyle(
+                        color: p.ink,
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                       ),
@@ -125,8 +127,8 @@ class PrivacyPolicySheet extends StatelessWidget {
                       isId
                           ? 'Astralith · Diperbarui Desember 2026'
                           : 'Astralith · Updated December 2026',
-                      style: const TextStyle(
-                        color: AstralithColors.mutedDarkText,
+                      style: TextStyle(
+                        color: p.inkSecondary,
                         fontSize: 12,
                       ),
                     ),
@@ -146,17 +148,17 @@ class PrivacyPolicySheet extends StatelessWidget {
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AstralithColors.glassFill,
+                        color: p.surfaceElevated,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AstralithColors.glassBorder),
+                        border: Border.all(color: p.border),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             title,
-                            style: const TextStyle(
-                              color: AstralithColors.pureWhite,
+                            style: TextStyle(
+                              color: p.ink,
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
                             ),
@@ -164,8 +166,8 @@ class PrivacyPolicySheet extends StatelessWidget {
                           const SizedBox(height: 6),
                           Text(
                             body,
-                            style: const TextStyle(
-                              color: AstralithColors.mutedDarkText,
+                            style: TextStyle(
+                              color: p.inkSecondary,
                               fontSize: 12.5,
                               height: 1.48,
                             ),
@@ -182,8 +184,8 @@ class PrivacyPolicySheet extends StatelessWidget {
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AstralithColors.pureWhite,
-              foregroundColor: AstralithColors.obsidianBg,
+              backgroundColor: p.pillActiveBg,
+              foregroundColor: p.pillActiveInk,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),

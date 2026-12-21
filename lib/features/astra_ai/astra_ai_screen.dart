@@ -362,10 +362,6 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
   final Set<String> _savingMessageIds = {};
   late List<_PromptSuggestion> _activeSuggestions;
 
-  static const Color _cardSurface = Color(0xFF161720);
-  static const Color _elevatedSurface = Color(0xFF1E202C);
-  static const Color _userBubbleSurface = Color(0xFF232534);
-
   static const List<_PromptSuggestion> _suggestionPool = [
     _PromptSuggestion(
       icon: AwesomeIcon.receipt,
@@ -733,65 +729,62 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       useSafeArea: true,
-      builder: (ctx) => Container(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF1A1B25), Color(0xFF101118)],
+      builder: (ctx) {
+        final p = AstralithPalette.of(ctx);
+        return Container(
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border(top: BorderSide(color: p.border)),
           ),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border(
-            top: BorderSide(color: Colors.white.withOpacity(0.12)),
-          ),
-        ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(2),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: p.borderStrong,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  isId ? 'Perintah Cepat' : 'Quick Prompts',
-                  style: const TextStyle(
-                    color: AstralithColors.pureWhite,
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                ...prompts.map(
-                  (p) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _DarkSuggestionCard(
-                      icon: p.icon,
-                      iconColor: p.color,
-                      label: p.label,
-                      onTap: () {
-                        Navigator.of(ctx).pop();
-                        _send(p.query);
-                      },
+                  const SizedBox(height: 14),
+                  Text(
+                    isId ? 'Perintah Cepat' : 'Quick Prompts',
+                    style: TextStyle(
+                      color: p.ink,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  ...prompts.map(
+                    (pr) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _DarkSuggestionCard(
+                        icon: pr.icon,
+                        iconColor: pr.color,
+                        label: pr.label,
+                        onTap: () {
+                          Navigator.of(ctx).pop();
+                          _send(pr.query);
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -803,19 +796,14 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
       useSafeArea: true,
       builder: (ctx) => Consumer(
         builder: (context, sheetRef, _) {
+          final p = AstralithPalette.of(context);
           final history = sheetRef.watch(astraAiChatProvider).history;
           return Container(
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF1A1B25), Color(0xFF101118)],
-              ),
+              color: p.surface,
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(28)),
-              border: Border(
-                top: BorderSide(color: Colors.white.withOpacity(0.12)),
-              ),
+              border: Border(top: BorderSide(color: p.border)),
             ),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
             child: SafeArea(
@@ -829,7 +817,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                       width: 38,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.white24,
+                        color: p.borderStrong,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -840,8 +828,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                       Expanded(
                         child: Text(
                           isId ? 'Riwayat Percakapan' : 'Chat History',
-                          style: const TextStyle(
-                            color: AstralithColors.pureWhite,
+                          style: TextStyle(
+                            color: p.ink,
                             fontSize: 16.5,
                             fontWeight: FontWeight.w800,
                           ),
@@ -886,8 +874,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                             ? 'Belum ada riwayat chat. Tekan + di atas untuk menyimpan sesi saat ini dan memulai chat baru.'
                             : 'No previous chats yet. Tap + at top to archive current chat and start a new one.',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AstralithColors.mutedDarkText,
+                        style: TextStyle(
+                          color: p.inkSecondary,
                           fontSize: 13.5,
                         ),
                       ),
@@ -904,7 +892,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                         itemBuilder: (_, idx) {
                           final sess = history[idx];
                           return Material(
-                            color: _elevatedSurface,
+                            color: p.surfaceElevated,
                             borderRadius: BorderRadius.circular(16),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(16),
@@ -920,9 +908,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                     const EdgeInsets.fromLTRB(14, 10, 8, 10),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: Colors.white.withOpacity(0.07),
-                                  ),
+                                  border: Border.all(color: p.border),
                                 ),
                                 child: Row(
                                   children: [
@@ -935,8 +921,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                             sess.title,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: AstralithColors.pureWhite,
+                                            style: TextStyle(
+                                              color: p.ink,
                                               fontSize: 14,
                                               fontWeight: FontWeight.w700,
                                             ),
@@ -944,9 +930,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                           const SizedBox(height: 2),
                                           Text(
                                             '${sess.messages.length} ${isId ? 'pesan' : 'messages'} · ${DateFormat('dd MMM, HH:mm').format(sess.updatedAt)}',
-                                            style: const TextStyle(
-                                              color:
-                                                  AstralithColors.mutedDarkText,
+                                            style: TextStyle(
+                                              color: p.inkSecondary,
                                               fontSize: 11.5,
                                             ),
                                           ),
@@ -996,14 +981,15 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final appState = ref.watch(astralithProvider).valueOrNull;
     final chatState = ref.watch(astraAiChatProvider);
     final messages = chatState.messages;
 
     if (appState == null) {
-      return const Scaffold(
-        backgroundColor: AstralithColors.obsidianBg,
-        body: Center(
+      return Scaffold(
+        backgroundColor: p.bg,
+        body: const Center(
           child: CircularProgressIndicator(color: AstralithColors.solarYellow),
         ),
       );
@@ -1017,23 +1003,24 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
         : (chatState.activeTitle ?? (isId ? 'Chat Baru' : 'New Chat'));
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: p.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: AstralithColors.obsidianBg,
+        backgroundColor: p.bg,
         resizeToAvoidBottomInset: true,
         body: Stack(
           children: [
-            const Positioned.fill(
-              child: AmbientAuroraBackdrop(
-                primaryGlow: AstralithColors.astralViolet,
-                secondaryGlow: AstralithColors.solarYellow,
-                intensity: 0.11,
+            if (p.isDark)
+              const Positioned.fill(
+                child: AmbientAuroraBackdrop(
+                  primaryGlow: AstralithColors.astralViolet,
+                  secondaryGlow: AstralithColors.solarYellow,
+                  intensity: 0.08,
+                ),
               ),
-            ),
             SafeArea(
               child: Column(
                 children: [
-                  // 1. Minimalist Luxury Obsidian Top Bar: [×]   Dynamic Title (NO green dot!)   [+] [History]
+                  // 1. Minimalist Top Bar: [×]   Dynamic Title   [+] [History]
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                     child: Row(
@@ -1043,11 +1030,9 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                             AstralithHaptics.light();
                             Navigator.of(context).pop();
                           },
-                          child: const CustomPaint(
-                            size: Size(13, 13),
-                            painter: _MinimalCrossPainter(
-                              color: AstralithColors.pureWhite,
-                            ),
+                          child: CustomPaint(
+                            size: const Size(13, 13),
+                            painter: _MinimalCrossPainter(color: p.ink),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -1057,8 +1042,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                             textAlign: TextAlign.center,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AstralithColors.pureWhite,
+                            style: TextStyle(
+                              color: p.ink,
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.2,
@@ -1078,27 +1063,25 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                               );
                             });
                           },
-                          child: const CustomPaint(
-                            size: Size(13, 13),
-                            painter: _MinimalPlusPainter(
-                              color: AstralithColors.pureWhite,
-                            ),
+                          child: CustomPaint(
+                            size: const Size(13, 13),
+                            painter: _MinimalPlusPainter(color: p.ink),
                           ),
                         ),
                         const SizedBox(width: 8),
                         _DarkCircleIconButton(
                           onTap: () => _openHistorySheet(isId: isId),
-                          child: const AstralithIcon(
+                          child: AstralithIcon(
                             AwesomeIcon.repeat,
                             size: 16,
-                            color: AstralithColors.pureWhite,
+                            color: p.ink,
                           ),
                         ),
                       ],
                     ),
                   ),
 
-                  // 2. Main Body: Clean Luxury Editorial Welcome OR Active Chat
+                  // 2. Main Body: Clean Editorial Welcome OR Active Chat
                   Expanded(
                     child: messages.isEmpty && !_isThinking
                         ? LayoutBuilder(
@@ -1118,7 +1101,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                     children: [
                                       const SizedBox(height: 12),
 
-                                      // Clean Luxury Editorial Hero (custom logo, ZERO rainbow orb)
+                                      // Clean Editorial Hero
                                       Column(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
@@ -1128,10 +1111,12 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                             showShadow: true,
                                           ),
                                           const SizedBox(height: 18),
-                                          const Text(
+                                          Text(
                                             'ASTRALITH INTELLIGENCE',
                                             style: TextStyle(
-                                              color: AstralithColors.solarYellow,
+                                              color: p.isDark
+                                                  ? AstralithColors.solarYellow
+                                                  : const Color(0xFFB58900),
                                               fontSize: 10,
                                               fontWeight: FontWeight.w800,
                                               letterSpacing: 2.0,
@@ -1143,8 +1128,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                                 ? 'Ada yang bisa saya\nbantu, $firstName?'
                                                 : 'How can I help\nyou today, $firstName?',
                                             textAlign: TextAlign.center,
-                                            style: const TextStyle(
-                                              color: AstralithColors.pureWhite,
+                                            style: TextStyle(
+                                              color: p.ink,
                                               fontSize: 24,
                                               fontWeight: FontWeight.w800,
                                               height: 1.24,
@@ -1157,9 +1142,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                                 ? 'Analisis keuangan, scan struk belanja, atau catat transaksi langsung lewat chat.'
                                                 : 'Financial insights, in-app receipt scanning & instant chat logging.',
                                             textAlign: TextAlign.center,
-                                            style: const TextStyle(
-                                              color:
-                                                  AstralithColors.mutedDarkText,
+                                            style: TextStyle(
+                                              color: p.inkSecondary,
                                               fontSize: 13,
                                               height: 1.4,
                                             ),
@@ -1188,8 +1172,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                                         ? 'REKOMENDASI CHAT'
                                                         : 'SUGGESTED PROMPTS',
                                                     style: TextStyle(
-                                                      color: Colors.white
-                                                          .withOpacity(0.45),
+                                                      color: p.inkSecondary,
                                                       fontSize: 10.5,
                                                       fontWeight:
                                                           FontWeight.w700,
@@ -1198,8 +1181,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                                   ),
                                                   const Spacer(),
                                                   Material(
-                                                    color: Colors.white
-                                                        .withOpacity(0.06),
+                                                    color: p.surface,
                                                     borderRadius:
                                                         BorderRadius.circular(
                                                       12,
@@ -1211,12 +1193,21 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                                       ),
                                                       onTap:
                                                           _shuffleSuggestions,
-                                                      child: Padding(
+                                                      child: Container(
                                                         padding:
                                                             const EdgeInsets
                                                                 .symmetric(
                                                           horizontal: 10,
                                                           vertical: 5,
+                                                        ),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(12),
+                                                          border: Border.all(
+                                                            color: p.border,
+                                                          ),
                                                         ),
                                                         child: Row(
                                                           mainAxisSize:
@@ -1227,7 +1218,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                                                   .repeat,
                                                               size: 12,
                                                               color: AstralithColors
-                                                                  .solarYellow,
+                                                                  .solarYellowDeep,
                                                             ),
                                                             const SizedBox(
                                                               width: 5,
@@ -1236,10 +1227,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                                               isId
                                                                   ? 'Acak'
                                                                   : 'Shuffle',
-                                                              style:
-                                                                  const TextStyle(
-                                                                color: AstralithColors
-                                                                    .pureWhite,
+                                                              style: TextStyle(
+                                                                color: p.ink,
                                                                 fontSize: 11,
                                                                 fontWeight:
                                                                     FontWeight
@@ -1311,8 +1300,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                 appState: appState,
                                 isLastMessage: isLast,
                                 isSaving: _savingMessageIds.contains(msg.id),
-                                userBubbleColor: _userBubbleSurface,
-                                onTapPrompt: (p) => _send(p),
+                                userBubbleColor: p.pillActiveBg,
+                                onTapPrompt: (pr) => _send(pr),
                                 onToggleLogType: () {
                                   final log = msg.pendingLog;
                                   if (log == null || msg.logSaved) return;
@@ -1360,36 +1349,27 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                           ),
                   ),
 
-                  // 3. Floating Luxury Dark-Glass Single-Line Pill Composer Bar (Left = Scan Struk)
+                  // 3. Floating Single-Line Pill Composer Bar (Left = Scan Struk)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
                     child: Container(
                       height: 50,
                       decoration: BoxDecoration(
-                        color: _cardSurface,
+                        color: p.surface,
                         borderRadius: BorderRadius.circular(25),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.11),
-                          width: 1.0,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.35),
-                            blurRadius: 20,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
+                        border: Border.all(color: p.border, width: 1.0),
+                        boxShadow: p.cardShadow,
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 7),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          // Scan Struk button (replaces + inside chat composer)
+                          // Scan Struk button
                           Tooltip(
                             message: isId ? 'Scan Struk' : 'Scan Receipt',
                             child: Material(
                               color:
-                                  AstralithColors.solarYellow.withOpacity(0.13),
+                                  AstralithColors.solarYellow.withOpacity(0.18),
                               shape: const CircleBorder(),
                               child: InkWell(
                                 customBorder: const CircleBorder(),
@@ -1403,7 +1383,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                     child: AstralithIcon(
                                       AwesomeIcon.receipt,
                                       size: 17,
-                                      color: AstralithColors.solarYellow,
+                                      color: AstralithColors.solarYellowDeep,
                                     ),
                                   ),
                                 ),
@@ -1420,8 +1400,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                               textInputAction: TextInputAction.send,
                               onChanged: (_) => setState(() {}),
                               onSubmitted: (_) => _send(),
-                              style: const TextStyle(
-                                color: AstralithColors.pureWhite,
+                              style: TextStyle(
+                                color: p.ink,
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -1431,7 +1411,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                     : 'Ask Astra AI...',
                                 hintMaxLines: 1,
                                 hintStyle: TextStyle(
-                                  color: Colors.white.withOpacity(0.40),
+                                  color: p.inkTertiary,
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w400,
                                 ),
@@ -1452,19 +1432,19 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                             Tooltip(
                               message: isId ? 'Kirim' : 'Send',
                               child: Material(
-                                color: AstralithColors.solarYellow,
+                                color: p.pillActiveBg,
                                 shape: const CircleBorder(),
                                 child: InkWell(
                                   customBorder: const CircleBorder(),
                                   onTap: _isThinking ? null : () => _send(),
-                                  child: const SizedBox(
+                                  child: SizedBox(
                                     width: 36,
                                     height: 36,
                                     child: Center(
                                       child: CustomPaint(
-                                        size: Size(17, 17),
+                                        size: const Size(17, 17),
                                         painter: _PaperPlaneSendPainter(
-                                          color: AstralithColors.obsidianBg,
+                                          color: p.pillActiveInk,
                                         ),
                                       ),
                                     ),
@@ -1478,7 +1458,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                   isId ? 'Perintah Cepat' : 'Quick Prompts',
                               child: Material(
                                 color: AstralithColors.astralViolet
-                                    .withOpacity(0.18),
+                                    .withOpacity(0.16),
                                 shape: const CircleBorder(),
                                 child: InkWell(
                                   customBorder: const CircleBorder(),
@@ -1499,7 +1479,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                       child: AstralithIcon(
                                         AwesomeIcon.sparkle,
                                         size: 17,
-                                        color: AstralithColors.solarYellow,
+                                        color: AstralithColors.astralViolet,
                                       ),
                                     ),
                                   ),
@@ -1531,8 +1511,9 @@ class _DarkCircleIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Material(
-      color: const Color(0xFF1A1B24),
+      color: p.surface,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -1542,7 +1523,7 @@ class _DarkCircleIconButton extends StatelessWidget {
           height: 38,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withOpacity(0.09)),
+            border: Border.all(color: p.border),
           ),
           alignment: Alignment.center,
           child: child,
@@ -1567,8 +1548,9 @@ class _DarkSuggestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Material(
-      color: const Color(0xFF151620),
+      color: p.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -1578,7 +1560,7 @@ class _DarkSuggestionCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.08), width: 1),
+            border: Border.all(color: p.border, width: 1),
           ),
           child: Row(
             children: [
@@ -1598,8 +1580,8 @@ class _DarkSuggestionCard extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AstralithColors.pureWhite,
+                  style: TextStyle(
+                    color: p.ink,
                     fontSize: 13.8,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1608,7 +1590,7 @@ class _DarkSuggestionCard extends StatelessWidget {
               AstralithIcon(
                 AwesomeIcon.arrowRight,
                 size: 14,
-                color: Colors.white.withOpacity(0.32),
+                color: p.inkTertiary,
               ),
             ],
           ),
@@ -1732,15 +1714,16 @@ class _AnimatedThinkingRowState extends State<_AnimatedThinkingRow>
                   AstralithColors.skyCyan,
                   AstralithColors.astralViolet,
                 ];
+                final p = AstralithPalette.of(context);
                 return Container(
                   padding: const EdgeInsets.fromLTRB(13, 10, 13, 9),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF161722),
+                    color: p.surface,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: Color.lerp(
-                        AstralithColors.astralViolet.withOpacity(0.26),
-                        AstralithColors.solarYellow.withOpacity(0.30),
+                        AstralithColors.astralViolet.withOpacity(0.28),
+                        AstralithColors.solarYellowDeep.withOpacity(0.32),
                         0.5 + 0.5 * math.sin(t * math.pi * 2),
                       )!,
                       width: 1,
@@ -1763,8 +1746,8 @@ class _AnimatedThinkingRowState extends State<_AnimatedThinkingRow>
                                 key: ValueKey(label),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AstralithColors.pureWhite,
+                                style: TextStyle(
+                                  color: p.ink,
                                   fontSize: 12.8,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 0.1,
@@ -1930,6 +1913,7 @@ class _DarkChatMessageRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final isUser = message.isUser;
     final maxBubbleW = MediaQuery.sizeOf(context).width * 0.82;
 
@@ -1950,12 +1934,12 @@ class _DarkChatMessageRow extends StatelessWidget {
                   bottomLeft: Radius.circular(20),
                   bottomRight: Radius.circular(6),
                 ),
-                border: Border.all(color: Colors.white.withOpacity(0.08)),
+                border: Border.all(color: p.border),
               ),
               child: Text(
                 message.text,
-                style: const TextStyle(
-                  color: AstralithColors.pureWhite,
+                style: TextStyle(
+                  color: p.pillActiveInk,
                   fontSize: 14.2,
                   height: 1.42,
                   fontWeight: FontWeight.w500,
@@ -2009,7 +1993,7 @@ class _DarkChatMessageRow extends StatelessWidget {
                 runSpacing: 8,
                 children: message.followUpPrompts.map((prompt) {
                   return Material(
-                    color: const Color(0xFF171822),
+                    color: p.surface,
                     borderRadius: BorderRadius.circular(18),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(18),
@@ -2021,14 +2005,12 @@ class _DarkChatMessageRow extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.11),
-                          ),
+                          border: Border.all(color: p.border),
                         ),
                         child: Text(
                           prompt,
-                          style: const TextStyle(
-                            color: AstralithColors.pureWhite,
+                          style: TextStyle(
+                            color: p.ink,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -2065,6 +2047,7 @@ class _InlineDarkQuickLogCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final log = message.pendingLog!;
     final isId = appState.user.languageCode == 'id';
     final effectiveType = message.overrideType ?? log.type;
@@ -2079,14 +2062,15 @@ class _InlineDarkQuickLogCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: const Color(0xFF161722),
+        color: p.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: (message.logSaved
                   ? AstralithColors.vibrantGreen
-                  : AstralithColors.solarYellow)
-              .withOpacity(0.35),
+                  : AstralithColors.solarYellowDeep)
+              .withOpacity(0.40),
         ),
+        boxShadow: p.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2113,7 +2097,7 @@ class _InlineDarkQuickLogCard extends StatelessWidget {
                         : (isId ? 'PENGELUARAN ⇄' : 'EXPENSE ⇄'),
                     style: TextStyle(
                       color: isIncome
-                          ? AstralithColors.vibrantGreen
+                          ? p.positiveGreen
                           : AstralithColors.novaCoral,
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
@@ -2127,8 +2111,8 @@ class _InlineDarkQuickLogCard extends StatelessWidget {
                   appState.strings.categoryLabel(log.category),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AstralithColors.mutedDarkText,
+                  style: TextStyle(
+                    color: p.inkSecondary,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
                   ),
@@ -2150,9 +2134,7 @@ class _InlineDarkQuickLogCard extends StatelessWidget {
                     style: AstralithTheme.numericStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w800,
-                      color: isIncome
-                          ? AstralithColors.vibrantGreen
-                          : AstralithColors.pureWhite,
+                      color: isIncome ? p.positiveGreen : p.ink,
                     ),
                   ),
                 ),
@@ -2167,8 +2149,8 @@ class _InlineDarkQuickLogCard extends StatelessWidget {
                   log.merchantName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AstralithColors.pureWhite,
+                  style: TextStyle(
+                    color: p.ink,
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                   ),
@@ -2186,11 +2168,9 @@ class _InlineDarkQuickLogCard extends StatelessWidget {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.08),
+                        color: p.surfaceElevated,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.10),
-                        ),
+                        border: Border.all(color: p.border),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -2204,8 +2184,8 @@ class _InlineDarkQuickLogCard extends StatelessWidget {
                               effectiveCard.label,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AstralithColors.pureWhite,
+                              style: TextStyle(
+                                color: p.ink,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -2230,16 +2210,16 @@ class _InlineDarkQuickLogCard extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const AstralithIcon(
+                  AstralithIcon(
                     AwesomeIcon.tickCircle,
                     size: 16,
-                    color: AstralithColors.vibrantGreen,
+                    color: p.positiveGreen,
                   ),
                   const SizedBox(width: 6),
                   Text(
                     isId ? 'Transaksi Tersimpan' : 'Transaction Saved',
-                    style: const TextStyle(
-                      color: AstralithColors.vibrantGreen,
+                    style: TextStyle(
+                      color: p.positiveGreen,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                     ),
@@ -2289,6 +2269,7 @@ class _RichDarkChatText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final spans = <TextSpan>[];
     final pattern = RegExp(r'\*\*([^*]+)\*\*|\*([^*]+)\*');
     int last = 0;
@@ -2300,8 +2281,8 @@ class _RichDarkChatText extends StatelessWidget {
         spans.add(
           TextSpan(
             text: m.group(1),
-            style: const TextStyle(
-              color: AstralithColors.solarYellow,
+            style: TextStyle(
+              color: p.isDark ? AstralithColors.solarYellow : p.ink,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -2311,7 +2292,7 @@ class _RichDarkChatText extends StatelessWidget {
           TextSpan(
             text: m.group(2),
             style: TextStyle(
-              color: Colors.white.withOpacity(0.75),
+              color: p.inkSecondary,
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -2326,7 +2307,7 @@ class _RichDarkChatText extends StatelessWidget {
     return RichText(
       text: TextSpan(
         style: TextStyle(
-          color: Colors.white.withOpacity(0.92),
+          color: p.ink,
           fontSize: 14.2,
           height: 1.52,
           fontWeight: FontWeight.w400,

@@ -167,8 +167,9 @@ class _CashflowCalendarScreenState
         ? const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
         : const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+    final p = AstralithPalette.of(context);
     return Scaffold(
-      backgroundColor: AstralithColors.obsidianBg,
+      backgroundColor: p.bg,
       body: Stack(
         children: [
           const Positioned.fill(child: AmbientAuroraBackdrop()),
@@ -189,17 +190,15 @@ class _CashflowCalendarScreenState
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: AstralithColors.glassFill,
+                            color: p.surface,
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AstralithColors.glassBorder,
-                            ),
+                            border: Border.all(color: p.border),
                           ),
                           alignment: Alignment.center,
-                          child: const AstralithIcon(
+                          child: AstralithIcon(
                             AwesomeIcon.arrowLeft,
                             size: 19,
-                            color: AstralithColors.pureWhite,
+                            color: p.ink,
                           ),
                         ),
                       ),
@@ -210,8 +209,8 @@ class _CashflowCalendarScreenState
                           children: [
                             Text(
                               isId ? 'Kalender Arus Kas' : 'Cashflow Calendar',
-                              style: const TextStyle(
-                                color: AstralithColors.pureWhite,
+                              style: TextStyle(
+                                color: p.ink,
                                 fontSize: 19,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -220,8 +219,8 @@ class _CashflowCalendarScreenState
                               isId
                                   ? 'Peta pengeluaran, tagihan & hari aktif streak'
                                   : 'Daily cashflow heatmap, bills & streak tracker',
-                              style: const TextStyle(
-                                color: AstralithColors.mutedDarkText,
+                              style: TextStyle(
+                                color: p.inkSecondary,
                                 fontSize: 11.5,
                               ),
                             ),
@@ -240,11 +239,10 @@ class _CashflowCalendarScreenState
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1A1A22),
+                          color: p.surface,
                           borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.08),
-                          ),
+                          border: Border.all(color: p.border),
+                          boxShadow: p.cardShadow,
                         ),
                         child: Column(
                           children: [
@@ -256,14 +254,14 @@ class _CashflowCalendarScreenState
                                     width: 34,
                                     height: 34,
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.07),
+                                      color: p.surfaceElevated,
                                       shape: BoxShape.circle,
                                     ),
                                     alignment: Alignment.center,
-                                    child: const AstralithIcon(
+                                    child: AstralithIcon(
                                       AwesomeIcon.arrowLeft,
                                       size: 16,
-                                      color: AstralithColors.pureWhite,
+                                      color: p.ink,
                                     ),
                                   ),
                                 ),
@@ -271,8 +269,8 @@ class _CashflowCalendarScreenState
                                   child: Text(
                                     _monthTitle(_focusedMonth, isId: isId),
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: AstralithColors.pureWhite,
+                                    style: TextStyle(
+                                      color: p.ink,
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -284,14 +282,14 @@ class _CashflowCalendarScreenState
                                     width: 34,
                                     height: 34,
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.07),
+                                      color: p.surfaceElevated,
                                       shape: BoxShape.circle,
                                     ),
                                     alignment: Alignment.center,
-                                    child: const AstralithIcon(
+                                    child: AstralithIcon(
                                       AwesomeIcon.arrowRight,
                                       size: 16,
-                                      color: AstralithColors.pureWhite,
+                                      color: p.ink,
                                     ),
                                   ),
                                 ),
@@ -306,7 +304,7 @@ class _CashflowCalendarScreenState
                                   child: _CalendarStat(
                                     label: isId ? 'Masuk' : 'Income',
                                     value: fmt(monthIncome),
-                                    color: AstralithColors.vibrantGreen,
+                                    color: p.positiveGreen,
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -314,7 +312,7 @@ class _CashflowCalendarScreenState
                                   child: _CalendarStat(
                                     label: isId ? 'Keluar' : 'Spent',
                                     value: fmt(monthSpend),
-                                    color: AstralithColors.solarYellow,
+                                    color: AstralithColors.solarYellowDeep,
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -340,8 +338,8 @@ class _CashflowCalendarScreenState
                                       child: Text(
                                         d,
                                         textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          color: AstralithColors.mutedDarkText,
+                                        style: TextStyle(
+                                          color: p.inkSecondary,
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
                                         ),
@@ -397,23 +395,21 @@ class _CashflowCalendarScreenState
                                     duration: const Duration(milliseconds: 160),
                                     decoration: BoxDecoration(
                                       color: isSelected
-                                          ? AstralithColors.solarYellow
+                                          ? p.pillActiveBg
                                           : heat > 0
                                               ? AstralithColors.novaCoral
                                                   .withOpacity(heat)
                                               : hasLog
-                                                  ? AstralithColors.vibrantGreen
+                                                  ? p.positiveGreen
                                                       .withOpacity(0.14)
-                                                  : Colors.white
-                                                      .withOpacity(0.04),
+                                                  : p.surfaceElevated,
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
                                         color: isSelected
-                                            ? AstralithColors.solarYellow
+                                            ? p.pillActiveBg
                                             : isToday
                                                 ? AstralithColors.skyCyan
-                                                : Colors.white
-                                                    .withOpacity(0.06),
+                                                : p.border,
                                         width: isToday || isSelected ? 1.4 : 0.8,
                                       ),
                                     ),
@@ -430,8 +426,8 @@ class _CashflowCalendarScreenState
                                               '$dayNum',
                                               style: TextStyle(
                                                 color: isSelected
-                                                    ? AstralithColors.obsidianBg
-                                                    : AstralithColors.pureWhite,
+                                                    ? p.pillActiveInk
+                                                    : p.ink,
                                                 fontSize: 13,
                                                 fontWeight:
                                                     isSelected || isToday
@@ -534,12 +530,14 @@ class _CashflowCalendarScreenState
 
                       const SizedBox(height: 16),
 
-                      // Selected Day Detail Card (White Sheet Aesthetic matching Transactions)
+                      // Selected Day Detail Card (Theme-aware OLED / Light)
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: AstralithColors.pureWhite,
+                          color: p.surface,
                           borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: p.border),
+                          boxShadow: p.cardShadow,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -584,8 +582,8 @@ class _CashflowCalendarScreenState
                                       Expanded(
                                         child: Text(
                                           '${isId ? 'Tagihan' : 'Bill'}: ${b.title}',
-                                          style: const TextStyle(
-                                            color: AstralithColors.expenseInk,
+                                          style: TextStyle(
+                                            color: p.ink,
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -596,7 +594,7 @@ class _CashflowCalendarScreenState
                                         style: AstralithTheme.numericStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w800,
-                                          color: AstralithColors.expenseInk,
+                                          color: p.ink,
                                         ),
                                       ),
                                     ],
@@ -614,8 +612,8 @@ class _CashflowCalendarScreenState
                                       ? 'Tidak ada transaksi di tanggal ini.'
                                       : 'No transactions recorded on this date.',
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: AstralithColors.secondaryGray,
+                                  style: TextStyle(
+                                    color: p.inkSecondary,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -672,9 +670,8 @@ class _CashflowCalendarScreenState
                                                     maxLines: 1,
                                                     overflow:
                                                         TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                      color: AstralithColors
-                                                          .expenseInk,
+                                                    style: TextStyle(
+                                                      color: p.ink,
                                                       fontSize: 14.5,
                                                       fontWeight:
                                                           FontWeight.w600,
@@ -682,9 +679,8 @@ class _CashflowCalendarScreenState
                                                   ),
                                                   Text(
                                                     '${state.strings.categoryLabel(tx.category)} · ${DateFormat('HH:mm').format(tx.createdAt)}',
-                                                    style: const TextStyle(
-                                                      color: AstralithColors
-                                                          .secondaryGray,
+                                                    style: TextStyle(
+                                                      color: p.inkSecondary,
                                                       fontSize: 12,
                                                     ),
                                                   ),
@@ -717,10 +713,8 @@ class _CashflowCalendarScreenState
                                                     fontSize: 14.5,
                                                     fontWeight: FontWeight.w700,
                                                     color: isIncome
-                                                        ? AstralithColors
-                                                            .vibrantGreen
-                                                        : AstralithColors
-                                                            .expenseInk,
+                                                        ? p.positiveGreen
+                                                        : p.ink,
                                                   ),
                                                 ),
                                               ),
@@ -730,10 +724,10 @@ class _CashflowCalendarScreenState
                                       ),
                                     ),
                                     if (i < selectedDayTxs.length - 1)
-                                      const Divider(
+                                      Divider(
                                         height: 1,
                                         indent: 52,
-                                        color: AstralithColors.sheetDivider,
+                                        color: p.divider,
                                       ),
                                   ],
                                 );
@@ -766,10 +760,11 @@ class _CalendarStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: p.surfaceElevated,
         borderRadius: BorderRadius.circular(13),
       ),
       child: Column(
@@ -792,8 +787,8 @@ class _CalendarStat extends StatelessWidget {
             child: Text(
               label,
               maxLines: 1,
-              style: const TextStyle(
-                color: AstralithColors.mutedDarkText,
+              style: TextStyle(
+                color: p.inkSecondary,
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
               ),
@@ -813,6 +808,7 @@ class _LegendDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -824,8 +820,8 @@ class _LegendDot extends StatelessWidget {
         const SizedBox(width: 5),
         Text(
           label,
-          style: const TextStyle(
-            color: AstralithColors.mutedDarkText,
+          style: TextStyle(
+            color: p.inkSecondary,
             fontSize: 11,
             fontWeight: FontWeight.w600,
           ),

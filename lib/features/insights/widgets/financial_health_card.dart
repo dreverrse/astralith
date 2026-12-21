@@ -278,6 +278,7 @@ class FinancialHealthCard extends StatelessWidget {
     Color accent,
     Color secondary,
   ) {
+    final p = AstralithPalette.of(context);
     final screenH = MediaQuery.sizeOf(context).height;
     showModalBottomSheet<void>(
       context: context,
@@ -293,16 +294,12 @@ class FinancialHealthCard extends StatelessWidget {
           ),
           child: Container(
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF191920), Color(0xFF101015)],
-              ),
+              color: p.surface,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(AstralithTheme.sheetRadius),
               ),
               border: Border(
-                top: BorderSide(color: Colors.white.withOpacity(0.14)),
+                top: BorderSide(color: p.borderStrong),
               ),
             ),
             child: SafeArea(
@@ -318,7 +315,7 @@ class FinancialHealthCard extends StatelessWidget {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: Colors.white24,
+                          color: p.borderStrong,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -331,8 +328,8 @@ class FinancialHealthCard extends StatelessWidget {
                             _isId
                                 ? 'Rincian Kesehatan Keuangan'
                                 : 'Financial Health Breakdown',
-                            style: const TextStyle(
-                              color: AstralithColors.pureWhite,
+                            style: TextStyle(
+                              color: p.ink,
                               fontSize: 18.5,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.3,
@@ -341,10 +338,10 @@ class FinancialHealthCard extends StatelessWidget {
                         ),
                         IconButton(
                           onPressed: () => Navigator.of(sheetCtx).pop(),
-                          icon: const AstralithIcon(
+                          icon: AstralithIcon(
                             AwesomeIcon.closeCircle,
                             size: 20,
-                            color: AstralithColors.mutedDarkText,
+                            color: p.inkSecondary,
                           ),
                         ),
                       ],
@@ -375,7 +372,7 @@ class FinancialHealthCard extends StatelessWidget {
                             child: Text(
                               '/100',
                               style: TextStyle(
-                                color: Colors.white.withOpacity(0.55),
+                                color: p.inkSecondary,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -399,8 +396,8 @@ class FinancialHealthCard extends StatelessWidget {
                                   _isId
                                       ? 'Hari ke-${metrics.daysElapsed} dari ${metrics.daysInMonth} (${metrics.daysRemaining} hari tersisa)'
                                       : 'Day ${metrics.daysElapsed} of ${metrics.daysInMonth} (${metrics.daysRemaining} days left)',
-                                  style: const TextStyle(
-                                    color: AstralithColors.mutedDarkText,
+                                  style: TextStyle(
+                                    color: p.inkSecondary,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -428,7 +425,7 @@ class FinancialHealthCard extends StatelessWidget {
                           : 'Budget & Spending Pace',
                       points: metrics.budgetPoints,
                       maxPoints: 25,
-                      color: AstralithColors.solarYellow,
+                      color: AstralithColors.solarYellowDeep,
                     ),
                     _PillarBar(
                       title: _isId ? 'Beban Utang' : 'Debt Load',
@@ -451,11 +448,9 @@ class FinancialHealthCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1B1B22),
+                        color: p.surfaceElevated,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.08),
-                        ),
+                        border: Border.all(color: p.border),
                       ),
                       child: Column(
                         children: [
@@ -592,6 +587,7 @@ class _PillarBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final ratio = (points / maxPoints).clamp(0.0, 1.0);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -603,8 +599,8 @@ class _PillarBar extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    color: AstralithColors.pureWhite,
+                  style: TextStyle(
+                    color: p.ink,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -625,7 +621,7 @@ class _PillarBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
             child: Container(
               height: 7,
-              color: Colors.white.withOpacity(0.08),
+              color: p.surfaceElevated,
               child: FractionallySizedBox(
                 alignment: Alignment.centerLeft,
                 widthFactor: ratio,
@@ -659,6 +655,7 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Container(
       padding: EdgeInsets.only(bottom: isLast ? 0 : 10, top: 2),
       margin: EdgeInsets.only(bottom: isLast ? 0 : 10),
@@ -666,7 +663,7 @@ class _DetailRow extends StatelessWidget {
           ? null
           : BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: Colors.white.withOpacity(0.07)),
+                bottom: BorderSide(color: p.divider),
               ),
             ),
       child: Row(
@@ -674,8 +671,8 @@ class _DetailRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
-                color: AstralithColors.mutedDarkText,
+              style: TextStyle(
+                color: p.inkSecondary,
                 fontSize: 12.5,
               ),
             ),
@@ -686,7 +683,7 @@ class _DetailRow extends StatelessWidget {
             style: AstralithTheme.numericStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: valueColor ?? AstralithColors.pureWhite,
+              color: valueColor ?? p.ink,
             ),
           ),
         ],

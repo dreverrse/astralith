@@ -81,14 +81,15 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
       return true;
     }).toList();
 
+    final p = AstralithPalette.of(context);
     return Scaffold(
-      backgroundColor: AstralithColors.obsidianBg,
+      backgroundColor: p.bg,
       body: SafeArea(
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. Header: Back + "Recipients" (left), white pill "Add" (right)
+            // 1. Header: Back + "Transfer" (left), pill "Add" (right)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 20, 14),
               child: Row(
@@ -102,14 +103,14 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: AstralithColors.glassFill,
+                        color: p.surface,
                         shape: BoxShape.circle,
-                        border: Border.all(color: AstralithColors.glassBorder),
+                        border: Border.all(color: p.border),
                       ),
                       alignment: Alignment.center,
-                      child: const AstralithIcon(
+                      child: AstralithIcon(
                         AwesomeIcon.arrowLeft,
-                        color: AstralithColors.pureWhite,
+                        color: p.ink,
                         size: 18,
                       ),
                     ),
@@ -120,8 +121,8 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                       s.transferAction,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AstralithColors.pureWhite,
+                      style: TextStyle(
+                        color: p.ink,
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
@@ -139,13 +140,13 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: AstralithColors.pureWhite,
+                        color: p.pillActiveBg,
                         borderRadius: BorderRadius.circular(24),
                       ),
                       child: Text(
                         s.add,
-                        style: const TextStyle(
-                          color: AstralithColors.obsidianBg,
+                        style: TextStyle(
+                          color: p.pillActiveInk,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
@@ -162,15 +163,10 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
               child: Container(
                 padding: const EdgeInsets.all(15),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF1F2028), Color(0xFF16161C)],
-                  ),
+                  color: p.surface,
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: AstralithColors.skyCyan.withOpacity(0.32),
-                  ),
+                  border: Border.all(color: p.border),
+                  boxShadow: p.cardShadow,
                 ),
                 child: Row(
                   children: [
@@ -197,8 +193,8 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                             s.transferHeroTitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AstralithColors.pureWhite,
+                            style: TextStyle(
+                              color: p.ink,
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
                             ),
@@ -208,8 +204,8 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                             s.transferHeroSub,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AstralithColors.mutedDarkText,
+                            style: TextStyle(
+                              color: p.inkSecondary,
                               fontSize: 12,
                               height: 1.3,
                             ),
@@ -256,8 +252,7 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                             child: MerchantAvatar(
                               name: rec.name,
                               size: 50,
-                              backgroundColor:
-                                  AstralithColors.darkSurfaceElevated,
+                              backgroundColor: p.surfaceElevated,
                             ),
                           ),
                           const SizedBox(height: 5),
@@ -265,8 +260,8 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                             rec.firstName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AstralithColors.pureWhite,
+                            style: TextStyle(
+                              color: p.ink,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                             ),
@@ -284,9 +279,9 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
             // 3. All Contacts / My Accounts Pure-White Bottom Sheet
             Expanded(
               child: Container(
-                decoration: const BoxDecoration(
-                  color: AstralithColors.pureWhite,
-                  borderRadius: BorderRadius.vertical(
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(AstralithTheme.sheetRadius),
                   ),
                 ),
@@ -297,7 +292,7 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDCDCE0),
+                        color: p.borderStrong,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -308,7 +303,7 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                         children: [
                           Expanded(
                             child: SmoothSegmentedControl(
-                              isLightSurface: true,
+                              isLightSurface: !p.isDark,
                               height: 44,
                               labels: [s.myAccountsTab, s.contactsAndTargets],
                               awesomeIcons: const [
@@ -337,9 +332,10 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                               height: 42,
                               decoration: BoxDecoration(
                                 color: _showSearch
-                                    ? AstralithColors.expenseInk
-                                    : AstralithColors.softGrayPill,
+                                    ? p.pillActiveBg
+                                    : p.surfaceElevated,
                                 shape: BoxShape.circle,
+                                border: Border.all(color: p.border),
                               ),
                               alignment: Alignment.center,
                               child: AstralithIcon(
@@ -347,9 +343,7 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                                     ? AwesomeIcon.closeCircle
                                     : AwesomeIcon.search,
                                 size: 20,
-                                color: _showSearch
-                                    ? AstralithColors.pureWhite
-                                    : AstralithColors.expenseInk,
+                                color: _showSearch ? p.pillActiveInk : p.ink,
                               ),
                             ),
                           ),
@@ -363,30 +357,34 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                         child: TextField(
                           controller: _searchCtrl,
                           autofocus: true,
-                          style: const TextStyle(
-                            color: AstralithColors.expenseInk,
+                          style: TextStyle(
+                            color: p.ink,
                             fontSize: 14,
                           ),
                           onChanged: (v) => setState(() => _searchQuery = v),
                           decoration: InputDecoration(
                             hintText: s.searchContacts,
-                            hintStyle: const TextStyle(
-                              color: AstralithColors.secondaryGray,
+                            hintStyle: TextStyle(
+                              color: p.inkTertiary,
                               fontSize: 14,
                             ),
-                            prefixIcon: const Padding(
-                              padding: EdgeInsets.all(12),
+                            prefixIcon: Padding(
+                              padding: const EdgeInsets.all(12),
                               child: AstralithIcon(
                                 AwesomeIcon.search,
-                                color: AstralithColors.secondaryGray,
+                                color: p.inkSecondary,
                                 size: 18,
                               ),
                             ),
                             filled: true,
-                            fillColor: AstralithColors.softGrayPill,
+                            fillColor: p.surfaceElevated,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide.none,
+                              borderSide: BorderSide(color: p.border),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide(color: p.border),
                             ),
                           ),
                         ),
@@ -405,17 +403,17 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const AstralithIcon(
+                                      AstralithIcon(
                                         AwesomeIcon.people,
                                         size: 36,
-                                        color: AstralithColors.secondaryGray,
+                                        color: p.inkSecondary,
                                       ),
                                       const SizedBox(height: 12),
                                       Text(
                                         s.noContactsYet,
                                         textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          color: AstralithColors.secondaryGray,
+                                        style: TextStyle(
+                                          color: p.inkSecondary,
                                           fontSize: 13.5,
                                           height: 1.4,
                                         ),
@@ -427,10 +425,8 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                                           _showAddRecipientSheet(context);
                                         },
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor:
-                                              AstralithColors.expenseInk,
-                                          foregroundColor:
-                                              AstralithColors.pureWhite,
+                                          backgroundColor: p.pillActiveBg,
+                                          foregroundColor: p.pillActiveInk,
                                           shape: RoundedRectangleBorder(
                                             borderRadius:
                                                 BorderRadius.circular(18),
@@ -452,10 +448,10 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                                 padding:
                                     const EdgeInsets.fromLTRB(20, 4, 20, 28),
                                 itemCount: filtered.length,
-                                separatorBuilder: (_, __) => const Divider(
+                                separatorBuilder: (_, __) => Divider(
                                   height: 1,
                                   indent: 58,
-                                  color: AstralithColors.sheetDivider,
+                                  color: p.divider,
                                 ),
                                 itemBuilder: (context, index) {
                                   final rec = filtered[index];
@@ -493,9 +489,8 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    color: AstralithColors
-                                                        .expenseInk,
+                                                  style: TextStyle(
+                                                    color: p.ink,
                                                     fontSize: 15.5,
                                                     fontWeight: FontWeight.w600,
                                                   ),
@@ -506,20 +501,18 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    color: AstralithColors
-                                                        .secondaryGray,
+                                                  style: TextStyle(
+                                                    color: p.inkSecondary,
                                                     fontSize: 13,
                                                   ),
                                                 ),
                                               ],
                                             ),
                                           ),
-                                          const AstralithIcon(
+                                          AstralithIcon(
                                             AwesomeIcon.arrowRight,
                                             size: 18,
-                                            color:
-                                                AstralithColors.secondaryGray,
+                                            color: p.inkSecondary,
                                           ),
                                         ],
                                       ),
@@ -612,14 +605,15 @@ class _AddRecipientModalState extends ConsumerState<_AddRecipientModal> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final state = ref.watch(astralithProvider).valueOrNull;
     if (state == null) return const SizedBox.shrink();
     final s = state.strings;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AstralithColors.pureWhite,
-        borderRadius: BorderRadius.vertical(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AstralithTheme.sheetRadius),
         ),
       ),
@@ -639,7 +633,7 @@ class _AddRecipientModalState extends ConsumerState<_AddRecipientModal> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDCDCE0),
+                  color: p.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -647,23 +641,24 @@ class _AddRecipientModalState extends ConsumerState<_AddRecipientModal> {
             const SizedBox(height: 16),
             Text(
               s.addRecipientTitle,
-              style: const TextStyle(
-                color: AstralithColors.expenseInk,
+              style: TextStyle(
+                color: p.ink,
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 16),
-            _field(_nameCtrl, s.fullName),
+            _field(context, _nameCtrl, s.fullName),
             const SizedBox(height: 10),
-            _field(_handleCtrl, s.handleLabel),
+            _field(context, _handleCtrl, s.handleLabel),
             const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(child: _field(_bankCtrl, s.bankName)),
+                Expanded(child: _field(context, _bankCtrl, s.bankName)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: _field(
+                    context,
                     _lastFourCtrl,
                     s.lastFourDigits,
                     keyboardType: TextInputType.number,
@@ -676,8 +671,8 @@ class _AddRecipientModalState extends ConsumerState<_AddRecipientModal> {
               contentPadding: EdgeInsets.zero,
               title: Text(
                 s.myAccountsTab,
-                style: const TextStyle(
-                  color: AstralithColors.expenseInk,
+                style: TextStyle(
+                  color: p.ink,
                   fontWeight: FontWeight.w600,
                   fontSize: 14.5,
                 ),
@@ -699,12 +694,7 @@ class _AddRecipientModalState extends ConsumerState<_AddRecipientModal> {
                     decoration: BoxDecoration(
                       color: t.primary,
                       shape: BoxShape.circle,
-                      border: sel
-                          ? Border.all(
-                              color: AstralithColors.expenseInk,
-                              width: 3,
-                            )
-                          : null,
+                      border: sel ? Border.all(color: p.ink, width: 3) : null,
                     ),
                     alignment: Alignment.center,
                     child: sel
@@ -739,8 +729,8 @@ class _AddRecipientModalState extends ConsumerState<_AddRecipientModal> {
                 if (context.mounted) Navigator.of(context).pop();
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AstralithColors.expenseInk,
-                foregroundColor: AstralithColors.pureWhite,
+                backgroundColor: p.pillActiveBg,
+                foregroundColor: p.pillActiveInk,
                 padding: const EdgeInsets.symmetric(vertical: 15),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(18),
@@ -758,25 +748,31 @@ class _AddRecipientModalState extends ConsumerState<_AddRecipientModal> {
   }
 
   Widget _field(
+    BuildContext context,
     TextEditingController ctrl,
     String label, {
     TextInputType? keyboardType,
   }) {
+    final p = AstralithPalette.of(context);
     return TextField(
       controller: ctrl,
       keyboardType: keyboardType,
-      style: const TextStyle(
-        color: AstralithColors.expenseInk,
+      style: TextStyle(
+        color: p.ink,
         fontWeight: FontWeight.w600,
       ),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: AstralithColors.secondaryGray),
+        labelStyle: TextStyle(color: p.inkSecondary),
         filled: true,
-        fillColor: AstralithColors.softGrayPill,
+        fillColor: p.surfaceElevated,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: p.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: p.border),
         ),
       ),
     );

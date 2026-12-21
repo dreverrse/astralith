@@ -203,6 +203,23 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
       final pct = (budgetAlert.ratio * 100).round();
       warningBanner =
           '${budgetAlert.card.label}: ${budgetAlert.isExceeded ? s.budgetExceeded100 : s.budgetWarning80} ($pct%)';
+    } else if (txType == TransactionType.expense) {
+      final dailyCfg = ref.read(dailyLimitProvider);
+      if (dailyCfg.isActive) {
+        final limitDisp = dailyCfg.amountInCurrency(state.displayCurrency);
+        final newToday = state.todaySpending + finalAmount;
+        if (limitDisp > 0 && newToday >= limitDisp * 0.8) {
+          final pct = ((newToday / limitDisp) * 100).round();
+          final isId = state.user.languageCode == 'id';
+          warningBanner = newToday >= limitDisp
+              ? (isId
+                  ? 'Batas Harian terlewati ($pct%)'
+                  : 'Daily Limit exceeded ($pct%)')
+              : (isId
+                  ? 'Batas Harian mendekati limit ($pct%)'
+                  : 'Daily Limit almost reached ($pct%)');
+        }
+      }
     }
 
     Navigator.of(context).push(
@@ -261,7 +278,20 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
 
     final crossedConfirm = _swipeProgress >= 0.60;
     final symbol = CurrencyFormatter.compactSymbolFor(state.displayCurrency);
+    final dailyCfg = ref.watch(dailyLimitProvider);
+    final dailyLimitDisp = dailyCfg.isActive
+        ? dailyCfg.amountInCurrency(state.displayCurrency)
+        : 0.0;
+    final isExpenseFlow = _mode == TransferMode.cashExpense ||
+        (_mode == TransferMode.send && widget.recipient?.isOwnAccount != true);
+    final projectedTodaySpend = state.todaySpending + effectiveAmount;
+    final exceedsDailyLimit = isExpenseFlow &&
+        dailyLimitDisp > 0 &&
+        effectiveAmount > 0 &&
+        projectedTodaySpend > dailyLimitDisp;
+    final isId = state.user.languageCode == 'id';
 
+    final p = AstralithPalette.of(context);
     return SafeArea(
       top: false,
       child: Padding(
@@ -271,16 +301,16 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
         ),
         child: SwipeToConfirmSheet(
           enabled: canConfirm,
-          onProgressChanged: (p) => setState(() => _swipeProgress = p),
+          onProgressChanged: (prog) => setState(() => _swipeProgress = prog),
           onConfirmed: () =>
               _confirmAndCommit(state, selectedCard, effectiveAmount),
           child: Container(
-            decoration: const BoxDecoration(
-              color: AstralithColors.pureWhite,
-              borderRadius: BorderRadius.vertical(
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(AstralithTheme.sheetRadius),
               ),
-              boxShadow: [
+              boxShadow: const [
                 BoxShadow(
                   color: Color(0x3D000000),
                   blurRadius: 28,
@@ -297,17 +327,17 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDCDCE0),
+                    color: p.borderStrong,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
                 const SizedBox(height: 14),
 
-                // 1. Smooth Sliding Mode Switcher (Catat: Expense <-> Income OR Transfer: Transfer <-> Top Up/Receive)
+                // 1. Smooth Sliding Mode Switcher
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 296),
                   child: SmoothSegmentedControl(
-                    isLightSurface: true,
+                    isLightSurface: !p.isDark,
                     height: 42,
                     labels: _isCashFlow
                         ? [s.recordExpense, s.recordIncome]
@@ -371,7 +401,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
 
                 const SizedBox(height: 12),
 
-                // 2. Context Selector Dropdown: "Pavlo · 7642 USD ▾"
+                // 2. Context Selector Dropdown
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -387,8 +417,9 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: AstralithColors.softGrayPill,
+                            color: p.surfaceElevated,
                             borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: p.border),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -426,17 +457,17 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                                       : '${selectedCard.label} (${state.displayCurrency})',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AstralithColors.expenseInk,
+                                  style: TextStyle(
+                                    color: p.ink,
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              const AstralithIcon(
+                              AstralithIcon(
                                 AwesomeIcon.arrowDown,
-                                color: AstralithColors.expenseInk,
+                                color: p.ink,
                                 size: 16,
                               ),
                             ],
@@ -455,17 +486,18 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                         height: 34,
                         decoration: BoxDecoration(
                           color: _showNoteField || _noteCtrl.text.isNotEmpty
-                              ? AstralithColors.expenseInk
-                              : AstralithColors.softGrayPill,
+                              ? p.pillActiveBg
+                              : p.surfaceElevated,
                           shape: BoxShape.circle,
+                          border: Border.all(color: p.border),
                         ),
                         alignment: Alignment.center,
                         child: AstralithIcon(
                           AwesomeIcon.note,
                           size: 17,
                           color: _showNoteField || _noteCtrl.text.isNotEmpty
-                              ? AstralithColors.pureWhite
-                              : AstralithColors.expenseInk,
+                              ? p.pillActiveInk
+                              : p.ink,
                         ),
                       ),
                     ),
@@ -479,22 +511,26 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                       Expanded(
                         child: TextField(
                           controller: _noteCtrl,
-                          style: const TextStyle(
-                            color: AstralithColors.expenseInk,
+                          style: TextStyle(
+                            color: p.ink,
                             fontSize: 13.5,
                           ),
                           decoration: InputDecoration(
                             hintText: _isCashFlow ? s.txTitleHint : s.addNoteHint,
-                            hintStyle: const TextStyle(
-                              color: AstralithColors.secondaryGray,
+                            hintStyle: TextStyle(
+                              color: p.inkTertiary,
                               fontSize: 13,
                             ),
                             isDense: true,
                             filled: true,
-                            fillColor: AstralithColors.softGrayPill,
+                            fillColor: p.surfaceElevated,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide.none,
+                              borderSide: BorderSide(color: p.border),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(color: p.border),
                             ),
                           ),
                         ),
@@ -504,14 +540,15 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           decoration: BoxDecoration(
-                            color: AstralithColors.softGrayPill,
+                            color: p.surfaceElevated,
                             borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: p.border),
                           ),
                           child: DropdownButton<String>(
                             value: _category,
-                            dropdownColor: AstralithColors.pureWhite,
-                            style: const TextStyle(
-                              color: AstralithColors.expenseInk,
+                            dropdownColor: p.surface,
+                            style: TextStyle(
+                              color: p.ink,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                             ),
@@ -550,10 +587,10 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                             fontSize: 44,
                             fontWeight: FontWeight.w800,
                             color: crossedConfirm
-                                ? AstralithColors.vibrantGreen
+                                ? p.positiveGreen
                                 : isInsufficient
                                     ? AstralithColors.errorRed
-                                    : AstralithColors.expenseInk,
+                                    : p.ink,
                           ),
                         ),
                       ),
@@ -596,7 +633,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                                 vertical: 8,
                               ),
                               decoration: BoxDecoration(
-                                color: AstralithColors.expenseInk,
+                                color: p.pillActiveBg,
                                 borderRadius: BorderRadius.circular(22),
                                 boxShadow: [
                                   BoxShadow(
@@ -611,7 +648,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                                 style: AstralithTheme.numericStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
-                                  color: AstralithColors.pureWhite,
+                                  color: p.pillActiveInk,
                                 ),
                               ),
                             ),
@@ -620,7 +657,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                       : const SizedBox(height: 6),
                 ),
 
-                // Available Balance Subtext (Red if insufficient, Warning if frozen)
+                // Available Balance Subtext
                 Text(
                   isFrozenBlocked
                       ? s.cardFrozenWarning
@@ -631,7 +668,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                   style: TextStyle(
                     color: (isInsufficient || isFrozenBlocked)
                         ? AstralithColors.errorRed
-                        : AstralithColors.secondaryGray,
+                        : p.inkSecondary,
                     fontSize: 13.5,
                     fontWeight: (isInsufficient || isFrozenBlocked)
                         ? FontWeight.w700
@@ -639,9 +676,39 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                   ),
                 ),
 
+                if (exceedsDailyLimit && !isInsufficient && !isFrozenBlocked) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AstralithColors.warningAmber.withOpacity(0.16),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AstralithColors.warningAmber.withOpacity(0.55),
+                      ),
+                    ),
+                    child: Text(
+                      isId
+                          ? '⚠️ Melewati batas harian (${CurrencyFormatter.formatInline(projectedTodaySpend, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)} / ${CurrencyFormatter.formatInline(dailyLimitDisp, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)})'
+                          : '⚠️ Exceeds daily limit (${CurrencyFormatter.formatInline(projectedTodaySpend, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)} / ${CurrencyFormatter.formatInline(dailyLimitDisp, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)})',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: p.isDark
+                            ? AstralithColors.warningAmber
+                            : const Color(0xFFB46900),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+
                 const SizedBox(height: 14),
 
-                // Swipe-right-to-confirm hint banner with animated hand icon
+                // Swipe-right-to-confirm hint banner
                 AnimatedOpacity(
                   duration: const Duration(milliseconds: 220),
                   opacity: canConfirm ? 1.0 : 0.28,
@@ -652,9 +719,14 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                     ),
                     decoration: BoxDecoration(
                       color: crossedConfirm
-                          ? AstralithColors.vibrantGreen.withOpacity(0.14)
-                          : AstralithColors.softGrayPill,
+                          ? AstralithColors.vibrantGreen.withOpacity(0.16)
+                          : p.surfaceElevated,
                       borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: crossedConfirm
+                            ? AstralithColors.vibrantGreen.withOpacity(0.45)
+                            : p.border,
+                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -671,9 +743,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                           child: AstralithIcon(
                             AwesomeIcon.arrowRight,
                             size: 17,
-                            color: crossedConfirm
-                                ? AstralithColors.vibrantGreen
-                                : AstralithColors.expenseInk,
+                            color: crossedConfirm ? p.positiveGreen : p.ink,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -689,9 +759,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: crossedConfirm
-                                  ? AstralithColors.vibrantGreen
-                                  : AstralithColors.expenseInk,
+                              color: crossedConfirm ? p.positiveGreen : p.ink,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                             ),
@@ -763,9 +831,10 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
 
   void _showCardPicker(BuildContext context, AstralithState state) {
     final s = state.strings;
+    final p = AstralithPalette.of(context);
     showModalBottomSheet(
       context: context,
-      backgroundColor: AstralithColors.pureWhite,
+      backgroundColor: p.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AstralithTheme.sheetRadius),
@@ -782,7 +851,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDCDCE0),
+                  color: p.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -793,13 +862,13 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
               children: [
                 Text(
                   s.chooseWallet,
-                  style: const TextStyle(
-                    color: AstralithColors.expenseInk,
+                  style: TextStyle(
+                    color: p.ink,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                // Quick Currency Switcher right inside context selector (PRD 5.4.2)
+                // Quick Currency Switcher right inside context selector
                 GestureDetector(
                   onTap: () {
                     final next =
@@ -815,13 +884,14 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: AstralithColors.softGrayPill,
+                      color: p.surfaceElevated,
                       borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: p.border),
                     ),
                     child: Text(
                       '${state.displayCurrency} ⇄',
-                      style: const TextStyle(
-                        color: AstralithColors.expenseInk,
+                      style: TextStyle(
+                        color: p.ink,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -832,8 +902,6 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
             ),
             const SizedBox(height: 14),
             ...state.cards.map((card) {
-              // PRD Section 6: Frozen cards cannot be chosen as Send source;
-              // own-account destination wallet cannot also be chosen as Send source.
               final isSameDest = _mode == TransferMode.send &&
                   widget.recipient?.isOwnAccount == true &&
                   widget.recipient?.linkedCardId == card.id;
@@ -886,8 +954,8 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                             )),
                   title: Text(
                     card.label,
-                    style: const TextStyle(
-                      color: AstralithColors.expenseInk,
+                    style: TextStyle(
+                      color: p.ink,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -905,16 +973,16 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                     style: TextStyle(
                       color: (_isOutgoing && card.isFrozen)
                           ? AstralithColors.errorRed
-                          : AstralithColors.secondaryGray,
+                          : p.inkSecondary,
                       fontSize: 12.5,
                       fontWeight: blocked ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
                   trailing: isSelected
-                      ? const AstralithIcon(
+                      ? AstralithIcon(
                           AwesomeIcon.tickCircle,
                           size: 22,
-                          color: AstralithColors.vibrantGreen,
+                          color: p.positiveGreen,
                         )
                       : null,
                   onTap: blocked
@@ -951,6 +1019,7 @@ class _NumpadPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return SpringPressable(
       pressedScale: 0.91,
       onTap: onTap,
@@ -958,16 +1027,14 @@ class _NumpadPillButton extends StatelessWidget {
       child: Container(
         height: isOperator ? 42 : 52,
         decoration: BoxDecoration(
-          color: isOperator
-              ? const Color(0xFFEBEBF0)
-              : AstralithColors.softGrayPill,
+          color: isOperator ? p.surfaceMuted : p.surfaceElevated,
           borderRadius: BorderRadius.circular(24),
         ),
         alignment: Alignment.center,
         child: isBackspace
-            ? const AstralithIcon(
+            ? AstralithIcon(
                 AwesomeIcon.backspace,
-                color: AstralithColors.expenseInk,
+                color: p.ink,
                 size: 21,
               )
             : Text(
@@ -975,7 +1042,7 @@ class _NumpadPillButton extends StatelessWidget {
                 style: AstralithTheme.numericStyle(
                   fontSize: isOperator ? 20 : 22,
                   fontWeight: isOperator ? FontWeight.w700 : FontWeight.w600,
-                  color: AstralithColors.expenseInk,
+                  color: p.ink,
                 ),
               ),
       ),

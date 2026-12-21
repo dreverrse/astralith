@@ -88,6 +88,7 @@ class _TransactionDetailSheetState
     final state = ref.watch(astralithProvider).valueOrNull;
     if (state == null) return const SizedBox.shrink();
 
+    final p = AstralithPalette.of(context);
     final s = state.strings;
     final tx = widget.transaction;
     final card = state.cardsById[tx.cardId];
@@ -99,11 +100,12 @@ class _TransactionDetailSheetState
     );
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AstralithColors.pureWhite,
-        borderRadius: BorderRadius.vertical(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AstralithTheme.sheetRadius),
         ),
+        border: Border(top: BorderSide(color: p.borderStrong)),
       ),
       padding: EdgeInsets.fromLTRB(
         24,
@@ -121,7 +123,7 @@ class _TransactionDetailSheetState
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDCDCE0),
+                  color: p.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -142,8 +144,8 @@ class _TransactionDetailSheetState
                     children: [
                       Text(
                         _isEditing ? s.editTransaction : tx.merchantName,
-                        style: const TextStyle(
-                          color: AstralithColors.expenseInk,
+                        style: TextStyle(
+                          color: p.ink,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                         ),
@@ -151,8 +153,8 @@ class _TransactionDetailSheetState
                       const SizedBox(height: 2),
                       Text(
                         DateFormat('dd MMM yyyy · HH:mm').format(tx.createdAt),
-                        style: const TextStyle(
-                          color: AstralithColors.secondaryGray,
+                        style: TextStyle(
+                          color: p.inkSecondary,
                           fontSize: 13,
                         ),
                       ),
@@ -169,9 +171,7 @@ class _TransactionDetailSheetState
                   style: AstralithTheme.numericStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: isIncome
-                        ? AstralithColors.vibrantGreen
-                        : AstralithColors.expenseInk,
+                    color: isIncome ? p.positiveGreen : p.ink,
                   ),
                 ),
               ],
@@ -198,8 +198,8 @@ class _TransactionDetailSheetState
                         setState(() => _isEditing = true);
                       },
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AstralithColors.expenseInk,
-                        side: const BorderSide(color: Color(0xFFDCDCE0)),
+                        foregroundColor: p.ink,
+                        side: BorderSide(color: p.borderStrong),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 14,
@@ -213,10 +213,10 @@ class _TransactionDetailSheetState
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const AstralithIcon(
+                            AstralithIcon(
                               AwesomeIcon.edit,
                               size: 17,
-                              color: AstralithColors.expenseInk,
+                              color: p.ink,
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -293,17 +293,17 @@ class _TransactionDetailSheetState
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 value: _category,
-                dropdownColor: AstralithColors.pureWhite,
-                style: const TextStyle(
-                  color: AstralithColors.expenseInk,
+                dropdownColor: p.surface,
+                style: TextStyle(
+                  color: p.ink,
                   fontSize: 15,
                   fontWeight: FontWeight.w500,
                 ),
                 decoration: InputDecoration(
                   labelText: s.category,
-                  labelStyle: const TextStyle(color: AstralithColors.secondaryGray),
+                  labelStyle: TextStyle(color: p.inkSecondary),
                   filled: true,
-                  fillColor: AstralithColors.softGrayPill,
+                  fillColor: p.surfaceElevated,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                     borderSide: BorderSide.none,
@@ -331,7 +331,7 @@ class _TransactionDetailSheetState
                       onPressed: () => setState(() => _isEditing = false),
                       child: Text(
                         s.cancel,
-                        style: const TextStyle(color: AstralithColors.secondaryGray),
+                        style: TextStyle(color: p.inkSecondary),
                       ),
                     ),
                   ),
@@ -361,8 +361,8 @@ class _TransactionDetailSheetState
                         if (context.mounted) Navigator.of(context).pop();
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AstralithColors.expenseInk,
-                        foregroundColor: AstralithColors.pureWhite,
+                        backgroundColor: p.pillActiveBg,
+                        foregroundColor: p.pillActiveInk,
                         padding: const EdgeInsets.symmetric(vertical: 15),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
@@ -397,18 +397,19 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AstralithColors.sheetDivider)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: p.divider)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: AstralithColors.secondaryGray,
+            style: TextStyle(
+              color: p.inkSecondary,
               fontSize: 14,
             ),
           ),
@@ -432,8 +433,8 @@ class _InfoRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.right,
-                    style: const TextStyle(
-                      color: AstralithColors.expenseInk,
+                    style: TextStyle(
+                      color: p.ink,
                       fontSize: 14.5,
                       fontWeight: FontWeight.w600,
                     ),
@@ -463,20 +464,21 @@ class _LightField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
-      style: const TextStyle(
-        color: AstralithColors.expenseInk,
+      style: TextStyle(
+        color: p.ink,
         fontSize: 15,
         fontWeight: FontWeight.w500,
       ),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: AstralithColors.secondaryGray),
+        labelStyle: TextStyle(color: p.inkSecondary),
         filled: true,
-        fillColor: AstralithColors.softGrayPill,
+        fillColor: p.surfaceElevated,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,

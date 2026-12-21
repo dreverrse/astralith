@@ -9,6 +9,7 @@ import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_page_route.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../data/models/transaction_record.dart';
+import '../../services/daily_limit_service.dart';
 import '../../services/export_service.dart';
 import '../../services/privacy_mode_service.dart';
 import '../../state/astralith_providers.dart';
@@ -19,6 +20,7 @@ import '../portfolio/portfolio_screen.dart';
 import '../recurring/recurring_bills_screen.dart';
 import '../split_bill/split_bill_screen.dart';
 import 'financial_health_calculator.dart';
+import 'widgets/daily_limit_sheet.dart';
 import 'widgets/financial_health_card.dart';
 import 'widgets/spending_donut_chart.dart';
 import 'widgets/spending_heatmap_card.dart';
@@ -798,6 +800,47 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                   ),
                 ),
               ] else if (_viewMode == 1) ...[
+                const SizedBox(height: 14),
+
+                // Daily Spending Limit Card (Editable in 1 tap, synced with Home & Notifications)
+                Builder(
+                  builder: (_) {
+                    final dailyCfg = ref.watch(dailyLimitProvider);
+                    final dailyStatus = DailyLimitStatus(
+                      isActive: dailyCfg.isActive,
+                      limitDisplay:
+                          dailyCfg.amountInCurrency(state.displayCurrency),
+                      spentToday: state.todaySpending,
+                    );
+                    return Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: p.surface,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: p.border),
+                        boxShadow: p.cardShadow,
+                      ),
+                      child: DailyLimitProgressStrip(
+                        status: dailyStatus,
+                        displayCurrency: state.displayCurrency,
+                        languageCode: state.user.languageCode,
+                        hideAmounts: privacyMode,
+                        onTap: () {
+                          AstralithHaptics.light();
+                          showModalBottomSheet<void>(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) => DailyLimitSheet(
+                              suggestedDaily: healthMetrics.safeToSpendPerDay,
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+
                 const SizedBox(height: 14),
 
                 // Budget Mode: Hero "Left to Spend" Pace Card (Reference Image 3 right)

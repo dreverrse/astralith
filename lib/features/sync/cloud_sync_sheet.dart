@@ -52,203 +52,212 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
     await showDialog<void>(
       context: context,
       builder: (dlgCtx) => StatefulBuilder(
-        builder: (dlgCtx, setDlgState) => AlertDialog(
-          backgroundColor: const Color(0xFF1F1F24),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: Text(
-            s.restoreBackup,
-            style: const TextStyle(
-              color: AstralithColors.pureWhite,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
+        builder: (dlgCtx, setDlgState) {
+          final p = AstralithPalette.of(dlgCtx);
+          return AlertDialog(
+            backgroundColor: p.surface,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            title: Text(
+              s.restoreBackup,
+              style: TextStyle(
+                color: p.ink,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ElevatedButton.icon(
-                  onPressed: pickingFile
-                      ? null
-                      : () async {
-                          setDlgState(() => pickingFile = true);
-                          try {
-                            AstralithHaptics.medium();
-                            final picked = await ref
-                                .read(cloudSyncProvider.notifier)
-                                .pickBackupJsonFile();
-                            if (picked == null) {
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: pickingFile
+                        ? null
+                        : () async {
+                            setDlgState(() => pickingFile = true);
+                            try {
+                              AstralithHaptics.medium();
+                              final picked = await ref
+                                  .read(cloudSyncProvider.notifier)
+                                  .pickBackupJsonFile();
+                              if (picked == null) {
+                                if (dlgCtx.mounted) {
+                                  setDlgState(() => pickingFile = false);
+                                }
+                                return;
+                              }
+                              await ref
+                                  .read(cloudSyncProvider.notifier)
+                                  .importLocalBackupJson(picked.content);
+                              AstralithHaptics.success();
+                              if (dlgCtx.mounted) Navigator.of(dlgCtx).pop();
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      '${s.backupRestored} (${picked.fileName})',
+                                    ),
+                                    backgroundColor:
+                                        AstralithColors.vibrantGreen,
+                                  ),
+                                );
+                              }
+                            } catch (_) {
+                              AstralithHaptics.error();
                               if (dlgCtx.mounted) {
                                 setDlgState(() => pickingFile = false);
                               }
-                              return;
-                            }
-                            await ref
-                                .read(cloudSyncProvider.notifier)
-                                .importLocalBackupJson(picked.content);
-                            AstralithHaptics.success();
-                            if (dlgCtx.mounted) Navigator.of(dlgCtx).pop();
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    '${s.backupRestored} (${picked.fileName})',
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(s.invalidBackup),
+                                    backgroundColor: AstralithColors.errorRed,
                                   ),
-                                  backgroundColor: AstralithColors.vibrantGreen,
-                                ),
-                              );
+                                );
+                              }
                             }
-                          } catch (_) {
-                            AstralithHaptics.error();
-                            if (dlgCtx.mounted) {
-                              setDlgState(() => pickingFile = false);
-                            }
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(s.invalidBackup),
-                                  backgroundColor: AstralithColors.errorRed,
-                                ),
-                              );
-                            }
-                          }
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AstralithColors.solarYellow,
-                    foregroundColor: AstralithColors.obsidianBg,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 14,
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AstralithColors.solarYellow,
+                      foregroundColor: AstralithColors.obsidianBg,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: pickingFile
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
+                    icon: pickingFile
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AstralithColors.obsidianBg,
+                            ),
+                          )
+                        : const AstralithIcon(
+                            AwesomeIcon.exportDoc,
+                            size: 18,
                             color: AstralithColors.obsidianBg,
                           ),
-                        )
-                      : const AstralithIcon(
-                          AwesomeIcon.exportDoc,
-                          size: 18,
-                          color: AstralithColors.obsidianBg,
-                        ),
-                  label: Text(
-                    s.pickJsonFromPhone,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  s.orPasteJson,
-                  style: const TextStyle(
-                    color: AstralithColors.mutedDarkText,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: ctrl,
-                  maxLines: 4,
-                  style: const TextStyle(
-                    color: AstralithColors.pureWhite,
-                    fontSize: 12.5,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: s.pasteBackupHint,
-                    hintStyle:
-                        const TextStyle(color: AstralithColors.mutedDarkText),
-                    filled: true,
-                    fillColor: Colors.black.withOpacity(0.28),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
+                    label: Text(
+                      s.pickJsonFromPhone,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dlgCtx).pop(),
-              child: Text(
-                s.cancel,
-                style: const TextStyle(color: AstralithColors.mutedDarkText),
+                  const SizedBox(height: 14),
+                  Text(
+                    s.orPasteJson,
+                    style: TextStyle(
+                      color: p.inkSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: ctrl,
+                    maxLines: 4,
+                    style: TextStyle(
+                      color: p.ink,
+                      fontSize: 12.5,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: s.pasteBackupHint,
+                      hintStyle: TextStyle(color: p.inkTertiary),
+                      filled: true,
+                      fillColor: p.surfaceElevated,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: p.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: p.border),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            ElevatedButton(
-              onPressed: () async {
-                try {
-                  await ref
-                      .read(cloudSyncProvider.notifier)
-                      .importLocalBackupJson(ctrl.text);
-                  AstralithHaptics.success();
-                  if (dlgCtx.mounted) Navigator.of(dlgCtx).pop();
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(s.backupRestored),
-                        backgroundColor: AstralithColors.vibrantGreen,
-                      ),
-                    );
-                  }
-                } catch (_) {
-                  AstralithHaptics.error();
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(s.invalidBackup),
-                        backgroundColor: AstralithColors.errorRed,
-                      ),
-                    );
-                  }
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AstralithColors.vibrantGreen,
-                foregroundColor: AstralithColors.obsidianBg,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dlgCtx).pop(),
+                child: Text(
+                  s.cancel,
+                  style: TextStyle(color: p.inkSecondary),
                 ),
               ),
-              child: Text(
-                s.restoreBackup,
-                style: const TextStyle(fontWeight: FontWeight.w700),
+              ElevatedButton(
+                onPressed: () async {
+                  try {
+                    await ref
+                        .read(cloudSyncProvider.notifier)
+                        .importLocalBackupJson(ctrl.text);
+                    AstralithHaptics.success();
+                    if (dlgCtx.mounted) Navigator.of(dlgCtx).pop();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(s.backupRestored),
+                          backgroundColor: AstralithColors.vibrantGreen,
+                        ),
+                      );
+                    }
+                  } catch (_) {
+                    AstralithHaptics.error();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(s.invalidBackup),
+                          backgroundColor: AstralithColors.errorRed,
+                        ),
+                      );
+                    }
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AstralithColors.vibrantGreen,
+                  foregroundColor: AstralithColors.obsidianBg,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Text(
+                  s.restoreBackup,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     );
     ctrl.dispose();
   }
 
   Future<void> _confirmWipeData(BuildContext context, dynamic s) async {
+    final p = AstralithPalette.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dlgCtx) => AlertDialog(
-        backgroundColor: const Color(0xFF1F1F24),
+        backgroundColor: p.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Text(
           s.wipeAllDataTitle,
-          style: const TextStyle(
-            color: AstralithColors.pureWhite,
+          style: TextStyle(
+            color: p.ink,
             fontSize: 17,
             fontWeight: FontWeight.w700,
           ),
         ),
         content: Text(
           s.wipeAllDataConfirm,
-          style: const TextStyle(
-            color: AstralithColors.mutedDarkText,
+          style: TextStyle(
+            color: p.inkSecondary,
             fontSize: 13.5,
             height: 1.4,
           ),
@@ -258,7 +267,7 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
             onPressed: () => Navigator.of(dlgCtx).pop(false),
             child: Text(
               s.cancel,
-              style: const TextStyle(color: AstralithColors.mutedDarkText),
+              style: TextStyle(color: p.inkSecondary),
             ),
           ),
           ElevatedButton(
@@ -303,6 +312,7 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final appState = ref.watch(astralithProvider).valueOrNull;
     final syncState = ref.watch(cloudSyncProvider);
     if (appState == null) return const SizedBox.shrink();
@@ -311,9 +321,9 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
     final isBusy = syncState.status == SyncStatus.syncing;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AstralithColors.charcoalBg,
-        borderRadius: BorderRadius.vertical(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AstralithTheme.sheetRadius),
         ),
       ),
@@ -333,7 +343,7 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: p.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -350,8 +360,8 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                 Expanded(
                   child: Text(
                     s.cloudSync,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
+                    style: TextStyle(
+                      color: p.ink,
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
                     ),
@@ -363,8 +373,8 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
             const SizedBox(height: 6),
             Text(
               s.cloudSyncSubtitle,
-              style: const TextStyle(
-                color: AstralithColors.mutedDarkText,
+              style: TextStyle(
+                color: p.inkSecondary,
                 fontSize: 13,
               ),
             ),
@@ -382,8 +392,8 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                 ),
                 child: Text(
                   s.emailConfirmRequired,
-                  style: const TextStyle(
-                    color: AstralithColors.vibrantGreen,
+                  style: TextStyle(
+                    color: p.positiveGreen,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                   ),
@@ -425,10 +435,10 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                 ),
                 child: Row(
                   children: [
-                    const AstralithIcon(
+                    AstralithIcon(
                       AwesomeIcon.verify,
                       size: 22,
-                      color: AstralithColors.vibrantGreen,
+                      color: p.positiveGreen,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -439,8 +449,8 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                             syncState.userEmail ?? s.syncedWithGoogle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AstralithColors.pureWhite,
+                            style: TextStyle(
+                              color: p.ink,
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
                             ),
@@ -450,8 +460,8 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                             syncState.lastSyncedAt != null
                                 ? '${s.syncedWithGoogle} · ${DateFormat('dd MMM, HH:mm').format(syncState.lastSyncedAt!)}'
                                 : s.googleSyncReady,
-                            style: const TextStyle(
-                              color: AstralithColors.mutedDarkText,
+                            style: TextStyle(
+                              color: p.inkSecondary,
                               fontSize: 12,
                             ),
                           ),
@@ -494,9 +504,9 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
             Container(
               padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
-                color: AstralithColors.glassFill,
+                color: p.surfaceElevated,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AstralithColors.glassBorder),
+                border: Border.all(color: p.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -506,14 +516,14 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                       const AstralithIcon(
                         AwesomeIcon.shieldTick,
                         size: 19,
-                        color: AstralithColors.solarYellow,
+                        color: AstralithColors.solarYellowDeep,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           s.localBackupTitle,
-                          style: const TextStyle(
-                            color: AstralithColors.pureWhite,
+                          style: TextStyle(
+                            color: p.ink,
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
@@ -524,8 +534,8 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                   const SizedBox(height: 6),
                   Text(
                     s.localBackupDesc,
-                    style: const TextStyle(
-                      color: AstralithColors.mutedDarkText,
+                    style: TextStyle(
+                      color: p.inkSecondary,
                       fontSize: 12,
                       height: 1.4,
                     ),
@@ -539,8 +549,8 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                               ? null
                               : () => _handleExportBackup(context),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AstralithColors.pureWhite,
-                            foregroundColor: AstralithColors.obsidianBg,
+                            backgroundColor: p.pillActiveBg,
+                            foregroundColor: p.pillActiveInk,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -555,10 +565,10 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const AstralithIcon(
+                                AstralithIcon(
                                   AwesomeIcon.exportDoc,
                                   size: 16,
-                                  color: AstralithColors.obsidianBg,
+                                  color: p.pillActiveInk,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
@@ -578,9 +588,9 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                         child: OutlinedButton(
                           onPressed: () => _showRestoreDialog(context, s),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AstralithColors.pureWhite,
+                            foregroundColor: p.ink,
                             side: BorderSide(
-                              color: Colors.white.withOpacity(0.16),
+                              color: p.borderStrong,
                             ),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -595,10 +605,10 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const AstralithIcon(
+                                AstralithIcon(
                                   AwesomeIcon.repeat,
                                   size: 16,
-                                  color: AstralithColors.pureWhite,
+                                  color: p.ink,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
@@ -630,9 +640,9 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.05),
+                    color: p.surfaceElevated,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AstralithColors.glassBorder),
+                    border: Border.all(color: p.border),
                   ),
                   child: Row(
                     children: [
@@ -645,8 +655,8 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                       Expanded(
                         child: Text(
                           s.optionalSupabase,
-                          style: const TextStyle(
-                            color: AstralithColors.pureWhite,
+                          style: TextStyle(
+                            color: p.ink,
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -657,7 +667,7 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                             ? AwesomeIcon.arrowUp
                             : AwesomeIcon.arrowDown,
                         size: 16,
-                        color: AstralithColors.mutedDarkText,
+                        color: p.inkSecondary,
                       ),
                     ],
                   ),
@@ -666,12 +676,18 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
               if (_showSupabaseForm) ...[
                 const SizedBox(height: 12),
                 _darkInput(
+                  context,
                   _urlCtrl,
                   s.supabaseUrlLabel,
                   hint: 'https://xxxx.supabase.co',
                 ),
                 const SizedBox(height: 10),
-                _darkInput(_keyCtrl, s.supabaseKeyLabel, hint: 'eyJhbGci...'),
+                _darkInput(
+                  context,
+                  _keyCtrl,
+                  s.supabaseKeyLabel,
+                  hint: 'eyJhbGci...',
+                ),
                 const SizedBox(height: 14),
                 ElevatedButton(
                   onPressed: isBusy
@@ -684,8 +700,8 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                               );
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AstralithColors.pureWhite,
-                    foregroundColor: AstralithColors.obsidianBg,
+                    backgroundColor: p.pillActiveBg,
+                    foregroundColor: p.pillActiveInk,
                     padding: const EdgeInsets.symmetric(vertical: 15),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
@@ -727,12 +743,13 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
               ),
               const SizedBox(height: 12),
               _darkInput(
+                context,
                 _emailCtrl,
                 'Email',
                 keyboardType: TextInputType.emailAddress,
               ),
               const SizedBox(height: 10),
-              _darkInput(_passwordCtrl, 'Password', obscure: true),
+              _darkInput(context, _passwordCtrl, 'Password', obscure: true),
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: isBusy
@@ -768,8 +785,8 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                         }
                       },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AstralithColors.pureWhite,
-                  foregroundColor: AstralithColors.obsidianBg,
+                  backgroundColor: p.pillActiveBg,
+                  foregroundColor: p.pillActiveInk,
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),
@@ -793,17 +810,17 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AstralithColors.glassFill,
+                  color: p.surfaceElevated,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AstralithColors.glassBorder),
+                  border: Border.all(color: p.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       syncState.userEmail ?? 'Connected Account',
-                      style: const TextStyle(
-                        color: AstralithColors.pureWhite,
+                      style: TextStyle(
+                        color: p.ink,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
@@ -813,8 +830,8 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                       syncState.lastSyncedAt != null
                           ? 'Last sync: ${DateFormat('dd MMM yyyy, HH:mm').format(syncState.lastSyncedAt!)}'
                           : s.offlineMode,
-                      style: const TextStyle(
-                        color: AstralithColors.mutedDarkText,
+                      style: TextStyle(
+                        color: p.inkSecondary,
                         fontSize: 12.5,
                       ),
                     ),
@@ -870,8 +887,8 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                             .restoreFromCloud();
                       },
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AstralithColors.pureWhite,
-                  side: BorderSide(color: Colors.white.withOpacity(0.18)),
+                  foregroundColor: p.ink,
+                  side: BorderSide(color: p.borderStrong),
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),
@@ -897,8 +914,8 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
                 },
                 child: Text(
                   s.disconnectSupabase,
-                  style: const TextStyle(
-                    color: AstralithColors.mutedDarkText,
+                  style: TextStyle(
+                    color: p.inkSecondary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -934,27 +951,33 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
   }
 
   Widget _darkInput(
+    BuildContext context,
     TextEditingController ctrl,
     String label, {
     String? hint,
     bool obscure = false,
     TextInputType? keyboardType,
   }) {
+    final p = AstralithPalette.of(context);
     return TextField(
       controller: ctrl,
       obscureText: obscure,
       keyboardType: keyboardType,
-      style: const TextStyle(color: AstralithColors.pureWhite, fontSize: 14.5),
+      style: TextStyle(color: p.ink, fontSize: 14.5),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        labelStyle: const TextStyle(color: AstralithColors.mutedDarkText),
-        hintStyle: TextStyle(color: Colors.white.withOpacity(0.25)),
+        labelStyle: TextStyle(color: p.inkSecondary),
+        hintStyle: TextStyle(color: p.inkTertiary),
         filled: true,
-        fillColor: AstralithColors.glassFill,
+        fillColor: p.surfaceElevated,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: p.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: p.border),
         ),
       ),
     );

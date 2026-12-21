@@ -112,8 +112,12 @@ class CosmicRankMiniPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final isId = languageCode == 'id';
     final tier = progress.tier;
+    final badgeTextColor = p.isDark
+        ? tier.primaryColor
+        : Color.lerp(tier.secondaryColor, const Color(0xFF111114), 0.35)!;
     final streakText = progress.currentStreakDays > 0
         ? (isId
             ? '${progress.currentStreakDays}h streak'
@@ -133,15 +137,13 @@ class CosmicRankMiniPill extends StatelessWidget {
             Container(
               padding: const EdgeInsets.fromLTRB(5, 2, 7, 2),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    tier.primaryColor.withOpacity(0.20),
-                    tier.secondaryColor.withOpacity(0.14),
-                  ],
-                ),
+                color: p.isDark
+                    ? tier.primaryColor.withOpacity(0.18)
+                    : tier.secondaryColor.withOpacity(0.14),
                 borderRadius: BorderRadius.circular(9),
                 border: Border.all(
-                  color: tier.primaryColor.withOpacity(0.45),
+                  color: (p.isDark ? tier.primaryColor : tier.secondaryColor)
+                      .withOpacity(0.45),
                   width: 0.9,
                 ),
               ),
@@ -156,7 +158,7 @@ class CosmicRankMiniPill extends StatelessWidget {
                   Text(
                     tier.title,
                     style: TextStyle(
-                      color: tier.primaryColor,
+                      color: badgeTextColor,
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.7,
@@ -173,8 +175,10 @@ class CosmicRankMiniPill extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: progress.currentStreakDays > 0
-                      ? AstralithColors.solarYellow
-                      : AstralithColors.mutedDarkText,
+                      ? (p.isDark
+                          ? AstralithColors.solarYellow
+                          : const Color(0xFF9A7200))
+                      : p.inkSecondary,
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                 ),
@@ -255,12 +259,16 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final progress = widget.progress;
     final userName = widget.userName;
     final isId = widget.languageCode == 'id';
     final tier = progress.tier;
     final next = progress.nextTier;
     final screenH = MediaQuery.sizeOf(context).height;
+    final tierInk = p.isDark
+        ? tier.primaryColor
+        : Color.lerp(tier.secondaryColor, const Color(0xFF111114), 0.30)!;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -289,16 +297,16 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
         ),
         child: Container(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF191922), Color(0xFF0E0E13)],
-            ),
+            color: p.surface,
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(AstralithTheme.sheetRadius),
             ),
             border: Border(
-              top: BorderSide(color: tier.primaryColor.withOpacity(0.35)),
+              top: BorderSide(
+                color: p.isDark
+                    ? tier.primaryColor.withOpacity(0.35)
+                    : p.border,
+              ),
             ),
           ),
           child: SafeArea(
@@ -315,7 +323,7 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: Colors.white24,
+                          color: p.borderStrong,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -325,8 +333,8 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                           Expanded(
                             child: Text(
                               isId ? 'Peringkat Streak Astralith' : 'Astralith Cosmic Rank',
-                              style: const TextStyle(
-                                color: AstralithColors.pureWhite,
+                              style: TextStyle(
+                                color: p.ink,
                                 fontSize: 19,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.3,
@@ -334,7 +342,7 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                             ),
                           ),
                           Material(
-                            color: Colors.white.withOpacity(0.07),
+                            color: p.surfaceElevated,
                             shape: const CircleBorder(),
                             child: InkWell(
                               customBorder: const CircleBorder(),
@@ -342,14 +350,14 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                 AstralithHaptics.light();
                                 Navigator.of(context).pop();
                               },
-                              child: const SizedBox(
+                              child: SizedBox(
                                 width: 36,
                                 height: 36,
                                 child: Center(
                                   child: AstralithIcon(
                                     AwesomeIcon.closeCircle,
                                     size: 19,
-                                    color: AstralithColors.mutedDarkText,
+                                    color: p.inkSecondary,
                                   ),
                                 ),
                               ),
@@ -361,7 +369,7 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                   ),
                 ),
 
-                Divider(height: 1, color: Colors.white.withOpacity(0.07)),
+                Divider(height: 1, color: p.divider),
 
                 Flexible(
                   child: SingleChildScrollView(
@@ -374,20 +382,12 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                         Container(
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                Color.alphaBlend(
-                                  tier.primaryColor.withOpacity(0.18),
-                                  const Color(0xFF1E1E28),
-                                ),
-                                const Color(0xFF13131A),
-                              ],
-                            ),
+                            color: p.surfaceElevated,
                             borderRadius: BorderRadius.circular(24),
                             border: Border.all(
-                              color: tier.primaryColor.withOpacity(0.40),
+                              color: p.isDark
+                                  ? tier.primaryColor.withOpacity(0.40)
+                                  : p.border,
                             ),
                           ),
                           child: Column(
@@ -401,7 +401,7 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                               Text(
                                 tier.title,
                                 style: TextStyle(
-                                  color: tier.primaryColor,
+                                  color: tierInk,
                                   fontSize: 22,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: 1.6,
@@ -411,8 +411,8 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                               Text(
                                 tier.subtitle(isId: isId),
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: AstralithColors.mutedDarkText,
+                                style: TextStyle(
+                                  color: p.inkSecondary,
                                   fontSize: 12.5,
                                 ),
                               ),
@@ -427,7 +427,7 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                       value: isId
                                           ? '${progress.currentStreakDays} hr'
                                           : '${progress.currentStreakDays} d',
-                                      color: AstralithColors.solarYellow,
+                                      color: AstralithColors.solarYellowDeep,
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -437,7 +437,7 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                       value: isId
                                           ? '${progress.longestStreakDays} hr'
                                           : '${progress.longestStreakDays} d',
-                                      color: AstralithColors.mintEmerald,
+                                      color: p.positiveGreen,
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -460,8 +460,8 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                         isId
                                             ? 'Menuju ${next.title}'
                                             : 'Next: ${next.title}',
-                                        style: const TextStyle(
-                                          color: AstralithColors.pureWhite,
+                                        style: TextStyle(
+                                          color: p.ink,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                         ),
@@ -472,7 +472,13 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                       style: AstralithTheme.numericStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w800,
-                                        color: next.primaryColor,
+                                        color: p.isDark
+                                            ? next.primaryColor
+                                            : Color.lerp(
+                                                next.secondaryColor,
+                                                const Color(0xFF111114),
+                                                0.30,
+                                              )!,
                                       ),
                                     ),
                                   ],
@@ -482,7 +488,7 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                   borderRadius: BorderRadius.circular(6),
                                   child: Container(
                                     height: 7,
-                                    color: Colors.white.withOpacity(0.10),
+                                    color: p.surfaceMuted,
                                     child: FractionallySizedBox(
                                       alignment: Alignment.centerLeft,
                                       widthFactor: progress.progressToNext
@@ -508,8 +514,8 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                         ? 'Capai ${next.requiredStreak} hari streak atau ${next.requiredTransactions} transaksi tercatat'
                                         : 'Reach ${next.requiredStreak}-day streak or ${next.requiredTransactions} logged transactions',
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: AstralithColors.mutedDarkText,
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
                                       fontSize: 11,
                                     ),
                                   ),
@@ -528,7 +534,7 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                         decoration: BoxDecoration(
                                           color: (progress.shieldRemainingThisMonth > 0
                                                   ? AstralithColors.skyCyan
-                                                  : AstralithColors.solarYellow)
+                                                  : AstralithColors.solarYellowDeep)
                                               .withOpacity(0.12),
                                           borderRadius:
                                               BorderRadius.circular(13),
@@ -536,7 +542,7 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                             color: (progress.shieldRemainingThisMonth >
                                                         0
                                                     ? AstralithColors.skyCyan
-                                                    : AstralithColors.solarYellow)
+                                                    : AstralithColors.solarYellowDeep)
                                                 .withOpacity(0.32),
                                           ),
                                         ),
@@ -549,7 +555,7 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                                           .shieldRemainingThisMonth >
                                                       0
                                                   ? AstralithColors.skyCyan
-                                                  : AstralithColors.solarYellow,
+                                                  : AstralithColors.solarYellowDeep,
                                             ),
                                             const SizedBox(width: 7),
                                             Expanded(
@@ -564,9 +570,8 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                                         : 'Shield Active This Month'),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  color:
-                                                      AstralithColors.pureWhite,
+                                                style: TextStyle(
+                                                  color: p.ink,
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w700,
                                                 ),
@@ -585,7 +590,7 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                           vertical: 8,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: tier.primaryColor,
+                                          color: p.pillActiveBg,
                                           borderRadius:
                                               BorderRadius.circular(13),
                                         ),
@@ -593,28 +598,27 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             if (_isSharing)
-                                              const SizedBox(
+                                              SizedBox(
                                                 width: 14,
                                                 height: 14,
                                                 child: CircularProgressIndicator(
                                                   strokeWidth: 2,
-                                                  color: AstralithColors.obsidianBg,
+                                                  color: p.pillActiveInk,
                                                 ),
                                               )
                                             else
-                                              const AstralithIcon(
+                                              AstralithIcon(
                                                 AwesomeIcon.send,
                                                 size: 14,
-                                                color: AstralithColors.obsidianBg,
+                                                color: p.pillActiveInk,
                                               ),
                                             const SizedBox(width: 5),
                                             Text(
                                               _isSharing
                                                   ? (isId ? 'Membuat...' : 'Saving...')
                                                   : (isId ? 'Bagikan Kartu' : 'Share Card'),
-                                              style: const TextStyle(
-                                                color:
-                                                    AstralithColors.obsidianBg,
+                                              style: TextStyle(
+                                                color: p.pillActiveInk,
                                                 fontSize: 11.5,
                                                 fontWeight: FontWeight.w800,
                                               ),
@@ -633,8 +637,8 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                           const SizedBox(height: 18),
                           Text(
                             isId ? 'MISI MINGGUAN' : 'WEEKLY MISSIONS',
-                            style: const TextStyle(
-                              color: AstralithColors.mutedDarkText,
+                            style: TextStyle(
+                              color: p.inkSecondary,
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1.0,
@@ -652,13 +656,13 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                 color: m.completed
                                     ? AstralithColors.vibrantGreen
                                         .withOpacity(0.11)
-                                    : const Color(0xFF1A1A21),
+                                    : p.surfaceElevated,
                                 borderRadius: BorderRadius.circular(15),
                                 border: Border.all(
                                   color: m.completed
                                       ? AstralithColors.vibrantGreen
                                           .withOpacity(0.42)
-                                      : Colors.white.withOpacity(0.07),
+                                      : p.border,
                                 ),
                               ),
                               child: Column(
@@ -672,15 +676,15 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                             : AwesomeIcon.sparkle,
                                         size: 16,
                                         color: m.completed
-                                            ? AstralithColors.vibrantGreen
-                                            : tier.primaryColor,
+                                            ? p.positiveGreen
+                                            : tierInk,
                                       ),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
                                           m.title(isId: isId),
-                                          style: const TextStyle(
-                                            color: AstralithColors.pureWhite,
+                                          style: TextStyle(
+                                            color: p.ink,
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -692,8 +696,8 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                           fontSize: 12,
                                           fontWeight: FontWeight.w800,
                                           color: m.completed
-                                              ? AstralithColors.vibrantGreen
-                                              : tier.primaryColor,
+                                              ? p.positiveGreen
+                                              : tierInk,
                                         ),
                                       ),
                                     ],
@@ -704,8 +708,7 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                     child: LinearProgressIndicator(
                                       value: m.progress,
                                       minHeight: 5,
-                                      backgroundColor:
-                                          Colors.white.withOpacity(0.08),
+                                      backgroundColor: p.surfaceMuted,
                                       valueColor: AlwaysStoppedAnimation<Color>(
                                         m.completed
                                             ? AstralithColors.vibrantGreen
@@ -723,8 +726,8 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
 
                         Text(
                           isId ? 'TINGKATAN RANK' : 'COSMIC LADDER',
-                          style: const TextStyle(
-                            color: AstralithColors.mutedDarkText,
+                          style: TextStyle(
+                            color: p.inkSecondary,
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.0,
@@ -736,6 +739,13 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                         ...CosmicRankTier.values.map((t) {
                           final unlocked = t.index <= tier.index;
                           final isCurrent = t == tier;
+                          final tInk = p.isDark
+                              ? t.primaryColor
+                              : Color.lerp(
+                                  t.secondaryColor,
+                                  const Color(0xFF111114),
+                                  0.30,
+                                )!;
                           return Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             padding: const EdgeInsets.symmetric(
@@ -745,12 +755,12 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                             decoration: BoxDecoration(
                               color: isCurrent
                                   ? t.primaryColor.withOpacity(0.12)
-                                  : const Color(0xFF1A1A21),
+                                  : p.surfaceElevated,
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
                                 color: isCurrent
                                     ? t.primaryColor.withOpacity(0.55)
-                                    : Colors.white.withOpacity(0.07),
+                                    : p.border,
                               ),
                             ),
                             child: Row(
@@ -775,20 +785,18 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                             width: 17,
                                             height: 17,
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFF14141B),
+                                              color: p.surface,
                                               shape: BoxShape.circle,
                                               border: Border.all(
-                                                color: Colors.white
-                                                    .withOpacity(0.18),
+                                                color: p.borderStrong,
                                                 width: 1,
                                               ),
                                             ),
                                             alignment: Alignment.center,
-                                            child: const AstralithIcon(
+                                            child: AstralithIcon(
                                               AwesomeIcon.lock,
                                               size: 9.5,
-                                              color:
-                                                  AstralithColors.mutedDarkText,
+                                              color: p.inkSecondary,
                                             ),
                                           ),
                                         ),
@@ -810,9 +818,8 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
                                                 color: unlocked
-                                                    ? t.primaryColor
-                                                    : Colors.white
-                                                        .withOpacity(0.45),
+                                                    ? tInk
+                                                    : p.inkTertiary,
                                                 fontSize: 13,
                                                 fontWeight: FontWeight.w800,
                                                 letterSpacing: 0.7,
@@ -828,15 +835,14 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                                 vertical: 1.5,
                                               ),
                                               decoration: BoxDecoration(
-                                                color: t.primaryColor,
+                                                color: p.pillActiveBg,
                                                 borderRadius:
                                                     BorderRadius.circular(6),
                                               ),
                                               child: Text(
                                                 isId ? 'SAAT INI' : 'CURRENT',
-                                                style: const TextStyle(
-                                                  color: AstralithColors
-                                                      .obsidianBg,
+                                                style: TextStyle(
+                                                  color: p.pillActiveInk,
                                                   fontSize: 8.5,
                                                   fontWeight: FontWeight.w900,
                                                 ),
@@ -852,8 +858,8 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                             : (isId
                                                 ? '${t.requiredStreak} hari streak · atau ${t.requiredTransactions} transaksi'
                                                 : '${t.requiredStreak}d streak · or ${t.requiredTransactions} logs'),
-                                        style: const TextStyle(
-                                          color: AstralithColors.mutedDarkText,
+                                        style: TextStyle(
+                                          color: p.inkSecondary,
                                           fontSize: 11,
                                         ),
                                       ),
@@ -864,7 +870,7 @@ class _CosmicRankSheetState extends State<CosmicRankSheet> {
                                   AstralithIcon(
                                     AwesomeIcon.tickCircle,
                                     size: 18,
-                                    color: t.primaryColor,
+                                    color: tInk,
                                   ),
                               ],
                             ),
@@ -1117,12 +1123,13 @@ class _RankStatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: p.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: p.border),
       ),
       child: Column(
         children: [
@@ -1139,8 +1146,8 @@ class _RankStatTile extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AstralithColors.mutedDarkText,
+            style: TextStyle(
+              color: p.inkSecondary,
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
             ),

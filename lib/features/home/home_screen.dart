@@ -16,11 +16,13 @@ import '../../core/widgets/user_avatar.dart';
 import '../../data/models/transaction_record.dart';
 import '../../services/cloud_sync_service.dart';
 import '../../services/cosmic_rank_service.dart';
+import '../../services/daily_limit_service.dart';
 import '../../services/privacy_mode_service.dart';
 import '../../state/astralith_providers.dart';
 import '../astra_ai/astra_ai_screen.dart';
 import '../debts/debts_screen.dart';
 import '../goals/savings_goals_screen.dart';
+import '../insights/widgets/daily_limit_sheet.dart';
 import '../legal/privacy_policy_sheet.dart';
 import '../notifications/notifications_sheet.dart';
 import '../portfolio/portfolio_screen.dart';
@@ -76,6 +78,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final isId = state.user.languageCode == 'id';
     final cosmicRank = CosmicRankService.evaluate(state.transactions);
     final privacyMode = ref.watch(privacyModeProvider);
+    final dailyLimitCfg = ref.watch(dailyLimitProvider);
+    final dailyLimitStatus = DailyLimitStatus(
+      isActive: dailyLimitCfg.isActive,
+      limitDisplay: dailyLimitCfg.amountInCurrency(state.displayCurrency),
+      spentToday: state.todaySpending,
+    );
     final holdings = ref.watch(portfolioProvider);
     final marketSnap = ref.watch(marketTickerProvider).snapshot;
     final hasAppUpdate = ref.watch(appUpdateProvider).hasUpdate;
@@ -87,8 +95,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               !state.readNotificationIds.contains('ann_${a.id}'),
         )
         .length;
-    final unreadCount =
-        state.unreadNotificationCount + (hasAppUpdate ? 1 : 0) + unreadAnnouncements;
+    final dailyAlertCount =
+        (dailyLimitStatus.isWarning || dailyLimitStatus.isExceeded) ? 1 : 0;
+    final unreadCount = state.unreadNotificationCount +
+        (hasAppUpdate ? 1 : 0) +
+        unreadAnnouncements +
+        dailyAlertCount;
 
     // Live Investment Portfolio in displayCurrency
     double portfolioIdr = 0;
@@ -405,8 +417,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       horizontal: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: state.budgetAlerts
-                                              .any((a) => a.isExceeded)
+                                      color: (state.budgetAlerts
+                                                  .any((a) => a.isExceeded) ||
+                                              dailyLimitStatus.isExceeded)
                                           ? AstralithColors.errorRed
                                           : AstralithColors.solarYellow,
                                       borderRadius: BorderRadius.circular(10),
@@ -419,8 +432,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     child: Text(
                                       unreadCount > 9 ? '9+' : '$unreadCount',
                                       style: TextStyle(
-                                        color: state.budgetAlerts
-                                                .any((a) => a.isExceeded)
+                                        color: (state.budgetAlerts
+                                                    .any((a) => a.isExceeded) ||
+                                                dailyLimitStatus.isExceeded)
                                             ? AstralithColors.pureWhite
                                             : AstralithColors.obsidianBg,
                                         fontSize: 10,
@@ -734,7 +748,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               palette: p,
                             ),
                           ],
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 14),
+                          // Live Daily Spending Limit Progress Bar (tap to configure)
+                          DailyLimitProgressStrip(
+                            status: dailyLimitStatus,
+                            displayCurrency: state.displayCurrency,
+                            languageCode: state.user.languageCode,
+                            hideAmounts: privacyMode,
+                            onTap: () {
+                              AstralithHaptics.light();
+                              showModalBottomSheet<void>(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: Colors.transparent,
+                                builder: (_) => const DailyLimitSheet(),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 14),
                           // Quick Action Pill Bar (Catat + Transfer)
                           Row(
                             key: widget.quickActionsKey,
@@ -1530,9 +1561,10 @@ class _ProfileSettingsSheet extends ConsumerWidget {
     final hasPhoto =
         state.user.avatarUrl != null && state.user.avatarUrl!.isNotEmpty;
 
+    final p = AstralithPalette.of(context);
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF1F1F24),
+      backgroundColor: p.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
@@ -1546,15 +1578,15 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: p.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
               const SizedBox(height: 14),
               Text(
                 s.changePhoto,
-                style: const TextStyle(
-                  color: AstralithColors.pureWhite,
+                style: TextStyle(
+                  color: p.ink,
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1564,12 +1596,12 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                 leading: const AstralithIcon(
                   AwesomeIcon.user,
                   size: 21,
-                  color: AstralithColors.solarYellow,
+                  color: AstralithColors.solarYellowDeep,
                 ),
                 title: Text(
                   s.chooseFromGallery,
-                  style: const TextStyle(
-                    color: AstralithColors.pureWhite,
+                  style: TextStyle(
+                    color: p.ink,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1591,8 +1623,8 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                 ),
                 title: Text(
                   s.takePhoto,
-                  style: const TextStyle(
-                    color: AstralithColors.pureWhite,
+                  style: TextStyle(
+                    color: p.ink,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1640,17 +1672,18 @@ class _ProfileSettingsSheet extends ConsumerWidget {
     WidgetRef ref,
     AstralithState state,
   ) async {
+    final p = AstralithPalette.of(context);
     final s = state.strings;
     final ctrl = TextEditingController(text: state.user.name);
     await showDialog<void>(
       context: context,
       builder: (dlgCtx) => AlertDialog(
-        backgroundColor: const Color(0xFF1F1F24),
+        backgroundColor: p.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Text(
           s.editProfile,
-          style: const TextStyle(
-            color: AstralithColors.pureWhite,
+          style: TextStyle(
+            color: p.ink,
             fontSize: 17,
             fontWeight: FontWeight.w700,
           ),
@@ -1659,15 +1692,15 @@ class _ProfileSettingsSheet extends ConsumerWidget {
           controller: ctrl,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
-          style: const TextStyle(
-            color: AstralithColors.pureWhite,
+          style: TextStyle(
+            color: p.ink,
             fontWeight: FontWeight.w600,
           ),
           decoration: InputDecoration(
             labelText: s.fullName,
-            labelStyle: const TextStyle(color: AstralithColors.mutedDarkText),
+            labelStyle: TextStyle(color: p.inkSecondary),
             filled: true,
-            fillColor: Colors.black.withOpacity(0.28),
+            fillColor: p.surfaceElevated,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide.none,
@@ -1679,7 +1712,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
             onPressed: () => Navigator.of(dlgCtx).pop(),
             child: Text(
               s.cancel,
-              style: const TextStyle(color: AstralithColors.mutedDarkText),
+              style: TextStyle(color: p.inkSecondary),
             ),
           ),
           ElevatedButton(
@@ -1693,8 +1726,8 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                   .updateProfileName(next, state.user.handle);
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AstralithColors.solarYellow,
-              foregroundColor: AstralithColors.obsidianBg,
+              backgroundColor: p.pillActiveBg,
+              foregroundColor: p.pillActiveInk,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -1714,7 +1747,9 @@ class _ProfileSettingsSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(astralithProvider).valueOrNull;
     final syncState = ref.watch(cloudSyncProvider);
+    final dailyLimitCfg = ref.watch(dailyLimitProvider);
     if (state == null) return const SizedBox.shrink();
+    final p = AstralithPalette.of(context);
     final s = state.strings;
     final isId = state.user.languageCode == 'id';
     final notifier = ref.read(astralithProvider.notifier);
@@ -1729,16 +1764,12 @@ class _ProfileSettingsSheet extends ConsumerWidget {
         ),
         child: Container(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF17171D), Color(0xFF0F0F13)],
-            ),
+            color: p.bg,
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(AstralithTheme.sheetRadius),
             ),
             border: Border(
-              top: BorderSide(color: Colors.white.withOpacity(0.14)),
+              top: BorderSide(color: p.borderStrong),
             ),
           ),
           child: SafeArea(
@@ -1760,7 +1791,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                             width: 40,
                             height: 4,
                             decoration: BoxDecoration(
-                              color: Colors.white24,
+                              color: p.borderStrong,
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -1775,7 +1806,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                     s.profileSettings,
                                     maxLines: 1,
                                     style: TextStyle(
-                                      color: AstralithColors.pureWhite,
+                                      color: p.ink,
                                       fontSize: compact ? 18.5 : 20,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: -0.3,
@@ -1785,7 +1816,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                               ),
                               const SizedBox(width: 8),
                               Material(
-                                color: Colors.white.withOpacity(0.07),
+                                color: p.surfaceElevated,
                                 shape: const CircleBorder(),
                                 child: InkWell(
                                   customBorder: const CircleBorder(),
@@ -1793,14 +1824,14 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                     AstralithHaptics.light();
                                     Navigator.of(context).pop();
                                   },
-                                  child: const SizedBox(
+                                  child: SizedBox(
                                     width: 36,
                                     height: 36,
                                     child: Center(
                                       child: AstralithIcon(
                                         AwesomeIcon.closeCircle,
                                         size: 19,
-                                        color: AstralithColors.mutedDarkText,
+                                        color: p.inkSecondary,
                                       ),
                                     ),
                                   ),
@@ -1814,7 +1845,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
 
                     Divider(
                       height: 1,
-                      color: Colors.white.withOpacity(0.07),
+                      color: p.divider,
                     ),
 
                     // Smooth Scrollable Settings Body
@@ -1829,18 +1860,10 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                             Container(
                               padding: EdgeInsets.all(compact ? 12 : 14),
                               decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    Color(0xFF212128),
-                                    Color(0xFF17171C),
-                                  ],
-                                ),
+                                color: p.surface,
                                 borderRadius: BorderRadius.circular(22),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(0.11),
-                                ),
+                                border: Border.all(color: p.border),
+                                boxShadow: p.cardShadow,
                               ),
                               child: Row(
                                 children: [
@@ -1874,8 +1897,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
-                                                  color:
-                                                      AstralithColors.pureWhite,
+                                                  color: p.ink,
                                                   fontSize: compact ? 15 : 16,
                                                   fontWeight: FontWeight.w800,
                                                 ),
@@ -1896,9 +1918,8 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                           state.user.email ?? state.user.handle,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color:
-                                                AstralithColors.mutedDarkText,
+                                          style: TextStyle(
+                                            color: p.inkSecondary,
                                             fontSize: 12,
                                           ),
                                         ),
@@ -1918,7 +1939,8 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                               vertical: 4,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: AstralithColors.solarYellow
+                                              color: AstralithColors
+                                                  .solarYellowDeep
                                                   .withOpacity(0.14),
                                               borderRadius:
                                                   BorderRadius.circular(10),
@@ -1927,9 +1949,11 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                               s.changePhoto,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                color:
-                                                    AstralithColors.solarYellow,
+                                              style: TextStyle(
+                                                color: p.isDark
+                                                    ? AstralithColors
+                                                        .solarYellow
+                                                    : const Color(0xFF9A7200),
                                                 fontSize: 11.5,
                                                 fontWeight: FontWeight.w700,
                                               ),
@@ -1941,7 +1965,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                   ),
                                   const SizedBox(width: 8),
                                   Material(
-                                    color: Colors.white.withOpacity(0.07),
+                                    color: p.surfaceElevated,
                                     borderRadius: BorderRadius.circular(13),
                                     child: InkWell(
                                       borderRadius: BorderRadius.circular(13),
@@ -1953,14 +1977,14 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                           state,
                                         );
                                       },
-                                      child: const SizedBox(
+                                      child: SizedBox(
                                         width: 40,
                                         height: 40,
                                         child: Center(
                                           child: AstralithIcon(
                                             AwesomeIcon.edit,
                                             size: 18,
-                                            color: AstralithColors.pureWhite,
+                                            color: p.ink,
                                           ),
                                         ),
                                       ),
@@ -1972,7 +1996,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
 
                             const SizedBox(height: 18),
 
-                            // 2. Preferences Group (Language & Currency)
+                            // 2. Preferences Group (Language, Appearance & Currency)
                             _SettingsSectionLabel(
                               text: isId ? 'Preferensi' : 'Preferences',
                             ),
@@ -1980,19 +2004,18 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                             Container(
                               padding: EdgeInsets.all(compact ? 12 : 14),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF1A1A20),
+                                color: p.surface,
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(0.08),
-                                ),
+                                border: Border.all(color: p.border),
+                                boxShadow: p.cardShadow,
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     s.language,
-                                    style: const TextStyle(
-                                      color: AstralithColors.mutedDarkText,
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -2013,8 +2036,8 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                   const SizedBox(height: 14),
                                   Text(
                                     isId ? 'Tema Tampilan' : 'Appearance',
-                                    style: const TextStyle(
-                                      color: AstralithColors.mutedDarkText,
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -2051,8 +2074,8 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                   const SizedBox(height: 14),
                                   Text(
                                     s.currency,
-                                    style: const TextStyle(
-                                      color: AstralithColors.mutedDarkText,
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -2080,26 +2103,60 @@ class _ProfileSettingsSheet extends ConsumerWidget {
 
                             const SizedBox(height: 18),
 
-                            // 3. Security & Reminders Group
+                            // 3. Security & Reminders Group (includes Daily Limit)
                             _SettingsSectionLabel(
                               text: isId
-                                  ? 'Keamanan & Pengingat'
-                                  : 'Security & Reminders',
+                                  ? 'Keamanan, Batas & Pengingat'
+                                  : 'Security, Limits & Reminders',
                             ),
                             const SizedBox(height: 8),
                             Container(
                               decoration: BoxDecoration(
-                                color: const Color(0xFF1A1A20),
+                                color: p.surface,
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(0.08),
-                                ),
+                                border: Border.all(color: p.border),
+                                boxShadow: p.cardShadow,
                               ),
                               child: Column(
                                 children: [
+                                  _SettingsActionRow(
+                                    icon: AwesomeIcon.shieldTick,
+                                    iconColor: AstralithColors.solarYellowDeep,
+                                    title: isId
+                                        ? 'Batas Pengeluaran Harian'
+                                        : 'Daily Spending Limit',
+                                    subtitle: dailyLimitCfg.isActive
+                                        ? CurrencyFormatter.formatInline(
+                                            dailyLimitCfg.amountInCurrency(
+                                              state.displayCurrency,
+                                            ),
+                                            currency: state.displayCurrency,
+                                            languageCode:
+                                                state.user.languageCode,
+                                          )
+                                        : (isId ? 'Belum diatur' : 'Not set'),
+                                    subtitleColor: dailyLimitCfg.isActive
+                                        ? p.positiveGreen
+                                        : null,
+                                    compact: compact,
+                                    onTap: () {
+                                      AstralithHaptics.light();
+                                      showModalBottomSheet<void>(
+                                        context: context,
+                                        isScrollControlled: true,
+                                        backgroundColor: Colors.transparent,
+                                        builder: (_) => const DailyLimitSheet(),
+                                      );
+                                    },
+                                  ),
+                                  Divider(
+                                    height: 1,
+                                    indent: 58,
+                                    color: p.divider,
+                                  ),
                                   _SettingsSwitchRow(
                                     icon: AwesomeIcon.lock,
-                                    iconColor: AstralithColors.vibrantGreen,
+                                    iconColor: p.positiveGreen,
                                     title: s.pinLock,
                                     value: state.user.hasPin,
                                     compact: compact,
@@ -2124,7 +2181,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                     Divider(
                                       height: 1,
                                       indent: 58,
-                                      color: Colors.white.withOpacity(0.07),
+                                      color: p.divider,
                                     ),
                                     _SettingsSwitchRow(
                                       icon: AwesomeIcon.fingerprint,
@@ -2142,7 +2199,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                   Divider(
                                     height: 1,
                                     indent: 58,
-                                    color: Colors.white.withOpacity(0.07),
+                                    color: p.divider,
                                   ),
                                   Builder(
                                     builder: (_) {
@@ -2153,7 +2210,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                           _SettingsSwitchRow(
                                             icon: AwesomeIcon.notificationBing,
                                             iconColor:
-                                                AstralithColors.solarYellow,
+                                                AstralithColors.solarYellowDeep,
                                             title: s.smartReminders,
                                             subtitle: reminder.enabled
                                                 ? '${s.reminderTime}: ${reminder.formattedTime}'
@@ -2216,14 +2273,9 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                                       },
                                                       style: OutlinedButton
                                                           .styleFrom(
-                                                        foregroundColor:
-                                                            AstralithColors
-                                                                .pureWhite,
+                                                        foregroundColor: p.ink,
                                                         side: BorderSide(
-                                                          color: Colors.white
-                                                              .withOpacity(
-                                                            0.16,
-                                                          ),
+                                                          color: p.borderStrong,
                                                         ),
                                                         padding:
                                                             const EdgeInsets
@@ -2274,11 +2326,9 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                                       style: OutlinedButton
                                                           .styleFrom(
                                                         foregroundColor:
-                                                            AstralithColors
-                                                                .vibrantGreen,
+                                                            p.positiveGreen,
                                                         side: BorderSide(
-                                                          color: AstralithColors
-                                                              .vibrantGreen
+                                                          color: p.positiveGreen
                                                               .withOpacity(
                                                             0.45,
                                                           ),
@@ -2331,11 +2381,10 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                             const SizedBox(height: 8),
                             Container(
                               decoration: BoxDecoration(
-                                color: const Color(0xFF1A1A20),
+                                color: p.surface,
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(0.08),
-                                ),
+                                border: Border.all(color: p.border),
+                                boxShadow: p.cardShadow,
                               ),
                               child: Column(
                                 children: [
@@ -2351,7 +2400,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                               ? s.notConfigured
                                               : s.offlineMode),
                                       subtitleColor: syncState.isSignedIn
-                                          ? AstralithColors.vibrantGreen
+                                          ? p.positiveGreen
                                           : null,
                                       compact: compact,
                                       onTap: () {
@@ -2370,7 +2419,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                     Divider(
                                       height: 1,
                                       indent: 58,
-                                      color: Colors.white.withOpacity(0.07),
+                                      color: p.divider,
                                     ),
                                   ],
                                   Builder(
@@ -2383,14 +2432,14 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                       return _SettingsActionRow(
                                         icon: AwesomeIcon.sparkle,
                                         iconColor: hasUpdate
-                                            ? AstralithColors.vibrantGreen
-                                            : AstralithColors.solarYellow,
+                                            ? p.positiveGreen
+                                            : AstralithColors.solarYellowDeep,
                                         title: s.appUpdates,
                                         subtitle: hasUpdate && latestVer != null
                                             ? '${s.updateAvailable} · v$latestVer'
                                             : 'v${updateState.installedVersion} · ${s.checkForUpdates}',
                                         subtitleColor: hasUpdate
-                                            ? AstralithColors.vibrantGreen
+                                            ? p.positiveGreen
                                             : null,
                                         compact: compact,
                                         trailing: hasUpdate
@@ -2401,17 +2450,15 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                                   vertical: 3,
                                                 ),
                                                 decoration: BoxDecoration(
-                                                  color: AstralithColors
-                                                      .vibrantGreen
+                                                  color: p.positiveGreen
                                                       .withOpacity(0.18),
                                                   borderRadius:
                                                       BorderRadius.circular(10),
                                                 ),
-                                                child: const Text(
+                                                child: Text(
                                                   'NEW',
                                                   style: TextStyle(
-                                                    color: AstralithColors
-                                                        .vibrantGreen,
+                                                    color: p.positiveGreen,
                                                     fontSize: 10,
                                                     fontWeight: FontWeight.w800,
                                                   ),
@@ -2443,7 +2490,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                     Divider(
                                       height: 1,
                                       indent: 58,
-                                      color: Colors.white.withOpacity(0.07),
+                                      color: p.divider,
                                     ),
                                     _SettingsActionRow(
                                       icon: AwesomeIcon.note,
@@ -2461,11 +2508,11 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                   Divider(
                                     height: 1,
                                     indent: 58,
-                                    color: Colors.white.withOpacity(0.07),
+                                    color: p.divider,
                                   ),
                                   _SettingsActionRow(
                                     icon: AwesomeIcon.shieldTick,
-                                    iconColor: AstralithColors.mutedDarkText,
+                                    iconColor: p.inkSecondary,
                                     title: s.privacyPolicy,
                                     compact: compact,
                                     onTap: () {
@@ -2495,25 +2542,28 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                             const SizedBox(height: 8),
                             Container(
                               decoration: BoxDecoration(
-                                color: const Color(0xFF1A1A20),
+                                color: p.surface,
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
                                   color: AstralithColors.errorRed
-                                      .withOpacity(0.18),
+                                      .withOpacity(0.22),
                                 ),
+                                boxShadow: p.cardShadow,
                               ),
                               child: Column(
                                 children: [
                                   _SettingsActionRow(
                                     icon: AwesomeIcon.logout,
                                     iconColor: state.user.isDemoMode
-                                        ? AstralithColors.solarYellow
+                                        ? AstralithColors.solarYellowDeep
                                         : AstralithColors.novaCoral,
                                     title: state.user.isDemoMode
                                         ? s.exitDemoMode
                                         : s.signOutAccount,
                                     titleColor: state.user.isDemoMode
-                                        ? AstralithColors.solarYellow
+                                        ? (p.isDark
+                                            ? AstralithColors.solarYellow
+                                            : const Color(0xFF9A7200))
                                         : AstralithColors.novaCoral,
                                     subtitle: state.user.isDemoMode
                                         ? s.demoModeActive
@@ -2531,7 +2581,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                     Divider(
                                       height: 1,
                                       indent: 58,
-                                      color: Colors.white.withOpacity(0.07),
+                                      color: p.divider,
                                     ),
                                     _SettingsActionRow(
                                       icon: AwesomeIcon.trash,
@@ -2571,6 +2621,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
     WidgetRef ref,
     AstralithState state,
   ) async {
+    final p = AstralithPalette.of(context);
     final s = state.strings;
     final ctrl = TextEditingController();
     final confirmed = await showDialog<bool>(
@@ -2580,7 +2631,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
           final matches =
               ctrl.text.trim().toUpperCase() == s.deleteConfirmKeyword;
           return AlertDialog(
-            backgroundColor: const Color(0xFF1F1F24),
+            backgroundColor: p.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(22),
             ),
@@ -2599,8 +2650,8 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                 children: [
                   Text(
                     s.deleteAccountWarning,
-                    style: const TextStyle(
-                      color: AstralithColors.mutedDarkText,
+                    style: TextStyle(
+                      color: p.inkSecondary,
                       fontSize: 13,
                       height: 1.45,
                     ),
@@ -2609,16 +2660,15 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                   TextField(
                     controller: ctrl,
                     onChanged: (_) => setDlgState(() {}),
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
+                    style: TextStyle(
+                      color: p.ink,
                       fontWeight: FontWeight.w700,
                     ),
                     decoration: InputDecoration(
                       hintText: s.deleteConfirmKeyword,
-                      hintStyle:
-                          const TextStyle(color: AstralithColors.mutedDarkText),
+                      hintStyle: TextStyle(color: p.inkTertiary),
                       filled: true,
-                      fillColor: Colors.black.withOpacity(0.3),
+                      fillColor: p.surfaceElevated,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                         borderSide: BorderSide.none,
@@ -2633,7 +2683,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                 onPressed: () => Navigator.of(dlgCtx).pop(false),
                 child: Text(
                   s.cancel,
-                  style: const TextStyle(color: AstralithColors.mutedDarkText),
+                  style: TextStyle(color: p.inkSecondary),
                 ),
               ),
               ElevatedButton(
@@ -2672,6 +2722,7 @@ class _SettingsSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(left: 4),
       child: Text(
@@ -2679,7 +2730,7 @@ class _SettingsSectionLabel extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          color: Colors.white.withOpacity(0.45),
+          color: p.inkTertiary,
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.1,
@@ -2714,6 +2765,7 @@ class _SettingsActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final badgeSize = compact ? 34.0 : 36.0;
     return Material(
       color: Colors.transparent,
@@ -2751,7 +2803,7 @@ class _SettingsActionRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: titleColor ?? AstralithColors.pureWhite,
+                        color: titleColor ?? p.ink,
                         fontSize: compact ? 13.5 : 14.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -2763,7 +2815,7 @@ class _SettingsActionRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: subtitleColor ?? AstralithColors.mutedDarkText,
+                          color: subtitleColor ?? p.inkSecondary,
                           fontSize: 11.5,
                           fontWeight: subtitleColor != null
                               ? FontWeight.w600
@@ -2776,10 +2828,10 @@ class _SettingsActionRow extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               trailing ??
-                  const AstralithIcon(
+                  AstralithIcon(
                     AwesomeIcon.arrowRight,
                     size: 16,
-                    color: AstralithColors.mutedDarkText,
+                    color: p.inkTertiary,
                   ),
             ],
           ),
@@ -2810,6 +2862,7 @@ class _SettingsSwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final badgeSize = compact ? 34.0 : 36.0;
     return Material(
       color: Colors.transparent,
@@ -2847,7 +2900,7 @@ class _SettingsSwitchRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: AstralithColors.pureWhite,
+                        color: p.ink,
                         fontSize: compact ? 13.5 : 14.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -2858,8 +2911,8 @@ class _SettingsSwitchRow extends StatelessWidget {
                         subtitle!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AstralithColors.mutedDarkText,
+                        style: TextStyle(
+                          color: p.inkSecondary,
                           fontSize: 11.5,
                         ),
                       ),
@@ -2870,7 +2923,7 @@ class _SettingsSwitchRow extends StatelessWidget {
               const SizedBox(width: 8),
               Switch.adaptive(
                 value: value,
-                activeColor: AstralithColors.vibrantGreen,
+                activeColor: p.positiveGreen,
                 onChanged: onChanged,
               ),
             ],

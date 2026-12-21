@@ -722,235 +722,237 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
       toCurrency: state.displayCurrency,
     );
 
+    final p = AstralithPalette.of(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AstralithColors.pureWhite,
+      backgroundColor: p.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AstralithTheme.sheetRadius),
         ),
       ),
-      builder: (_) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.62,
-        maxChildSize: 0.9,
-        minChildSize: 0.45,
-        builder: (_, controller) => Padding(
-          padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDCDCE0),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Container(
-                    width: 14,
-                    height: 14,
+      builder: (sheetCtx) {
+        final sp = AstralithPalette.of(sheetCtx);
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.62,
+          maxChildSize: 0.9,
+          minChildSize: 0.45,
+          builder: (_, controller) => Padding(
+            padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
                     decoration: BoxDecoration(
-                      color: card.colorTheme.primary,
-                      shape: BoxShape.circle,
+                      color: sp.borderStrong,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      card.label,
-                      style: const TextStyle(
-                        color: AstralithColors.expenseInk,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: card.colorTheme.primary,
+                        shape: BoxShape.circle,
                       ),
                     ),
-                  ),
-                  Builder(
-                    builder: (_) {
-                      final brand = WalletBrandRegistry.match(card.label);
-                      if (brand != null) {
-                        return WalletBrandBadge(
-                          brand: brand,
-                          size: 26,
-                          onColoredSurface: false,
-                        );
-                      }
-                      return Text(
-                        state.displayCurrency,
-                        style: AstralithTheme.numericStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AstralithColors.secondaryGray,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        card.label,
+                        style: TextStyle(
+                          color: sp.ink,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
                         ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              AstralithMoneyText(
-                amount: displayBalance,
-                currency: state.displayCurrency,
-                languageCode: state.user.languageCode,
-                compact: true,
-                fontSize: 34,
-                color: AstralithColors.expenseInk,
-                decimalColor: AstralithColors.secondaryGray,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${state.strings.spending}: ${CurrencyFormatter.formatInline(spentDisplay, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}',
-                style: const TextStyle(
-                  color: AstralithColors.secondaryGray,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 18),
-              const Divider(color: AstralithColors.sheetDivider),
-              const SizedBox(height: 8),
-              Expanded(
-                child: cardTxs.isEmpty
-                    ? Center(
-                        child: Text(
-                          state.strings.noTransactions,
-                          style: const TextStyle(
-                            color: AstralithColors.secondaryGray,
+                      ),
+                    ),
+                    Builder(
+                      builder: (_) {
+                        final brand = WalletBrandRegistry.match(card.label);
+                        if (brand != null) {
+                          return WalletBrandBadge(
+                            brand: brand,
+                            size: 26,
+                            onColoredSurface: false,
+                          );
+                        }
+                        return Text(
+                          state.displayCurrency,
+                          style: AstralithTheme.numericStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: sp.inkSecondary,
                           ),
-                        ),
-                      )
-                    : Builder(
-                        builder: (context) {
-                          final sortedTxs = [...cardTxs]..sort(
-                              (a, b) => b.createdAt.compareTo(a.createdAt),
-                            );
-                          final isId = state.user.languageCode == 'id';
-                          final rows = <Widget>[];
-                          int i = 0;
-                          while (i < sortedTxs.length) {
-                            final d = sortedTxs[i].createdAt;
-                            final dayKey = DateTime(d.year, d.month, d.day);
-                            int j = i;
-                            double netDisplay = 0;
-                            bool hasFlow = false;
-                            while (j < sortedTxs.length) {
-                              final cur = sortedTxs[j].createdAt;
-                              if (cur.year != dayKey.year ||
-                                  cur.month != dayKey.month ||
-                                  cur.day != dayKey.day) {
-                                break;
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                AstralithMoneyText(
+                  amount: displayBalance,
+                  currency: state.displayCurrency,
+                  languageCode: state.user.languageCode,
+                  compact: true,
+                  fontSize: 34,
+                  color: sp.ink,
+                  decimalColor: sp.inkSecondary,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${state.strings.spending}: ${CurrencyFormatter.formatInline(spentDisplay, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}',
+                  style: TextStyle(
+                    color: sp.inkSecondary,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Divider(color: sp.divider),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: cardTxs.isEmpty
+                      ? Center(
+                          child: Text(
+                            state.strings.noTransactions,
+                            style: TextStyle(color: sp.inkSecondary),
+                          ),
+                        )
+                      : Builder(
+                          builder: (context) {
+                            final sortedTxs = [...cardTxs]..sort(
+                                (a, b) => b.createdAt.compareTo(a.createdAt),
+                              );
+                            final isId = state.user.languageCode == 'id';
+                            final rows = <Widget>[];
+                            int i = 0;
+                            while (i < sortedTxs.length) {
+                              final d = sortedTxs[i].createdAt;
+                              final dayKey = DateTime(d.year, d.month, d.day);
+                              int j = i;
+                              double netDisplay = 0;
+                              bool hasFlow = false;
+                              while (j < sortedTxs.length) {
+                                final cur = sortedTxs[j].createdAt;
+                                if (cur.year != dayKey.year ||
+                                    cur.month != dayKey.month ||
+                                    cur.day != dayKey.day) {
+                                  break;
+                                }
+                                final t = sortedTxs[j];
+                                if (t.type == TransactionType.income ||
+                                    t.type == TransactionType.expense) {
+                                  final disp = CurrencyFormatter.convert(
+                                    amount: t.amount,
+                                    fromCurrency: t.currency,
+                                    toCurrency: state.displayCurrency,
+                                  );
+                                  netDisplay += t.type == TransactionType.income
+                                      ? disp
+                                      : -disp;
+                                  hasFlow = true;
+                                }
+                                j++;
                               }
-                              final t = sortedTxs[j];
-                              if (t.type == TransactionType.income ||
-                                  t.type == TransactionType.expense) {
-                                final disp = CurrencyFormatter.convert(
-                                  amount: t.amount,
-                                  fromCurrency: t.currency,
+                              rows.add(
+                                Padding(
+                                  padding: EdgeInsets.only(
+                                    top: rows.isEmpty ? 2 : 12,
+                                    bottom: 4,
+                                  ),
+                                  child: TransactionDaySectionBar(
+                                    day: dayKey,
+                                    isId: isId,
+                                    netDisplay: netDisplay,
+                                    hasFlow: hasFlow,
+                                    count: j - i,
+                                    displayCurrency: state.displayCurrency,
+                                    languageCode: state.user.languageCode,
+                                  ),
+                                ),
+                              );
+                              for (int k = i; k < j; k++) {
+                                final tx = sortedTxs[k];
+                                final isIncome =
+                                    tx.type == TransactionType.income;
+                                final amt = CurrencyFormatter.convert(
+                                  amount: tx.amount,
+                                  fromCurrency: tx.currency,
                                   toCurrency: state.displayCurrency,
                                 );
-                                netDisplay += t.type == TransactionType.income
-                                    ? disp
-                                    : -disp;
-                                hasFlow = true;
-                              }
-                              j++;
-                            }
-                            rows.add(
-                              Padding(
-                                padding: EdgeInsets.only(
-                                  top: rows.isEmpty ? 2 : 12,
-                                  bottom: 4,
-                                ),
-                                child: TransactionDaySectionBar(
-                                  day: dayKey,
-                                  isId: isId,
-                                  netDisplay: netDisplay,
-                                  hasFlow: hasFlow,
-                                  count: j - i,
-                                  displayCurrency: state.displayCurrency,
-                                  languageCode: state.user.languageCode,
-                                ),
-                              ),
-                            );
-                            for (int k = i; k < j; k++) {
-                              final tx = sortedTxs[k];
-                              final isIncome =
-                                  tx.type == TransactionType.income;
-                              final amt = CurrencyFormatter.convert(
-                                amount: tx.amount,
-                                fromCurrency: tx.currency,
-                                toCurrency: state.displayCurrency,
-                              );
-                              rows.add(
-                                ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: MerchantAvatar(
-                                    name: tx.merchantName,
-                                    category: tx.category,
-                                    dotColor: card.colorTheme.primary,
-                                    size: 42,
-                                  ),
-                                  title: Text(
-                                    tx.merchantName,
-                                    style: const TextStyle(
-                                      color: AstralithColors.expenseInk,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    '${state.strings.categoryLabel(tx.category)} · ${DateFormat('HH:mm').format(tx.createdAt)}',
-                                    style: const TextStyle(
-                                      color: AstralithColors.secondaryGray,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  trailing: Text(
-                                    CurrencyFormatter.formatTransactionRow(
-                                      amt,
-                                      currency: state.displayCurrency,
-                                      isIncome: isIncome,
-                                      languageCode: state.user.languageCode,
-                                    ),
-                                    style: AstralithTheme.numericStyle(
-                                      fontSize: 15,
-                                      color: isIncome
-                                          ? AstralithColors.vibrantGreen
-                                          : AstralithColors.expenseInk,
-                                    ),
-                                  ),
-                                ),
-                              );
-                              if (k < j - 1) {
                                 rows.add(
-                                  const Divider(
-                                    height: 1,
-                                    indent: 56,
-                                    color: AstralithColors.sheetDivider,
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: MerchantAvatar(
+                                      name: tx.merchantName,
+                                      category: tx.category,
+                                      dotColor: card.colorTheme.primary,
+                                      size: 42,
+                                    ),
+                                    title: Text(
+                                      tx.merchantName,
+                                      style: TextStyle(
+                                        color: sp.ink,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      '${state.strings.categoryLabel(tx.category)} · ${DateFormat('HH:mm').format(tx.createdAt)}',
+                                      style: TextStyle(
+                                        color: sp.inkSecondary,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    trailing: Text(
+                                      CurrencyFormatter.formatTransactionRow(
+                                        amt,
+                                        currency: state.displayCurrency,
+                                        isIncome: isIncome,
+                                        languageCode: state.user.languageCode,
+                                      ),
+                                      style: AstralithTheme.numericStyle(
+                                        fontSize: 15,
+                                        color: isIncome
+                                            ? sp.positiveGreen
+                                            : sp.ink,
+                                      ),
+                                    ),
                                   ),
                                 );
+                                if (k < j - 1) {
+                                  rows.add(
+                                    Divider(
+                                      height: 1,
+                                      indent: 56,
+                                      color: sp.divider,
+                                    ),
+                                  );
+                                }
                               }
+                              i = j;
                             }
-                            i = j;
-                          }
-                          return ListView(
-                            controller: controller,
-                            children: rows,
-                          );
-                        },
-                      ),
-              ),
-            ],
+                            return ListView(
+                              controller: controller,
+                              children: rows,
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -1688,6 +1690,7 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
         : [_theme.primary, _theme.secondary];
     final previewFg = _matchedBrand?.foreground ?? _theme.onCard;
 
+    final p = AstralithPalette.of(context);
     return Align(
       alignment: Alignment.bottomCenter,
       child: ConstrainedBox(
@@ -1696,9 +1699,9 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
           maxHeight: media.size.height * 0.90,
         ),
         child: Container(
-          decoration: const BoxDecoration(
-            color: AstralithColors.pureWhite,
-            borderRadius: BorderRadius.vertical(
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: const BorderRadius.vertical(
               top: Radius.circular(AstralithTheme.sheetRadius),
             ),
           ),
@@ -1721,7 +1724,7 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDCDCE0),
+                        color: p.borderStrong,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -1739,8 +1742,8 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                               s.addWallet,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AstralithColors.expenseInk,
+                              style: TextStyle(
+                                color: p.ink,
                                 fontSize: 19.5,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.3,
@@ -1752,8 +1755,8 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                                   : 'Choose Cash, E-Wallet, Bank, or Crypto',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AstralithColors.secondaryGray,
+                              style: TextStyle(
+                                color: p.inkSecondary,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -1763,7 +1766,7 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                       ),
                       const SizedBox(width: 8),
                       Material(
-                        color: AstralithColors.softGrayPill,
+                        color: p.surfaceElevated,
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
@@ -1771,14 +1774,14 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                             AstralithHaptics.light();
                             Navigator.of(context).pop();
                           },
-                          child: const SizedBox(
+                          child: SizedBox(
                             width: 34,
                             height: 34,
                             child: Center(
                               child: AstralithIcon(
                                 AwesomeIcon.closeCircle,
                                 size: 18,
-                                color: AstralithColors.secondaryGray,
+                                color: p.inkSecondary,
                               ),
                             ),
                           ),
@@ -1901,7 +1904,7 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
 
                   // 4-Way Responsive Category Switcher: Tunai | E-Wallet | Crypto | Bank
                   SmoothSegmentedControl(
-                    isLightSurface: true,
+                    isLightSurface: !p.isDark,
                     height: 38,
                     labels: [
                       isId ? 'Tunai' : 'Cash',
@@ -1950,10 +1953,11 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                               gradient: selected
                                   ? LinearGradient(colors: b.gradient)
                                   : null,
-                              color: selected
-                                  ? null
-                                  : AstralithColors.softGrayPill,
+                              color: selected ? null : p.surfaceElevated,
                               borderRadius: BorderRadius.circular(18),
+                              border: selected
+                                  ? null
+                                  : Border.all(color: p.border),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -1967,9 +1971,7 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                                 Text(
                                   b.displayName,
                                   style: TextStyle(
-                                    color: selected
-                                        ? b.foreground
-                                        : AstralithColors.expenseInk,
+                                    color: selected ? b.foreground : p.ink,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -2008,7 +2010,7 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                   ],
                   const SizedBox(height: 12),
 
-                  // Responsive Balance & Monthly Limit Inputs (2-col on normal/wide, stacked on compact)
+                  // Responsive Balance & Monthly Limit Inputs
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final balanceField = _SheetTextField(
@@ -2058,8 +2060,8 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                   const SizedBox(height: 14),
                   Text(
                     s.selectColor,
-                    style: const TextStyle(
-                      color: AstralithColors.secondaryGray,
+                    style: TextStyle(
+                      color: p.inkSecondary,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                     ),
@@ -2084,10 +2086,7 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                             color: theme.primary,
                             shape: BoxShape.circle,
                             border: selected
-                                ? Border.all(
-                                    color: AstralithColors.expenseInk,
-                                    width: 2.8,
-                                  )
+                                ? Border.all(color: p.ink, width: 2.8)
                                 : null,
                           ),
                           alignment: Alignment.center,
@@ -2140,8 +2139,8 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                       if (context.mounted) Navigator.of(context).pop();
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AstralithColors.expenseInk,
-                      foregroundColor: AstralithColors.pureWhite,
+                      backgroundColor: p.pillActiveBg,
+                      foregroundColor: p.pillActiveInk,
                       padding: const EdgeInsets.symmetric(vertical: 15),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(18),
@@ -2218,14 +2217,15 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final state = ref.watch(astralithProvider).valueOrNull;
     if (state == null) return const SizedBox.shrink();
     final s = state.strings;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AstralithColors.pureWhite,
-        borderRadius: BorderRadius.vertical(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AstralithTheme.sheetRadius),
         ),
       ),
@@ -2245,7 +2245,7 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDCDCE0),
+                  color: p.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -2253,8 +2253,8 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
             const SizedBox(height: 16),
             Text(
               '${s.settings} · ${widget.card.label}',
-              style: const TextStyle(
-                color: AstralithColors.expenseInk,
+              style: TextStyle(
+                color: p.ink,
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
               ),
@@ -2274,8 +2274,8 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
             const SizedBox(height: 16),
             Text(
               s.selectColor,
-              style: const TextStyle(
-                color: AstralithColors.secondaryGray,
+              style: TextStyle(
+                color: p.inkSecondary,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
@@ -2297,10 +2297,7 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
                       color: theme.primary,
                       shape: BoxShape.circle,
                       border: selected
-                          ? Border.all(
-                              color: AstralithColors.expenseInk,
-                              width: 3,
-                            )
+                          ? Border.all(color: p.ink, width: 3)
                           : null,
                     ),
                     alignment: Alignment.center,
@@ -2332,8 +2329,8 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
                 if (context.mounted) Navigator.of(context).pop();
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AstralithColors.expenseInk,
-                foregroundColor: AstralithColors.pureWhite,
+                backgroundColor: p.pillActiveBg,
+                foregroundColor: p.pillActiveInk,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
@@ -2388,12 +2385,13 @@ class _SheetTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
-      style: const TextStyle(
-        color: AstralithColors.expenseInk,
+      style: TextStyle(
+        color: p.ink,
         fontSize: 15,
         fontWeight: FontWeight.w600,
       ),
@@ -2401,12 +2399,17 @@ class _SheetTextField extends StatelessWidget {
         labelText: label,
         hintText: hint,
         counterText: '',
-        labelStyle: const TextStyle(color: AstralithColors.secondaryGray),
+        labelStyle: TextStyle(color: p.inkSecondary),
+        hintStyle: TextStyle(color: p.inkTertiary),
         filled: true,
-        fillColor: AstralithColors.softGrayPill,
+        fillColor: p.surfaceElevated,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: p.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: p.border),
         ),
       ),
     );

@@ -135,14 +135,16 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
         ? (_receivedBytes / _totalBytes).clamp(0.0, 1.0)
         : null;
 
+    final p = AstralithPalette.of(context);
     return PopScope(
       canPop: !isMandatory,
       child: Container(
-        decoration: const BoxDecoration(
-          color: AstralithColors.charcoalBg,
-          borderRadius: BorderRadius.vertical(
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: const BorderRadius.vertical(
             top: Radius.circular(AstralithTheme.sheetRadius),
           ),
+          border: Border(top: BorderSide(color: p.borderStrong)),
         ),
         padding: EdgeInsets.fromLTRB(
           22,
@@ -160,7 +162,7 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: p.borderStrong,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -173,7 +175,7 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                     height: 44,
                     decoration: BoxDecoration(
                       color: (hasUpdate
-                              ? AstralithColors.vibrantGreen
+                              ? p.positiveGreen
                               : AstralithColors.skyCyan)
                           .withOpacity(0.16),
                       borderRadius: BorderRadius.circular(14),
@@ -183,7 +185,7 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                       hasUpdate ? AwesomeIcon.sparkle : AwesomeIcon.tickCircle,
                       size: 22,
                       color: hasUpdate
-                          ? AstralithColors.vibrantGreen
+                          ? p.positiveGreen
                           : AstralithColors.skyCyan,
                     ),
                   ),
@@ -198,8 +200,8 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                               : (hasUpdate
                                   ? s.updateAvailable
                                   : s.upToDateTitle),
-                          style: const TextStyle(
-                            color: AstralithColors.pureWhite,
+                          style: TextStyle(
+                            color: p.ink,
                             fontSize: 18.5,
                             fontWeight: FontWeight.w800,
                           ),
@@ -211,8 +213,8 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                               : 'Astralith v${updateState.installedVersion}',
                           style: TextStyle(
                             color: hasUpdate
-                                ? AstralithColors.vibrantGreen
-                                : AstralithColors.mutedDarkText,
+                                ? p.positiveGreen
+                                : p.inkSecondary,
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
@@ -229,7 +231,7 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                   padding: EdgeInsets.symmetric(vertical: 20),
                   child: Center(
                     child: CircularProgressIndicator(
-                      color: AstralithColors.solarYellow,
+                      color: AstralithColors.solarYellowDeep,
                     ),
                   ),
                 ),
@@ -237,8 +239,8 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                 if (release.releaseNotes.isNotEmpty) ...[
                   Text(
                     s.whatsNew,
-                    style: const TextStyle(
-                      color: AstralithColors.mutedDarkText,
+                    style: TextStyle(
+                      color: p.inkSecondary,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
@@ -247,14 +249,14 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: AstralithColors.glassFill,
+                      color: p.surfaceElevated,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AstralithColors.glassBorder),
+                      border: Border.all(color: p.border),
                     ),
                     child: Text(
                       release.releaseNotes,
-                      style: const TextStyle(
-                        color: AstralithColors.pureWhite,
+                      style: TextStyle(
+                        color: p.ink,
                         fontSize: 13,
                         height: 1.45,
                       ),
@@ -269,9 +271,9 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                     child: LinearProgressIndicator(
                       value: progress,
                       minHeight: 8,
-                      backgroundColor: Colors.white.withOpacity(0.10),
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        AstralithColors.vibrantGreen,
+                      backgroundColor: p.surfaceElevated,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        p.positiveGreen,
                       ),
                     ),
                   ),
@@ -281,8 +283,8 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                         ? '${s.downloadingUpdate} ${_formatMb(_receivedBytes)} / ${_formatMb(_totalBytes)} (${(progress! * 100).round()}%)'
                         : '${s.downloadingUpdate} ${_formatMb(_receivedBytes)}',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AstralithColors.mutedDarkText,
+                    style: TextStyle(
+                      color: p.inkSecondary,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                     ),
@@ -294,7 +296,7 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                         : 'Safe to lock screen — download continues in background',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: AstralithColors.vibrantGreen.withOpacity(0.85),
+                      color: p.positiveGreen,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -308,13 +310,13 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                     decoration: BoxDecoration(
                       color: (_isError
                               ? AstralithColors.errorRed
-                              : AstralithColors.vibrantGreen)
+                              : p.positiveGreen)
                           .withOpacity(0.14),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: (_isError
                                 ? AstralithColors.errorRed
-                                : AstralithColors.vibrantGreen)
+                                : p.positiveGreen)
                             .withOpacity(0.4),
                       ),
                     ),
@@ -323,7 +325,7 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                       style: TextStyle(
                         color: _isError
                             ? AstralithColors.errorRed
-                            : AstralithColors.vibrantGreen,
+                            : p.positiveGreen,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -337,8 +339,8 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                       ? null
                       : () => _startDownload(release, s),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AstralithColors.vibrantGreen,
-                    foregroundColor: AstralithColors.obsidianBg,
+                    backgroundColor: p.positiveGreen,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 15),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
@@ -347,7 +349,7 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                   icon: const AstralithIcon(
                     AwesomeIcon.receive,
                     size: 19,
-                    color: AstralithColors.obsidianBg,
+                    color: Colors.white,
                   ),
                   label: Text(
                     _isDownloading ? s.downloadingUpdate : s.downloadAndInstall,
@@ -365,8 +367,8 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                               .openReleaseUrl(release.downloadUrl);
                         },
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AstralithColors.pureWhite,
-                    side: BorderSide(color: Colors.white.withOpacity(0.16)),
+                    foregroundColor: p.ink,
+                    side: BorderSide(color: p.borderStrong),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
@@ -390,8 +392,8 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                           },
                     child: Text(
                       s.later,
-                      style: const TextStyle(
-                        color: AstralithColors.mutedDarkText,
+                      style: TextStyle(
+                        color: p.inkSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -401,16 +403,16 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AstralithColors.glassFill,
+                    color: p.surfaceElevated,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AstralithColors.glassBorder),
+                    border: Border.all(color: p.border),
                   ),
                   child: Text(
                     result?.status == UpdateCheckStatus.unavailable
                         ? s.updateUnavailableDesc
                         : s.upToDateDesc,
-                    style: const TextStyle(
-                      color: AstralithColors.mutedDarkText,
+                    style: TextStyle(
+                      color: p.inkSecondary,
                       fontSize: 13,
                       height: 1.45,
                     ),
@@ -425,17 +427,17 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                         .checkForUpdates(languageCode: appState.user.languageCode);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AstralithColors.pureWhite,
-                    foregroundColor: AstralithColors.obsidianBg,
+                    backgroundColor: p.pillActiveBg,
+                    foregroundColor: p.pillActiveInk,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
                     ),
                   ),
-                  icon: const AstralithIcon(
+                  icon: AstralithIcon(
                     AwesomeIcon.repeat,
                     size: 18,
-                    color: AstralithColors.obsidianBg,
+                    color: p.pillActiveInk,
                   ),
                   label: Text(
                     s.checkForUpdates,

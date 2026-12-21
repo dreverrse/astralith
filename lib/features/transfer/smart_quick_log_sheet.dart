@@ -47,6 +47,14 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
     AstralithHaptics.medium();
 
     final type = _overrideType ?? parsed.type;
+    final stateBefore = ref.read(astralithProvider).valueOrNull;
+    final dailyCfg = ref.read(dailyLimitProvider);
+    final bool willExceedDaily = type == TransactionType.expense &&
+        dailyCfg.isActive &&
+        stateBefore != null &&
+        (stateBefore.todaySpending + parsed.amount) >
+            dailyCfg.amountInCurrency(stateBefore.displayCurrency);
+
     await ref.read(astralithProvider.notifier).commitTransaction(
           sourceCardId: card.id,
           amountInDisplayCurrency: parsed.amount,
@@ -65,19 +73,26 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            isId
-                ? 'Tersimpan: ${parsed.merchantName}'
-                : 'Saved: ${parsed.merchantName}',
+            willExceedDaily
+                ? (isId
+                    ? 'Tersimpan: ${parsed.merchantName} · Melewati batas harian!'
+                    : 'Saved: ${parsed.merchantName} · Daily limit exceeded!')
+                : (isId
+                    ? 'Tersimpan: ${parsed.merchantName}'
+                    : 'Saved: ${parsed.merchantName}'),
           ),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: AstralithColors.vibrantGreen,
-          duration: const Duration(seconds: 2),
+          backgroundColor: willExceedDaily
+              ? AstralithColors.errorRed
+              : AstralithColors.vibrantGreen,
+          duration: Duration(seconds: willExceedDaily ? 4 : 2),
         ),
       );
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final state = ref.watch(astralithProvider).valueOrNull;
     if (state == null) return const SizedBox.shrink();
 
@@ -123,17 +138,15 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
           ),
           child: Container(
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF1A1A23), Color(0xFF101016)],
-              ),
+              color: p.surface,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(AstralithTheme.sheetRadius),
               ),
               border: Border(
                 top: BorderSide(
-                  color: AstralithColors.solarYellow.withOpacity(0.32),
+                  color: p.isDark
+                      ? AstralithColors.solarYellow.withOpacity(0.32)
+                      : p.border,
                 ),
               ),
             ),
@@ -151,7 +164,7 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                           width: 40,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: Colors.white24,
+                            color: p.borderStrong,
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -163,14 +176,14 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                               height: 36,
                               decoration: BoxDecoration(
                                 color: AstralithColors.solarYellow
-                                    .withOpacity(0.16),
+                                    .withOpacity(0.18),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               alignment: Alignment.center,
                               child: const AstralithIcon(
                                 AwesomeIcon.sparkle,
                                 size: 19,
-                                color: AstralithColors.solarYellow,
+                                color: AstralithColors.solarYellowDeep,
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -184,8 +197,8 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                         : 'Smart Quick-Log',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AstralithColors.pureWhite,
+                                    style: TextStyle(
+                                      color: p.ink,
                                       fontSize: 17.5,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -196,8 +209,8 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                         : 'Type or use keyboard mic — parsed offline',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AstralithColors.mutedDarkText,
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
                                       fontSize: 11.5,
                                     ),
                                   ),
@@ -205,7 +218,7 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                               ),
                             ),
                             Material(
-                              color: Colors.white.withOpacity(0.07),
+                              color: p.surfaceElevated,
                               shape: const CircleBorder(),
                               child: InkWell(
                                 customBorder: const CircleBorder(),
@@ -213,14 +226,14 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                   AstralithHaptics.light();
                                   Navigator.of(context).pop();
                                 },
-                                child: const SizedBox(
+                                child: SizedBox(
                                   width: 36,
                                   height: 36,
                                   child: Center(
                                     child: AstralithIcon(
                                       AwesomeIcon.closeCircle,
                                       size: 18,
-                                      color: AstralithColors.mutedDarkText,
+                                      color: p.inkSecondary,
                                     ),
                                   ),
                                 ),
@@ -251,8 +264,8 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                               _overrideType = null;
                             }),
                             onSubmitted: (_) => _save(parsed, isId: isId),
-                            style: const TextStyle(
-                              color: AstralithColors.pureWhite,
+                            style: TextStyle(
+                              color: p.ink,
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
                             ),
@@ -261,7 +274,7 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                   ? 'Contoh: Kopi 28rb pakai GoPay...'
                                   : 'e.g. Coffee 12 via GoPay...',
                               hintStyle: TextStyle(
-                                color: Colors.white.withOpacity(0.36),
+                                color: p.inkTertiary,
                                 fontSize: 14,
                               ),
                               suffixIcon: _ctrl.text.isNotEmpty
@@ -274,35 +287,31 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                           _overrideType = null;
                                         });
                                       },
-                                      icon: const AstralithIcon(
+                                      icon: AstralithIcon(
                                         AwesomeIcon.closeCircle,
                                         size: 18,
-                                        color: AstralithColors.mutedDarkText,
+                                        color: p.inkSecondary,
                                       ),
                                     )
                                   : null,
                               filled: true,
-                              fillColor: const Color(0xFF14141C),
+                              fillColor: p.surfaceElevated,
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 15,
                                 vertical: 13,
                               ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: Colors.white.withOpacity(0.12),
-                                ),
+                                borderSide: BorderSide(color: p.border),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: Colors.white.withOpacity(0.12),
-                                ),
+                                borderSide: BorderSide(color: p.border),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: const BorderSide(
-                                  color: AstralithColors.solarYellow,
+                                  color: AstralithColors.solarYellowDeep,
                                   width: 1.4,
                                 ),
                               ),
@@ -321,7 +330,7 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                               separatorBuilder: (_, __) =>
                                   const SizedBox(width: 7),
                               itemBuilder: (_, idx) => Material(
-                                color: Colors.white.withOpacity(0.07),
+                                color: p.surfaceElevated,
                                 borderRadius: BorderRadius.circular(16),
                                 child: InkWell(
                                   borderRadius: BorderRadius.circular(16),
@@ -343,15 +352,13 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                     ),
                                     decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(
-                                        color: Colors.white.withOpacity(0.10),
-                                      ),
+                                      border: Border.all(color: p.border),
                                     ),
                                     alignment: Alignment.center,
                                     child: Text(
                                       examples[idx],
-                                      style: const TextStyle(
-                                        color: AstralithColors.pureWhite,
+                                      style: TextStyle(
+                                        color: p.ink,
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -373,16 +380,16 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                   ? (isIncome
                                           ? AstralithColors.vibrantGreen
                                           : AstralithColors.solarYellow)
-                                      .withOpacity(0.09)
-                                  : Colors.white.withOpacity(0.04),
+                                      .withOpacity(0.10)
+                                  : p.surfaceElevated,
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
                                 color: parsed.isValid
                                     ? (isIncome
                                             ? AstralithColors.vibrantGreen
-                                            : AstralithColors.solarYellow)
-                                        .withOpacity(0.35)
-                                    : Colors.white.withOpacity(0.08),
+                                            : AstralithColors.solarYellowDeep)
+                                        .withOpacity(0.4)
+                                    : p.border,
                               ),
                             ),
                             child: !parsed.isValid
@@ -390,8 +397,8 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                     isId
                                         ? 'Tulis nama + nominal (misal: "Bakso 22rb DANA") atau ketuk contoh di atas.'
                                         : 'Type item + amount (e.g. "Lunch 15 GoPay") or tap an example above.',
-                                    style: const TextStyle(
-                                      color: AstralithColors.mutedDarkText,
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
                                       fontSize: 12.5,
                                     ),
                                   )
@@ -436,8 +443,7 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                                           : 'EXPENSE ⇄'),
                                                   style: TextStyle(
                                                     color: isIncome
-                                                        ? AstralithColors
-                                                            .vibrantGreen
+                                                        ? p.positiveGreen
                                                         : AstralithColors
                                                             .novaCoral,
                                                     fontSize: 10,
@@ -459,10 +465,12 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                                   vertical: 4,
                                                 ),
                                                 decoration: BoxDecoration(
-                                                  color: Colors.white
-                                                      .withOpacity(0.08),
+                                                  color: p.surfaceElevated,
                                                   borderRadius:
                                                       BorderRadius.circular(9),
+                                                  border: Border.all(
+                                                    color: p.border,
+                                                  ),
                                                 ),
                                                 child: Text(
                                                   s.categoryLabel(
@@ -471,9 +479,8 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    color: AstralithColors
-                                                        .pureWhite,
+                                                  style: TextStyle(
+                                                    color: p.ink,
                                                     fontSize: 10.5,
                                                     fontWeight: FontWeight.w600,
                                                   ),
@@ -504,10 +511,8 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                                   fontSize: 15.5,
                                                   fontWeight: FontWeight.w800,
                                                   color: isIncome
-                                                      ? AstralithColors
-                                                          .vibrantGreen
-                                                      : AstralithColors
-                                                          .pureWhite,
+                                                      ? p.positiveGreen
+                                                      : p.ink,
                                                 ),
                                               ),
                                             ),
@@ -522,9 +527,8 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                               parsed.merchantName,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                color:
-                                                    AstralithColors.pureWhite,
+                                              style: TextStyle(
+                                                color: p.ink,
                                                 fontSize: 14.5,
                                                 fontWeight: FontWeight.w700,
                                               ),
@@ -537,8 +541,7 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                                 maxWidth: 145,
                                               ),
                                               child: Material(
-                                                color: Colors.white
-                                                    .withOpacity(0.09),
+                                                color: p.surfaceElevated,
                                                 borderRadius:
                                                     BorderRadius.circular(11),
                                                 child: InkWell(
@@ -590,10 +593,8 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                                                             overflow:
                                                                 TextOverflow
                                                                     .ellipsis,
-                                                            style:
-                                                                const TextStyle(
-                                                              color: AstralithColors
-                                                                  .pureWhite,
+                                                            style: TextStyle(
+                                                              color: p.ink,
                                                               fontSize: 11.5,
                                                               fontWeight:
                                                                   FontWeight
@@ -623,10 +624,8 @@ class _SmartQuickLogSheetState extends ConsumerState<SmartQuickLogSheet> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AstralithColors.solarYellow,
                               foregroundColor: AstralithColors.obsidianBg,
-                              disabledBackgroundColor:
-                                  Colors.white.withOpacity(0.10),
-                              disabledForegroundColor:
-                                  AstralithColors.mutedDarkText,
+                              disabledBackgroundColor: p.surfaceElevated,
+                              disabledForegroundColor: p.inkTertiary,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),

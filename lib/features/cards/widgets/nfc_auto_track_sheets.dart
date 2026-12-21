@@ -82,10 +82,11 @@ Future<void> handleNfcCardTap({
       languageCode: appState.user.languageCode,
     );
     AstralithHaptics.success();
+    final p = AstralithPalette.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF1A1B24),
+        backgroundColor: p.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
@@ -94,10 +95,10 @@ Future<void> handleNfcCardTap({
         ),
         content: Row(
           children: [
-            const AstralithIcon(
+            AstralithIcon(
               AwesomeIcon.tickCircle,
               size: 18,
-              color: AstralithColors.vibrantGreen,
+              color: p.positiveGreen,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -105,8 +106,8 @@ Future<void> handleNfcCardTap({
                 isId
                     ? 'Saldo ${linkedCard.label} terverifikasi: $formatted'
                     : '${linkedCard.label} verified: $formatted',
-                style: const TextStyle(
-                  color: AstralithColors.pureWhite,
+                style: TextStyle(
+                  color: p.ink,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
@@ -251,19 +252,20 @@ class _NfcRegisterCardSheetState extends ConsumerState<NfcRegisterCardSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final isId = widget.isId;
     final brandMatch = WalletBrandRegistry.match(widget.scanned.brand);
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF1A1B26), Color(0xFF101118)],
-        ),
+        color: p.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(
-          top: BorderSide(color: AstralithColors.solarYellow.withOpacity(0.35)),
+          top: BorderSide(
+            color: p.isDark
+                ? AstralithColors.solarYellow.withOpacity(0.35)
+                : p.border,
+          ),
         ),
       ),
       padding: EdgeInsets.fromLTRB(
@@ -284,7 +286,7 @@ class _NfcRegisterCardSheetState extends ConsumerState<NfcRegisterCardSheet> {
                   width: 38,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: p.borderStrong,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -299,14 +301,14 @@ class _NfcRegisterCardSheetState extends ConsumerState<NfcRegisterCardSheet> {
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: AstralithColors.solarYellow.withOpacity(0.16),
+                        color: AstralithColors.solarYellow.withOpacity(0.18),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       alignment: Alignment.center,
                       child: const AstralithIcon(
                         AwesomeIcon.wifi,
                         size: 20,
-                        color: AstralithColors.solarYellow,
+                        color: AstralithColors.solarYellowDeep,
                       ),
                     ),
                   const SizedBox(width: 12),
@@ -318,16 +320,16 @@ class _NfcRegisterCardSheetState extends ConsumerState<NfcRegisterCardSheet> {
                           isId
                               ? 'Kartu NFC Baru Terdeteksi'
                               : 'New NFC Card Detected',
-                          style: const TextStyle(
-                            color: AstralithColors.pureWhite,
+                          style: TextStyle(
+                            color: p.ink,
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         Text(
                           '${widget.scanned.brand} · UID ${widget.scanned.uid.length > 8 ? widget.scanned.uid.substring(0, 8) : widget.scanned.uid}',
-                          style: const TextStyle(
-                            color: AstralithColors.mutedDarkText,
+                          style: TextStyle(
+                            color: p.inkSecondary,
                             fontSize: 12,
                           ),
                         ),
@@ -339,8 +341,8 @@ class _NfcRegisterCardSheetState extends ConsumerState<NfcRegisterCardSheet> {
               const SizedBox(height: 18),
               Text(
                 isId ? 'Nama Kartu di Glass Wallet' : 'Card Name in Glass Wallet',
-                style: const TextStyle(
-                  color: AstralithColors.mutedDarkText,
+                style: TextStyle(
+                  color: p.inkSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -348,16 +350,20 @@ class _NfcRegisterCardSheetState extends ConsumerState<NfcRegisterCardSheet> {
               const SizedBox(height: 6),
               TextField(
                 controller: _nameCtrl,
-                style: const TextStyle(
-                  color: AstralithColors.pureWhite,
+                style: TextStyle(
+                  color: p.ink,
                   fontWeight: FontWeight.w700,
                 ),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.06),
+                  fillColor: p.surfaceElevated,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
+                    borderSide: BorderSide(color: p.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: p.border),
                   ),
                 ),
               ),
@@ -370,8 +376,8 @@ class _NfcRegisterCardSheetState extends ConsumerState<NfcRegisterCardSheet> {
                     : (isId
                         ? 'Masukkan Saldo Awal Kartu (Rp)'
                         : 'Enter Initial Card Balance (IDR)'),
-                style: const TextStyle(
-                  color: AstralithColors.mutedDarkText,
+                style: TextStyle(
+                  color: p.inkSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -386,19 +392,23 @@ class _NfcRegisterCardSheetState extends ConsumerState<NfcRegisterCardSheet> {
                 style: AstralithTheme.numericStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: AstralithColors.solarYellow,
+                  color: p.ink,
                 ),
                 decoration: InputDecoration(
                   prefixText: 'Rp ',
-                  prefixStyle: const TextStyle(
-                    color: AstralithColors.mutedDarkText,
+                  prefixStyle: TextStyle(
+                    color: p.inkSecondary,
                     fontWeight: FontWeight.w700,
                   ),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.06),
+                  fillColor: p.surfaceElevated,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
+                    borderSide: BorderSide(color: p.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: p.border),
                   ),
                 ),
               ),
@@ -555,6 +565,7 @@ class _NfcExpenseAutoSaveSheetState
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final isId = widget.isId;
     final spentStr = CurrencyFormatter.formatInline(
       widget.spentIdr.toDouble(),
@@ -569,14 +580,14 @@ class _NfcExpenseAutoSaveSheetState
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF1D1824), Color(0xFF101118)],
-        ),
+        color: p.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(
-          top: BorderSide(color: AstralithColors.novaCoral.withOpacity(0.45)),
+          top: BorderSide(
+            color: p.isDark
+                ? AstralithColors.novaCoral.withOpacity(0.45)
+                : p.border,
+          ),
         ),
       ),
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -591,7 +602,7 @@ class _NfcExpenseAutoSaveSheetState
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: p.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -622,16 +633,16 @@ class _NfcExpenseAutoSaveSheetState
                         isId
                             ? 'Pengeluaran NFC Terdeteksi'
                             : 'NFC Expense Detected',
-                        style: const TextStyle(
-                          color: AstralithColors.pureWhite,
+                        style: TextStyle(
+                          color: p.ink,
                           fontSize: 16.5,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       Text(
                         '${widget.card.label} · ${isId ? 'Saldo baru' : 'New balance'}: $newBalStr',
-                        style: const TextStyle(
-                          color: AstralithColors.mutedDarkText,
+                        style: TextStyle(
+                          color: p.inkSecondary,
                           fontSize: 12,
                         ),
                       ),
@@ -685,12 +696,12 @@ class _NfcExpenseAutoSaveSheetState
                     decoration: BoxDecoration(
                       color: active
                           ? AstralithColors.solarYellow
-                          : Colors.white.withOpacity(0.06),
+                          : p.surfaceElevated,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: active
                             ? AstralithColors.solarYellow
-                            : Colors.white.withOpacity(0.10),
+                            : p.border,
                       ),
                     ),
                     child: Row(
@@ -699,17 +710,13 @@ class _NfcExpenseAutoSaveSheetState
                         AstralithIcon(
                           item.icon,
                           size: 14,
-                          color: active
-                              ? AstralithColors.obsidianBg
-                              : AstralithColors.pureWhite,
+                          color: active ? AstralithColors.obsidianBg : p.ink,
                         ),
                         const SizedBox(width: 6),
                         Text(
                           label,
                           style: TextStyle(
-                            color: active
-                                ? AstralithColors.obsidianBg
-                                : AstralithColors.pureWhite,
+                            color: active ? AstralithColors.obsidianBg : p.ink,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -727,7 +734,7 @@ class _NfcExpenseAutoSaveSheetState
                 child: LinearProgressIndicator(
                   value: _countdown / 5.0,
                   minHeight: 4,
-                  backgroundColor: Colors.white12,
+                  backgroundColor: p.surfaceMuted,
                   color: AstralithColors.solarYellow,
                 ),
               ),
@@ -737,8 +744,8 @@ class _NfcExpenseAutoSaveSheetState
                     ? 'Otomatis tersimpan dalam $_countdown detik (ketuk kategori untuk ubah)'
                     : 'Auto-saving in ${_countdown}s (tap a category to customize)',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AstralithColors.mutedDarkText,
+                style: TextStyle(
+                  color: p.inkSecondary,
                   fontSize: 11.5,
                 ),
               ),
@@ -835,6 +842,7 @@ class _NfcTopUpDetectedSheetState extends ConsumerState<NfcTopUpDetectedSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final isId = widget.isId;
     final topUpStr = CurrencyFormatter.formatInline(
       widget.topUpIdr.toDouble(),
@@ -849,14 +857,14 @@ class _NfcTopUpDetectedSheetState extends ConsumerState<NfcTopUpDetectedSheet> {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF15201C), Color(0xFF101118)],
-        ),
+        color: p.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(
-          top: BorderSide(color: AstralithColors.vibrantGreen.withOpacity(0.45)),
+          top: BorderSide(
+            color: p.isDark
+                ? AstralithColors.vibrantGreen.withOpacity(0.45)
+                : p.border,
+          ),
         ),
       ),
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -871,7 +879,7 @@ class _NfcTopUpDetectedSheetState extends ConsumerState<NfcTopUpDetectedSheet> {
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: p.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -880,8 +888,8 @@ class _NfcTopUpDetectedSheetState extends ConsumerState<NfcTopUpDetectedSheet> {
             Text(
               isId ? 'Top-Up NFC Terdeteksi! ⚡' : 'NFC Top-Up Detected! ⚡',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AstralithColors.pureWhite,
+              style: TextStyle(
+                color: p.ink,
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
               ),
@@ -890,8 +898,8 @@ class _NfcTopUpDetectedSheetState extends ConsumerState<NfcTopUpDetectedSheet> {
             Text(
               '${widget.card.label} · ${isId ? 'Saldo terbaru' : 'New balance'}: $newBalStr',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AstralithColors.mutedDarkText,
+              style: TextStyle(
+                color: p.inkSecondary,
                 fontSize: 12.5,
               ),
             ),
@@ -911,7 +919,7 @@ class _NfcTopUpDetectedSheetState extends ConsumerState<NfcTopUpDetectedSheet> {
                 style: AstralithTheme.numericStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w900,
-                  color: AstralithColors.vibrantGreen,
+                  color: p.positiveGreen,
                 ),
               ),
             ),
@@ -973,11 +981,12 @@ class _NfcManualBalanceInputSheetState
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final isId = widget.isId;
     return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF161722),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: EdgeInsets.fromLTRB(
         20,
@@ -995,8 +1004,8 @@ class _NfcManualBalanceInputSheetState
               isId
                   ? 'Perbarui Saldo ${widget.card.label}'
                   : 'Update ${widget.card.label} Balance',
-              style: const TextStyle(
-                color: AstralithColors.pureWhite,
+              style: TextStyle(
+                color: p.ink,
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
               ),
@@ -1006,8 +1015,8 @@ class _NfcManualBalanceInputSheetState
               isId
                   ? 'Kartu NFC dikenali, namun saldo terenkripsi oleh penerbit. Masukkan saldo terbaru untuk hitung selisih otomatis.'
                   : 'NFC card recognized, but balance sector is issuer-encrypted. Enter current balance to auto-track difference.',
-              style: const TextStyle(
-                color: AstralithColors.mutedDarkText,
+              style: TextStyle(
+                color: p.inkSecondary,
                 fontSize: 12.5,
               ),
             ),
@@ -1022,15 +1031,23 @@ class _NfcManualBalanceInputSheetState
               style: AstralithTheme.numericStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
-                color: AstralithColors.solarYellow,
+                color: p.ink,
               ),
               decoration: InputDecoration(
                 prefixText: 'Rp ',
+                prefixStyle: TextStyle(
+                  color: p.inkSecondary,
+                  fontWeight: FontWeight.w700,
+                ),
                 filled: true,
-                fillColor: Colors.white.withOpacity(0.06),
+                fillColor: p.surfaceElevated,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
+                  borderSide: BorderSide(color: p.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: p.border),
                 ),
               ),
             ),
@@ -1100,19 +1117,20 @@ class _NfcScannerHubSheetState extends ConsumerState<NfcScannerHubSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final appState = ref.watch(astralithProvider).valueOrNull;
     final isId = appState?.user.languageCode == 'id';
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF1A1B26), Color(0xFF101118)],
-        ),
+        color: p.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(
-          top: BorderSide(color: AstralithColors.skyCyan.withOpacity(0.35)),
+          top: BorderSide(
+            color: p.isDark
+                ? AstralithColors.skyCyan.withOpacity(0.35)
+                : p.border,
+          ),
         ),
       ),
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -1128,7 +1146,7 @@ class _NfcScannerHubSheetState extends ConsumerState<NfcScannerHubSheet> {
                   width: 38,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: p.borderStrong,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -1151,7 +1169,7 @@ class _NfcScannerHubSheetState extends ConsumerState<NfcScannerHubSheet> {
                       AwesomeIcon.wifi,
                       size: 22,
                       color: _enabled
-                          ? AstralithColors.vibrantGreen
+                          ? p.positiveGreen
                           : AstralithColors.skyCyan,
                     ),
                   ),
@@ -1162,8 +1180,8 @@ class _NfcScannerHubSheetState extends ConsumerState<NfcScannerHubSheet> {
                       children: [
                         Text(
                           'NFC Auto-Tracking',
-                          style: const TextStyle(
-                            color: AstralithColors.pureWhite,
+                          style: TextStyle(
+                            color: p.ink,
                             fontSize: 17.5,
                             fontWeight: FontWeight.w800,
                           ),
@@ -1180,8 +1198,8 @@ class _NfcScannerHubSheetState extends ConsumerState<NfcScannerHubSheet> {
                                   : (isId
                                       ? 'Perangkat ini tidak memiliki chip NFC'
                                       : 'This device does not have NFC hardware')),
-                          style: const TextStyle(
-                            color: AstralithColors.mutedDarkText,
+                          style: TextStyle(
+                            color: p.inkSecondary,
                             fontSize: 12,
                           ),
                         ),
@@ -1213,8 +1231,8 @@ class _NfcScannerHubSheetState extends ConsumerState<NfcScannerHubSheet> {
                 isId
                     ? 'KARTU FISIK TERHUBUNG (${_links.length})'
                     : 'LINKED PHYSICAL CARDS (${_links.length})',
-                style: const TextStyle(
-                  color: AstralithColors.mutedDarkText,
+                style: TextStyle(
+                  color: p.inkSecondary,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.0,
@@ -1225,16 +1243,16 @@ class _NfcScannerHubSheetState extends ConsumerState<NfcScannerHubSheet> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.04),
+                    color: p.surfaceElevated,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withOpacity(0.07)),
+                    border: Border.all(color: p.border),
                   ),
                   child: Text(
                     isId
                         ? 'Belum ada kartu uang elektronik tertaut. Cukup tempelkan kartu e-Money / Flazz / BRIZZI / TapCash ke belakang HP saat halaman Glass Wallet terbuka.'
                         : 'No linked contactless cards yet. Tap your e-Money / Flazz / BRIZZI / TapCash on the back of your phone while on Glass Wallet.',
-                    style: const TextStyle(
-                      color: AstralithColors.mutedDarkText,
+                    style: TextStyle(
+                      color: p.inkSecondary,
                       fontSize: 12.5,
                       height: 1.4,
                     ),
@@ -1254,9 +1272,9 @@ class _NfcScannerHubSheetState extends ConsumerState<NfcScannerHubSheet> {
                       vertical: 11,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.05),
+                      color: p.surfaceElevated,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withOpacity(0.08)),
+                      border: Border.all(color: p.border),
                     ),
                     child: Row(
                       children: [
@@ -1266,8 +1284,8 @@ class _NfcScannerHubSheetState extends ConsumerState<NfcScannerHubSheet> {
                             children: [
                               Text(
                                 link.brand,
-                                style: const TextStyle(
-                                  color: AstralithColors.pureWhite,
+                                style: TextStyle(
+                                  color: p.ink,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -1275,7 +1293,7 @@ class _NfcScannerHubSheetState extends ConsumerState<NfcScannerHubSheet> {
                               Text(
                                 '${isId ? 'Saldo terakhir' : 'Last balance'}: $balStr',
                                 style: const TextStyle(
-                                  color: AstralithColors.solarYellow,
+                                  color: AstralithColors.solarYellowDeep,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -1328,10 +1346,8 @@ class _NfcScannerHubSheetState extends ConsumerState<NfcScannerHubSheet> {
                   }
                 },
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AstralithColors.solarYellow,
-                  side: BorderSide(
-                    color: AstralithColors.solarYellow.withOpacity(0.35),
-                  ),
+                  foregroundColor: p.ink,
+                  side: BorderSide(color: p.borderStrong),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),

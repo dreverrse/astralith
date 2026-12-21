@@ -21,6 +21,7 @@ import '../services/app_update_service.dart';
 import '../services/auth_service.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/cosmic_rank_service.dart';
+import '../services/daily_limit_service.dart';
 import '../services/market_ticker_service.dart';
 import '../services/portfolio_service.dart';
 import '../services/privacy_mode_service.dart';
@@ -126,6 +127,25 @@ class AstralithState {
         fromCurrency: c.currency,
         toCurrency: displayCurrency,
       );
+    }
+    return sum;
+  }
+
+  /// Current calendar day spending converted to displayCurrency.
+  double get todaySpending {
+    final now = DateTime.now();
+    double sum = 0;
+    for (final tx in transactions) {
+      if (tx.type != TransactionType.expense) continue;
+      if (tx.createdAt.year == now.year &&
+          tx.createdAt.month == now.month &&
+          tx.createdAt.day == now.day) {
+        sum += CurrencyFormatter.convert(
+          amount: tx.amount,
+          fromCurrency: tx.currency,
+          toCurrency: displayCurrency,
+        );
+      }
     }
     return sum;
   }
@@ -506,6 +526,51 @@ final privacyModeProvider = NotifierProvider<PrivacyModeNotifier, bool>(
 final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
   ThemeModeNotifier.new,
 );
+
+final dailyLimitProvider =
+    NotifierProvider<DailyLimitNotifier, DailyLimitConfig>(
+  DailyLimitNotifier.new,
+);
+
+class DailyLimitNotifier extends Notifier<DailyLimitConfig> {
+  final _service = DailyLimitService();
+
+  @override
+  DailyLimitConfig build() {
+    Future<void>.microtask(_load);
+    return const DailyLimitConfig();
+  }
+
+  Future<void> _load() async {
+    state = await _service.load();
+  }
+
+  Future<void> setLimit({
+    required double amount,
+    required String currency,
+    bool enabled = true,
+  }) async {
+    final next = DailyLimitConfig(
+      enabled: enabled && amount > 0,
+      amount: amount.clamp(0.0, 1e12),
+      currency: currency,
+    );
+    state = next;
+    await _service.save(next);
+  }
+
+  Future<void> toggle(bool enabled) async {
+    final next = state.copyWith(enabled: enabled && state.amount > 0);
+    state = next;
+    await _service.save(next);
+  }
+
+  Future<void> clear() async {
+    const next = DailyLimitConfig();
+    state = next;
+    await _service.save(next);
+  }
+}
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   final _service = ThemeModeService();

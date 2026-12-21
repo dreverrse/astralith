@@ -134,6 +134,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
+          final p = AstralithPalette.of(ctx);
           final media = MediaQuery.of(ctx);
           final isCompact = media.size.width < 365;
           final rawPayload = payloadCtrl.text.trim();
@@ -167,15 +168,11 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
               ),
               child: Container(
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFF1B1C28), Color(0xFF101118)],
-                  ),
+                  color: p.surface,
                   borderRadius:
                       const BorderRadius.vertical(top: Radius.circular(28)),
                   border: Border(
-                    top: BorderSide(color: Colors.white.withOpacity(0.14)),
+                    top: BorderSide(color: p.border),
                   ),
                 ),
                 child: SafeArea(
@@ -197,7 +194,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                             width: 38,
                             height: 4,
                             decoration: BoxDecoration(
-                              color: Colors.white24,
+                              color: p.borderStrong,
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -217,8 +214,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                                         : 'Add Static QRIS',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AstralithColors.pureWhite,
+                                    style: TextStyle(
+                                      color: p.ink,
                                       fontSize: 18,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -230,8 +227,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                                         : 'Paste static QRIS string for dynamic invoices.',
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AstralithColors.mutedDarkText,
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
                                       fontSize: 12,
                                     ),
                                   ),
@@ -240,7 +237,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                             ),
                             const SizedBox(width: 8),
                             Material(
-                              color: Colors.white.withOpacity(0.08),
+                              color: p.surfaceElevated,
                               shape: const CircleBorder(),
                               child: InkWell(
                                 customBorder: const CircleBorder(),
@@ -248,14 +245,14 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                                   AstralithHaptics.light();
                                   Navigator.of(ctx).pop();
                                 },
-                                child: const SizedBox(
+                                child: SizedBox(
                                   width: 34,
                                   height: 34,
                                   child: Center(
                                     child: AstralithIcon(
                                       AwesomeIcon.closeCircle,
                                       size: 18,
-                                      color: AstralithColors.mutedDarkText,
+                                      color: p.inkSecondary,
                                     ),
                                   ),
                                 ),
@@ -275,8 +272,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                                     : 'QRIS Payload String (000201...)',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AstralithColors.mutedDarkText,
+                                style: TextStyle(
+                                  color: p.inkSecondary,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -284,7 +281,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                             ),
                             if (rawPayload.isNotEmpty) ...[
                               Material(
-                                color: Colors.white.withOpacity(0.07),
+                                color: p.surfaceElevated,
                                 borderRadius: BorderRadius.circular(12),
                                 child: InkWell(
                                   borderRadius: BorderRadius.circular(12),
@@ -301,8 +298,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                                     ),
                                     child: Text(
                                       isId ? 'Hapus' : 'Clear',
-                                      style: const TextStyle(
-                                        color: AstralithColors.mutedDarkText,
+                                      style: TextStyle(
+                                        color: p.inkSecondary,
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -383,18 +380,16 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                             }
                             setSheetState(() {});
                           },
-                          style: const TextStyle(
-                            color: AstralithColors.pureWhite,
+                          style: TextStyle(
+                            color: p.ink,
                             fontSize: 12.5,
                             height: 1.4,
                           ),
                           decoration: InputDecoration(
                             hintText: '00020101021126...',
-                            hintStyle: TextStyle(
-                              color: Colors.white.withOpacity(0.28),
-                            ),
+                            hintStyle: TextStyle(color: p.inkTertiary),
                             filled: true,
-                            fillColor: Colors.white.withOpacity(0.06),
+                            fillColor: p.surfaceElevated,
                             contentPadding: const EdgeInsets.all(13),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
@@ -402,7 +397,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                                 color: isValidLive
                                     ? AstralithColors.vibrantGreen
                                         .withOpacity(0.55)
-                                    : Colors.white.withOpacity(0.09),
+                                    : p.border,
                               ),
                             ),
                             focusedBorder: OutlineInputBorder(
@@ -410,7 +405,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                               borderSide: BorderSide(
                                 color: isValidLive
                                     ? AstralithColors.vibrantGreen
-                                    : AstralithColors.solarYellow,
+                                    : AstralithColors.solarYellowDeep,
                                 width: 1.3,
                               ),
                             ),
@@ -436,10 +431,10 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                             ),
                             child: Row(
                               children: [
-                                const AstralithIcon(
+                                AstralithIcon(
                                   AwesomeIcon.tickCircle,
                                   size: 16,
-                                  color: AstralithColors.vibrantGreen,
+                                  color: p.positiveGreen,
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
@@ -447,8 +442,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                                     '${detectedInfo.merchantName} · ${detectedInfo.city}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AstralithColors.vibrantGreen,
+                                    style: TextStyle(
+                                      color: p.positiveGreen,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -472,7 +467,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                                 ? 'Tip: Salin teks QRIS statis dari GoPay Merchant, DANA Bisnis, atau m-Banking lalu ketuk Tempel.'
                                 : 'Tip: Copy your static EMVCo QRIS text from your merchant app and tap Paste.',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.45),
+                              color: p.inkSecondary,
                               fontSize: 11.5,
                               height: 1.35,
                             ),
@@ -483,8 +478,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                         // Optional Custom Label Field
                         Text(
                           isId ? 'Nama / Label QRIS' : 'QRIS Profile Label',
-                          style: const TextStyle(
-                            color: AstralithColors.mutedDarkText,
+                          style: TextStyle(
+                            color: p.inkSecondary,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -492,8 +487,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                         const SizedBox(height: 6),
                         TextField(
                           controller: labelCtrl,
-                          style: const TextStyle(
-                            color: AstralithColors.pureWhite,
+                          style: TextStyle(
+                            color: p.ink,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
@@ -501,18 +496,20 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                             hintText: isId
                                 ? 'Mis. QRIS Freelance / Toko Saya'
                                 : 'e.g. Freelance QRIS / My Shop',
-                            hintStyle: TextStyle(
-                              color: Colors.white.withOpacity(0.32),
-                            ),
+                            hintStyle: TextStyle(color: p.inkTertiary),
                             filled: true,
-                            fillColor: Colors.white.withOpacity(0.06),
+                            fillColor: p.surfaceElevated,
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 13,
                             ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide.none,
+                              borderSide: BorderSide(color: p.border),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide(color: p.border),
                             ),
                           ),
                         ),
@@ -583,7 +580,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                                 ? 'Coba pakai contoh QRIS demo'
                                 : 'Try with a sample demo QRIS',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.55),
+                              color: p.inkSecondary,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -623,235 +620,248 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Container(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF1A1B26), Color(0xFF101118)],
+        builder: (ctx, setSheetState) {
+          final p = AstralithPalette.of(ctx);
+          return Container(
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(28)),
+              border: Border(top: BorderSide(color: p.border)),
             ),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border(
-              top: BorderSide(color: Colors.white.withOpacity(0.12)),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              12,
+              20,
+              MediaQuery.of(ctx).viewInsets.bottom + 24,
             ),
-          ),
-          padding: EdgeInsets.fromLTRB(
-            20,
-            12,
-            20,
-            MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.white24,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    isId ? 'Tambah Kartu Member / Loyalty' : 'Add Loyalty Card',
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 7,
-                    runSpacing: 7,
-                    children: presets.map((p) {
-                      return GestureDetector(
-                        onTap: () {
-                          AstralithHaptics.light();
-                          setSheetState(() {
-                            nameCtrl.text = p.name;
-                            selectedAccent = p.color;
-                            selectedFormat = p.fmt;
-                          });
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: p.color.withOpacity(0.18),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: p.color.withOpacity(0.45),
-                            ),
-                          ),
-                          child: Text(
-                            p.name,
-                            style: const TextStyle(
-                              color: AstralithColors.pureWhite,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 38,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: p.borderStrong,
+                          borderRadius: BorderRadius.circular(2),
                         ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: nameCtrl,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: isId ? 'Nama Kartu / Merchant' : 'Card Name',
-                      hintStyle: const TextStyle(
-                        color: AstralithColors.mutedDarkText,
-                      ),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.06),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: codeCtrl,
-                    style: AstralithTheme.numericStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AstralithColors.solarYellow,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: isId
-                          ? 'Nomor Member / Isi Barcode'
-                          : 'Member Number / Barcode Value',
-                      hintStyle: const TextStyle(
-                        color: AstralithColors.mutedDarkText,
-                      ),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.06),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
+                    const SizedBox(height: 16),
+                    Text(
+                      isId
+                          ? 'Tambah Kartu Member / Loyalty'
+                          : 'Add Loyalty Card',
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      for (final fmt in const [
-                        ('qr', 'QR Code'),
-                        ('code128', 'Code 128'),
-                        ('ean13', 'EAN-13'),
-                      ])
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 3),
-                            child: GestureDetector(
-                              onTap: () =>
-                                  setSheetState(() => selectedFormat = fmt.$1),
-                              child: Container(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 9),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: selectedFormat == fmt.$1
-                                      ? AstralithColors.solarYellow
-                                      : Colors.white.withOpacity(0.06),
-                                  borderRadius: BorderRadius.circular(12),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 7,
+                      children: presets.map((preset) {
+                        return GestureDetector(
+                          onTap: () {
+                            AstralithHaptics.light();
+                            setSheetState(() {
+                              nameCtrl.text = preset.name;
+                              selectedAccent = preset.color;
+                              selectedFormat = preset.fmt;
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: preset.color.withOpacity(0.16),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: preset.color.withOpacity(0.45),
+                              ),
+                            ),
+                            child: Text(
+                              preset.name,
+                              style: TextStyle(
+                                color: p.ink,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: nameCtrl,
+                      style: TextStyle(
+                        color: p.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: isId ? 'Nama Kartu / Merchant' : 'Card Name',
+                        hintStyle: TextStyle(color: p.inkTertiary),
+                        filled: true,
+                        fillColor: p.surfaceElevated,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: p.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: p.border),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: codeCtrl,
+                      style: AstralithTheme.numericStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: p.ink,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: isId
+                            ? 'Nomor Member / Isi Barcode'
+                            : 'Member Number / Barcode Value',
+                        hintStyle: TextStyle(color: p.inkTertiary),
+                        filled: true,
+                        fillColor: p.surfaceElevated,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: p.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: p.border),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        for (final fmt in const [
+                          ('qr', 'QR Code'),
+                          ('code128', 'Code 128'),
+                          ('ean13', 'EAN-13'),
+                        ])
+                          Expanded(
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 3),
+                              child: GestureDetector(
+                                onTap: () => setSheetState(
+                                  () => selectedFormat = fmt.$1,
                                 ),
-                                child: Text(
-                                  fmt.$2,
-                                  style: TextStyle(
+                                child: Container(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 9),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
                                     color: selectedFormat == fmt.$1
-                                        ? AstralithColors.obsidianBg
-                                        : AstralithColors.pureWhite,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
+                                        ? p.pillActiveBg
+                                        : p.surfaceElevated,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: selectedFormat == fmt.$1
+                                          ? Colors.transparent
+                                          : p.border,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    fmt.$2,
+                                    style: TextStyle(
+                                      color: selectedFormat == fmt.$1
+                                          ? p.pillActiveInk
+                                          : p.ink,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: noteCtrl,
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: 13,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: isId
+                            ? 'Catatan opsional (mis. Gold Tier)'
+                            : 'Optional note (e.g. Gold Tier)',
+                        hintStyle: TextStyle(color: p.inkTertiary),
+                        filled: true,
+                        fillColor: p.surfaceElevated,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: p.border),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: noteCtrl,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 13,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: isId
-                          ? 'Catatan opsional (mis. Gold Tier)'
-                          : 'Optional note (e.g. Gold Tier)',
-                      hintStyle: const TextStyle(
-                        color: AstralithColors.mutedDarkText,
-                      ),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.06),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: p.border),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () async {
-                      final name = nameCtrl.text.trim();
-                      final code = codeCtrl.text.trim();
-                      if (name.isEmpty || code.isEmpty) return;
-                      final card = VaultLoyaltyCard(
-                        id: 'loy_${DateTime.now().millisecondsSinceEpoch}',
-                        name: name,
-                        memberCode: code,
-                        format: selectedFormat,
-                        accentColorValue: selectedAccent.value,
-                        note: noteCtrl.text.trim(),
-                      );
-                      final updated = [card, ..._loyaltyCards];
-                      await QrVaultService.instance.saveLoyaltyCards(updated);
-                      if (!mounted) return;
-                      setState(() => _loyaltyCards = updated);
-                      AstralithHaptics.success();
-                      if (ctx.mounted) Navigator.of(ctx).pop();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AstralithColors.solarYellow,
-                      foregroundColor: AstralithColors.obsidianBg,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () async {
+                        final name = nameCtrl.text.trim();
+                        final code = codeCtrl.text.trim();
+                        if (name.isEmpty || code.isEmpty) return;
+                        final card = VaultLoyaltyCard(
+                          id: 'loy_${DateTime.now().millisecondsSinceEpoch}',
+                          name: name,
+                          memberCode: code,
+                          format: selectedFormat,
+                          accentColorValue: selectedAccent.value,
+                          note: noteCtrl.text.trim(),
+                        );
+                        final updated = [card, ..._loyaltyCards];
+                        await QrVaultService.instance.saveLoyaltyCards(updated);
+                        if (!mounted) return;
+                        setState(() => _loyaltyCards = updated);
+                        AstralithHaptics.success();
+                        if (ctx.mounted) Navigator.of(ctx).pop();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AstralithColors.solarYellow,
+                        foregroundColor: AstralithColors.obsidianBg,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      child: Text(
+                        isId ? 'Simpan Kartu Member' : 'Save Loyalty Card',
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
-                    child: Text(
-                      isId ? 'Simpan Kartu Member' : 'Save Loyalty Card',
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
     nameCtrl.dispose();
@@ -877,157 +887,165 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF1A1B26), Color(0xFF0E0F15)],
+      builder: (ctx) {
+        final p = AstralithPalette.of(ctx);
+        return Container(
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border(
+              top: BorderSide(
+                color: p.isDark ? accent.withOpacity(0.55) : p.border,
+              ),
+            ),
           ),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border(top: BorderSide(color: accent.withOpacity(0.55))),
-        ),
-        padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(2),
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: p.borderStrong,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                card.name,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AstralithColors.pureWhite,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              if (card.note.isNotEmpty) ...[
-                const SizedBox(height: 3),
+                const SizedBox(height: 16),
                 Text(
-                  card.note,
+                  card.name,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AstralithColors.mutedDarkText,
-                    fontSize: 12.5,
+                  style: TextStyle(
+                    color: p.ink,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-              ],
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: Column(
-                  children: [
-                    BarcodeWidget(
-                      barcode: _barcodeForFormat(card.format, card.memberCode),
-                      data: card.memberCode,
-                      width: card.format == 'qr' ? 200 : double.infinity,
-                      height: card.format == 'qr' ? 200 : 96,
-                      drawText: card.format != 'qr',
-                      errorBuilder: (context, error) => Center(
-                        child: Text(
-                          card.memberCode,
-                          style: const TextStyle(
-                            color: Colors.black87,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      style: const TextStyle(
-                        color: Colors.black87,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                    if (card.format == 'qr') ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        card.memberCode,
-                        style: const TextStyle(
-                          color: Colors.black87,
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: card.memberCode));
-                        AstralithHaptics.light();
-                        Navigator.of(ctx).pop();
-                      },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AstralithColors.pureWhite,
-                        side: BorderSide(color: Colors.white.withOpacity(0.18)),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: Text(isId ? 'Salin Kode' : 'Copy Code'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        final updated = _loyaltyCards
-                            .where((e) => e.id != card.id)
-                            .toList();
-                        await QrVaultService.instance.saveLoyaltyCards(updated);
-                        if (!mounted) return;
-                        setState(() => _loyaltyCards = updated);
-                        if (ctx.mounted) Navigator.of(ctx).pop();
-                      },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AstralithColors.novaCoral,
-                        side: BorderSide(
-                          color: AstralithColors.novaCoral.withOpacity(0.45),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: Text(isId ? 'Hapus' : 'Delete'),
+                if (card.note.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    card.note,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: p.inkSecondary,
+                      fontSize: 12.5,
                     ),
                   ),
                 ],
-              ),
-            ],
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: p.border),
+                  ),
+                  child: Column(
+                    children: [
+                      BarcodeWidget(
+                        barcode: _barcodeForFormat(card.format, card.memberCode),
+                        data: card.memberCode,
+                        width: card.format == 'qr' ? 200 : double.infinity,
+                        height: card.format == 'qr' ? 200 : 96,
+                        drawText: card.format != 'qr',
+                        errorBuilder: (context, error) => Center(
+                          child: Text(
+                            card.memberCode,
+                            style: const TextStyle(
+                              color: Colors.black87,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        style: const TextStyle(
+                          color: Colors.black87,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      if (card.format == 'qr') ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          card.memberCode,
+                          style: const TextStyle(
+                            color: Colors.black87,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () {
+                          Clipboard.setData(
+                            ClipboardData(text: card.memberCode),
+                          );
+                          AstralithHaptics.light();
+                          Navigator.of(ctx).pop();
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: p.ink,
+                          side: BorderSide(color: p.borderStrong),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(isId ? 'Salin Kode' : 'Copy Code'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () async {
+                          final updated = _loyaltyCards
+                              .where((e) => e.id != card.id)
+                              .toList();
+                          await QrVaultService.instance
+                              .saveLoyaltyCards(updated);
+                          if (!mounted) return;
+                          setState(() => _loyaltyCards = updated);
+                          if (ctx.mounted) Navigator.of(ctx).pop();
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AstralithColors.novaCoral,
+                          side: BorderSide(
+                            color: AstralithColors.novaCoral.withOpacity(0.45),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(isId ? 'Hapus' : 'Delete'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final appState = ref.watch(astralithProvider).valueOrNull;
     final isId = appState?.user.languageCode == 'id';
     final activeQris = _activeQris;
@@ -1041,18 +1059,19 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
         : '';
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: p.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: AstralithColors.obsidianBg,
+        backgroundColor: p.bg,
         body: Stack(
           children: [
-            const Positioned.fill(
-              child: AmbientAuroraBackdrop(
-                primaryGlow: AstralithColors.mintEmerald,
-                secondaryGlow: AstralithColors.solarYellow,
-                intensity: 0.11,
+            if (p.isDark)
+              const Positioned.fill(
+                child: AmbientAuroraBackdrop(
+                  primaryGlow: AstralithColors.mintEmerald,
+                  secondaryGlow: AstralithColors.solarYellow,
+                  intensity: 0.08,
+                ),
               ),
-            ),
             SafeArea(
               child: Column(
                 children: [
@@ -1062,7 +1081,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                     child: Row(
                       children: [
                         Material(
-                          color: const Color(0xFF1A1B24),
+                          color: p.surface,
                           shape: const CircleBorder(),
                           child: InkWell(
                             customBorder: const CircleBorder(),
@@ -1070,14 +1089,18 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                               AstralithHaptics.light();
                               Navigator.of(context).pop();
                             },
-                            child: const SizedBox(
+                            child: Container(
                               width: 38,
                               height: 38,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: p.border),
+                              ),
                               child: Center(
                                 child: AstralithIcon(
                                   AwesomeIcon.arrowLeft,
                                   size: 18,
-                                  color: AstralithColors.pureWhite,
+                                  color: p.ink,
                                 ),
                               ),
                             ),
@@ -1088,12 +1111,12 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'QR & Barcode Vault',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: AstralithColors.pureWhite,
+                                  color: p.ink,
                                   fontSize: 18,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -1104,8 +1127,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                                     : 'Dynamic QRIS Billing & Encrypted Loyalty Vault',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AstralithColors.mutedDarkText,
+                                style: TextStyle(
+                                  color: p.inkSecondary,
                                   fontSize: 11.5,
                                 ),
                               ),
@@ -1113,7 +1136,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                           ),
                         ),
                         Material(
-                          color: AstralithColors.solarYellow,
+                          color: p.pillActiveBg,
                           borderRadius: BorderRadius.circular(20),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(20),
@@ -1127,8 +1150,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                               ),
                               child: Text(
                                 isId ? '+ Tambah' : '+ Add',
-                                style: const TextStyle(
-                                  color: AstralithColors.obsidianBg,
+                                style: TextStyle(
+                                  color: p.pillActiveInk,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -1144,6 +1167,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: SmoothSegmentedControl(
+                      isLightSurface: !p.isDark,
                       labels: [
                         isId ? 'QRIS Dinamis' : 'Dynamic QRIS',
                         isId ? 'Kartu Member' : 'Loyalty Cards',
@@ -1188,6 +1212,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
     required int amountIdr,
     required String dynamicPayload,
   }) {
+    final p = AstralithPalette.of(context);
     if (activeQris == null) {
       return Center(
         child: Padding(
@@ -1199,14 +1224,14 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                 width: 68,
                 height: 68,
                 decoration: BoxDecoration(
-                  color: AstralithColors.solarYellow.withOpacity(0.14),
+                  color: AstralithColors.solarYellow.withOpacity(0.16),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
                 child: const AstralithIcon(
                   AwesomeIcon.receipt,
                   size: 30,
-                  color: AstralithColors.solarYellow,
+                  color: AstralithColors.solarYellowDeep,
                 ),
               ),
               const SizedBox(height: 16),
@@ -1215,8 +1240,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                     ? 'Ubah QRIS Statis Jadi Dinamis'
                     : 'Static-to-Dynamic QRIS Converter',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AstralithColors.pureWhite,
+                style: TextStyle(
+                  color: p.ink,
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                 ),
@@ -1227,8 +1252,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                     ? 'Simpan QRIS statismu sekali, lalu ketik nominal tagihan klien — Astralith otomatis membentuk QRIS Dinamis valid ber-CRC16 siap dibayar.'
                     : 'Save your static QRIS once, enter any invoice amount, and generate a valid CRC-16 dynamic QRIS instantly.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AstralithColors.mutedDarkText,
+                style: TextStyle(
+                  color: p.inkSecondary,
                   fontSize: 13,
                   height: 1.45,
                 ),
@@ -1237,8 +1262,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
               ElevatedButton(
                 onPressed: () => _openAddQrisSheet(isId),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AstralithColors.solarYellow,
-                  foregroundColor: AstralithColors.obsidianBg,
+                  backgroundColor: p.pillActiveBg,
+                  foregroundColor: p.pillActiveInk,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 22,
                     vertical: 13,
@@ -1286,25 +1311,24 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                 itemCount: _qrisProfiles.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
                 itemBuilder: (_, idx) {
-                  final p = _qrisProfiles[idx];
-                  final selected = p.id == activeQris.id;
+                  final prof = _qrisProfiles[idx];
+                  final selected = prof.id == activeQris.id;
                   return GestureDetector(
-                    onTap: () => setState(() => _selectedQrisId = p.id),
+                    onTap: () => setState(() => _selectedQrisId = prof.id),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: selected
-                            ? AstralithColors.solarYellow
-                            : const Color(0xFF1A1B24),
+                        color: selected ? p.pillActiveBg : p.surface,
                         borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: selected ? Colors.transparent : p.border,
+                        ),
                       ),
                       child: Text(
-                        p.label,
+                        prof.label,
                         style: TextStyle(
-                          color: selected
-                              ? AstralithColors.obsidianBg
-                              : AstralithColors.pureWhite,
+                          color: selected ? p.pillActiveInk : p.ink,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
@@ -1321,17 +1345,18 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFF161722),
+              color: p.surface,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white.withOpacity(0.08)),
+              border: Border.all(color: p.border),
+              boxShadow: p.cardShadow,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   isId ? 'Nominal Tagihan Dinamis (Rp)' : 'Invoice Amount (IDR)',
-                  style: const TextStyle(
-                    color: AstralithColors.mutedDarkText,
+                  style: TextStyle(
+                    color: p.inkSecondary,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1347,22 +1372,26 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                   style: AstralithTheme.numericStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
-                    color: AstralithColors.solarYellow,
+                    color: p.ink,
                   ),
                   decoration: InputDecoration(
                     prefixText: 'Rp ',
-                    prefixStyle: const TextStyle(
-                      color: AstralithColors.mutedDarkText,
+                    prefixStyle: TextStyle(
+                      color: p.inkSecondary,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                     ),
                     hintText: '0',
-                    hintStyle: const TextStyle(color: Colors.white24),
+                    hintStyle: TextStyle(color: p.inkTertiary),
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.05),
+                    fillColor: p.surfaceElevated,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
+                      borderSide: BorderSide(color: p.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: p.border),
                     ),
                   ),
                 ),
@@ -1370,24 +1399,28 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                 TextField(
                   controller: _invoiceNoteCtrl,
                   onChanged: (_) => setState(() {}),
-                  style: const TextStyle(
-                    color: AstralithColors.pureWhite,
+                  style: TextStyle(
+                    color: p.ink,
                     fontSize: 13,
                   ),
                   decoration: InputDecoration(
                     hintText: isId
                         ? 'Keterangan tagihan (opsional, mis. Invoice Desain)'
                         : 'Invoice note (optional)',
-                    hintStyle: const TextStyle(
-                      color: AstralithColors.mutedDarkText,
+                    hintStyle: TextStyle(
+                      color: p.inkTertiary,
                       fontSize: 12.5,
                     ),
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.04),
+                    fillColor: p.surfaceElevated,
                     isDense: true,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
+                      borderSide: BorderSide(color: p.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: p.border),
                     ),
                   ),
                 ),
@@ -1567,7 +1600,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
               Tooltip(
                 message: isId ? 'Salin Payload QRIS' : 'Copy QRIS Payload',
                 child: Material(
-                  color: const Color(0xFF1A1B26),
+                  color: p.surface,
                   borderRadius: BorderRadius.circular(16),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(16),
@@ -1591,15 +1624,13 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                       height: 48,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.14),
-                        ),
+                        border: Border.all(color: p.border),
                       ),
                       alignment: Alignment.center,
-                      child: const AstralithIcon(
+                      child: AstralithIcon(
                         AwesomeIcon.note,
                         size: 18,
-                        color: AstralithColors.pureWhite,
+                        color: p.ink,
                       ),
                     ),
                   ),
@@ -1656,6 +1687,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
   }
 
   Widget _buildLoyaltyTab({required bool isId}) {
+    final p = AstralithPalette.of(context);
     if (_loyaltyCards.isEmpty) {
       return Center(
         child: Padding(
@@ -1680,8 +1712,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
               const SizedBox(height: 16),
               Text(
                 isId ? 'Vault Kartu Member & Loyalty' : 'Loyalty Card Vault',
-                style: const TextStyle(
-                  color: AstralithColors.pureWhite,
+                style: TextStyle(
+                  color: p.ink,
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                 ),
@@ -1692,8 +1724,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                     ? 'Simpan barcode & QR kartu Starbucks, Alfagift, Indomaret Poinku, Shell Go+, atau kartu gym agar siap scan di kasir dalam 1 ketukan.'
                     : 'Store your Starbucks, supermarket, fuel, and gym membership barcodes & QR codes for instant checkout scanning.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AstralithColors.mutedDarkText,
+                style: TextStyle(
+                  color: p.inkSecondary,
                   fontSize: 13,
                   height: 1.45,
                 ),
@@ -1702,8 +1734,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
               ElevatedButton(
                 onPressed: () => _openAddLoyaltySheet(isId),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AstralithColors.solarYellow,
-                  foregroundColor: AstralithColors.obsidianBg,
+                  backgroundColor: p.pillActiveBg,
+                  foregroundColor: p.pillActiveInk,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 22,
                     vertical: 13,
@@ -1732,7 +1764,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
         final card = _loyaltyCards[idx];
         final accent = Color(card.accentColorValue);
         return Material(
-          color: const Color(0xFF161722),
+          color: p.surface,
           borderRadius: BorderRadius.circular(22),
           child: InkWell(
             borderRadius: BorderRadius.circular(22),
@@ -1741,15 +1773,10 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    accent.withOpacity(0.18),
-                    const Color(0xFF141520),
-                  ],
+                border: Border.all(
+                  color: p.isDark ? accent.withOpacity(0.35) : p.border,
                 ),
-                border: Border.all(color: accent.withOpacity(0.35)),
+                boxShadow: p.cardShadow,
               ),
               child: Row(
                 children: [
@@ -1757,7 +1784,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: accent.withOpacity(0.22),
+                      color: accent.withOpacity(0.18),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     alignment: Alignment.center,
@@ -1776,8 +1803,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                           card.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AstralithColors.pureWhite,
+                          style: TextStyle(
+                            color: p.ink,
                             fontSize: 15.5,
                             fontWeight: FontWeight.w800,
                           ),
@@ -1787,8 +1814,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                           card.memberCode,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AstralithColors.mutedDarkText,
+                          style: TextStyle(
+                            color: p.inkSecondary,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -1802,13 +1829,13 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.08),
+                      color: p.surfaceElevated,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       card.format.toUpperCase(),
-                      style: const TextStyle(
-                        color: AstralithColors.pureWhite,
+                      style: TextStyle(
+                        color: p.ink,
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
                       ),

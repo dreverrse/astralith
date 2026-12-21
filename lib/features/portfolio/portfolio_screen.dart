@@ -245,15 +245,10 @@ class PortfolioScreen extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF21222E), Color(0xFF14141C)],
-                          ),
+                          color: p.surface,
                           borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: AstralithColors.solarYellow.withOpacity(0.28),
-                          ),
+                          border: Border.all(color: p.border),
+                          boxShadow: p.cardShadow,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -266,7 +261,7 @@ class PortfolioScreen extends ConsumerWidget {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AstralithColors.solarYellow
+                                    color: AstralithColors.solarYellowDeep
                                         .withOpacity(0.16),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
@@ -274,8 +269,10 @@ class PortfolioScreen extends ConsumerWidget {
                                     isId
                                         ? 'TOTAL KEKAYAAN BERSIH'
                                         : 'TOTAL NET WORTH',
-                                    style: const TextStyle(
-                                      color: AstralithColors.solarYellow,
+                                    style: TextStyle(
+                                      color: p.isDark
+                                          ? AstralithColors.solarYellow
+                                          : const Color(0xFF9A7200),
                                       fontSize: 10,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: 0.7,
@@ -293,7 +290,7 @@ class PortfolioScreen extends ConsumerWidget {
                                 style: AstralithTheme.numericStyle(
                                   fontSize: 30,
                                   fontWeight: FontWeight.w900,
-                                  color: AstralithColors.pureWhite,
+                                  color: p.ink,
                                 ),
                               ),
                             ),
@@ -313,7 +310,7 @@ class PortfolioScreen extends ConsumerWidget {
                                   child: _NetWorthPill(
                                     label: isId ? 'Tabungan' : 'Savings',
                                     value: fmt(savingsTotal),
-                                    color: AstralithColors.vibrantGreen,
+                                    color: p.positiveGreen,
                                   ),
                                 ),
                               ],
@@ -325,7 +322,7 @@ class PortfolioScreen extends ConsumerWidget {
                                   child: _NetWorthPill(
                                     label: isId ? 'Investasi' : 'Investments',
                                     value: fmt(portfolioDisplay),
-                                    color: AstralithColors.solarYellow,
+                                    color: AstralithColors.solarYellowDeep,
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -350,11 +347,10 @@ class PortfolioScreen extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1A1A22),
+                          color: p.surface,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.08),
-                          ),
+                          border: Border.all(color: p.border),
+                          boxShadow: p.cardShadow,
                         ),
                         child: Row(
                           children: [
@@ -366,8 +362,8 @@ class PortfolioScreen extends ConsumerWidget {
                                     isId
                                         ? 'Nilai Portofolio Live'
                                         : 'Live Portfolio Value',
-                                    style: const TextStyle(
-                                      color: AstralithColors.mutedDarkText,
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -381,7 +377,7 @@ class PortfolioScreen extends ConsumerWidget {
                                       style: AstralithTheme.numericStyle(
                                         fontSize: 20,
                                         fontWeight: FontWeight.w800,
-                                        color: AstralithColors.pureWhite,
+                                        color: p.ink,
                                       ),
                                     ),
                                   ),
@@ -396,7 +392,7 @@ class PortfolioScreen extends ConsumerWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: (portfolioPnlIdr >= 0
-                                          ? AstralithColors.vibrantGreen
+                                          ? p.positiveGreen
                                           : AstralithColors.novaCoral)
                                       .withOpacity(0.15),
                                   borderRadius: BorderRadius.circular(12),
@@ -410,7 +406,7 @@ class PortfolioScreen extends ConsumerWidget {
                                         fontSize: 13,
                                         fontWeight: FontWeight.w800,
                                         color: portfolioPnlIdr >= 0
-                                            ? AstralithColors.vibrantGreen
+                                            ? p.positiveGreen
                                             : AstralithColors.novaCoral,
                                       ),
                                     ),
@@ -422,7 +418,7 @@ class PortfolioScreen extends ConsumerWidget {
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w700,
                                         color: portfolioPnlIdr >= 0
-                                            ? AstralithColors.vibrantGreen
+                                            ? p.positiveGreen
                                             : AstralithColors.novaCoral,
                                       ),
                                     ),
@@ -439,8 +435,8 @@ class PortfolioScreen extends ConsumerWidget {
                         isId
                             ? 'ASET INVESTASI (${holdings.length})'
                             : 'HOLDINGS (${holdings.length})',
-                        style: const TextStyle(
-                          color: AstralithColors.mutedDarkText,
+                        style: TextStyle(
+                          color: p.inkSecondary,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.9,
@@ -452,26 +448,25 @@ class PortfolioScreen extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF181820),
+                            color: p.surface,
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: Colors.white.withOpacity(0.07),
-                            ),
+                            border: Border.all(color: p.border),
+                            boxShadow: p.cardShadow,
                           ),
                           child: Column(
                             children: [
                               const AstralithIcon(
                                 AwesomeIcon.sparkle,
                                 size: 32,
-                                color: AstralithColors.solarYellow,
+                                color: AstralithColors.solarYellowDeep,
                               ),
                               const SizedBox(height: 10),
                               Text(
                                 isId
                                     ? 'Belum ada aset investasi'
                                     : 'No investment holdings yet',
-                                style: const TextStyle(
-                                  color: AstralithColors.pureWhite,
+                                style: TextStyle(
+                                  color: p.ink,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -482,8 +477,8 @@ class PortfolioScreen extends ConsumerWidget {
                                     ? 'Catat Emas (gram), BTC/ETH, atau saham IDX (lot) & Global untuk pantau nilai + P&L live otomatis.'
                                     : 'Add Gold (g), BTC/ETH, or IDX/US stocks to track live value and P&L automatically.',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: AstralithColors.mutedDarkText,
+                                style: TextStyle(
+                                  color: p.inkSecondary,
                                   fontSize: 12.5,
                                 ),
                               ),
@@ -512,11 +507,10 @@ class PortfolioScreen extends ConsumerWidget {
                             margin: const EdgeInsets.only(bottom: 10),
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF1A1A22),
+                              color: p.surface,
                               borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: Colors.white.withOpacity(0.08),
-                              ),
+                              border: Border.all(color: p.border),
+                              boxShadow: p.cardShadow,
                             ),
                             child: Row(
                               children: [
@@ -555,8 +549,8 @@ class PortfolioScreen extends ConsumerWidget {
                                         h.name,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: AstralithColors.pureWhite,
+                                        style: TextStyle(
+                                          color: p.ink,
                                           fontSize: 14.5,
                                           fontWeight: FontWeight.w700,
                                         ),
@@ -564,8 +558,8 @@ class PortfolioScreen extends ConsumerWidget {
                                       const SizedBox(height: 2),
                                       Text(
                                         '$qtyStr ${h.unitLabel(isId: isId)}',
-                                        style: const TextStyle(
-                                          color: AstralithColors.mutedDarkText,
+                                        style: TextStyle(
+                                          color: p.inkSecondary,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -587,7 +581,7 @@ class PortfolioScreen extends ConsumerWidget {
                                           style: AstralithTheme.numericStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w800,
-                                            color: AstralithColors.pureWhite,
+                                            color: p.ink,
                                           ),
                                         ),
                                       ),
@@ -598,7 +592,7 @@ class PortfolioScreen extends ConsumerWidget {
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w800,
                                           color: isProfit
-                                              ? AstralithColors.vibrantGreen
+                                              ? p.positiveGreen
                                               : AstralithColors.novaCoral,
                                         ),
                                       ),
@@ -618,7 +612,7 @@ class PortfolioScreen extends ConsumerWidget {
                                     child: AstralithIcon(
                                       AwesomeIcon.trash,
                                       size: 16,
-                                      color: Colors.white.withOpacity(0.38),
+                                      color: p.inkTertiary,
                                     ),
                                   ),
                                 ),
@@ -651,12 +645,13 @@ class _NetWorthPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: p.surfaceElevated,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
+        border: Border.all(color: p.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -674,8 +669,8 @@ class _NetWorthPill extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 label,
-                style: const TextStyle(
-                  color: AstralithColors.mutedDarkText,
+                style: TextStyle(
+                  color: p.inkSecondary,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
@@ -690,7 +685,7 @@ class _NetWorthPill extends StatelessWidget {
             style: AstralithTheme.numericStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w800,
-              color: AstralithColors.pureWhite,
+              color: p.ink,
             ),
           ),
         ],
@@ -877,6 +872,7 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
     final maxH = (mq.size.height - bottomInset - mq.padding.top - 24)
         .clamp(280.0, mq.size.height * 0.88);
 
+    final p = AstralithPalette.of(context);
     return AnimatedPadding(
       duration: const Duration(milliseconds: 120),
       curve: Curves.easeOut,
@@ -886,11 +882,12 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: 520, maxHeight: maxH),
           child: Container(
-            decoration: const BoxDecoration(
-              color: Color(0xFF171720),
-              borderRadius: BorderRadius.vertical(
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(AstralithTheme.sheetRadius),
               ),
+              border: Border(top: BorderSide(color: p.borderStrong)),
             ),
             child: SafeArea(
               top: false,
@@ -905,7 +902,7 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: Colors.white24,
+                          color: p.borderStrong,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -913,8 +910,8 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
                     const SizedBox(height: 14),
                     Text(
                       isId ? 'Tambah Aset Portofolio' : 'Add Portfolio Asset',
-                      style: const TextStyle(
-                        color: AstralithColors.pureWhite,
+                      style: TextStyle(
+                        color: p.ink,
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                       ),
@@ -924,7 +921,7 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
                       spacing: 7,
                       runSpacing: 7,
                       children: List.generate(_presets.length, (i) {
-                        final p = _presets[i];
+                        final item = _presets[i];
                         final sel = i == _selectedIdx;
                         return GestureDetector(
                           onTap: () {
@@ -937,17 +934,13 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
                               vertical: 7,
                             ),
                             decoration: BoxDecoration(
-                              color: sel
-                                  ? AstralithColors.solarYellow
-                                  : Colors.white.withOpacity(0.07),
+                              color: sel ? p.pillActiveBg : p.surfaceElevated,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
-                              p.symbol,
+                              item.symbol,
                               style: TextStyle(
-                                color: sel
-                                    ? AstralithColors.obsidianBg
-                                    : AstralithColors.pureWhite,
+                                color: sel ? p.pillActiveInk : p.ink,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -960,8 +953,10 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
                     if (liveDisp != null)
                       Text(
                         '${isId ? 'Harga live saat ini' : 'Current live price'}: ${CurrencyFormatter.formatInline(liveDisp, currency: widget.displayCurrency, languageCode: widget.languageCode)}',
-                        style: const TextStyle(
-                          color: AstralithColors.solarYellow,
+                        style: TextStyle(
+                          color: p.isDark
+                              ? AstralithColors.solarYellow
+                              : const Color(0xFF9A7200),
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
@@ -971,15 +966,15 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
                       controller: _qtyCtrl,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      style: const TextStyle(color: AstralithColors.pureWhite),
+                      style: TextStyle(color: p.ink),
                       decoration: InputDecoration(
                         labelText: unitHint,
-                        labelStyle: const TextStyle(
-                          color: AstralithColors.mutedDarkText,
+                        labelStyle: TextStyle(
+                          color: p.inkSecondary,
                           fontSize: 13,
                         ),
                         filled: true,
-                        fillColor: const Color(0xFF111118),
+                        fillColor: p.surfaceElevated,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide.none,
@@ -991,17 +986,17 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
                       controller: _buyPriceCtrl,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      style: const TextStyle(color: AstralithColors.pureWhite),
+                      style: TextStyle(color: p.ink),
                       decoration: InputDecoration(
                         labelText: isId
                             ? 'Harga beli rata-rata per unit (${widget.displayCurrency}, opsional)'
                             : 'Avg buy price per unit (${widget.displayCurrency}, optional)',
-                        labelStyle: const TextStyle(
-                          color: AstralithColors.mutedDarkText,
+                        labelStyle: TextStyle(
+                          color: p.inkSecondary,
                           fontSize: 13,
                         ),
                         filled: true,
-                        fillColor: const Color(0xFF111118),
+                        fillColor: p.surfaceElevated,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide.none,
@@ -1012,8 +1007,8 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
                     ElevatedButton(
                       onPressed: _submit,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AstralithColors.solarYellow,
-                        foregroundColor: AstralithColors.obsidianBg,
+                        backgroundColor: p.pillActiveBg,
+                        foregroundColor: p.pillActiveInk,
                         padding: const EdgeInsets.symmetric(vertical: 15),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),

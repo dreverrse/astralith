@@ -235,6 +235,7 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final state = ref.watch(astralithProvider).valueOrNull;
     if (state == null) return const SizedBox.shrink();
     final s = state.strings;
@@ -252,16 +253,12 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
         ),
         child: Container(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF17171D), Color(0xFF0F0F13)],
-            ),
+            color: p.surface,
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(AstralithTheme.sheetRadius),
             ),
             border: Border(
-              top: BorderSide(color: Colors.white.withOpacity(0.14)),
+              top: BorderSide(color: p.border),
             ),
           ),
           child: SafeArea(
@@ -283,7 +280,7 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                             width: 40,
                             height: 4,
                             decoration: BoxDecoration(
-                              color: Colors.white24,
+                              color: p.borderStrong,
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -295,18 +292,18 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                 height: compact ? 38 : 42,
                                 decoration: BoxDecoration(
                                   color: AstralithColors.solarYellow
-                                      .withOpacity(0.16),
+                                      .withOpacity(0.18),
                                   borderRadius: BorderRadius.circular(14),
                                   border: Border.all(
-                                    color: AstralithColors.solarYellow
-                                        .withOpacity(0.28),
+                                    color: AstralithColors.solarYellowDeep
+                                        .withOpacity(0.30),
                                   ),
                                 ),
                                 alignment: Alignment.center,
                                 child: const AstralithIcon(
                                   AwesomeIcon.receipt,
                                   size: 20,
-                                  color: AstralithColors.solarYellow,
+                                  color: AstralithColors.solarYellowDeep,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -319,7 +316,7 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        color: AstralithColors.pureWhite,
+                                        color: p.ink,
                                         fontSize: compact ? 16.5 : 18,
                                         fontWeight: FontWeight.w800,
                                       ),
@@ -328,8 +325,8 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                       s.scanReceiptSubtitle,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: AstralithColors.mutedDarkText,
+                                      style: TextStyle(
+                                        color: p.inkSecondary,
                                         fontSize: 11.5,
                                       ),
                                     ),
@@ -338,7 +335,7 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                               ),
                               const SizedBox(width: 8),
                               Material(
-                                color: Colors.white.withOpacity(0.07),
+                                color: p.surfaceElevated,
                                 shape: const CircleBorder(),
                                 child: InkWell(
                                   customBorder: const CircleBorder(),
@@ -346,14 +343,14 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                     AstralithHaptics.light();
                                     Navigator.of(context).pop();
                                   },
-                                  child: const SizedBox(
+                                  child: SizedBox(
                                     width: 36,
                                     height: 36,
                                     child: Center(
                                       child: AstralithIcon(
                                         AwesomeIcon.closeCircle,
                                         size: 19,
-                                        color: AstralithColors.mutedDarkText,
+                                        color: p.inkSecondary,
                                       ),
                                     ),
                                   ),
@@ -365,7 +362,7 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                       ),
                     ),
 
-                    Divider(height: 1, color: Colors.white.withOpacity(0.07)),
+                    Divider(height: 1, color: p.divider),
 
                     Flexible(
                       child: SingleChildScrollView(
@@ -389,10 +386,9 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                         ? null
                                         : () => _scanFrom(ImageSource.camera),
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor:
-                                          AstralithColors.pureWhite,
-                                      foregroundColor:
-                                          AstralithColors.obsidianBg,
+                                      backgroundColor: p.pillActiveBg,
+                                      foregroundColor: p.pillActiveInk,
+                                      elevation: 0,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 10,
                                         vertical: 13,
@@ -406,10 +402,10 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const AstralithIcon(
+                                          AstralithIcon(
                                             AwesomeIcon.sparkle,
                                             size: 16,
-                                            color: AstralithColors.obsidianBg,
+                                            color: p.pillActiveInk,
                                           ),
                                           const SizedBox(width: 6),
                                           Text(
@@ -432,11 +428,8 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                         ? null
                                         : () => _scanFrom(ImageSource.gallery),
                                     style: OutlinedButton.styleFrom(
-                                      foregroundColor:
-                                          AstralithColors.pureWhite,
-                                      side: BorderSide(
-                                        color: Colors.white.withOpacity(0.18),
-                                      ),
+                                      foregroundColor: p.ink,
+                                      side: BorderSide(color: p.borderStrong),
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 10,
                                         vertical: 13,
@@ -450,10 +443,10 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const AstralithIcon(
+                                          AstralithIcon(
                                             AwesomeIcon.exportDoc,
                                             size: 16,
-                                            color: AstralithColors.pureWhite,
+                                            color: p.ink,
                                           ),
                                           const SizedBox(width: 6),
                                           Text(
@@ -483,8 +476,8 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                               Text(
                                 s.scanningReceipt,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: AstralithColors.mutedDarkText,
+                                style: TextStyle(
+                                  color: p.inkSecondary,
                                   fontSize: 13,
                                 ),
                               ),
@@ -496,17 +489,19 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                 padding: const EdgeInsets.all(11),
                                 decoration: BoxDecoration(
                                   color: AstralithColors.solarYellow
-                                      .withOpacity(0.12),
+                                      .withOpacity(0.14),
                                   borderRadius: BorderRadius.circular(14),
                                   border: Border.all(
-                                    color: AstralithColors.solarYellow
-                                        .withOpacity(0.32),
+                                    color: AstralithColors.solarYellowDeep
+                                        .withOpacity(0.35),
                                   ),
                                 ),
                                 child: Text(
                                   _hintMsg!,
-                                  style: const TextStyle(
-                                    color: AstralithColors.solarYellow,
+                                  style: TextStyle(
+                                    color: p.isDark
+                                        ? AstralithColors.solarYellow
+                                        : const Color(0xFF9A7200),
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -563,20 +558,18 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            const AstralithIcon(
+                                            AstralithIcon(
                                               AwesomeIcon.tickCircle,
                                               size: 13,
-                                              color:
-                                                  AstralithColors.vibrantGreen,
+                                              color: p.positiveGreen,
                                             ),
                                             const SizedBox(width: 5),
                                             Text(
                                               isId
                                                   ? '$_detectedItemCount item terdeteksi'
                                                   : '$_detectedItemCount items detected',
-                                              style: const TextStyle(
-                                                color: AstralithColors
-                                                    .vibrantGreen,
+                                              style: TextStyle(
+                                                color: p.positiveGreen,
                                                 fontSize: 11.5,
                                                 fontWeight: FontWeight.w700,
                                               ),
@@ -588,6 +581,7 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                   ),
                                 ),
                               _field(
+                                context: context,
                                 controller: _merchantCtrl,
                                 label: isId
                                     ? 'Nama Toko / Merchant'
@@ -595,6 +589,7 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                               ),
                               const SizedBox(height: 10),
                               _field(
+                                context: context,
                                 controller: _amountCtrl,
                                 label:
                                     '${isId ? 'Total' : 'Total Amount'} ($sym)',
@@ -612,8 +607,8 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                   isId
                                       ? 'Nominal lain yang terbaca (ketuk untuk pilih):'
                                       : 'Other detected amounts (tap to pick):',
-                                  style: const TextStyle(
-                                    color: AstralithColors.mutedDarkText,
+                                  style: TextStyle(
+                                    color: p.inkSecondary,
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -650,20 +645,17 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                           vertical: 6,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: Colors.white.withOpacity(0.07),
+                                          color: p.surfaceElevated,
                                           borderRadius:
                                               BorderRadius.circular(11),
-                                          border: Border.all(
-                                            color:
-                                                Colors.white.withOpacity(0.14),
-                                          ),
+                                          border: Border.all(color: p.border),
                                         ),
                                         child: Text(
                                           formatted,
                                           style: AstralithTheme.numericStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w700,
-                                            color: AstralithColors.pureWhite,
+                                            color: p.ink,
                                           ),
                                         ),
                                       ),
@@ -680,17 +672,17 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                         horizontal: 12,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: AstralithColors.glassFill,
+                                        color: p.surfaceElevated,
                                         borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(color: p.border),
                                       ),
                                       child: DropdownButtonHideUnderline(
                                         child: DropdownButton<String>(
                                           isExpanded: true,
                                           value: _category,
-                                          dropdownColor:
-                                              const Color(0xFF222228),
-                                          style: const TextStyle(
-                                            color: AstralithColors.pureWhite,
+                                          dropdownColor: p.surface,
+                                          style: TextStyle(
+                                            color: p.ink,
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -723,17 +715,17 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                         horizontal: 12,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: AstralithColors.glassFill,
+                                        color: p.surfaceElevated,
                                         borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(color: p.border),
                                       ),
                                       child: DropdownButtonHideUnderline(
                                         child: DropdownButton<String>(
                                           isExpanded: true,
                                           value: _selectedCardId,
-                                          dropdownColor:
-                                              const Color(0xFF222228),
-                                          style: const TextStyle(
-                                            color: AstralithColors.pureWhite,
+                                          dropdownColor: p.surface,
+                                          style: TextStyle(
+                                            color: p.ink,
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -790,6 +782,7 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                               ),
                               const SizedBox(height: 10),
                               _field(
+                                context: context,
                                 controller: _noteCtrl,
                                 label: isId
                                     ? 'Catatan (opsional)'
@@ -821,14 +814,15 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                     constraints:
                                         const BoxConstraints(maxHeight: 150),
                                     decoration: BoxDecoration(
-                                      color: Colors.black.withOpacity(0.35),
+                                      color: p.surfaceElevated,
                                       borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(color: p.border),
                                     ),
                                     child: SingleChildScrollView(
                                       child: Text(
                                         _rawOcrText,
-                                        style: const TextStyle(
-                                          color: AstralithColors.mutedDarkText,
+                                        style: TextStyle(
+                                          color: p.inkSecondary,
                                           fontSize: 11.5,
                                           fontFamily: 'monospace',
                                         ),
@@ -897,12 +891,8 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
                                         );
                                       },
                                       style: OutlinedButton.styleFrom(
-                                        foregroundColor:
-                                            AstralithColors.solarYellow,
-                                        side: BorderSide(
-                                          color: AstralithColors.solarYellow
-                                              .withOpacity(0.55),
-                                        ),
+                                        foregroundColor: p.ink,
+                                        side: BorderSide(color: p.borderStrong),
                                         padding: const EdgeInsets.symmetric(
                                           vertical: 15,
                                         ),
@@ -942,31 +932,37 @@ class _ReceiptScannerSheetState extends ConsumerState<ReceiptScannerSheet> {
   }
 
   Widget _field({
+    required BuildContext context,
     required TextEditingController controller,
     required String label,
     TextInputType? keyboardType,
     List<ThousandsSeparatorInputFormatter>? formatters,
   }) {
+    final p = AstralithPalette.of(context);
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
       inputFormatters: formatters,
-      style: const TextStyle(
-        color: AstralithColors.pureWhite,
+      style: TextStyle(
+        color: p.ink,
         fontSize: 14.5,
         fontWeight: FontWeight.w600,
       ),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(
-          color: AstralithColors.mutedDarkText,
+        labelStyle: TextStyle(
+          color: p.inkSecondary,
           fontSize: 13,
         ),
         filled: true,
-        fillColor: AstralithColors.glassFill,
+        fillColor: p.surfaceElevated,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: p.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: p.border),
         ),
       ),
     );

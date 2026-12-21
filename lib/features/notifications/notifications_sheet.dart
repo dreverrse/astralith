@@ -10,10 +10,12 @@ import '../../core/widgets/astralith_page_route.dart';
 import '../../data/models/debt_record.dart';
 import '../../data/models/transaction_record.dart';
 import '../../services/cosmic_rank_service.dart';
+import '../../services/daily_limit_service.dart';
 import '../../state/astralith_providers.dart';
 import '../debts/debts_screen.dart';
 import '../goals/savings_goals_screen.dart';
 import '../home/widgets/transaction_detail_sheet.dart';
+import '../insights/widgets/daily_limit_sheet.dart';
 import '../recurring/recurring_bills_screen.dart';
 import '../update/app_update_sheet.dart';
 
@@ -103,7 +105,16 @@ class NotificationsSheet extends ConsumerWidget {
           'streak_${now.year}_${now.month}_${now.day}',
         );
 
+    final dailyCfg = ref.watch(dailyLimitProvider);
+    final dailyStatus = DailyLimitStatus(
+      isActive: dailyCfg.isActive,
+      limitDisplay: dailyCfg.amountInCurrency(state.displayCurrency),
+      spentToday: state.todaySpending,
+    );
+    final showDailyAlert = dailyStatus.isWarning || dailyStatus.isExceeded;
+
     final hasAny = hasUpdate ||
+        showDailyAlert ||
         visibleAnnouncements.isNotEmpty ||
         visibleBudgetAlerts.isNotEmpty ||
         visibleBills.isNotEmpty ||
@@ -112,12 +123,14 @@ class NotificationsSheet extends ConsumerWidget {
         showStreakNudge ||
         visibleTxs.isNotEmpty;
 
+    final p = AstralithPalette.of(context);
     return Container(
-      decoration: const BoxDecoration(
-        color: AstralithColors.charcoalBg,
-        borderRadius: BorderRadius.vertical(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AstralithTheme.sheetRadius),
         ),
+        border: Border(top: BorderSide(color: p.borderStrong)),
       ),
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.82,
@@ -132,7 +145,7 @@ class NotificationsSheet extends ConsumerWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.white24,
+                color: p.borderStrong,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -144,7 +157,7 @@ class NotificationsSheet extends ConsumerWidget {
             children: [
               const AstralithIcon(
                 AwesomeIcon.notificationBing,
-                color: AstralithColors.solarYellow,
+                color: AstralithColors.solarYellowDeep,
                 size: 22,
               ),
               const SizedBox(width: 10),
@@ -156,8 +169,8 @@ class NotificationsSheet extends ConsumerWidget {
                         s.notifications,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AstralithColors.pureWhite,
+                        style: TextStyle(
+                          color: p.ink,
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
                         ),
@@ -297,8 +310,8 @@ class NotificationsSheet extends ConsumerWidget {
                                   children: [
                                     Text(
                                       '${s.updateAvailable} · v${updateRelease.version}',
-                                      style: const TextStyle(
-                                        color: AstralithColors.pureWhite,
+                                      style: TextStyle(
+                                        color: p.ink,
                                         fontSize: 14,
                                         fontWeight: FontWeight.w800,
                                       ),
@@ -306,8 +319,8 @@ class NotificationsSheet extends ConsumerWidget {
                                     const SizedBox(height: 2),
                                     Text(
                                       s.downloadAndInstall,
-                                      style: const TextStyle(
-                                        color: AstralithColors.vibrantGreen,
+                                      style: TextStyle(
+                                        color: p.positiveGreen,
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -315,15 +328,50 @@ class NotificationsSheet extends ConsumerWidget {
                                   ],
                                 ),
                               ),
-                              const AstralithIcon(
+                              AstralithIcon(
                                 AwesomeIcon.arrowRight,
                                 size: 18,
-                                color: AstralithColors.vibrantGreen,
+                                color: p.positiveGreen,
                               ),
                             ],
                           ),
                         ),
                       ),
+                    ],
+
+                    // 0.25 Live Daily Limit Warning / Exceeded Alert
+                    if (showDailyAlert) ...[
+                      _SectionLabel(
+                        title: isId ? 'Batas Harian' : 'Daily Limit',
+                      ),
+                      _NotificationTile(
+                        isUnread: true,
+                        icon: AwesomeIcon.warning,
+                        iconColor: dailyStatus.isExceeded
+                            ? AstralithColors.errorRed
+                            : AstralithColors.warningAmber,
+                        title: dailyStatus.isExceeded
+                            ? (isId
+                                ? 'Batas harian terlewati (${(dailyStatus.ratio * 100).round()}%)'
+                                : 'Daily limit exceeded (${(dailyStatus.ratio * 100).round()}%)')
+                            : (isId
+                                ? 'Mendekati batas harian (${(dailyStatus.ratio * 100).round()}%)'
+                                : 'Approaching daily limit (${(dailyStatus.ratio * 100).round()}%)'),
+                        subtitle:
+                            '${CurrencyFormatter.formatInline(dailyStatus.spentToday, currency: state.displayCurrency, languageCode: state.user.languageCode)} / ${CurrencyFormatter.formatInline(dailyStatus.limitDisplay, currency: state.displayCurrency, languageCode: state.user.languageCode)}',
+                        onTap: () {
+                          AstralithHaptics.light();
+                          final nav = Navigator.of(context);
+                          nav.pop();
+                          showModalBottomSheet<void>(
+                            context: nav.context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) => const DailyLimitSheet(),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 12),
                     ],
 
                     // 0.5 Developer Broadcast Announcements
@@ -668,9 +716,7 @@ class NotificationsSheet extends ConsumerWidget {
                               style: AstralithTheme.numericStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
-                                color: isIncome
-                                    ? AstralithColors.vibrantGreen
-                                    : AstralithColors.pureWhite,
+                                color: isIncome ? p.positiveGreen : p.ink,
                               ),
                             ),
                             onTap: () {
@@ -723,12 +769,13 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8, top: 2),
       child: Text(
         title,
-        style: const TextStyle(
-          color: AstralithColors.mutedDarkText,
+        style: TextStyle(
+          color: p.inkSecondary,
           fontSize: 12,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.4,
@@ -759,10 +806,11 @@ class _NotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: isUnread ? const Color(0xFF232329) : const Color(0xFF1A1A1F),
+        color: isUnread ? p.surfaceElevated : p.bg,
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
@@ -772,9 +820,7 @@ class _NotificationTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: isUnread
-                    ? Colors.white.withOpacity(0.14)
-                    : Colors.white.withOpacity(0.06),
+                color: isUnread ? p.borderStrong : p.border,
               ),
             ),
             child: Row(
@@ -800,7 +846,7 @@ class _NotificationTile extends StatelessWidget {
                           width: 9,
                           height: 9,
                           decoration: const BoxDecoration(
-                            color: AstralithColors.solarYellow,
+                            color: AstralithColors.solarYellowDeep,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -816,8 +862,8 @@ class _NotificationTile extends StatelessWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AstralithColors.pureWhite,
+                        style: TextStyle(
+                          color: p.ink,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
@@ -827,8 +873,8 @@ class _NotificationTile extends StatelessWidget {
                         subtitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AstralithColors.mutedDarkText,
+                        style: TextStyle(
+                          color: p.inkSecondary,
                           fontSize: 12,
                         ),
                       ),

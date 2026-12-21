@@ -53,8 +53,9 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
       _ => allOfType,
     };
 
+    final p = AstralithPalette.of(context);
     return Scaffold(
-      backgroundColor: AstralithColors.obsidianBg,
+      backgroundColor: p.bg,
       body: Stack(
         children: [
           const Positioned.fill(child: AmbientAuroraBackdrop()),
@@ -76,9 +77,9 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
                               AstralithHaptics.light();
                               Navigator.of(context).pop();
                             },
-                            icon: const AstralithIcon(
+                            icon: AstralithIcon(
                               AwesomeIcon.arrowLeft,
-                              color: AstralithColors.pureWhite,
+                              color: p.ink,
                               size: 22,
                             ),
                           ),
@@ -90,8 +91,8 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
                               child: Text(
                                 s.debtsAndLoans,
                                 maxLines: 1,
-                                style: const TextStyle(
-                                  color: AstralithColors.pureWhite,
+                                style: TextStyle(
+                                  color: p.ink,
                                   fontSize: 21,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.3,
@@ -101,7 +102,7 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
                           ),
                           const SizedBox(width: 8),
                           Material(
-                            color: AstralithColors.pureWhite,
+                            color: p.pillActiveBg,
                             borderRadius: BorderRadius.circular(22),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(22),
@@ -117,16 +118,16 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const AstralithIcon(
+                                    AstralithIcon(
                                       AwesomeIcon.addCircle,
                                       size: 16,
-                                      color: AstralithColors.obsidianBg,
+                                      color: p.pillActiveInk,
                                     ),
                                     const SizedBox(width: 5),
                                     Text(
                                       isId ? 'Catat' : 'Add',
-                                      style: const TextStyle(
-                                        color: AstralithColors.obsidianBg,
+                                      style: TextStyle(
+                                        color: p.pillActiveInk,
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w800,
                                       ),
@@ -277,15 +278,16 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
     DebtRecord debt,
   ) async {
     final isId = state.user.languageCode == 'id';
+    final p = AstralithPalette.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dlgCtx) => AlertDialog(
-        backgroundColor: const Color(0xFF1F1F25),
+        backgroundColor: p.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Text(
           isId ? 'Hapus Catatan?' : 'Delete Record?',
-          style: const TextStyle(
-            color: AstralithColors.pureWhite,
+          style: TextStyle(
+            color: p.ink,
             fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
@@ -294,8 +296,8 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
           isId
               ? 'Catatan ${debt.type == DebtType.payable ? 'utang' : 'piutang'} dengan ${debt.personName} akan dihapus permanen.'
               : 'This ${debt.type == DebtType.payable ? 'debt' : 'receivable'} record with ${debt.personName} will be deleted.',
-          style: const TextStyle(
-            color: AstralithColors.mutedDarkText,
+          style: TextStyle(
+            color: p.inkSecondary,
             fontSize: 13.5,
             height: 1.45,
           ),
@@ -305,7 +307,7 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
             onPressed: () => Navigator.of(dlgCtx).pop(false),
             child: Text(
               state.strings.cancel,
-              style: const TextStyle(color: AstralithColors.mutedDarkText),
+              style: TextStyle(color: p.inkSecondary),
             ),
           ),
           ElevatedButton(
@@ -349,147 +351,162 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => SafeArea(
-          top: false,
-          child: Container(
-            decoration: const BoxDecoration(
-              color: AstralithColors.charcoalBg,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(AstralithTheme.sheetRadius),
+        builder: (ctx, setModalState) {
+          final p = AstralithPalette.of(ctx);
+          return SafeArea(
+            top: false,
+            child: Container(
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AstralithTheme.sheetRadius),
+                ),
               ),
-            ),
-            padding: EdgeInsets.fromLTRB(
-              20,
-              14,
-              20,
-              MediaQuery.viewInsetsOf(ctx).bottom + 24,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.white24,
-                        borderRadius: BorderRadius.circular(2),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                14,
+                20,
+                MediaQuery.viewInsetsOf(ctx).bottom + 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: p.borderStrong,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    state.strings.addDebtRecord,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SmoothSegmentedControl(
-                    height: 40,
-                    labels: [state.strings.myDebts, state.strings.owedToMe],
-                    selectedIndex: type == DebtType.payable ? 0 : 1,
-                    onChanged: (i) => setModalState(
-                      () =>
-                          type = i == 0 ? DebtType.payable : DebtType.receivable,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _darkField(
-                    nameCtrl,
-                    isId ? 'Nama Orang / Pihak' : 'Person / Counterparty',
-                  ),
-                  const SizedBox(height: 10),
-                  _darkField(
-                    amtCtrl,
-                    '${isId ? 'Nominal' : 'Amount'} ($sym)',
-                    isNumeric: true,
-                  ),
-                  const SizedBox(height: 10),
-                  _darkField(
-                    noteCtrl,
-                    isId ? 'Keterangan (mis. Patungan makan)' : 'Note (optional)',
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: () async {
-                      final picked = await showDatePicker(
-                        context: ctx,
-                        initialDate:
-                            DateTime.now().add(const Duration(days: 14)),
-                        firstDate: DateTime.now(),
-                        lastDate: DateTime.now().add(const Duration(days: 3650)),
-                      );
-                      if (picked != null) setModalState(() => dueDate = picked);
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AstralithColors.pureWhite,
-                      side: BorderSide(color: Colors.white.withOpacity(0.16)),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 13,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                    const SizedBox(height: 16),
+                    Text(
+                      state.strings.addDebtRecord,
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
+                    const SizedBox(height: 12),
+                    SmoothSegmentedControl(
+                      height: 40,
+                      isLightSurface: !p.isDark,
+                      labels: [state.strings.myDebts, state.strings.owedToMe],
+                      selectedIndex: type == DebtType.payable ? 0 : 1,
+                      onChanged: (i) => setModalState(
+                        () => type =
+                            i == 0 ? DebtType.payable : DebtType.receivable,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _darkField(
+                      ctx,
+                      nameCtrl,
+                      isId ? 'Nama Orang / Pihak' : 'Person / Counterparty',
+                    ),
+                    const SizedBox(height: 10),
+                    _darkField(
+                      ctx,
+                      amtCtrl,
+                      '${isId ? 'Nominal' : 'Amount'} ($sym)',
+                      isNumeric: true,
+                    ),
+                    const SizedBox(height: 10),
+                    _darkField(
+                      ctx,
+                      noteCtrl,
+                      isId
+                          ? 'Keterangan (mis. Patungan makan)'
+                          : 'Note (optional)',
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: ctx,
+                          initialDate:
+                              DateTime.now().add(const Duration(days: 14)),
+                          firstDate: DateTime.now(),
+                          lastDate:
+                              DateTime.now().add(const Duration(days: 3650)),
+                        );
+                        if (picked != null) {
+                          setModalState(() => dueDate = picked);
+                        }
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: p.ink,
+                        side: BorderSide(color: p.borderStrong),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 13,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          dueDate == null
+                              ? (isId
+                                  ? 'Tanggal Jatuh Tempo (opsional)'
+                                  : 'Due Date (optional)')
+                              : '${isId ? 'Jatuh Tempo:' : 'Due:'} ${DateFormat('dd MMM yyyy').format(dueDate!)}',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () async {
+                        final amt = ThousandsSeparatorInputFormatter.parse(
+                              amtCtrl.text,
+                            ) ??
+                            0;
+                        if (nameCtrl.text.trim().isEmpty || amt <= 0) {
+                          AstralithHaptics.error();
+                          return;
+                        }
+                        await ref
+                            .read(astralithProvider.notifier)
+                            .addDebtRecord(
+                              personName: nameCtrl.text.trim(),
+                              type: type,
+                              totalAmountDisplayCurrency: amt,
+                              dueDate: dueDate,
+                              note: noteCtrl.text.trim(),
+                            );
+                        AstralithHaptics.success();
+                        if (ctx.mounted) Navigator.of(ctx).pop();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: type == DebtType.payable
+                            ? AstralithColors.novaCoral
+                            : AstralithColors.vibrantGreen,
+                        foregroundColor: type == DebtType.payable
+                            ? AstralithColors.pureWhite
+                            : AstralithColors.obsidianBg,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
                       child: Text(
-                        dueDate == null
-                            ? (isId
-                                ? 'Tanggal Jatuh Tempo (opsional)'
-                                : 'Due Date (optional)')
-                            : '${isId ? 'Jatuh Tempo:' : 'Due:'} ${DateFormat('dd MMM yyyy').format(dueDate!)}',
+                        isId ? 'Simpan Catatan' : 'Save Record',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () async {
-                      final amt =
-                          ThousandsSeparatorInputFormatter.parse(amtCtrl.text) ??
-                              0;
-                      if (nameCtrl.text.trim().isEmpty || amt <= 0) {
-                        AstralithHaptics.error();
-                        return;
-                      }
-                      await ref.read(astralithProvider.notifier).addDebtRecord(
-                            personName: nameCtrl.text.trim(),
-                            type: type,
-                            totalAmountDisplayCurrency: amt,
-                            dueDate: dueDate,
-                            note: noteCtrl.text.trim(),
-                          );
-                      AstralithHaptics.success();
-                      if (ctx.mounted) Navigator.of(ctx).pop();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: type == DebtType.payable
-                          ? AstralithColors.novaCoral
-                          : AstralithColors.vibrantGreen,
-                      foregroundColor: type == DebtType.payable
-                          ? AstralithColors.pureWhite
-                          : AstralithColors.obsidianBg,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                    ),
-                    child: Text(
-                      isId ? 'Simpan Catatan' : 'Save Record',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
     nameCtrl.dispose();
@@ -533,204 +550,212 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => SafeArea(
-          top: false,
-          child: Container(
-            decoration: const BoxDecoration(
-              color: AstralithColors.charcoalBg,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(AstralithTheme.sheetRadius),
+        builder: (ctx, setModalState) {
+          final p = AstralithPalette.of(ctx);
+          return SafeArea(
+            top: false,
+            child: Container(
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AstralithTheme.sheetRadius),
+                ),
               ),
-            ),
-            padding: EdgeInsets.fromLTRB(
-              20,
-              14,
-              20,
-              MediaQuery.viewInsetsOf(ctx).bottom + 24,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.white24,
-                        borderRadius: BorderRadius.circular(2),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                14,
+                20,
+                MediaQuery.viewInsetsOf(ctx).bottom + 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: p.borderStrong,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    debt.type == DebtType.payable
-                        ? '${isId ? 'Bayar Utang ke' : 'Pay Debt to'} ${debt.personName}'
-                        : '${isId ? 'Terima Pembayaran dari' : 'Receive Payment from'} ${debt.personName}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
+                    const SizedBox(height: 16),
+                    Text(
+                      debt.type == DebtType.payable
+                          ? '${isId ? 'Bayar Utang ke' : 'Pay Debt to'} ${debt.personName}'
+                          : '${isId ? 'Terima Pembayaran dari' : 'Receive Payment from'} ${debt.personName}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  _darkField(
-                    amtCtrl,
-                    '${isId ? 'Nominal Pembayaran' : 'Payment Amount'} ($sym)',
-                    isNumeric: true,
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: quickPercents.map((q) {
-                      return GestureDetector(
-                        onTap: () {
-                          AstralithHaptics.light();
-                          amtCtrl.text =
-                              ThousandsSeparatorInputFormatter.formatInitial(
-                            q.$2,
-                            isIdr: isIdr,
-                          );
-                          setModalState(() {});
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: sheetAccent.withOpacity(0.14),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: sheetAccent.withOpacity(0.32),
+                    const SizedBox(height: 12),
+                    _darkField(
+                      ctx,
+                      amtCtrl,
+                      '${isId ? 'Nominal Pembayaran' : 'Payment Amount'} ($sym)',
+                      isNumeric: true,
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: quickPercents.map((q) {
+                        return GestureDetector(
+                          onTap: () {
+                            AstralithHaptics.light();
+                            amtCtrl.text =
+                                ThousandsSeparatorInputFormatter.formatInitial(
+                              q.$2,
+                              isIdr: isIdr,
+                            );
+                            setModalState(() {});
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: sheetAccent.withOpacity(0.14),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: sheetAccent.withOpacity(0.32),
+                              ),
+                            ),
+                            child: Text(
+                              q.$1,
+                              style: TextStyle(
+                                color: sheetAccent,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                          child: Text(
-                            q.$1,
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        isId
+                            ? 'Catat ke saldo dompet otomatis'
+                            : 'Update wallet card balance automatically',
+                        style: TextStyle(
+                          color: p.ink,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      value: updateWallet,
+                      activeColor: AstralithColors.vibrantGreen,
+                      onChanged: (v) => setModalState(() => updateWallet = v),
+                    ),
+                    if (updateWallet && state.cards.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: p.surfaceElevated,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: p.border),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            isExpanded: true,
+                            value: cardId,
+                            dropdownColor: p.surface,
                             style: TextStyle(
-                              color: sheetAccent,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
+                              color: p.ink,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
                             ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 8),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      isId
-                          ? 'Catat ke saldo dompet otomatis'
-                          : 'Update wallet card balance automatically',
-                      style: const TextStyle(
-                        color: AstralithColors.pureWhite,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    value: updateWallet,
-                    activeColor: AstralithColors.vibrantGreen,
-                    onChanged: (v) => setModalState(() => updateWallet = v),
-                  ),
-                  if (updateWallet && state.cards.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: AstralithColors.glassFill,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          isExpanded: true,
-                          value: cardId,
-                          dropdownColor: const Color(0xFF222228),
-                          style: const TextStyle(
-                            color: AstralithColors.pureWhite,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          items: state.cards
-                              .map(
-                                (c) => DropdownMenuItem(
-                                  value: c.id,
-                                  child: Text(
-                                    c.label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                            items: state.cards
+                                .map(
+                                  (c) => DropdownMenuItem(
+                                    value: c.id,
+                                    child: Text(
+                                      c.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (v) => setModalState(() => cardId = v),
+                                )
+                                .toList(),
+                            onChanged: (v) => setModalState(() => cardId = v),
+                          ),
                         ),
                       ),
-                    ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () async {
-                      final amt =
-                          ThousandsSeparatorInputFormatter.parse(amtCtrl.text) ??
-                              0;
-                      if (amt <= 0) {
-                        AstralithHaptics.error();
-                        return;
-                      }
-                      final ok = await ref
-                          .read(astralithProvider.notifier)
-                          .recordDebtPayment(
-                            debt: debt,
-                            amountDisplayCurrency: amt,
-                            cardId: updateWallet ? cardId : null,
-                          );
-                      if (!ok) {
-                        AstralithHaptics.error();
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(state.strings.insufficientBalance),
-                              backgroundColor: AstralithColors.errorRed,
-                            ),
-                          );
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () async {
+                        final amt = ThousandsSeparatorInputFormatter.parse(
+                              amtCtrl.text,
+                            ) ??
+                            0;
+                        if (amt <= 0) {
+                          AstralithHaptics.error();
+                          return;
                         }
-                        return;
-                      }
-                      AstralithHaptics.success();
-                      if (ctx.mounted) Navigator.of(ctx).pop();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AstralithColors.vibrantGreen,
-                      foregroundColor: AstralithColors.obsidianBg,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
+                        final ok = await ref
+                            .read(astralithProvider.notifier)
+                            .recordDebtPayment(
+                              debt: debt,
+                              amountDisplayCurrency: amt,
+                              cardId: updateWallet ? cardId : null,
+                            );
+                        if (!ok) {
+                          AstralithHaptics.error();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(state.strings.insufficientBalance),
+                                backgroundColor: AstralithColors.errorRed,
+                              ),
+                            );
+                          }
+                          return;
+                        }
+                        AstralithHaptics.success();
+                        if (ctx.mounted) Navigator.of(ctx).pop();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AstralithColors.vibrantGreen,
+                        foregroundColor: AstralithColors.obsidianBg,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      child: Text(
+                        isId ? 'Konfirmasi Pembayaran' : 'Confirm Payment',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                     ),
-                    child: Text(
-                      isId ? 'Konfirmasi Pembayaran' : 'Confirm Payment',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
     amtCtrl.dispose();
   }
 
   Widget _darkField(
+    BuildContext context,
     TextEditingController ctrl,
     String label, {
     bool isNumeric = false,
   }) {
+    final p = AstralithPalette.of(context);
     return TextField(
       controller: ctrl,
       keyboardType: isNumeric
@@ -738,22 +763,26 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
           : TextInputType.text,
       inputFormatters:
           isNumeric ? const [ThousandsSeparatorInputFormatter()] : null,
-      style: const TextStyle(
-        color: AstralithColors.pureWhite,
+      style: TextStyle(
+        color: p.ink,
         fontSize: 14.5,
         fontWeight: FontWeight.w600,
       ),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(
-          color: AstralithColors.mutedDarkText,
+        labelStyle: TextStyle(
+          color: p.inkSecondary,
           fontSize: 13,
         ),
         filled: true,
-        fillColor: AstralithColors.glassFill,
+        fillColor: p.surfaceElevated,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: p.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: p.border),
         ),
       ),
     );
@@ -793,214 +822,201 @@ class _DebtNetHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final net = receivableTotal - payableTotal;
     final isPositive = net >= 0;
     final netAccent =
-        isPositive ? AstralithColors.vibrantGreen : AstralithColors.novaCoral;
+        isPositive ? p.positiveGreen : AstralithColors.novaCoral;
     final sum = payableTotal + receivableTotal;
     final payableShare = sum <= 0 ? 0.5 : (payableTotal / sum).clamp(0.08, 0.92);
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(26),
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.alphaBlend(
-                netAccent.withOpacity(0.11),
-                const Color(0xFF1E1E24),
-              ),
-              const Color(0xFF141418),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: Colors.white.withOpacity(0.10)),
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(compact ? 14 : 18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      padding: EdgeInsets.all(compact ? 14 : 18),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: p.border),
+        boxShadow: p.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top Eyebrow + Overdue / Status Pill
+          Row(
             children: [
-              // Top Eyebrow + Overdue / Status Pill
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      isId ? 'Posisi Bersih (Piutang − Utang)' : 'Net Balance',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AstralithColors.mutedDarkText,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  if (overdueCount > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AstralithColors.errorRed.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: AstralithColors.errorRed.withOpacity(0.45),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const AstralithIcon(
-                            AwesomeIcon.warning,
-                            size: 12,
-                            color: AstralithColors.errorRed,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            isId
-                                ? '$overdueCount terlambat'
-                                : '$overdueCount overdue',
-                            style: const TextStyle(
-                              color: AstralithColors.errorRed,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: netAccent.withOpacity(0.14),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        net == 0
-                            ? (isId ? 'Seimbang' : 'Balanced')
-                            : (isPositive
-                                ? (isId ? 'Surplus' : 'Net Positive')
-                                : (isId ? 'Perlu Dilunasi' : 'Net Owed')),
-                        style: TextStyle(
-                          color: netAccent,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
+              Expanded(
                 child: Text(
-                  '${net > 0 ? '+' : (net < 0 ? '-' : '')}${CurrencyFormatter.formatInline(net.abs(), currency: currency, languageCode: languageCode, compact: true)}',
-                  style: AstralithTheme.numericStyle(
-                    fontSize: compact ? 24 : 28,
-                    fontWeight: FontWeight.w800,
-                    color: AstralithColors.pureWhite,
+                  isId ? 'Posisi Bersih (Piutang − Utang)' : 'Net Balance',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: p.inkSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              // Proportional Split Bar (Utang vs Piutang)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: SizedBox(
-                  height: 7,
-                  child: sum <= 0
-                      ? Container(color: Colors.white.withOpacity(0.08))
-                      : Row(
-                          children: [
-                            Expanded(
-                              flex: (payableShare * 100).round(),
-                              child: Container(
-                                decoration: const BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      AstralithColors.novaCoral,
-                                      AstralithColors.errorRed,
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 3),
-                            Expanded(
-                              flex: ((1 - payableShare) * 100).round(),
-                              child: Container(
-                                decoration: const BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      AstralithColors.mintEmerald,
-                                      AstralithColors.vibrantGreen,
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+              const SizedBox(width: 8),
+              if (overdueCount > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AstralithColors.errorRed.withOpacity(0.18),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AstralithColors.errorRed.withOpacity(0.45),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const AstralithIcon(
+                        AwesomeIcon.warning,
+                        size: 12,
+                        color: AstralithColors.errorRed,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        isId
+                            ? '$overdueCount terlambat'
+                            : '$overdueCount overdue',
+                        style: const TextStyle(
+                          color: AstralithColors.errorRed,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
                         ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: netAccent.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    net == 0
+                        ? (isId ? 'Seimbang' : 'Balanced')
+                        : (isPositive
+                            ? (isId ? 'Surplus' : 'Net Positive')
+                            : (isId ? 'Perlu Dilunasi' : 'Net Owed')),
+                    style: TextStyle(
+                      color: netAccent,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '${net > 0 ? '+' : (net < 0 ? '-' : '')}${CurrencyFormatter.formatInline(net.abs(), currency: currency, languageCode: languageCode, compact: true)}',
+              style: AstralithTheme.numericStyle(
+                fontSize: compact ? 24 : 28,
+                fontWeight: FontWeight.w800,
+                color: p.ink,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Proportional Split Bar (Utang vs Piutang)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              height: 7,
+              child: sum <= 0
+                  ? Container(color: p.surfaceElevated)
+                  : Row(
+                      children: [
+                        Expanded(
+                          flex: (payableShare * 100).round(),
+                          child: Container(
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  AstralithColors.novaCoral,
+                                  AstralithColors.errorRed,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          flex: ((1 - payableShare) * 100).round(),
+                          child: Container(
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  AstralithColors.mintEmerald,
+                                  AstralithColors.vibrantGreen,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          // Interactive 2-Column Split Switcher Tiles
+          Row(
+            children: [
+              Expanded(
+                child: _InteractiveSplitTile(
+                  label: myDebtsLabel,
+                  amountText: CurrencyFormatter.formatInline(
+                    payableTotal,
+                    currency: currency,
+                    languageCode: languageCode,
+                    compact: true,
+                  ),
+                  countLabel: isId
+                      ? '$payableCount aktif'
+                      : '$payableCount active',
+                  icon: AwesomeIcon.arrowUp,
+                  accent: AstralithColors.novaCoral,
+                  selected: selectedTab == 0,
+                  compact: compact,
+                  onTap: () => onSelectTab(0),
                 ),
               ),
-              const SizedBox(height: 14),
-              // Interactive 2-Column Split Switcher Tiles
-              Row(
-                children: [
-                  Expanded(
-                    child: _InteractiveSplitTile(
-                      label: myDebtsLabel,
-                      amountText: CurrencyFormatter.formatInline(
-                        payableTotal,
-                        currency: currency,
-                        languageCode: languageCode,
-                        compact: true,
-                      ),
-                      countLabel: isId
-                          ? '$payableCount aktif'
-                          : '$payableCount active',
-                      icon: AwesomeIcon.arrowUp,
-                      accent: AstralithColors.novaCoral,
-                      selected: selectedTab == 0,
-                      compact: compact,
-                      onTap: () => onSelectTab(0),
-                    ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _InteractiveSplitTile(
+                  label: owedToMeLabel,
+                  amountText: CurrencyFormatter.formatInline(
+                    receivableTotal,
+                    currency: currency,
+                    languageCode: languageCode,
+                    compact: true,
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _InteractiveSplitTile(
-                      label: owedToMeLabel,
-                      amountText: CurrencyFormatter.formatInline(
-                        receivableTotal,
-                        currency: currency,
-                        languageCode: languageCode,
-                        compact: true,
-                      ),
-                      countLabel: isId
-                          ? '$receivableCount aktif'
-                          : '$receivableCount active',
-                      icon: AwesomeIcon.arrowDown,
-                      accent: AstralithColors.vibrantGreen,
-                      selected: selectedTab == 1,
-                      compact: compact,
-                      onTap: () => onSelectTab(1),
-                    ),
-                  ),
-                ],
+                  countLabel: isId
+                      ? '$receivableCount aktif'
+                      : '$receivableCount active',
+                  icon: AwesomeIcon.arrowDown,
+                  accent: p.positiveGreen,
+                  selected: selectedTab == 1,
+                  compact: compact,
+                  onTap: () => onSelectTab(1),
+                ),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
@@ -1029,20 +1045,17 @@ class _InteractiveSplitTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: EdgeInsets.all(compact ? 10 : 12),
         decoration: BoxDecoration(
-          color: selected
-              ? accent.withOpacity(0.14)
-              : Colors.white.withOpacity(0.04),
+          color: selected ? accent.withOpacity(0.14) : p.surfaceElevated,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: selected
-                ? accent.withOpacity(0.55)
-                : Colors.white.withOpacity(0.08),
+            color: selected ? accent.withOpacity(0.55) : p.border,
           ),
         ),
         child: Column(
@@ -1066,8 +1079,8 @@ class _InteractiveSplitTile extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
+                    style: TextStyle(
+                      color: p.ink,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
@@ -1094,8 +1107,8 @@ class _InteractiveSplitTile extends StatelessWidget {
               countLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AstralithColors.mutedDarkText,
+              style: TextStyle(
+                color: p.inkSecondary,
                 fontSize: 10.5,
                 fontWeight: FontWeight.w500,
               ),
@@ -1122,24 +1135,28 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
+    final isNeutral = accent == AstralithColors.pureWhite;
+    final activeBg = isNeutral ? p.pillActiveBg : accent.withOpacity(0.18);
+    final activeFg = isNeutral ? p.pillActiveInk : accent;
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
-          color: active ? accent.withOpacity(0.18) : const Color(0xFF1A1A20),
-          borderRadius: BorderRadius.circular(16),
+          color: active ? activeBg : p.surface,
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: active
-                ? accent.withOpacity(0.55)
-                : Colors.white.withOpacity(0.08),
+                ? (isNeutral ? Colors.transparent : accent.withOpacity(0.55))
+                : p.border,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: active ? accent : AstralithColors.mutedDarkText,
+            color: active ? activeFg : p.inkSecondary,
             fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
@@ -1164,24 +1181,16 @@ class _EmptyDebtCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final accent =
-        isPayable ? AstralithColors.novaCoral : AstralithColors.vibrantGreen;
+        isPayable ? AstralithColors.novaCoral : p.positiveGreen;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.alphaBlend(
-              accent.withOpacity(0.08),
-              const Color(0xFF1C1C22),
-            ),
-            const Color(0xFF151519),
-          ],
-        ),
+        color: p.surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: p.border),
+        boxShadow: p.cardShadow,
       ),
       child: Column(
         children: [
@@ -1212,8 +1221,8 @@ class _EmptyDebtCard extends StatelessWidget {
                         ? 'Belum ada catatan piutang'
                         : 'No receivables recorded')),
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AstralithColors.pureWhite,
+            style: TextStyle(
+              color: p.ink,
               fontSize: 15.5,
               fontWeight: FontWeight.w800,
             ),
@@ -1232,8 +1241,8 @@ class _EmptyDebtCard extends StatelessWidget {
                         ? 'Catat patungan atau pinjaman teman agar tidak lupa saat penagihan.'
                         : 'Log shared bills or loans owed to you so nothing slips through.')),
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AstralithColors.mutedDarkText,
+            style: TextStyle(
+              color: p.inkSecondary,
               fontSize: 12.5,
               height: 1.45,
             ),
@@ -1243,8 +1252,8 @@ class _EmptyDebtCard extends StatelessWidget {
             ElevatedButton(
               onPressed: onAdd,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AstralithColors.pureWhite,
-                foregroundColor: AstralithColors.obsidianBg,
+                backgroundColor: p.pillActiveBg,
+                foregroundColor: p.pillActiveInk,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 18,
                   vertical: 12,
@@ -1336,133 +1345,221 @@ class _DebtCard extends StatelessWidget {
     final pct = (debt.progress * 100).round();
     final dueText = _dueBadgeText(isId);
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.alphaBlend(
-                accent.withOpacity(debt.isSettled ? 0.09 : 0.12),
-                const Color(0xFF1D1D23),
+    final p = AstralithPalette.of(context);
+    return Container(
+      padding: EdgeInsets.all(compact ? 14 : 16),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: debt.isOverdue
+              ? AstralithColors.errorRed.withOpacity(0.45)
+              : p.border,
+        ),
+        boxShadow: p.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header: Avatar + Person + Status Badge
+          Row(
+            children: [
+              MerchantAvatar(
+                name: debt.personName,
+                size: compact ? 38 : 42,
+                dotColor: accent,
               ),
-              const Color(0xFF151519),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      debt.personName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: compact ? 14.5 : 15.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (debt.note != null && debt.note!.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        debt.note!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: p.inkSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(0.16),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Text(
+                  debt.isSettled
+                      ? (isId ? 'LUNAS' : 'SETTLED')
+                      : '$pct%',
+                  style: AstralithTheme.numericStyle(
+                    color: accent,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
             ],
           ),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: debt.isOverdue
-                ? AstralithColors.errorRed.withOpacity(0.45)
-                : accent.withOpacity(debt.isSettled ? 0.30 : 0.22),
-          ),
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(compact ? 14 : 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header: Avatar + Person + Status Badge
-              Row(
+
+          if (dueText != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 5,
+              ),
+              decoration: BoxDecoration(
+                color: (debt.isOverdue
+                        ? AstralithColors.errorRed
+                        : AstralithColors.solarYellowDeep)
+                    .withOpacity(0.14),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  MerchantAvatar(
-                    name: debt.personName,
-                    size: compact ? 38 : 42,
-                    dotColor: accent,
+                  AstralithIcon(
+                    debt.isOverdue
+                        ? AwesomeIcon.warning
+                        : AwesomeIcon.notification,
+                    size: 13,
+                    color: debt.isOverdue
+                        ? AstralithColors.errorRed
+                        : AstralithColors.solarYellowDeep,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          debt.personName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AstralithColors.pureWhite,
-                            fontSize: compact ? 14.5 : 15.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        if (debt.note != null && debt.note!.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            debt.note!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AstralithColors.mutedDarkText,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: accent.withOpacity(0.16),
-                      borderRadius: BorderRadius.circular(11),
-                      border: Border.all(color: accent.withOpacity(0.32)),
-                    ),
+                  const SizedBox(width: 6),
+                  Flexible(
                     child: Text(
-                      debt.isSettled
-                          ? (isId ? 'LUNAS' : 'SETTLED')
-                          : '$pct%',
-                      style: AstralithTheme.numericStyle(
-                        color: accent,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                      dueText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: debt.isOverdue
+                            ? AstralithColors.errorRed
+                            : AstralithColors.solarYellowDeep,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                 ],
               ),
+            ),
+          ],
 
-              if (dueText != null) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: (debt.isOverdue
-                            ? AstralithColors.errorRed
-                            : AstralithColors.solarYellow)
-                        .withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+          const SizedBox(height: 12),
+
+          // Responsive 2-column Paid / Remaining Breakdown
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 10 : 12,
+              vertical: 10,
+            ),
+            decoration: BoxDecoration(
+              color: p.surfaceElevated,
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AstralithIcon(
-                        debt.isOverdue
-                            ? AwesomeIcon.warning
-                            : AwesomeIcon.notification,
-                        size: 13,
-                        color: debt.isOverdue
-                            ? AstralithColors.errorRed
-                            : AstralithColors.solarYellow,
+                      Text(
+                        debt.isSettled
+                            ? (isId ? 'Total Lunas' : 'Total Settled')
+                            : (isId ? 'Sisa Tagihan' : 'Remaining'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: p.inkSecondary,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      const SizedBox(width: 6),
-                      Flexible(
+                      const SizedBox(height: 2),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
                         child: Text(
-                          dueText,
+                          CurrencyFormatter.formatInline(
+                            debt.isSettled ? total : remaining,
+                            currency: state.displayCurrency,
+                            languageCode: state.user.languageCode,
+                            compact: true,
+                          ),
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: debt.isOverdue
-                                ? AstralithColors.errorRed
-                                : AstralithColors.solarYellow,
-                            fontSize: 11.5,
+                          style: AstralithTheme.numericStyle(
+                            color: accent,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 28,
+                  margin: const EdgeInsets.symmetric(horizontal: 10),
+                  color: p.divider,
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        debt.isSettled
+                            ? (isId ? 'Status' : 'Status')
+                            : (isId ? 'Sudah Dibayar' : 'Paid So Far'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: p.inkSecondary,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          debt.isSettled
+                              ? (isId ? 'Selesai 100%' : '100% Done')
+                              : CurrencyFormatter.formatInline(
+                                  paid,
+                                  currency: state.displayCurrency,
+                                  languageCode: state.user.languageCode,
+                                  compact: true,
+                                ),
+                          maxLines: 1,
+                          style: AstralithTheme.numericStyle(
+                            color: p.ink,
+                            fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -1471,285 +1568,180 @@ class _DebtCard extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
 
-              const SizedBox(height: 12),
+          const SizedBox(height: 11),
 
-              // Responsive 2-column Paid / Remaining Breakdown
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: compact ? 10 : 12,
-                  vertical: 10,
-                ),
+          // Animated Gradient Progress Bar
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final fillW =
+                  (constraints.maxWidth * debt.progress.clamp(0.0, 1.0))
+                      .clamp(0.0, constraints.maxWidth);
+              return Container(
+                height: 7,
+                width: double.infinity,
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.22),
-                  borderRadius: BorderRadius.circular(15),
+                  color: p.surfaceElevated,
+                  borderRadius: BorderRadius.circular(7),
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            debt.isSettled
-                                ? (isId ? 'Total Lunas' : 'Total Settled')
-                                : (isId ? 'Sisa Tagihan' : 'Remaining'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AstralithColors.mutedDarkText,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              CurrencyFormatter.formatInline(
-                                debt.isSettled ? total : remaining,
-                                currency: state.displayCurrency,
-                                languageCode: state.user.languageCode,
-                                compact: true,
-                              ),
-                              maxLines: 1,
-                              style: AstralithTheme.numericStyle(
-                                color: accent,
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                alignment: Alignment.centerLeft,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 360),
+                  curve: Curves.easeOutCubic,
+                  width: fillW,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [accent, accentSecondary],
                     ),
-                    Container(
-                      width: 1,
-                      height: 28,
-                      margin: const EdgeInsets.symmetric(horizontal: 10),
-                      color: Colors.white.withOpacity(0.08),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            debt.isSettled
-                                ? (isId ? 'Status' : 'Status')
-                                : (isId ? 'Sudah Dibayar' : 'Paid So Far'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AstralithColors.mutedDarkText,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: Text(
-                              debt.isSettled
-                                  ? (isId ? 'Selesai 100%' : '100% Done')
-                                  : CurrencyFormatter.formatInline(
-                                      paid,
-                                      currency: state.displayCurrency,
-                                      languageCode: state.user.languageCode,
-                                      compact: true,
-                                    ),
-                              maxLines: 1,
-                              style: AstralithTheme.numericStyle(
-                                color: AstralithColors.pureWhite,
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                    borderRadius: BorderRadius.circular(7),
+                  ),
                 ),
-              ),
+              );
+            },
+          ),
 
-              const SizedBox(height: 11),
+          const SizedBox(height: 12),
 
-              // Animated Gradient Progress Bar
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final fillW =
-                      (constraints.maxWidth * debt.progress.clamp(0.0, 1.0))
-                          .clamp(0.0, constraints.maxWidth);
-                  return Container(
-                    height: 7,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(7),
-                    ),
-                    alignment: Alignment.centerLeft,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 360),
-                      curve: Curves.easeOutCubic,
-                      width: fillW,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [accent, accentSecondary],
-                        ),
-                        borderRadius: BorderRadius.circular(7),
+          // Responsive Action Row
+          Row(
+            children: [
+              if (!debt.isSettled) ...[
+                Expanded(
+                  flex: 3,
+                  child: ElevatedButton(
+                    onPressed: onPay,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: p.pillActiveBg,
+                      foregroundColor: p.pillActiveInk,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 11,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 12),
-
-              // Responsive Action Row
-              Row(
-                children: [
-                  if (!debt.isSettled) ...[
-                    Expanded(
-                      flex: 3,
-                      child: ElevatedButton(
-                        onPressed: onPay,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AstralithColors.pureWhite,
-                          foregroundColor: AstralithColors.obsidianBg,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 11,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            debt.type == DebtType.payable
-                                ? (isId ? 'Cicil / Bayar' : 'Record Payment')
-                                : (isId ? 'Catat Diterima' : 'Mark Received'),
-                            maxLines: 1,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 2,
-                      child: OutlinedButton(
-                        onPressed: onSettle,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AstralithColors.vibrantGreen,
-                          side: BorderSide(
-                            color:
-                                AstralithColors.vibrantGreen.withOpacity(0.45),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 11,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const AstralithIcon(
-                                AwesomeIcon.tickCircle,
-                                size: 14,
-                                color: AstralithColors.vibrantGreen,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                isId ? 'Lunas' : 'Settle',
-                                maxLines: 1,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ] else ...[
-                    Expanded(
-                      child: Container(
-                        height: 44,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: AstralithColors.vibrantGreen.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color:
-                                AstralithColors.vibrantGreen.withOpacity(0.28),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const AstralithIcon(
-                              AwesomeIcon.tickCircle,
-                              size: 16,
-                              color: AstralithColors.vibrantGreen,
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                isId
-                                    ? 'Catatan sudah lunas'
-                                    : 'Marked as settled',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AstralithColors.vibrantGreen,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(width: 8),
-                  Material(
-                    color: AstralithColors.errorRed.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: onDelete,
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        alignment: Alignment.center,
-                        child: const AstralithIcon(
-                          AwesomeIcon.trash,
-                          size: 18,
-                          color: AstralithColors.errorRed,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        debt.type == DebtType.payable
+                            ? (isId ? 'Cicil / Bayar' : 'Record Payment')
+                            : (isId ? 'Catat Diterima' : 'Mark Received'),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12.5,
                         ),
                       ),
                     ),
                   ),
-                ],
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: OutlinedButton(
+                    onPressed: onSettle,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: p.positiveGreen,
+                      side: BorderSide(
+                        color: p.positiveGreen.withOpacity(0.45),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 11,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AstralithIcon(
+                            AwesomeIcon.tickCircle,
+                            size: 14,
+                            color: p.positiveGreen,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            isId ? 'Lunas' : 'Settle',
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ] else ...[
+                Expanded(
+                  child: Container(
+                    height: 44,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: p.positiveGreen.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: p.positiveGreen.withOpacity(0.28),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AstralithIcon(
+                          AwesomeIcon.tickCircle,
+                          size: 16,
+                          color: p.positiveGreen,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            isId ? 'Catatan sudah lunas' : 'Marked as settled',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: p.positiveGreen,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(width: 8),
+              Material(
+                color: AstralithColors.errorRed.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: onDelete,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    child: const AstralithIcon(
+                      AwesomeIcon.trash,
+                      size: 18,
+                      color: AstralithColors.errorRed,
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

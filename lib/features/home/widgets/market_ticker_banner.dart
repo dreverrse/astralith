@@ -325,6 +325,7 @@ class _MarketWatchlistSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = AstralithPalette.of(context);
     final market = ref.watch(marketTickerProvider);
     final snap = market.snapshot;
     final isId = languageCode == 'id';
@@ -354,16 +355,12 @@ class _MarketWatchlistSheet extends ConsumerWidget {
         ),
         child: Container(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF191920), Color(0xFF101015)],
-            ),
+            color: p.surface,
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(AstralithTheme.sheetRadius),
             ),
             border: Border(
-              top: BorderSide(color: Colors.white.withOpacity(0.14)),
+              top: BorderSide(color: p.border),
             ),
           ),
           child: SafeArea(
@@ -379,7 +376,7 @@ class _MarketWatchlistSheet extends ConsumerWidget {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: Colors.white24,
+                          color: p.borderStrong,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -392,8 +389,8 @@ class _MarketWatchlistSheet extends ConsumerWidget {
                               children: [
                                 Text(
                                   isId ? 'Pasar Real-Time' : 'Live Market Watch',
-                                  style: const TextStyle(
-                                    color: AstralithColors.pureWhite,
+                                  style: TextStyle(
+                                    color: p.ink,
                                     fontSize: 19,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: -0.3,
@@ -404,8 +401,8 @@ class _MarketWatchlistSheet extends ConsumerWidget {
                                     '${isId ? 'Diperbarui' : 'Updated'} ${DateFormat('HH:mm:ss').format(snap.updatedAt)} · USD/IDR Rp${NumberFormat('#,##0', 'id_ID').format(snap.usdIdrRate.round())}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AstralithColors.mutedDarkText,
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
                                       fontSize: 11.5,
                                     ),
                                   ),
@@ -429,18 +426,13 @@ class _MarketWatchlistSheet extends ConsumerWidget {
                                 vertical: 7,
                               ),
                               decoration: BoxDecoration(
-                                color: AstralithColors.solarYellow
-                                    .withOpacity(0.16),
+                                color: p.pillActiveBg,
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: AstralithColors.solarYellow
-                                      .withOpacity(0.40),
-                                ),
                               ),
                               child: Text(
                                 isId ? 'Portofolio' : 'Portfolio',
-                                style: const TextStyle(
-                                  color: AstralithColors.solarYellow,
+                                style: TextStyle(
+                                  color: p.pillActiveInk,
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -448,7 +440,7 @@ class _MarketWatchlistSheet extends ConsumerWidget {
                             ),
                           ),
                           Material(
-                            color: Colors.white.withOpacity(0.08),
+                            color: p.surfaceElevated,
                             shape: const CircleBorder(),
                             child: InkWell(
                               customBorder: const CircleBorder(),
@@ -465,18 +457,18 @@ class _MarketWatchlistSheet extends ConsumerWidget {
                                 height: 38,
                                 child: Center(
                                   child: market.isLoading
-                                      ? const SizedBox(
+                                      ? SizedBox(
                                           width: 16,
                                           height: 16,
                                           child: CircularProgressIndicator(
                                             strokeWidth: 2,
-                                            color: AstralithColors.solarYellow,
+                                            color: p.ink,
                                           ),
                                         )
-                                      : const AstralithIcon(
+                                      : AstralithIcon(
                                           AwesomeIcon.repeat,
                                           size: 17,
-                                          color: AstralithColors.solarYellow,
+                                          color: p.ink,
                                         ),
                                 ),
                               ),
@@ -487,7 +479,7 @@ class _MarketWatchlistSheet extends ConsumerWidget {
                     ],
                   ),
                 ),
-                Divider(height: 1, color: Colors.white.withOpacity(0.08)),
+                Divider(height: 1, color: p.divider),
                 Flexible(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
@@ -562,12 +554,13 @@ class _GroupHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8, left: 2),
       child: Text(
         title.toUpperCase(),
-        style: const TextStyle(
-          color: AstralithColors.mutedDarkText,
+        style: TextStyle(
+          color: p.inkSecondary,
           fontSize: 11,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.9,
@@ -592,6 +585,7 @@ class _WatchlistRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final accent = _MarketTickerBannerState._dotColor(
       quote.category,
       quote.symbol,
@@ -603,17 +597,16 @@ class _WatchlistRow extends StatelessWidget {
       isId: isId,
     );
     final sign = quote.isPositive ? '+' : '';
-    final deltaColor = quote.isPositive
-        ? AstralithColors.vibrantGreen
-        : AstralithColors.novaCoral;
+    final deltaColor =
+        quote.isPositive ? p.positiveGreen : AstralithColors.novaCoral;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C23),
+        color: p.surfaceElevated,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
+        border: Border.all(color: p.border),
       ),
       child: Row(
         children: [
@@ -655,8 +648,8 @@ class _WatchlistRow extends StatelessWidget {
                       : (quote.symbol == 'PERAK' && !isId
                           ? 'SILVER'
                           : quote.symbol),
-                  style: const TextStyle(
-                    color: AstralithColors.pureWhite,
+                  style: TextStyle(
+                    color: p.ink,
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),
@@ -665,8 +658,8 @@ class _WatchlistRow extends StatelessWidget {
                   isId ? quote.nameId : quote.nameEn,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AstralithColors.mutedDarkText,
+                  style: TextStyle(
+                    color: p.inkSecondary,
                     fontSize: 11.5,
                   ),
                 ),
@@ -682,7 +675,7 @@ class _WatchlistRow extends StatelessWidget {
                 style: AstralithTheme.numericStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800,
-                  color: AstralithColors.pureWhite,
+                  color: p.ink,
                 ),
               ),
               const SizedBox(height: 2),

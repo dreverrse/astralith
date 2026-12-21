@@ -230,8 +230,9 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
           languageCode: state.user.languageCode,
         );
 
+    final p = AstralithPalette.of(context);
     return Scaffold(
-      backgroundColor: AstralithColors.obsidianBg,
+      backgroundColor: p.bg,
       body: Stack(
         children: [
           const Positioned.fill(child: AmbientAuroraBackdrop()),
@@ -252,17 +253,15 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: AstralithColors.glassFill,
+                            color: p.surface,
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AstralithColors.glassBorder,
-                            ),
+                            border: Border.all(color: p.border),
                           ),
                           alignment: Alignment.center,
-                          child: const AstralithIcon(
+                          child: AstralithIcon(
                             AwesomeIcon.arrowLeft,
                             size: 19,
-                            color: AstralithColors.pureWhite,
+                            color: p.ink,
                           ),
                         ),
                       ),
@@ -273,8 +272,8 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                           children: [
                             Text(
                               isId ? 'Patungan / Split Bill' : 'Smart Split Bill',
-                              style: const TextStyle(
-                                color: AstralithColors.pureWhite,
+                              style: TextStyle(
+                                color: p.ink,
                                 fontSize: 19,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -283,8 +282,8 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                               isId
                                   ? 'Hitung adil + pajak, share WA & simpan ke Piutang'
                                   : 'Split fairly with tax, share to chat & save Receivables',
-                              style: const TextStyle(
-                                color: AstralithColors.mutedDarkText,
+                              style: TextStyle(
+                                color: p.inkSecondary,
                                 fontSize: 11.5,
                               ),
                             ),
@@ -312,19 +311,18 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1A1A22),
+                          color: p.surface,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.08),
-                          ),
+                          border: Border.all(color: p.border),
+                          boxShadow: p.cardShadow,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             TextField(
                               controller: _titleCtrl,
-                              style: const TextStyle(
-                                color: AstralithColors.pureWhite,
+                              style: TextStyle(
+                                color: p.ink,
                                 fontWeight: FontWeight.w600,
                               ),
                               decoration: InputDecoration(
@@ -334,14 +332,10 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                 hintText: isId
                                     ? 'Misal: Makan Malam Bareng'
                                     : 'e.g. Friday Dinner',
-                                labelStyle: const TextStyle(
-                                  color: AstralithColors.mutedDarkText,
-                                ),
-                                hintStyle: TextStyle(
-                                  color: Colors.white.withOpacity(0.28),
-                                ),
+                                labelStyle: TextStyle(color: p.inkSecondary),
+                                hintStyle: TextStyle(color: p.inkTertiary),
                                 filled: true,
-                                fillColor: const Color(0xFF121219),
+                                fillColor: p.surfaceElevated,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(14),
                                   borderSide: BorderSide.none,
@@ -360,17 +354,15 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                 style: AstralithTheme.numericStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w800,
-                                  color: AstralithColors.solarYellow,
+                                  color: p.ink,
                                 ),
                                 decoration: InputDecoration(
                                   labelText: isId
                                       ? 'Total Tagihan ($displayCurrency)'
                                       : 'Bill Subtotal ($displayCurrency)',
-                                  labelStyle: const TextStyle(
-                                    color: AstralithColors.mutedDarkText,
-                                  ),
+                                  labelStyle: TextStyle(color: p.inkSecondary),
                                   filled: true,
-                                  fillColor: const Color(0xFF121219),
+                                  fillColor: p.surfaceElevated,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(14),
                                     borderSide: BorderSide.none,
@@ -390,8 +382,8 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                     children: [
                                       Text(
                                         isId ? 'Pajak (PPN/PB1)' : 'Tax',
-                                        style: const TextStyle(
-                                          color: AstralithColors.mutedDarkText,
+                                        style: TextStyle(
+                                          color: p.inkSecondary,
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
                                         ),
@@ -415,10 +407,8 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                               ),
                                               decoration: BoxDecoration(
                                                 color: sel
-                                                    ? AstralithColors
-                                                        .solarYellow
-                                                    : Colors.white
-                                                        .withOpacity(0.07),
+                                                    ? p.pillActiveBg
+                                                    : p.surfaceElevated,
                                                 borderRadius:
                                                     BorderRadius.circular(10),
                                               ),
@@ -426,10 +416,8 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                                 '${v.toStringAsFixed(0)}%',
                                                 style: TextStyle(
                                                   color: sel
-                                                      ? AstralithColors
-                                                          .obsidianBg
-                                                      : AstralithColors
-                                                          .pureWhite,
+                                                      ? p.pillActiveInk
+                                                      : p.ink,
                                                   fontSize: 11.5,
                                                   fontWeight: FontWeight.w800,
                                                 ),
@@ -446,10 +434,10 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'Service',
                                         style: TextStyle(
-                                          color: AstralithColors.mutedDarkText,
+                                          color: p.inkSecondary,
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
                                         ),
@@ -474,8 +462,7 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                               decoration: BoxDecoration(
                                                 color: sel
                                                     ? AstralithColors.skyCyan
-                                                    : Colors.white
-                                                        .withOpacity(0.07),
+                                                    : p.surfaceElevated,
                                                 borderRadius:
                                                     BorderRadius.circular(10),
                                               ),
@@ -483,10 +470,8 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                                 '${v.toStringAsFixed(0)}%',
                                                 style: TextStyle(
                                                   color: sel
-                                                      ? AstralithColors
-                                                          .obsidianBg
-                                                      : AstralithColors
-                                                          .pureWhite,
+                                                      ? Colors.white
+                                                      : p.ink,
                                                   fontSize: 11.5,
                                                   fontWeight: FontWeight.w800,
                                                 ),
@@ -508,8 +493,8 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                 isId
                                     ? 'Tujuan Transfer Teman (di pesan WA)'
                                     : 'Transfer To (included in share text)',
-                                style: const TextStyle(
-                                  color: AstralithColors.mutedDarkText,
+                                style: TextStyle(
+                                  color: p.inkSecondary,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -539,8 +524,8 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: sel
-                                              ? AstralithColors.pureWhite
-                                              : Colors.white.withOpacity(0.07),
+                                              ? p.pillActiveBg
+                                              : p.surfaceElevated,
                                           borderRadius:
                                               BorderRadius.circular(12),
                                         ),
@@ -548,8 +533,8 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                           c.label,
                                           style: TextStyle(
                                             color: sel
-                                                ? AstralithColors.obsidianBg
-                                                : AstralithColors.pureWhite,
+                                                ? p.pillActiveInk
+                                                : p.ink,
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -576,8 +561,8 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                   : 'PARTICIPANTS (${_participants.length})',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AstralithColors.mutedDarkText,
+                              style: TextStyle(
+                                color: p.inkSecondary,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.9,
@@ -594,7 +579,7 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                 style: AstralithTheme.numericStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w800,
-                                  color: AstralithColors.solarYellow,
+                                  color: p.ink,
                                 ),
                               ),
                             ),
@@ -610,26 +595,28 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                             child: TextField(
                               controller: _newPersonCtrl,
                               onSubmitted: (_) => _addParticipant(),
-                              style: const TextStyle(
-                                color: AstralithColors.pureWhite,
+                              style: TextStyle(
+                                color: p.ink,
                                 fontSize: 13.5,
                               ),
                               decoration: InputDecoration(
                                 hintText: isId
                                     ? 'Tambah nama teman...'
                                     : 'Add friend name...',
-                                hintStyle: TextStyle(
-                                  color: Colors.white.withOpacity(0.32),
-                                ),
+                                hintStyle: TextStyle(color: p.inkTertiary),
                                 filled: true,
-                                fillColor: const Color(0xFF1A1A22),
+                                fillColor: p.surface,
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 14,
                                   vertical: 11,
                                 ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(14),
-                                  borderSide: BorderSide.none,
+                                  borderSide: BorderSide(color: p.border),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide(color: p.border),
                                 ),
                               ),
                             ),
@@ -642,14 +629,14 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 14),
                               decoration: BoxDecoration(
-                                color: AstralithColors.solarYellow,
+                                color: p.pillActiveBg,
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               alignment: Alignment.center,
-                              child: const AstralithIcon(
+                              child: AstralithIcon(
                                 AwesomeIcon.addCircle,
                                 size: 20,
-                                color: AstralithColors.obsidianBg,
+                                color: p.pillActiveInk,
                               ),
                             ),
                           ),
@@ -675,13 +662,14 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                     vertical: 5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.06),
+                                    color: p.surface,
                                     borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: p.border),
                                   ),
                                   child: Text(
                                     '+ ${r.name}',
-                                    style: const TextStyle(
-                                      color: AstralithColors.mutedDarkText,
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -697,8 +685,8 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
 
                       // Participant Rows
                       ...List.generate(_participants.length, (i) {
-                        final p = _participants[i];
-                        final share = _shareFor(p);
+                        final person = _participants[i];
+                        final share = _shareFor(person);
                         return Container(
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.symmetric(
@@ -706,13 +694,15 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                             vertical: 11,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1A1A22),
+                            color: p.surface,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: p.isMe
-                                  ? AstralithColors.solarYellow.withOpacity(0.32)
-                                  : Colors.white.withOpacity(0.07),
+                              color: person.isMe
+                                  ? AstralithColors.solarYellowDeep
+                                      .withOpacity(0.42)
+                                  : p.border,
                             ),
+                            boxShadow: p.cardShadow,
                           ),
                           child: Row(
                             children: [
@@ -720,20 +710,20 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                 width: 34,
                                 height: 34,
                                 decoration: BoxDecoration(
-                                  color: (p.isMe
-                                          ? AstralithColors.solarYellow
+                                  color: (person.isMe
+                                          ? AstralithColors.solarYellowDeep
                                           : AstralithColors.skyCyan)
                                       .withOpacity(0.16),
                                   shape: BoxShape.circle,
                                 ),
                                 alignment: Alignment.center,
                                 child: Text(
-                                  p.name.isNotEmpty
-                                      ? p.name[0].toUpperCase()
+                                  person.name.isNotEmpty
+                                      ? person.name[0].toUpperCase()
                                       : '?',
                                   style: TextStyle(
-                                    color: p.isMe
-                                        ? AstralithColors.solarYellow
+                                    color: person.isMe
+                                        ? AstralithColors.solarYellowDeep
                                         : AstralithColors.skyCyan,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -745,9 +735,9 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      p.name,
-                                      style: const TextStyle(
-                                        color: AstralithColors.pureWhite,
+                                      person.name,
+                                      style: TextStyle(
+                                        color: p.ink,
                                         fontSize: 14,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -757,7 +747,7 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                       SizedBox(
                                         height: 34,
                                         child: TextField(
-                                          controller: p.amountCtrl,
+                                          controller: person.amountCtrl,
                                           keyboardType: TextInputType.number,
                                           inputFormatters: [
                                             ThousandsSeparatorInputFormatter(),
@@ -766,19 +756,18 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                           style: AstralithTheme.numericStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w700,
-                                            color: AstralithColors.pureWhite,
+                                            color: p.ink,
                                           ),
                                           decoration: InputDecoration(
                                             hintText: isId
                                                 ? 'Subtotal orang ini'
                                                 : 'Person subtotal',
                                             hintStyle: TextStyle(
-                                              color: Colors.white
-                                                  .withOpacity(0.30),
+                                              color: p.inkTertiary,
                                               fontSize: 11.5,
                                             ),
                                             filled: true,
-                                            fillColor: const Color(0xFF121219),
+                                            fillColor: p.surfaceElevated,
                                             contentPadding:
                                                 const EdgeInsets.symmetric(
                                               horizontal: 10,
@@ -807,12 +796,12 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                     style: AstralithTheme.numericStyle(
                                       fontSize: 14.5,
                                       fontWeight: FontWeight.w800,
-                                      color: AstralithColors.pureWhite,
+                                      color: p.ink,
                                     ),
                                   ),
                                 ),
                               ),
-                              if (!p.isMe && _participants.length > 2) ...[
+                              if (!person.isMe && _participants.length > 2) ...[
                                 const SizedBox(width: 4),
                                 GestureDetector(
                                   onTap: () {
@@ -826,7 +815,7 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                     child: AstralithIcon(
                                       AwesomeIcon.closeCircle,
                                       size: 16,
-                                      color: Colors.white.withOpacity(0.38),
+                                      color: p.inkTertiary,
                                     ),
                                   ),
                                 ),
@@ -855,20 +844,19 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                     }
                                   : null,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AstralithColors.solarYellow,
-                                foregroundColor: AstralithColors.obsidianBg,
-                                disabledBackgroundColor:
-                                    Colors.white.withOpacity(0.10),
+                                backgroundColor: p.pillActiveBg,
+                                foregroundColor: p.pillActiveInk,
+                                disabledBackgroundColor: p.surfaceElevated,
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                               ),
-                              icon: const AstralithIcon(
+                              icon: AstralithIcon(
                                 AwesomeIcon.send,
                                 size: 17,
-                                color: AstralithColors.obsidianBg,
+                                color: p.pillActiveInk,
                               ),
                               label: FittedBox(
                                 fit: BoxFit.scaleDown,
@@ -889,17 +877,16 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
                                   ? () => _saveToReceivables(isId: isId)
                                   : null,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF252634),
-                                foregroundColor: AstralithColors.pureWhite,
-                                disabledBackgroundColor:
-                                    Colors.white.withOpacity(0.08),
+                                backgroundColor: p.surface,
+                                foregroundColor: p.ink,
+                                disabledBackgroundColor: p.surfaceElevated,
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
                                   side: BorderSide(
                                     color: AstralithColors.skyCyan
-                                        .withOpacity(0.42),
+                                        .withOpacity(0.55),
                                   ),
                                 ),
                               ),
