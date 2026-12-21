@@ -337,19 +337,6 @@ class _MarketWatchlistSheet extends ConsumerWidget {
   final String displayCurrency;
   final String languageCode;
 
-  static String formatMarketPrice(
-    MarketQuote q, {
-    required String displayCurrency,
-    required double usdIdrRate,
-    required bool isId,
-  }) =>
-      _MarketTickerBannerState.formatMarketPrice(
-        q,
-        displayCurrency: displayCurrency,
-        usdIdrRate: usdIdrRate,
-        isId: isId,
-      );
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = AstralithPalette.of(context);

@@ -10,7 +10,6 @@ import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/asset_logo_badge.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../data/models/debt_record.dart';
-import '../../data/models/investment_holding.dart';
 import '../../services/market_ticker_service.dart';
 import '../../services/privacy_mode_service.dart';
 import '../../state/astralith_providers.dart';
