@@ -82,7 +82,9 @@ enum AwesomeIcon {
   historyClock('history_clock.svg'),
   chatNew('chat_new.svg'),
   scanReceipt('scan_receipt.svg'),
-  copyText('copy_text.svg');
+  copyText('copy_text.svg'),
+  gallery('gallery.svg'),
+  camera('camera.svg');
 
   const AwesomeIcon(this.fileName);
   final String fileName;

@@ -150,13 +150,6 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
   }
 
   void _handleBackNavigation(AstralithState state) {
-    if (_showTutorial) {
-      AstralithHaptics.light();
-      AppTutorialStorage.markSeen();
-      setState(() => _showTutorial = false);
-      return;
-    }
-
     if (state.activeTabIndex != 1) {
       AstralithHaptics.light();
       _animateToPage(1);

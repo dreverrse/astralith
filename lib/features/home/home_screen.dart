@@ -1910,7 +1910,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
               const SizedBox(height: 12),
               ListTile(
                 leading: const AstralithIcon(
-                  AwesomeIcon.user,
+                  AwesomeIcon.gallery,
                   size: 21,
                   color: AstralithColors.solarYellowDeep,
                 ),
@@ -1933,7 +1933,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
               ),
               ListTile(
                 leading: const AstralithIcon(
-                  AwesomeIcon.sparkle,
+                  AwesomeIcon.camera,
                   size: 21,
                   color: AstralithColors.skyCyan,
                 ),
