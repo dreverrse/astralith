@@ -768,29 +768,40 @@ class _CalendarStat extends StatelessWidget {
         borderRadius: BorderRadius.circular(13),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              maxLines: 1,
-              style: AstralithTheme.numericStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: color,
+          SizedBox(
+            width: double.infinity,
+            height: 19,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.center,
+              child: Text(
+                value,
+                maxLines: 1,
+                softWrap: false,
+                style: AstralithTheme.numericStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
               ),
             ),
           ),
           const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              maxLines: 1,
-              style: TextStyle(
-                color: p.inkSecondary,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
+          SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.center,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  color: p.inkSecondary,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),

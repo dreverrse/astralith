@@ -10,6 +10,7 @@ import '../../core/widgets/merchant_avatar.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/wallet_brand_badge.dart';
 import '../../data/models/recipient.dart';
+import '../../services/phone_contacts_service.dart';
 import '../../state/astralith_providers.dart';
 import '../transfer/send_request_sheet.dart';
 
@@ -63,6 +64,7 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
     }
 
     final s = state.strings;
+    final isId = state.user.languageCode == 'id';
     final frequent = state.recipients
         .where((r) => r.isFrequent && !r.isOwnAccount)
         .take(6)
@@ -390,6 +392,94 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                         ),
                       ),
 
+                    // Phone Contacts Sync Action Strip on the "Contacts & Targets" tab
+                    if (_segmentIndex == 1)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                        child: Material(
+                          color: AstralithColors.skyCyan
+                              .withOpacity(p.isDark ? 0.14 : 0.10),
+                          borderRadius: BorderRadius.circular(16),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () {
+                              AstralithHaptics.light();
+                              _showPhoneContactsSyncSheet(context, isId);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 11,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: AstralithColors.skyCyan
+                                      .withOpacity(0.32),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: AstralithColors.skyCyan
+                                          .withOpacity(0.18),
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: const Icon(
+                                      Icons.contacts_rounded,
+                                      size: 18,
+                                      color: AstralithColors.skyCyan,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 11),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          isId
+                                              ? 'Sinkron Kontak HP'
+                                              : 'Sync Phone Contacts',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: p.ink,
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        Text(
+                                          isId
+                                              ? 'Impor kontak tujuan langsung dari buku telepon'
+                                              : 'Import recipients directly from your address book',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: p.inkSecondary,
+                                            fontSize: 11.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Icon(
+                                    Icons.sync_rounded,
+                                    size: 18,
+                                    color: AstralithColors.skyCyan,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
                     Expanded(
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 220),
@@ -419,25 +509,66 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
                                         ),
                                       ),
                                       const SizedBox(height: 14),
-                                      ElevatedButton(
-                                        onPressed: () {
-                                          AstralithHaptics.light();
-                                          _showAddRecipientSheet(context);
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: p.pillActiveBg,
-                                          foregroundColor: p.pillActiveInk,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(18),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        alignment: WrapAlignment.center,
+                                        children: [
+                                          if (_segmentIndex == 1)
+                                            OutlinedButton.icon(
+                                              onPressed: () {
+                                                AstralithHaptics.light();
+                                                _showPhoneContactsSyncSheet(
+                                                  context,
+                                                  isId,
+                                                );
+                                              },
+                                              icon: const Icon(
+                                                Icons.contacts_rounded,
+                                                size: 16,
+                                              ),
+                                              label: Text(
+                                                isId
+                                                    ? 'Sinkron Kontak HP'
+                                                    : 'Sync Contacts',
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor:
+                                                    AstralithColors.skyCyan,
+                                                side: BorderSide(
+                                                  color: AstralithColors.skyCyan
+                                                      .withOpacity(0.55),
+                                                ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(18),
+                                                ),
+                                              ),
+                                            ),
+                                          ElevatedButton(
+                                            onPressed: () {
+                                              AstralithHaptics.light();
+                                              _showAddRecipientSheet(context);
+                                            },
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: p.pillActiveBg,
+                                              foregroundColor: p.pillActiveInk,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(18),
+                                              ),
+                                            ),
+                                            child: Text(
+                                              s.addRecipientTitle,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                        child: Text(
-                                          s.addRecipientTitle,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
+                                        ],
                                       ),
                                     ],
                                   ),
@@ -569,6 +700,561 @@ class _RecipientsScreenState extends ConsumerState<RecipientsScreen> {
       builder: (_) => const _AddRecipientModal(),
     );
   }
+
+  void _showPhoneContactsSyncSheet(BuildContext context, bool isId) {
+    showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _PhoneContactsSyncSheet(isId: isId),
+    ).then((importedCount) {
+      if (!mounted || importedCount == null || importedCount <= 0) return;
+      setState(() => _segmentIndex = 1);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              isId
+                  ? '$importedCount kontak HP berhasil disinkronkan!'
+                  : '$importedCount phone contacts synced!',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    });
+  }
+}
+
+/// Interactive Opt-In Phone Contacts Sync Sheet (multi-select or single-pick mode).
+class _PhoneContactsSyncSheet extends ConsumerStatefulWidget {
+  const _PhoneContactsSyncSheet({
+    required this.isId,
+    this.singlePick = false,
+  });
+
+  final bool isId;
+  final bool singlePick;
+
+  @override
+  ConsumerState<_PhoneContactsSyncSheet> createState() =>
+      _PhoneContactsSyncSheetState();
+}
+
+class _PhoneContactsSyncSheetState
+    extends ConsumerState<_PhoneContactsSyncSheet> {
+  bool _loading = true;
+  bool _permissionGranted = false;
+  bool _syncing = false;
+  List<PhoneContact> _contacts = const [];
+  final Set<String> _selectedKeys = <String>{};
+  String _query = '';
+  final _searchCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _initAndLoad(requestIfNeeded: true);
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _initAndLoad({required bool requestIfNeeded}) async {
+    setState(() => _loading = true);
+    var granted = await PhoneContactsService.instance.hasPermission();
+    if (!granted && requestIfNeeded) {
+      granted = await PhoneContactsService.instance.requestPermission();
+    }
+    if (!mounted) return;
+    if (!granted) {
+      setState(() {
+        _permissionGranted = false;
+        _loading = false;
+      });
+      return;
+    }
+    final list = await PhoneContactsService.instance.fetchContacts();
+    if (!mounted) return;
+    setState(() {
+      _permissionGranted = true;
+      _contacts = list;
+      _loading = false;
+    });
+  }
+
+  Future<void> _importSelected(List<Recipient> existing) async {
+    if (_syncing || _selectedKeys.isEmpty) return;
+    setState(() => _syncing = true);
+    try {
+      final toImport = _contacts
+          .where(
+            (c) =>
+                _selectedKeys.contains(c.uniqueKey) &&
+                !PhoneContactsService.isAlreadySynced(c, existing),
+          )
+          .toList();
+      final notifier = ref.read(astralithProvider.notifier);
+      final themes = CardColorTheme.values;
+      int imported = 0;
+      for (int i = 0; i < toImport.length; i++) {
+        final c = toImport[i];
+        final colorIdx =
+            c.name.codeUnits.fold<int>(0, (acc, v) => acc + v) % themes.length;
+        await notifier.addRecipient(
+          name: c.name,
+          handle: c.phone,
+          bankName: widget.isId ? 'Kontak HP' : 'Phone Contact',
+          lastFour: c.lastFour,
+          colorTheme: themes[colorIdx],
+          isOwnAccount: false,
+        );
+        imported++;
+      }
+      AstralithHaptics.success();
+      if (mounted) Navigator.of(context).pop(imported);
+    } finally {
+      if (mounted) setState(() => _syncing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
+    final isId = widget.isId;
+    final state = ref.watch(astralithProvider).valueOrNull;
+    final existing = state?.recipients ?? const <Recipient>[];
+
+    final q = _query.trim().toLowerCase();
+    final visible = _contacts.where((c) {
+      if (q.isEmpty) return true;
+      return c.name.toLowerCase().contains(q) ||
+          c.phone.toLowerCase().contains(q);
+    }).toList();
+
+    final unsyncedVisible = visible
+        .where((c) => !PhoneContactsService.isAlreadySynced(c, existing))
+        .toList();
+    final allVisibleSelected = unsyncedVisible.isNotEmpty &&
+        unsyncedVisible.every((c) => _selectedKeys.contains(c.uniqueKey));
+
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.84,
+      ),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AstralithTheme.sheetRadius),
+        ),
+        border: Border(top: BorderSide(color: p.borderStrong)),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: p.borderStrong,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AstralithColors.skyCyan.withOpacity(0.16),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.contacts_rounded,
+                  size: 20,
+                  color: AstralithColors.skyCyan,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.singlePick
+                          ? (isId ? 'Pilih dari Kontak HP' : 'Pick Contact')
+                          : (isId
+                              ? 'Sinkron Kontak HP'
+                              : 'Sync Phone Contacts'),
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: 17.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      _permissionGranted
+                          ? (isId
+                              ? '${_contacts.length} kontak ditemukan · 100% lokal di HP'
+                              : '${_contacts.length} contacts found · 100% on-device')
+                          : (isId
+                              ? 'Izin baca kontak hanya untuk memilih tujuan transfer'
+                              : 'Read-only access to pick transfer recipients'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: p.inkSecondary,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!widget.singlePick &&
+                  _permissionGranted &&
+                  unsyncedVisible.isNotEmpty)
+                TextButton(
+                  onPressed: () {
+                    AstralithHaptics.light();
+                    setState(() {
+                      if (allVisibleSelected) {
+                        for (final c in unsyncedVisible) {
+                          _selectedKeys.remove(c.uniqueKey);
+                        }
+                      } else {
+                        for (final c in unsyncedVisible) {
+                          _selectedKeys.add(c.uniqueKey);
+                        }
+                      }
+                    });
+                  },
+                  child: Text(
+                    allVisibleSelected
+                        ? (isId ? 'Batal Semua' : 'Clear')
+                        : (isId ? 'Pilih Semua' : 'Select All'),
+                    style: const TextStyle(
+                      color: AstralithColors.skyCyan,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 42),
+              child: Center(
+                child: CircularProgressIndicator(
+                  color: AstralithColors.skyCyan,
+                ),
+              ),
+            )
+          else if (!_permissionGranted)
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: p.surfaceElevated,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: p.border),
+              ),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.lock_person_rounded,
+                    size: 36,
+                    color: AstralithColors.skyCyan,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    isId
+                        ? 'Izin Akses Kontak Diperlukan'
+                        : 'Contacts Permission Required',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: p.ink,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    isId
+                        ? 'Astralith hanya membaca nama & nomor telepon secara lokal untuk daftar tujuan transfer. Data kontak tidak pernah dibagikan.'
+                        : 'Astralith reads contact names & phone numbers locally on your phone for transfer targets. Your contacts are never shared.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: p.inkSecondary,
+                      fontSize: 12.5,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            await PhoneContactsService.instance
+                                .openAppSettings();
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: p.ink,
+                            side: BorderSide(color: p.borderStrong),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: Text(
+                            isId ? 'Buka Pengaturan' : 'Open Settings',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () =>
+                              _initAndLoad(requestIfNeeded: true),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: p.pillActiveBg,
+                            foregroundColor: p.pillActiveInk,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: Text(
+                            isId ? 'Izinkan Kontak' : 'Allow Access',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            TextField(
+              controller: _searchCtrl,
+              onChanged: (v) => setState(() => _query = v),
+              style: TextStyle(color: p.ink, fontSize: 14),
+              decoration: InputDecoration(
+                hintText: isId
+                    ? 'Cari nama atau nomor telepon...'
+                    : 'Search name or phone number...',
+                hintStyle: TextStyle(color: p.inkTertiary, fontSize: 13.5),
+                prefixIcon: Padding(
+                  padding: const EdgeInsets.all(11),
+                  child: AstralithIcon(
+                    AwesomeIcon.search,
+                    size: 17,
+                    color: p.inkSecondary,
+                  ),
+                ),
+                isDense: true,
+                filled: true,
+                fillColor: p.surfaceElevated,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: p.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: p.border),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            if (visible.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 34),
+                child: Text(
+                  isId
+                      ? 'Tidak ada kontak yang cocok.'
+                      : 'No matching contacts found.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: p.inkSecondary, fontSize: 13.5),
+                ),
+              )
+            else
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: visible.length,
+                  separatorBuilder: (_, __) => Divider(
+                    height: 1,
+                    indent: 52,
+                    color: p.divider,
+                  ),
+                  itemBuilder: (_, idx) {
+                    final c = visible[idx];
+                    final synced =
+                        PhoneContactsService.isAlreadySynced(c, existing);
+                    final checked = _selectedKeys.contains(c.uniqueKey);
+
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () {
+                        AstralithHaptics.light();
+                        if (widget.singlePick) {
+                          Navigator.of(context).pop(c);
+                          return;
+                        }
+                        if (synced) return;
+                        setState(() {
+                          if (checked) {
+                            _selectedKeys.remove(c.uniqueKey);
+                          } else {
+                            _selectedKeys.add(c.uniqueKey);
+                          }
+                        });
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          children: [
+                            MerchantAvatar(
+                              name: c.name,
+                              size: 40,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    c.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: p.ink,
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    c.phone,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            if (widget.singlePick)
+                              Icon(
+                                Icons.add_circle_outline_rounded,
+                                size: 20,
+                                color: p.inkSecondary,
+                              )
+                            else if (synced)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: p.positiveGreen.withOpacity(0.16),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  isId ? 'Tersinkron' : 'Synced',
+                                  style: TextStyle(
+                                    color: p.positiveGreen,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              )
+                            else
+                              Icon(
+                                checked
+                                    ? Icons.check_circle_rounded
+                                    : Icons.radio_button_unchecked_rounded,
+                                size: 22,
+                                color: checked
+                                    ? AstralithColors.skyCyan
+                                    : p.inkTertiary,
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            if (!widget.singlePick) ...[
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: (_selectedKeys.isEmpty || _syncing)
+                    ? null
+                    : () => _importSelected(existing),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: p.pillActiveBg,
+                  foregroundColor: p.pillActiveInk,
+                  disabledBackgroundColor: p.surfaceElevated,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: _syncing
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: p.pillActiveInk,
+                        ),
+                      )
+                    : Text(
+                        _selectedKeys.isEmpty
+                            ? (isId
+                                ? 'Pilih Kontak untuk Disinkronkan'
+                                : 'Select Contacts to Sync')
+                            : (isId
+                                ? 'Sinkronkan ${_selectedKeys.length} Kontak'
+                                : 'Sync ${_selectedKeys.length} Contacts'),
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 class _AddRecipientModal extends ConsumerStatefulWidget {
@@ -581,7 +1267,7 @@ class _AddRecipientModal extends ConsumerStatefulWidget {
 class _AddRecipientModalState extends ConsumerState<_AddRecipientModal> {
   final _nameCtrl = TextEditingController();
   final _handleCtrl = TextEditingController();
-  final _bankCtrl = TextEditingController(text: 'Chase');
+  final _bankCtrl = TextEditingController(text: 'BCA');
   late final TextEditingController _lastFourCtrl;
   bool _isOwnAccount = false;
   CardColorTheme _theme = CardColorTheme.blue;
@@ -592,6 +1278,30 @@ class _AddRecipientModalState extends ConsumerState<_AddRecipientModal> {
     _lastFourCtrl = TextEditingController(
       text: (1000 + Random().nextInt(8999)).toString(),
     );
+  }
+
+  Future<void> _pickSinglePhoneContact(bool isId) async {
+    AstralithHaptics.light();
+    final picked = await showModalBottomSheet<PhoneContact>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _PhoneContactsSyncSheet(
+        isId: isId,
+        singlePick: true,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _nameCtrl.text = picked.name;
+      _handleCtrl.text = picked.phone;
+      _lastFourCtrl.text = picked.lastFour;
+      if (_bankCtrl.text.trim().isEmpty || _bankCtrl.text.trim() == 'Chase') {
+        _bankCtrl.text = isId ? 'Kontak HP' : 'Phone Contact';
+      }
+      _isOwnAccount = false;
+    });
   }
 
   @override
@@ -639,13 +1349,47 @@ class _AddRecipientModalState extends ConsumerState<_AddRecipientModal> {
               ),
             ),
             const SizedBox(height: 16),
-            Text(
-              s.addRecipientTitle,
-              style: TextStyle(
-                color: p.ink,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    s.addRecipientTitle,
+                    style: TextStyle(
+                      color: p.ink,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _pickSinglePhoneContact(
+                    state.user.languageCode == 'id',
+                  ),
+                  icon: const Icon(Icons.contacts_rounded, size: 15),
+                  label: Text(
+                    state.user.languageCode == 'id'
+                        ? 'Kontak HP'
+                        : 'Contacts',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AstralithColors.skyCyan,
+                    side: BorderSide(
+                      color: AstralithColors.skyCyan.withOpacity(0.50),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             _field(context, _nameCtrl, s.fullName),

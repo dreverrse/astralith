@@ -553,16 +553,21 @@ class _MetricChipTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 3),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              maxLines: 1,
-              style: AstralithTheme.numericStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
-                color: effectiveAccent,
+          SizedBox(
+            width: double.infinity,
+            height: 19,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                maxLines: 1,
+                softWrap: false,
+                style: AstralithTheme.numericStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: effectiveAccent,
+                ),
               ),
             ),
           ),
@@ -678,12 +683,20 @@ class _DetailRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            value,
-            style: AstralithTheme.numericStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: valueColor ?? p.ink,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 145),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: AstralithTheme.numericStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: valueColor ?? p.ink,
+                ),
+              ),
             ),
           ),
         ],

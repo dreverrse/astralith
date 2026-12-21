@@ -1344,25 +1344,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                               ),
                                             ),
                                             const SizedBox(width: 8),
-                                            Text(
-                                              privacyMode
-                                                  ? '••••••'
-                                                  : CurrencyFormatter
-                                                      .formatTransactionRow(
-                                                      dispAmount,
-                                                      currency: state
-                                                          .displayCurrency,
-                                                      isIncome: isIncome,
-                                                      languageCode: state
-                                                          .user.languageCode,
-                                                    ),
-                                              style:
-                                                  AstralithTheme.numericStyle(
-                                                fontSize: 14.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: isIncome
-                                                    ? p.positiveGreen
-                                                    : p.ink,
+                                            ConstrainedBox(
+                                              constraints: const BoxConstraints(
+                                                maxWidth: 132,
+                                              ),
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                alignment:
+                                                    Alignment.centerRight,
+                                                child: Text(
+                                                  privacyMode
+                                                      ? '••••••'
+                                                      : CurrencyFormatter
+                                                          .formatTransactionRow(
+                                                          dispAmount,
+                                                          currency: state
+                                                              .displayCurrency,
+                                                          isIncome: isIncome,
+                                                          languageCode: state
+                                                              .user
+                                                              .languageCode,
+                                                        ),
+                                                  maxLines: 1,
+                                                  style: AstralithTheme
+                                                      .numericStyle(
+                                                    fontSize: 14.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: isIncome
+                                                        ? p.positiveGreen
+                                                        : p.ink,
+                                                  ),
+                                                ),
                                               ),
                                             ),
                                           ],
@@ -1555,12 +1567,22 @@ class _HeroSummaryLine extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        Text(
-          value,
-          style: AstralithTheme.numericStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: valueColor ?? palette.ink,
+        Flexible(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: AstralithTheme.numericStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: valueColor ?? palette.ink,
+                ),
+              ),
+            ),
           ),
         ),
       ],

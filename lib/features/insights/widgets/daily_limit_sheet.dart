@@ -163,8 +163,10 @@ class _DailyLimitSheetState extends ConsumerState<DailyLimitSheet> {
                       ),
                       Text(
                         isId
-                            ? 'Terpakai hari ini: ${CurrencyFormatter.formatInline(todaySpend, currency: currency, languageCode: state.user.languageCode)}'
-                            : 'Spent today: ${CurrencyFormatter.formatInline(todaySpend, currency: currency, languageCode: state.user.languageCode)}',
+                            ? 'Terpakai hari ini: ${CurrencyFormatter.formatInline(todaySpend, currency: currency, languageCode: state.user.languageCode, compact: true)}'
+                            : 'Spent today: ${CurrencyFormatter.formatInline(todaySpend, currency: currency, languageCode: state.user.languageCode, compact: true)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: p.inkSecondary,
                           fontSize: 12,
@@ -506,6 +508,7 @@ class DailyLimitProgressStrip extends StatelessWidget {
                       status.isExceeded
                           ? (isId ? 'Lewat $pct%' : 'Over $pct%')
                           : '$pct%',
+                      maxLines: 1,
                       style: TextStyle(
                         color: barColor,
                         fontSize: 10,
@@ -513,13 +516,23 @@ class DailyLimitProgressStrip extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Spacer(),
-                  Text(
-                    '${fmt(status.spentToday)} / ${fmt(status.limitDisplay)}',
-                    style: AstralithTheme.numericStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: p.inkSecondary,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          '${fmt(status.spentToday)} / ${fmt(status.limitDisplay)}',
+                          maxLines: 1,
+                          style: AstralithTheme.numericStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: p.inkSecondary,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -543,6 +556,8 @@ class DailyLimitProgressStrip extends StatelessWidget {
                     : (isId
                         ? 'Sisa aman hari ini: ${fmt(status.remaining)}'
                         : 'Left for today: ${fmt(status.remaining)}'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: status.isExceeded
                       ? AstralithColors.errorRed

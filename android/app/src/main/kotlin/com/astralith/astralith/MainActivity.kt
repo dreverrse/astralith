@@ -12,6 +12,7 @@ import android.nfc.NfcAdapter
 import android.os.Build
 import android.os.Debug
 import android.os.Environment
+import android.provider.ContactsContract
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.view.WindowManager
@@ -36,13 +37,16 @@ class MainActivity : FlutterFragmentActivity() {
         private const val NFC_EVENTS_CHANNEL = "com.astralith/nfc_events"
         private const val AUTO_TRACK_CHANNEL = "com.astralith/auto_track"
         private const val AUTO_TRACK_EVENTS_CHANNEL = "com.astralith/auto_track_events"
+        private const val CONTACTS_CHANNEL = "com.astralith/contacts"
         private const val REQUEST_PICK_GOOGLE_ACCOUNT = 9401
         private const val REQUEST_PICK_JSON_FILE = 9402
         private const val REQUEST_POST_NOTIFICATIONS = 9403
+        private const val REQUEST_READ_CONTACTS = 9404
     }
 
     private var pendingAccountResult: MethodChannel.Result? = null
     private var pendingFileResult: MethodChannel.Result? = null
+    private var pendingContactsPermResult: MethodChannel.Result? = null
     private var nfcAdapter: NfcAdapter? = null
     private var nfcEventSink: EventChannel.EventSink? = null
     private var nfcListeningEnabled: Boolean = false
@@ -623,6 +627,135 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+
+        // ==================== OPT-IN PHONE CONTACTS SYNC ====================
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            CONTACTS_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "hasPermission" -> {
+                    val granted = ContextCompat.checkSelfPermission(
+                        this,
+                        Manifest.permission.READ_CONTACTS
+                    ) == PackageManager.PERMISSION_GRANTED
+                    result.success(granted)
+                }
+                "requestPermission" -> {
+                    val granted = ContextCompat.checkSelfPermission(
+                        this,
+                        Manifest.permission.READ_CONTACTS
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (granted) {
+                        result.success(true)
+                        return@setMethodCallHandler
+                    }
+                    if (pendingContactsPermResult != null) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    pendingContactsPermResult = result
+                    ActivityCompat.requestPermissions(
+                        this,
+                        arrayOf(Manifest.permission.READ_CONTACTS),
+                        REQUEST_READ_CONTACTS
+                    )
+                }
+                "openAppSettings" -> {
+                    try {
+                        val intent = Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:$packageName")
+                        ).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+                "getContacts" -> {
+                    val granted = ContextCompat.checkSelfPermission(
+                        this,
+                        Manifest.permission.READ_CONTACTS
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (!granted) {
+                        result.success(emptyList<Map<String, String>>())
+                        return@setMethodCallHandler
+                    }
+                    Thread {
+                        val contacts = readPhoneContacts()
+                        runOnUiThread {
+                            result.success(contacts)
+                        }
+                    }.start()
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun readPhoneContacts(): List<Map<String, String>> {
+        val output = ArrayList<Map<String, String>>()
+        val seenKeys = HashSet<String>()
+        val projection = arrayOf(
+            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+            ContactsContract.CommonDataKinds.Phone.NUMBER
+        )
+        try {
+            contentResolver.query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                projection,
+                null,
+                null,
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC"
+            )?.use { cursor ->
+                val nameCol = cursor.getColumnIndex(
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
+                )
+                val phoneCol = cursor.getColumnIndex(
+                    ContactsContract.CommonDataKinds.Phone.NUMBER
+                )
+                while (cursor.moveToNext() && output.size < 500) {
+                    val rawName = if (nameCol >= 0) cursor.getString(nameCol) else null
+                    val rawPhone = if (phoneCol >= 0) cursor.getString(phoneCol) else null
+                    val name = rawName?.trim() ?: ""
+                    val phone = rawPhone?.trim() ?: ""
+                    if (name.isEmpty() || phone.isEmpty()) continue
+                    val digitsOnly = phone.replace(Regex("[^0-9]"), "")
+                    if (digitsOnly.length < 4) continue
+                    val dedupeKey = "${name.lowercase()}_${digitsOnly.takeLast(8)}"
+                    if (!seenKeys.add(dedupeKey)) continue
+                    val lastFour = digitsOnly.takeLast(4)
+                    output.add(
+                        mapOf(
+                            "name" to name,
+                            "phone" to phone,
+                            "lastFour" to lastFour
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            // Return whatever valid contacts were read so far
+        }
+        return output
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_READ_CONTACTS) {
+            val callback = pendingContactsPermResult
+            pendingContactsPermResult = null
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            callback?.success(granted)
         }
     }
 

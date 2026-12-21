@@ -815,12 +815,21 @@ class TransactionDaySectionBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            rightText,
-            style: AstralithTheme.numericStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: hasFlow && isPositive ? p.positiveGreen : p.inkSecondary,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 132),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                rightText,
+                maxLines: 1,
+                style: AstralithTheme.numericStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color:
+                      hasFlow && isPositive ? p.positiveGreen : p.inkSecondary,
+                ),
+              ),
             ),
           ),
         ],

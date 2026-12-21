@@ -183,23 +183,31 @@ class _SpendingHeatmapCardState extends State<SpendingHeatmapCard> {
                   ],
                 ),
               ),
-              if (_selectedDay != null)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF3B82F6).withOpacity(0.16),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '${_selectedDay!.day} ${(isId ? _idMonths : _enMonths)[_selectedDay!.month - 1]} · ${fmt(selectedAmount ?? 0)}',
-                    style: AstralithTheme.numericStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF3B82F6),
+              if (_selectedDay != null) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF3B82F6).withOpacity(0.16),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${_selectedDay!.day} ${(isId ? _idMonths : _enMonths)[_selectedDay!.month - 1]} · ${fmt(selectedAmount ?? 0)}',
+                        maxLines: 1,
+                        style: AstralithTheme.numericStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF3B82F6),
+                        ),
+                      ),
                     ),
                   ),
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 14),
@@ -336,21 +344,33 @@ class _SpendingHeatmapCardState extends State<SpendingHeatmapCard> {
           const SizedBox(height: 10),
           Row(
             children: [
-              Text(
-                'Σ  ${isId ? 'Total pengeluaran (13 minggu)' : 'Total expenses (13 weeks)'}',
-                style: TextStyle(
-                  color: p.inkSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+              Expanded(
+                child: Text(
+                  'Σ  ${isId ? 'Total pengeluaran (13 minggu)' : 'Total expenses (13 weeks)'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: p.inkSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-              const Spacer(),
-              Text(
-                fmt(periodTotal),
-                style: AstralithTheme.numericStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: p.ink,
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 132),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    fmt(periodTotal),
+                    maxLines: 1,
+                    style: AstralithTheme.numericStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: p.ink,
+                    ),
+                  ),
                 ),
               ),
             ],

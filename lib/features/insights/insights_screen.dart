@@ -490,15 +490,25 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                                         ),
                                       ),
                                       const SizedBox(width: 8),
-                                      Text(
-                                        fmtAmt(seg.value),
-                                        style: AstralithTheme.numericStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: p.ink,
+                                      ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 116,
+                                        ),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerRight,
+                                          child: Text(
+                                            fmtAmt(seg.value),
+                                            maxLines: 1,
+                                            style: AstralithTheme.numericStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              color: p.ink,
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                      const SizedBox(width: 10),
+                                      const SizedBox(width: 8),
                                       SizedBox(
                                         width: 36,
                                         child: Text(
@@ -524,51 +534,63 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
 
                 const SizedBox(height: 12),
 
-                // 3-Column Compact Metric Card (Today | Daily Average | Income — Ref Image 3 left)
+                // 3-Column Compact Metric Card (Today | Daily Average | Income — 100% overflow-safe)
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 14,
+                  ),
                   decoration: BoxDecoration(
                     color: p.surface,
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(color: p.border),
                     boxShadow: p.cardShadow,
                   ),
-                  child: IntrinsicHeight(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _CompactMetricCol(
-                            label: isId ? 'Hari ini' : 'Today',
-                            value: fmtAmt(todaySpend),
-                            sub: isId
-                                ? '$todayTxCount transaksi'
-                                : '$todayTxCount items',
-                            palette: p,
-                          ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: _CompactMetricCol(
+                          label: isId ? 'Hari ini' : 'Today',
+                          value: fmtAmt(todaySpend),
+                          sub: isId
+                              ? '$todayTxCount transaksi'
+                              : '$todayTxCount items',
+                          palette: p,
                         ),
-                        VerticalDivider(width: 16, color: p.divider),
-                        Expanded(
-                          child: _CompactMetricCol(
-                            label: isId ? 'Rata-rata/hr' : 'Daily avg',
-                            value: fmtAmt(periodDailyAvg),
-                            sub: isId
-                                ? '$periodDaysElapsed hari'
-                                : '$periodDaysElapsed days',
-                            palette: p,
-                          ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 44,
+                        margin: const EdgeInsets.symmetric(horizontal: 8),
+                        color: p.divider,
+                      ),
+                      Expanded(
+                        child: _CompactMetricCol(
+                          label: isId ? 'Rata-rata/hr' : 'Daily avg',
+                          value: fmtAmt(periodDailyAvg),
+                          sub: isId
+                              ? '$periodDaysElapsed hari'
+                              : '$periodDaysElapsed days',
+                          palette: p,
                         ),
-                        VerticalDivider(width: 16, color: p.divider),
-                        Expanded(
-                          child: _CompactMetricCol(
-                            label: isId ? 'Pemasukan' : 'Income',
-                            value: fmtAmt(totalPeriodIncome),
-                            valueColor: p.positiveGreen,
-                            sub: isId ? 'Periode ini' : 'This period',
-                            palette: p,
-                          ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 44,
+                        margin: const EdgeInsets.symmetric(horizontal: 8),
+                        color: p.divider,
+                      ),
+                      Expanded(
+                        child: _CompactMetricCol(
+                          label: isId ? 'Pemasukan' : 'Income',
+                          value: fmtAmt(totalPeriodIncome),
+                          valueColor: p.positiveGreen,
+                          sub: isId ? 'Periode ini' : 'This period',
+                          palette: p,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
 
@@ -1151,7 +1173,8 @@ class _CompactMetricCol extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           label,
@@ -1164,16 +1187,21 @@ class _CompactMetricCol extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            maxLines: 1,
-            style: AstralithTheme.numericStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: valueColor ?? palette.ink,
+        SizedBox(
+          width: double.infinity,
+          height: 22,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              softWrap: false,
+              style: AstralithTheme.numericStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: valueColor ?? palette.ink,
+              ),
             ),
           ),
         ),
@@ -1404,21 +1432,35 @@ class _BudgetKeyRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: palette.inkSecondary,
-            fontSize: 12.5,
-            fontWeight: FontWeight.w500,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: palette.inkSecondary,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
-        const Spacer(),
-        Text(
-          value,
-          style: AstralithTheme.numericStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: valueColor ?? palette.ink,
+        const SizedBox(width: 10),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: AstralithTheme.numericStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: valueColor ?? palette.ink,
+                ),
+              ),
+            ),
           ),
         ),
       ],
@@ -1484,22 +1526,27 @@ class _CashflowCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    hideAmount
-                        ? PrivacyModeService.maskedAmount(currency)
-                        : CurrencyFormatter.formatInline(
-                            amount,
-                            currency: currency,
-                            languageCode: languageCode,
-                            compact: true,
-                          ),
-                    style: AstralithTheme.numericStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: p.ink,
+                SizedBox(
+                  width: double.infinity,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      hideAmount
+                          ? PrivacyModeService.maskedAmount(currency)
+                          : CurrencyFormatter.formatInline(
+                              amount,
+                              currency: currency,
+                              languageCode: languageCode,
+                              compact: true,
+                            ),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: AstralithTheme.numericStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: p.ink,
+                      ),
                     ),
                   ),
                 ),
