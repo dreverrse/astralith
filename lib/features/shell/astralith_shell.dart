@@ -12,7 +12,6 @@ import '../auth/login_screen.dart';
 import '../cards/cards_screen.dart';
 import '../home/home_screen.dart';
 import '../insights/insights_screen.dart';
-import '../onboarding/app_tutorial_overlay.dart';
 import '../recipients/recipients_screen.dart';
 import '../scanner/receipt_scanner_sheet.dart';
 import '../security/pin_lock_screen.dart';
@@ -39,9 +38,6 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
   bool _isAnimatingToPage = false;
   bool _didAutoCheckUpdates = false;
   bool _didSendInitialTelemetry = false;
-  bool _didCheckTutorial = false;
-  bool _showTutorial = false;
-  final TutorialTargets _tutorialTargets = TutorialTargets();
   DateTime? _lastUpdateCheckAt;
   DateTime? _lastBackPressedAt;
 
@@ -66,36 +62,6 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
     });
   }
 
-  void _maybeShowFirstTimeTutorial(AstralithState state) {
-    if (!state.user.isAuthenticated || state.isLocked || _didCheckTutorial) {
-      return;
-    }
-    _didCheckTutorial = true;
-    AppTutorialStorage.hasSeen().then((seen) {
-      if (seen || !mounted) return;
-      Future<void>.delayed(const Duration(milliseconds: 480), () {
-        if (!mounted) return;
-        final current = ref.read(astralithProvider).valueOrNull;
-        if (current == null ||
-            !current.user.isAuthenticated ||
-            current.isLocked) {
-          return;
-        }
-        setState(() => _showTutorial = true);
-      });
-    });
-  }
-
-  void _replayTutorial() {
-    if (!mounted) return;
-    setState(() => _showTutorial = true);
-  }
-
-  void _completeTutorial() {
-    if (!mounted) return;
-    setState(() => _showTutorial = false);
-  }
-
   void _maybeAutoCheckUpdates(AstralithState state, {bool force = false}) {
     if (!state.user.isAuthenticated) return;
     if (!force && _didAutoCheckUpdates) return;
@@ -114,7 +80,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
         final res = await ref
             .read(appUpdateProvider.notifier)
             .checkForUpdates(languageCode: state.user.languageCode);
-        if (!mounted || _showTutorial) return;
+        if (!mounted) return;
         final dismissed = ref.read(appUpdateProvider).dismissedVersion;
         if (res.hasUpdate &&
             res.release != null &&
@@ -420,7 +386,6 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
       data: (state) {
         _maybeSendTelemetry(state);
         if (state.user.isAuthenticated && !state.isLocked) {
-          _maybeShowFirstTimeTutorial(state);
           _maybeAutoCheckUpdates(state);
         }
         ref.listen<AutoTrackState>(autoTrackProvider, (prev, next) {
@@ -487,29 +452,17 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                       }
                     },
                     children: [
-                      _KeepAliveTab(
-                        child: InsightsScreen(
-                          toolsKey: _tutorialTargets.insightsToolsKey,
-                        ),
+                      const _KeepAliveTab(
+                        child: InsightsScreen(),
                       ),
                       _KeepAliveTab(
                         child: HomeScreen(
                           onNavigateToCards: () => _animateToPage(2),
                           onNavigateToInsights: () => _animateToPage(0),
-                          onReplayTutorial: _replayTutorial,
-                          profileKey: _tutorialTargets.homeProfileKey,
-                          quickActionsKey:
-                              _tutorialTargets.homeQuickActionsKey,
-                          transactionsHeaderKey:
-                              _tutorialTargets.homeTransactionsKey,
                         ),
                       ),
-                      _KeepAliveTab(
-                        child: CardsScreen(
-                          addCardKey: _tutorialTargets.cardsAddKey,
-                          nfcVaultKey: _tutorialTargets.cardsNfcVaultKey,
-                          glassWalletKey: _tutorialTargets.cardsDeckKey,
-                        ),
+                      const _KeepAliveTab(
+                        child: CardsScreen(),
                       ),
                     ],
                   ),
@@ -523,9 +476,6 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                         activeIndex: state.activeTabIndex,
                         pagePosition: pos,
                         onSelect: _animateToPage,
-                        insightsTabKey: _tutorialTargets.dockInsightsKey,
-                        cardsTabKey: _tutorialTargets.dockCardsKey,
-                        quickActionKey: _tutorialTargets.homeScanKey,
                         onQuickAction: () {
                           Navigator.of(context).push(
                             AstralithPageRoute(
@@ -538,15 +488,6 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                       ),
                     ),
                   ),
-                  if (_showTutorial)
-                    Positioned.fill(
-                      child: AppTutorialOverlay(
-                        languageCode: state.user.languageCode,
-                        targets: _tutorialTargets,
-                        onSwitchTab: _animateToPage,
-                        onFinish: _completeTutorial,
-                      ),
-                    ),
                 ],
               ),
             ),

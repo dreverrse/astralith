@@ -1493,9 +1493,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _ProfileSettingsSheet(
-        onReplayTutorial: widget.onReplayTutorial,
-      ),
+      builder: (_) => const _ProfileSettingsSheet(),
     );
   }
 }
@@ -1833,9 +1831,7 @@ class _QuickActionPill extends StatelessWidget {
 }
 
 class _ProfileSettingsSheet extends ConsumerWidget {
-  const _ProfileSettingsSheet({this.onReplayTutorial});
-
-  final VoidCallback? onReplayTutorial;
+  const _ProfileSettingsSheet();
 
   Future<void> _pickProfilePhoto(
     BuildContext context,
@@ -2375,8 +2371,16 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                       return SmoothSegmentedControl(
                                         height: 42,
                                         labels: isId
-                                            ? const ['Dark OLED', 'Terang', 'Auto']
-                                            : const ['Dark OLED', 'Light', 'Auto'],
+                                            ? const [
+                                                'Mode Gelap',
+                                                'Mode Terang',
+                                                'Auto',
+                                              ]
+                                            : const [
+                                                'Dark Mode',
+                                                'Light Mode',
+                                                'Auto',
+                                              ],
                                         awesomeIcons: const [
                                           AwesomeIcon.moon,
                                           AwesomeIcon.sun,
@@ -2853,25 +2857,6 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                       );
                                     },
                                   ),
-                                  if (onReplayTutorial != null) ...[
-                                    Divider(
-                                      height: 1,
-                                      indent: 58,
-                                      color: p.divider,
-                                    ),
-                                    _SettingsActionRow(
-                                      icon: AwesomeIcon.tutorialBook,
-                                      iconColor: AstralithColors.astralViolet,
-                                      title: s.appTutorialTitle,
-                                      subtitle: s.appTutorialSubtitle,
-                                      compact: compact,
-                                      onTap: () {
-                                        AstralithHaptics.light();
-                                        Navigator.of(context).pop();
-                                        onReplayTutorial?.call();
-                                      },
-                                    ),
-                                  ],
                                   Divider(
                                     height: 1,
                                     indent: 58,
