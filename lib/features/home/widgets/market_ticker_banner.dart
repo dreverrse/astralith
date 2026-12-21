@@ -183,8 +183,8 @@ class _MarketTickerBannerState extends ConsumerState<MarketTickerBanner>
               const SizedBox(width: 5),
               Text(
                 displaySym,
-                style: const TextStyle(
-                  color: AstralithColors.pureWhite,
+                style: TextStyle(
+                  color: AstralithPalette.of(context).ink,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.2,
@@ -196,7 +196,7 @@ class _MarketTickerBannerState extends ConsumerState<MarketTickerBanner>
                 style: AstralithTheme.numericStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white.withOpacity(0.86),
+                  color: AstralithPalette.of(context).ink.withOpacity(0.84),
                 ),
               ),
               const SizedBox(width: 4),
@@ -220,56 +220,56 @@ class _MarketTickerBannerState extends ConsumerState<MarketTickerBanner>
     final market = ref.watch(marketTickerProvider);
     final isId = widget.languageCode == 'id';
     final snap = market.snapshot;
+    final p = AstralithPalette.of(context);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: GestureDetector(
-        onTap: snap != null ? () => _openWatchlistSheet(context, snap) : null,
-        child: Container(
-          height: 38,
-          decoration: BoxDecoration(
-            color: const Color(0xFF1A1A20),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white.withOpacity(0.09)),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: snap == null || snap.quotes.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Row(
-                    children: [
-                      if (market.isLoading)
-                        const SizedBox(
-                          width: 12,
-                          height: 12,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 1.8,
-                            color: AstralithColors.solarYellow,
-                          ),
-                        ),
-                      if (market.isLoading) const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          market.isLoading
-                              ? (isId
-                                  ? 'Memuat harga Emas, Kripto & Saham...'
-                                  : 'Loading Gold, Crypto & Stocks...')
-                              : (isId
-                                  ? 'Ketuk untuk muat harga pasar live'
-                                  : 'Tap to load live market prices'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AstralithColors.mutedDarkText,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
-                          ),
+    return GestureDetector(
+      onTap: snap != null ? () => _openWatchlistSheet(context, snap) : null,
+      child: Container(
+        height: 40,
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: p.border),
+          boxShadow: p.cardShadow,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: snap == null || snap.quotes.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(
+                  children: [
+                    if (market.isLoading)
+                      const SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.8,
+                          color: AstralithColors.solarYellow,
                         ),
                       ),
-                    ],
-                  ),
-                )
-              : Listener(
+                    if (market.isLoading) const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        market.isLoading
+                            ? (isId
+                                ? 'Memuat harga Emas, Kripto & Saham...'
+                                : 'Loading Gold, Crypto & Stocks...')
+                            : (isId
+                                ? 'Ketuk untuk muat harga pasar live'
+                                : 'Tap to load live market prices'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: p.inkSecondary,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : Listener(
                   onPointerDown: (_) => _isUserTouching = true,
                   onPointerUp: (_) => _isUserTouching = false,
                   onPointerCancel: (_) => _isUserTouching = false,
@@ -309,7 +309,6 @@ class _MarketTickerBannerState extends ConsumerState<MarketTickerBanner>
                     ),
                   ),
                 ),
-        ),
       ),
     );
   }

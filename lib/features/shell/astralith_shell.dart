@@ -3,14 +3,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/astralith_colors.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/astralith_icon.dart';
+import '../../core/widgets/astralith_page_route.dart';
 import '../../services/telemetry_service.dart';
 import '../../state/astralith_providers.dart';
+import '../astra_ai/astra_ai_screen.dart';
 import '../auth/login_screen.dart';
 import '../cards/cards_screen.dart';
 import '../home/home_screen.dart';
 import '../insights/insights_screen.dart';
 import '../onboarding/app_tutorial_overlay.dart';
+import '../recipients/recipients_screen.dart';
+import '../scanner/receipt_scanner_sheet.dart';
 import '../security/pin_lock_screen.dart';
+import '../split_bill/split_bill_screen.dart';
+import '../transfer/send_request_sheet.dart';
 import '../update/app_update_sheet.dart';
 import 'widgets/floating_pill_dock.dart';
 
@@ -222,9 +229,175 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
     SystemNavigator.pop();
   }
 
+  void _openQuickRecordDirectly(AstralithState state) {
+    if (state.cards.isEmpty) {
+      _animateToPage(2);
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.55),
+      builder: (_) => const SendRequestSheet(
+        initialMode: TransferMode.cashExpense,
+      ),
+    );
+  }
+
+  void _showQuickActionHub(AstralithState state) {
+    final p = AstralithPalette.of(context);
+    final isId = state.user.languageCode == 'id';
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.52),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: p.borderStrong),
+              boxShadow: p.cardShadow,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: p.borderStrong,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  isId ? 'Aksi Cepat' : 'Quick Actions',
+                  style: TextStyle(
+                    color: p.ink,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _QuickHubTile(
+                        title: isId ? 'Catat' : 'Log',
+                        subtitle: isId ? 'Keluar / Masuk' : 'Expense / Income',
+                        icon: AwesomeIcon.edit,
+                        color: const Color(0xFF22C55E),
+                        palette: p,
+                        onTap: () {
+                          Navigator.of(sheetCtx).pop();
+                          _openQuickRecordDirectly(state);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _QuickHubTile(
+                        title: isId ? 'Transfer' : 'Transfer',
+                        subtitle: isId ? 'Antar dompet' : 'Send / Move',
+                        icon: AwesomeIcon.swap,
+                        color: const Color(0xFF3B82F6),
+                        palette: p,
+                        onTap: () {
+                          Navigator.of(sheetCtx).pop();
+                          Navigator.of(context).push(
+                            AstralithPageRoute(
+                              builder: (_) => const RecipientsScreen(
+                                initialMode: TransferMode.send,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _QuickHubTile(
+                        title: 'Astra AI',
+                        subtitle: isId ? 'Chat & auto-catat' : 'Chat & smart log',
+                        icon: AwesomeIcon.sparkle,
+                        color: const Color(0xFFA855F7),
+                        palette: p,
+                        onTap: () {
+                          Navigator.of(sheetCtx).pop();
+                          Navigator.of(context).push(
+                            AstralithPageRoute(
+                              builder: (_) => const AstraAiScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _QuickHubTile(
+                        title: isId ? 'Scan Struk' : 'Scan Receipt',
+                        subtitle: isId ? 'OCR otomatis' : 'Offline OCR',
+                        icon: AwesomeIcon.receipt,
+                        color: const Color(0xFFF59E0B),
+                        palette: p,
+                        onTap: () {
+                          Navigator.of(sheetCtx).pop();
+                          showModalBottomSheet<void>(
+                            context: context,
+                            isScrollControlled: true,
+                            useSafeArea: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) => const ReceiptScannerSheet(),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _QuickHubWideTile(
+                  title: isId ? 'Patungan / Split Bill' : 'Split Bill',
+                  subtitle: isId
+                      ? 'Bagi tagihan bareng teman & share WA'
+                      : 'Split expenses & share summary',
+                  icon: AwesomeIcon.people,
+                  color: const Color(0xFFEC4899),
+                  palette: p,
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    Navigator.of(context).push(
+                      AstralithPageRoute(
+                        builder: (_) => const SplitBillScreen(),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final asyncState = ref.watch(astralithProvider);
+    final p = AstralithPalette.of(context);
 
     return asyncState.when(
       // Minimal obsidian emblem while local DB initializes (<300ms)
@@ -271,7 +444,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
               }
             },
             child: Scaffold(
-              backgroundColor: AstralithColors.obsidianBg,
+              backgroundColor: p.bg,
               body: Stack(
                 children: [
                   PageView(
@@ -325,6 +498,9 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                         onSelect: _animateToPage,
                         insightsTabKey: _tutorialTargets.dockInsightsKey,
                         cardsTabKey: _tutorialTargets.dockCardsKey,
+                        onQuickAction: () => _showQuickActionHub(state),
+                        onQuickActionLongPress: () =>
+                            _openQuickRecordDirectly(state),
                       ),
                     ),
                   ),
@@ -380,8 +556,9 @@ class _MinimalBootScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFF050507),
+      backgroundColor: p.bg,
       body: Center(
         child: Container(
           width: 74,
@@ -407,6 +584,173 @@ class _MinimalBootScreen extends StatelessWidget {
               'assets/images/astralith_logo.jpg',
               fit: BoxFit.cover,
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickHubTile extends StatelessWidget {
+  const _QuickHubTile({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final AwesomeIcon icon;
+  final Color color;
+  final AstralithPalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: palette.surfaceElevated,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () {
+          AstralithHaptics.light();
+          onTap();
+        },
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: palette.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(palette.isDark ? 0.18 : 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: AstralithIcon(icon, size: 18, color: color),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.ink,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.inkSecondary,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickHubWideTile extends StatelessWidget {
+  const _QuickHubWideTile({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final AwesomeIcon icon;
+  final Color color;
+  final AstralithPalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: palette.surfaceElevated,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () {
+          AstralithHaptics.light();
+          onTap();
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: palette.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(palette.isDark ? 0.18 : 0.14),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                alignment: Alignment.center,
+                child: AstralithIcon(icon, size: 17, color: color),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.ink,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.inkSecondary,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              AstralithIcon(
+                AwesomeIcon.arrowRight,
+                size: 16,
+                color: palette.inkSecondary,
+              ),
+            ],
           ),
         ),
       ),

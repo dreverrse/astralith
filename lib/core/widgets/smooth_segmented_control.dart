@@ -32,16 +32,16 @@ class SmoothSegmentedControl extends StatelessWidget {
   Widget build(BuildContext context) {
     final count = labels.length;
     final clampedIndex = selectedIndex.clamp(0, count - 1);
+    final p = AstralithPalette.of(context);
+    final useLight = isLightSurface || !p.isDark;
 
-    final trackColor = isLightSurface
-        ? AstralithColors.softGrayPill
-        : const Color(0xFF1C1C21);
-    final thumbColor = isLightSurface
-        ? AstralithColors.pureWhite
-        : AstralithColors.pureWhite;
-    final selectedTextColor = AstralithColors.obsidianBg;
-    final unselectedTextColor = isLightSurface
-        ? AstralithColors.secondaryGray
+    final trackColor = useLight
+        ? (isLightSurface ? AstralithColors.softGrayPill : p.pillBg)
+        : const Color(0xFF18181C);
+    final thumbColor = AstralithColors.pureWhite;
+    final selectedTextColor = const Color(0xFF111114);
+    final unselectedTextColor = useLight
+        ? p.inkSecondary
         : AstralithColors.mutedDarkText;
 
     return Container(
@@ -50,9 +50,9 @@ class SmoothSegmentedControl extends StatelessWidget {
       decoration: BoxDecoration(
         color: trackColor,
         borderRadius: BorderRadius.circular(height / 2),
-        border: isLightSurface
-            ? null
-            : Border.all(color: Colors.white.withOpacity(0.10)),
+        border: useLight
+            ? Border.all(color: Colors.black.withOpacity(0.05))
+            : Border.all(color: Colors.white.withOpacity(0.09)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {

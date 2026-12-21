@@ -21,6 +21,7 @@ import '../split_bill/split_bill_screen.dart';
 import 'financial_health_calculator.dart';
 import 'widgets/financial_health_card.dart';
 import 'widgets/spending_donut_chart.dart';
+import 'widgets/spending_heatmap_card.dart';
 
 enum InsightsPeriod { weekly, monthly, yearly }
 
@@ -39,6 +40,7 @@ class InsightsScreen extends ConsumerStatefulWidget {
 
 class _InsightsScreenState extends ConsumerState<InsightsScreen> {
   InsightsPeriod _period = InsightsPeriod.monthly;
+  int _viewMode = 0; // 0 = Spending, 1 = Budget, 2 = Heatmap
   int? _selectedCategoryIndex;
   bool _isExporting = false;
 
@@ -209,6 +211,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     final holdings = ref.watch(portfolioProvider);
     final marketSnap = ref.watch(marketTickerProvider).snapshot;
     final isId = state.user.languageCode == 'id';
+    final p = AstralithPalette.of(context);
     double portfolioIdr = 0;
     for (final h in holdings) {
       portfolioIdr += h.currentValueIdr(marketSnap);
@@ -219,849 +222,1138 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       toCurrency: state.displayCurrency,
     );
 
+    // Today's spending & period daily average for the 3-column compact metric card (Ref Image 3)
+    double todaySpend = 0;
+    int todayTxCount = 0;
+    for (final tx in state.transactions) {
+      if (tx.type != TransactionType.expense) continue;
+      if (tx.createdAt.year == now.year &&
+          tx.createdAt.month == now.month &&
+          tx.createdAt.day == now.day) {
+        todaySpend += CurrencyFormatter.convert(
+          amount: tx.amount,
+          fromCurrency: tx.currency,
+          toCurrency: state.displayCurrency,
+        );
+        todayTxCount++;
+      }
+    }
+    final periodDaysElapsed = switch (_period) {
+      InsightsPeriod.weekly => 7,
+      InsightsPeriod.monthly => healthMetrics.daysElapsed,
+      InsightsPeriod.yearly =>
+          now.difference(DateTime(now.year, 1, 1)).inDays + 1,
+    };
+    final periodDailyAvg =
+        periodDaysElapsed > 0 ? totalPeriodSpend / periodDaysElapsed : 0.0;
+
+    String fmtAmt(double v, {bool compact = true}) {
+      if (privacyMode) {
+        return PrivacyModeService.maskedAmount(state.displayCurrency);
+      }
+      return CurrencyFormatter.formatInline(
+        v,
+        currency: state.displayCurrency,
+        languageCode: state.user.languageCode,
+        compact: compact,
+      );
+    }
+
     return Stack(
       children: [
         const Positioned.fill(child: AmbientAuroraBackdrop()),
         SafeArea(
           bottom: false,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 124),
             children: [
-              // Title (clean, single editorial header without duplicate action pills)
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  s.insightsTitle,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    color: AstralithColors.pureWhite,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Smooth Sliding Period Selector (Weekly / Monthly / Yearly)
-              SmoothSegmentedControl(
-                labels: [s.periodWeekly, s.periodMonthly, s.periodYearly],
-                selectedIndex: _period.index,
-                onChanged: (idx) => setState(() {
-                  _period = InsightsPeriod.values[idx];
-                  _selectedCategoryIndex = null;
-                }),
-              ),
-
-              const SizedBox(height: 14),
-
-              // Income vs Spending Clean Summary Cards
+              // 1. Clean Editorial Header + Quick Bills Shortcut Pill
               Row(
                 children: [
                   Expanded(
-                    child: _CashflowCard(
-                      label: s.totalIncome,
-                      amount: totalPeriodIncome,
-                      currency: state.displayCurrency,
-                      languageCode: state.user.languageCode,
-                      accentColor: AstralithColors.vibrantGreen,
-                      icon: AwesomeIcon.receive,
-                      hideAmount: privacyMode,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _CashflowCard(
-                      label: s.spending,
-                      amount: totalPeriodSpend,
-                      currency: state.displayCurrency,
-                      languageCode: state.user.languageCode,
-                      accentColor: AstralithColors.solarYellow,
-                      icon: AwesomeIcon.send,
-                      hideAmount: privacyMode,
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 14),
-
-              // Financial Tools: Savings Goals, Debts & Receivables, Offline OCR Receipt Scanner
-              Row(
-                key: widget.toolsKey,
-                children: [
-                  Expanded(
-                    child: _FinancialToolCard(
-                      title: s.savingsGoals,
-                      amountText: privacyMode
-                          ? PrivacyModeService.maskedAmount(
-                              state.displayCurrency,
-                            )
-                          : CurrencyFormatter.formatInline(
-                              state.totalSavingsSavedDisplay,
-                              currency: state.displayCurrency,
-                              languageCode: state.user.languageCode,
-                              compact: true,
-                            ),
-                      subtitle: s.activeGoalsCount(state.savingsGoals.length),
-                      icon: AwesomeIcon.sparkle,
-                      accentColor: AstralithColors.vibrantGreen,
-                      onTap: () {
-                        AstralithHaptics.light();
-                        Navigator.of(context).push(
-                          AstralithPageRoute(
-                            builder: (_) => const SavingsGoalsScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _FinancialToolCard(
-                      title: s.debtsAndLoans,
-                      amountText: privacyMode
-                          ? PrivacyModeService.maskedAmount(
-                              state.displayCurrency,
-                            )
-                          : CurrencyFormatter.formatInline(
-                              totalOpenDebtsAmount,
-                              currency: state.displayCurrency,
-                              languageCode: state.user.languageCode,
-                              compact: true,
-                            ),
-                      subtitle: s.activeDebtsCount(unpaidDebtsCount),
-                      icon: AwesomeIcon.people,
-                      accentColor: AstralithColors.skyCyan,
-                      onTap: () {
-                        AstralithHaptics.light();
-                        Navigator.of(context).push(
-                          AstralithPageRoute(
-                            builder: (_) => const DebtsScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 12),
-
-              // Row 2: Investment Portfolio & Net Worth + Smart Split Bill
-              Row(
-                children: [
-                  Expanded(
-                    child: _FinancialToolCard(
-                      title: isId ? 'Portofolio' : 'Portfolio',
-                      amountText: privacyMode
-                          ? PrivacyModeService.maskedAmount(
-                              state.displayCurrency,
-                            )
-                          : CurrencyFormatter.formatInline(
-                              portfolioDisplay,
-                              currency: state.displayCurrency,
-                              languageCode: state.user.languageCode,
-                              compact: true,
-                            ),
-                      subtitle: isId
-                          ? '${holdings.length} aset live'
-                          : '${holdings.length} live assets',
-                      icon: AwesomeIcon.money,
-                      accentColor: AstralithColors.solarYellow,
-                      onTap: () {
-                        AstralithHaptics.light();
-                        Navigator.of(context).push(
-                          AstralithPageRoute(
-                            builder: (_) => const PortfolioScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _FinancialToolCard(
-                      title: isId ? 'Patungan' : 'Split Bill',
-                      amountText: isId ? 'Bagi Tagihan' : 'Split Fairly',
-                      subtitle: isId
-                          ? 'Pajak + Share WA'
-                          : 'Tax + Share Chat',
-                      icon: AwesomeIcon.receipt,
-                      accentColor: AstralithColors.astralViolet,
-                      onTap: () {
-                        AstralithHaptics.light();
-                        Navigator.of(context).push(
-                          AstralithPageRoute(
-                            builder: (_) => const SplitBillScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 12),
-
-              // Row 3: Full-width Cashflow & Streak Calendar Entry Banner
-              GestureDetector(
-                onTap: () {
-                  AstralithHaptics.light();
-                  Navigator.of(context).push(
-                    AstralithPageRoute(
-                      builder: (_) => const CashflowCalendarScreen(),
-                    ),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1A1A22),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AstralithColors.skyCyan.withOpacity(0.28),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AstralithColors.skyCyan.withOpacity(0.16),
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        alignment: Alignment.center,
-                        child: const AstralithIcon(
-                          AwesomeIcon.repeat,
-                          size: 19,
-                          color: AstralithColors.skyCyan,
-                        ),
+                    child: Text(
+                      _viewMode == 0
+                          ? (isId ? 'Pengeluaran' : 'Spending')
+                          : _viewMode == 1
+                              ? (isId ? 'Budget' : 'Budget')
+                              : (isId ? 'Peta Harian' : 'Heatmap'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.7,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Material(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () {
+                        AstralithHaptics.light();
+                        Navigator.of(context).push(
+                          AstralithPageRoute(
+                            builder: (_) => const RecurringBillsScreen(),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: p.border),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              isId
-                                  ? 'Kalender Arus Kas & Streak'
-                                  : 'Cashflow & Streak Calendar',
-                              style: const TextStyle(
-                                color: AstralithColors.pureWhite,
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
-                              ),
+                            const AstralithIcon(
+                              AwesomeIcon.repeat,
+                              size: 14,
+                              color: AstralithColors.astralViolet,
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(width: 5),
                             Text(
-                              isId
-                                  ? 'Lihat peta pengeluaran, tagihan & riwayat per tanggal'
-                                  : 'Daily heatmap of income, spending & recurring bills',
-                              style: const TextStyle(
-                                color: AstralithColors.mutedDarkText,
-                                fontSize: 11.5,
+                              isId ? 'Tagihan' : 'Bills',
+                              style: TextStyle(
+                                color: p.ink,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const AstralithIcon(
-                        AwesomeIcon.arrowRight,
-                        size: 17,
-                        color: AstralithColors.skyCyan,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
 
-              // 1. Clean Gradient Donut Chart + Properly Aligned Category Breakdown Table
-              _GlassSectionCard(
-                title: s.spendingBreakdown,
-                subtitle: donutSegments.isNotEmpty ? s.tapCategoryHint : null,
-                child: Column(
-                  children: [
-                    Center(
-                      child: SpendingDonutChart(
-                        segments: donutSegments,
-                        totalAmount: totalPeriodSpend,
-                        currency: state.displayCurrency,
-                        languageCode: state.user.languageCode,
-                        centerSubtitle: s.spending,
-                        selectedIndex: _selectedCategoryIndex,
-                        onTapCenter: () {
-                          if (_selectedCategoryIndex != null) {
-                            AstralithHaptics.light();
-                            setState(() => _selectedCategoryIndex = null);
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    if (donutSegments.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          s.noTransactions,
-                          style: const TextStyle(
-                            color: AstralithColors.mutedDarkText,
-                          ),
-                        ),
-                      )
-                    else
-                      Column(
-                        children: List.generate(
-                          donutSegments.length.clamp(0, 6),
-                          (i) {
-                            final seg = donutSegments[i];
-                            final pct = totalPeriodSpend > 0
-                                ? ((seg.value / totalPeriodSpend) * 100).round()
-                                : 0;
-                            final selected = _selectedCategoryIndex == i;
+              // 2. Mode Switcher (Spending | Budget | Heatmap)
+              SmoothSegmentedControl(
+                height: 40,
+                labels: isId
+                    ? const ['Pengeluaran', 'Budget', 'Heatmap']
+                    : const ['Spending', 'Budget', 'Heatmap'],
+                selectedIndex: _viewMode,
+                onChanged: (idx) => setState(() => _viewMode = idx),
+              ),
 
-                            return InkWell(
-                              onTap: () {
-                                AstralithHaptics.light();
-                                setState(() {
-                                  _selectedCategoryIndex = selected ? null : i;
-                                });
-                              },
-                              borderRadius: BorderRadius.circular(14),
-                              child: Container(
-                                margin: const EdgeInsets.only(bottom: 6),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: selected
-                                      ? Colors.white.withOpacity(0.10)
-                                      : Colors.white.withOpacity(0.03),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: selected
-                                        ? seg.color.withOpacity(0.65)
-                                        : Colors.white.withOpacity(0.06),
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 10,
-                                      height: 10,
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: [
-                                            seg.color,
-                                            seg.secondaryColor,
-                                          ],
-                                        ),
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        seg.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: AstralithColors.pureWhite,
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      CurrencyFormatter.formatInline(
-                                        seg.value,
-                                        currency: state.displayCurrency,
-                                        languageCode: state.user.languageCode,
-                                        compact: true,
-                                      ),
-                                      style: AstralithTheme.numericStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: AstralithColors.pureWhite,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    SizedBox(
-                                      width: 36,
-                                      child: Text(
-                                        '$pct%',
-                                        textAlign: TextAlign.right,
-                                        style: AstralithTheme.numericStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: seg.color,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
+              if (_viewMode == 0) ...[
+                const SizedBox(height: 10),
+                // Period Selector (Weekly / Monthly / Yearly)
+                SmoothSegmentedControl(
+                  height: 38,
+                  labels: [s.periodWeekly, s.periodMonthly, s.periodYearly],
+                  selectedIndex: _period.index,
+                  onChanged: (idx) => setState(() {
+                    _period = InsightsPeriod.values[idx];
+                    _selectedCategoryIndex = null;
+                  }),
+                ),
+
+                const SizedBox(height: 14),
+
+                // Donut Chart with Floating Pill Labels (Reference Image 3 left)
+                _GlassSectionCard(
+                  title: s.spendingBreakdown,
+                  subtitle: donutSegments.isNotEmpty ? s.tapCategoryHint : null,
+                  child: Column(
+                    children: [
+                      Center(
+                        child: SpendingDonutChart(
+                          segments: donutSegments,
+                          totalAmount: totalPeriodSpend,
+                          currency: state.displayCurrency,
+                          languageCode: state.user.languageCode,
+                          centerSubtitle: isId ? 'Total' : 'Total',
+                          selectedIndex: _selectedCategoryIndex,
+                          onSelectSegment: (idx) => setState(() {
+                            _selectedCategoryIndex =
+                                _selectedCategoryIndex == idx ? null : idx;
+                          }),
+                          onTapCenter: () {
+                            if (_selectedCategoryIndex != null) {
+                              AstralithHaptics.light();
+                              setState(() => _selectedCategoryIndex = null);
+                            }
                           },
                         ),
                       ),
-                  ],
-                ),
-              ),
+                      const SizedBox(height: 12),
+                      if (donutSegments.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            s.noTransactions,
+                            style: TextStyle(color: p.inkSecondary),
+                          ),
+                        )
+                      else
+                        Column(
+                          children: List.generate(
+                            donutSegments.length.clamp(0, 6),
+                            (i) {
+                              final seg = donutSegments[i];
+                              final pct = totalPeriodSpend > 0
+                                  ? ((seg.value / totalPeriodSpend) * 100)
+                                      .round()
+                                  : 0;
+                              final selected = _selectedCategoryIndex == i;
 
-              const SizedBox(height: 14),
-
-              // 2. Financial Health Score & Safe-to-Spend Daily Advisor (v2.4.0)
-              FinancialHealthCard(
-                metrics: healthMetrics,
-                displayCurrency: state.displayCurrency,
-                languageCode: state.user.languageCode,
-              ),
-
-              const SizedBox(height: 14),
-
-              // 3. Budget Limits per Card (Clean Responsive Layout + Gradient Bar, NO Neon)
-              _GlassSectionCard(
-                title: s.budgetLimits,
-                child: Column(
-                  children: state.cards.map((card) {
-                    final spentDisplay = CurrencyFormatter.convert(
-                      amount: state.monthlySpendingForCard(card),
-                      fromCurrency: card.currency,
-                      toCurrency: state.displayCurrency,
-                    );
-                    final limitDisplay = card.monthlyLimit != null
-                        ? CurrencyFormatter.convert(
-                            amount: card.monthlyLimit!,
-                            fromCurrency: card.currency,
-                            toCurrency: state.displayCurrency,
-                          )
-                        : null;
-                    final ratio = (limitDisplay != null && limitDisplay > 0)
-                        ? (spentDisplay / limitDisplay)
-                        : 0.0;
-                    final isExceeded = ratio >= 1.0;
-                    final isWarning = ratio >= 0.8 && !isExceeded;
-
-                    final barColors = isExceeded
-                        ? const [AstralithColors.errorRed, Color(0xFFE05263)]
-                        : isWarning
-                            ? const [
-                                AstralithColors.warningAmber,
-                                AstralithColors.solarYellow,
-                              ]
-                            : [
-                                card.colorTheme.primary,
-                                card.colorTheme.secondary,
-                              ];
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 9,
-                                height: 9,
-                                decoration: BoxDecoration(
-                                  color: card.colorTheme.primary,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  card.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AstralithColors.pureWhite,
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              if (isExceeded || isWarning) ...[
-                                const SizedBox(width: 6),
-                                Container(
+                              return InkWell(
+                                onTap: () {
+                                  AstralithHaptics.light();
+                                  setState(() {
+                                    _selectedCategoryIndex =
+                                        selected ? null : i;
+                                  });
+                                },
+                                borderRadius: BorderRadius.circular(14),
+                                child: Container(
+                                  margin: const EdgeInsets.only(bottom: 6),
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
+                                    horizontal: 12,
+                                    vertical: 10,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: (isExceeded
-                                            ? AstralithColors.errorRed
-                                            : AstralithColors.warningAmber)
-                                        .withOpacity(0.18),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    '${(ratio * 100).round()}%',
-                                    style: TextStyle(
-                                      color: isExceeded
-                                          ? AstralithColors.errorRed
-                                          : AstralithColors.warningAmber,
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
+                                    color: selected
+                                        ? seg.color.withOpacity(
+                                            p.isDark ? 0.16 : 0.12,
+                                          )
+                                        : p.surfaceElevated,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: selected
+                                          ? seg.color.withOpacity(0.65)
+                                          : p.border,
                                     ),
                                   ),
-                                ),
-                              ],
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  limitDisplay != null
-                                      ? '${CurrencyFormatter.formatInline(spentDisplay, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)} / ${CurrencyFormatter.formatInline(limitDisplay, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}'
-                                      : CurrencyFormatter.formatInline(
-                                          spentDisplay,
-                                          currency: state.displayCurrency,
-                                          languageCode: state.user.languageCode,
-                                          compact: true,
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 10,
+                                        height: 10,
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              seg.color,
+                                              seg.secondaryColor,
+                                            ],
+                                          ),
+                                          shape: BoxShape.circle,
                                         ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.right,
-                                  style: AstralithTheme.numericStyle(
-                                    fontSize: 11.5,
-                                    color: AstralithColors.mutedDarkText,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          seg.label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: p.ink,
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        fmtAmt(seg.value),
+                                        style: AstralithTheme.numericStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                          color: p.ink,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      SizedBox(
+                                        width: 36,
+                                        child: Text(
+                                          '$pct%',
+                                          textAlign: TextAlign.right,
+                                          style: AstralithTheme.numericStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: seg.color,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ),
-                            ],
+                              );
+                            },
                           ),
-                          const SizedBox(height: 8),
-                          _CleanGradientBar(
-                            fraction: ratio.clamp(0.0, 1.0),
-                            colors: barColors,
-                            height: 7,
-                          ),
-                        ],
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              // 4. Spending by Card (Clean Responsive Alignment)
-              _GlassSectionCard(
-                title: s.spendingByCard,
-                child: Column(
-                  children: state.cards.map((card) {
-                    final amt = cardTotals[card.id] ?? 0;
-                    final share =
-                        totalPeriodSpend > 0 ? (amt / totalPeriodSpend) : 0.0;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  card.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AstralithColors.pureWhite,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                CurrencyFormatter.formatInline(
-                                  amt,
-                                  currency: state.displayCurrency,
-                                  languageCode: state.user.languageCode,
-                                  compact: true,
-                                ),
-                                style: AstralithTheme.numericStyle(
-                                  fontSize: 12.5,
-                                  color: AstralithColors.pureWhite,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          _CleanGradientBar(
-                            fraction: share.clamp(0.0, 1.0),
-                            colors: [
-                              card.colorTheme.primary,
-                              card.colorTheme.secondary,
-                            ],
-                            height: 7,
-                          ),
-                        ],
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              // 5. Recurring Bills Entry Card (Cohesive Gradient Glass + Responsive Layout)
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(24),
-                  onTap: () {
-                    AstralithHaptics.light();
-                    Navigator.of(context).push(
-                      AstralithPageRoute(
-                        builder: (_) => const RecurringBillsScreen(),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color.alphaBlend(
-                            AstralithColors.solarYellow.withOpacity(0.11),
-                            const Color(0xFF1F1F25),
-                          ),
-                          const Color(0xFF16161A),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: AstralithColors.solarYellow.withOpacity(0.24),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                s.recurringBills,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AstralithColors.pureWhite,
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AstralithColors.solarYellow
-                                    .withOpacity(0.15),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                '${state.recurringBills.where((b) => b.isActive).length} ${s.activeLabel}',
-                                style: const TextStyle(
-                                  color: AstralithColors.solarYellow,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
                         ),
-                        const SizedBox(height: 14),
-                        Row(
-                          children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: AstralithColors.solarYellow
-                                    .withOpacity(0.16),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: AstralithColors.solarYellow
-                                      .withOpacity(0.28),
-                                ),
-                              ),
-                              alignment: Alignment.center,
-                              child: const AstralithIcon(
-                                AwesomeIcon.repeat,
-                                color: AstralithColors.solarYellow,
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      CurrencyFormatter.formatInline(
-                                        state.monthlyRecurringCommitment,
-                                        currency: state.displayCurrency,
-                                        languageCode: state.user.languageCode,
-                                        compact: true,
-                                      ),
-                                      maxLines: 1,
-                                      style: AstralithTheme.numericStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    s.recurringSubtitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AstralithColors.mutedDarkText,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              width: 28,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.06),
-                                shape: BoxShape.circle,
-                              ),
-                              alignment: Alignment.center,
-                              child: const AstralithIcon(
-                                AwesomeIcon.arrowRight,
-                                size: 15,
-                                color: AstralithColors.mutedDarkText,
-                              ),
-                            ),
-                          ],
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // 3-Column Compact Metric Card (Today | Daily Average | Income — Ref Image 3 left)
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: p.border),
+                    boxShadow: p.cardShadow,
+                  ),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _CompactMetricCol(
+                            label: isId ? 'Hari ini' : 'Today',
+                            value: fmtAmt(todaySpend),
+                            sub: isId
+                                ? '$todayTxCount transaksi'
+                                : '$todayTxCount items',
+                            palette: p,
+                          ),
+                        ),
+                        VerticalDivider(width: 16, color: p.divider),
+                        Expanded(
+                          child: _CompactMetricCol(
+                            label: isId ? 'Rata-rata/hr' : 'Daily avg',
+                            value: fmtAmt(periodDailyAvg),
+                            sub: isId
+                                ? '$periodDaysElapsed hari'
+                                : '$periodDaysElapsed days',
+                            palette: p,
+                          ),
+                        ),
+                        VerticalDivider(width: 16, color: p.divider),
+                        Expanded(
+                          child: _CompactMetricCol(
+                            label: isId ? 'Pemasukan' : 'Income',
+                            value: fmtAmt(totalPeriodIncome),
+                            valueColor: p.positiveGreen,
+                            sub: isId ? 'Periode ini' : 'This period',
+                            palette: p,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-              ),
 
-              const SizedBox(height: 14),
+                const SizedBox(height: 12),
 
-              // 6. Export Data (CSV & PDF)
-              _GlassSectionCard(
-                title: s.exportData,
-                child: Row(
+                // Multi-color Wallet Proportion Bar (Ref Image 3 "By currency" / By wallet)
+                if (totalPeriodSpend > 0) ...[
+                  _GlassSectionCard(
+                    title: s.spendingByCard,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: SizedBox(
+                            height: 10,
+                            child: Row(
+                              children: state.cards.where((c) => (cardTotals[c.id] ?? 0) > 0).map((card) {
+                                final amt = cardTotals[card.id] ?? 0;
+                                final flex = ((amt / totalPeriodSpend) * 1000)
+                                    .round()
+                                    .clamp(1, 1000);
+                                return Expanded(
+                                  flex: flex,
+                                  child: Container(
+                                    margin: const EdgeInsets.only(right: 2),
+                                    color: card.colorTheme.primary,
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 6,
+                          children: state.cards
+                              .where((c) => (cardTotals[c.id] ?? 0) > 0)
+                              .map((card) {
+                            final amt = cardTotals[card.id] ?? 0;
+                            final pct =
+                                ((amt / totalPeriodSpend) * 100).round();
+                            return Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: card.colorTheme.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  '${card.label} $pct%',
+                                  style: TextStyle(
+                                    color: p.inkSecondary,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+
+                // Financial Tools Shortcuts (preserve toolsKey for tutorial)
+                Row(
+                  key: widget.toolsKey,
                   children: [
                     Expanded(
-                      child: OutlinedButton(
-                        onPressed: _isExporting
-                            ? null
-                            : () => _handleExport(false, state),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AstralithColors.pureWhite,
-                          side: BorderSide(
-                            color: Colors.white.withOpacity(0.14),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 14,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const AstralithIcon(
-                                AwesomeIcon.exportCsv,
-                                size: 17,
-                                color: AstralithColors.pureWhite,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                s.exportCsv,
-                                maxLines: 1,
-                                softWrap: false,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      child: _FinancialToolCard(
+                        title: s.savingsGoals,
+                        amountText: fmtAmt(state.totalSavingsSavedDisplay),
+                        subtitle: s.activeGoalsCount(state.savingsGoals.length),
+                        icon: AwesomeIcon.sparkle,
+                        accentColor: p.positiveGreen,
+                        onTap: () {
+                          AstralithHaptics.light();
+                          Navigator.of(context).push(
+                            AstralithPageRoute(
+                              builder: (_) => const SavingsGoalsScreen(),
+                            ),
+                          );
+                        },
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: OutlinedButton(
-                        onPressed: _isExporting
-                            ? null
-                            : () => _handleExport(true, state),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AstralithColors.pureWhite,
-                          side: BorderSide(
-                            color: Colors.white.withOpacity(0.14),
+                      child: _FinancialToolCard(
+                        title: s.debtsAndLoans,
+                        amountText: fmtAmt(totalOpenDebtsAmount),
+                        subtitle: s.activeDebtsCount(unpaidDebtsCount),
+                        icon: AwesomeIcon.people,
+                        accentColor: AstralithColors.skyCyan,
+                        onTap: () {
+                          AstralithHaptics.light();
+                          Navigator.of(context).push(
+                            AstralithPageRoute(
+                              builder: (_) => const DebtsScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 10),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: _FinancialToolCard(
+                        title: isId ? 'Portofolio' : 'Portfolio',
+                        amountText: fmtAmt(portfolioDisplay),
+                        subtitle: isId
+                            ? '${holdings.length} aset live'
+                            : '${holdings.length} live assets',
+                        icon: AwesomeIcon.money,
+                        accentColor: AstralithColors.solarYellowDeep,
+                        onTap: () {
+                          AstralithHaptics.light();
+                          Navigator.of(context).push(
+                            AstralithPageRoute(
+                              builder: (_) => const PortfolioScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _FinancialToolCard(
+                        title: isId ? 'Patungan' : 'Split Bill',
+                        amountText: isId ? 'Bagi Tagihan' : 'Split Fairly',
+                        subtitle: isId
+                            ? 'Pajak + Share WA'
+                            : 'Tax + Share Chat',
+                        icon: AwesomeIcon.receipt,
+                        accentColor: AstralithColors.astralViolet,
+                        onTap: () {
+                          AstralithHaptics.light();
+                          Navigator.of(context).push(
+                            AstralithPageRoute(
+                              builder: (_) => const SplitBillScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 12),
+
+                // Export Data (CSV & PDF)
+                _GlassSectionCard(
+                  title: s.exportData,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _isExporting
+                              ? null
+                              : () => _handleExport(false, state),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: p.ink,
+                            side: BorderSide(color: p.borderStrong),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 13,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 14,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                AstralithIcon(
+                                  AwesomeIcon.exportCsv,
+                                  size: 16,
+                                  color: p.ink,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  s.exportCsv,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _isExporting
+                              ? null
+                              : () => _handleExport(true, state),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: p.ink,
+                            side: BorderSide(color: p.borderStrong),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 13,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                AstralithIcon(
+                                  AwesomeIcon.exportDoc,
+                                  size: 16,
+                                  color: p.ink,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  s.exportPdf,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else if (_viewMode == 1) ...[
+                const SizedBox(height: 14),
+
+                // Budget Mode: Hero "Left to Spend" Pace Card (Reference Image 3 right)
+                _BudgetPaceHeroCard(
+                  metrics: healthMetrics,
+                  totalBudget: totalMonthlyBudget > 0
+                      ? totalMonthlyBudget
+                      : (currentMonthSpend + healthMetrics.remainingSafePool),
+                  monthlySpend: currentMonthSpend,
+                  displayCurrency: state.displayCurrency,
+                  languageCode: state.user.languageCode,
+                  hideAmounts: privacyMode,
+                ),
+
+                const SizedBox(height: 14),
+
+                // Financial Health Score 4-pillar card
+                FinancialHealthCard(
+                  metrics: healthMetrics,
+                  displayCurrency: state.displayCurrency,
+                  languageCode: state.user.languageCode,
+                ),
+
+                const SizedBox(height: 14),
+
+                // Budget Limits per Card
+                _GlassSectionCard(
+                  title: s.budgetLimits,
+                  child: Column(
+                    children: state.cards.map((card) {
+                      final spentDisplay = CurrencyFormatter.convert(
+                        amount: state.monthlySpendingForCard(card),
+                        fromCurrency: card.currency,
+                        toCurrency: state.displayCurrency,
+                      );
+                      final limitDisplay = card.monthlyLimit != null
+                          ? CurrencyFormatter.convert(
+                              amount: card.monthlyLimit!,
+                              fromCurrency: card.currency,
+                              toCurrency: state.displayCurrency,
+                            )
+                          : null;
+                      final ratio = (limitDisplay != null && limitDisplay > 0)
+                          ? (spentDisplay / limitDisplay)
+                          : 0.0;
+                      final isExceeded = ratio >= 1.0;
+                      final isWarning = ratio >= 0.8 && !isExceeded;
+
+                      final barColors = isExceeded
+                          ? const [AstralithColors.errorRed, Color(0xFFE05263)]
+                          : isWarning
+                              ? const [
+                                  AstralithColors.warningAmber,
+                                  AstralithColors.solarYellow,
+                                ]
+                              : [
+                                  card.colorTheme.primary,
+                                  card.colorTheme.secondary,
+                                ];
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 9,
+                                  height: 9,
+                                  decoration: BoxDecoration(
+                                    color: card.colorTheme.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    card.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: p.ink,
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                if (isExceeded || isWarning) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: (isExceeded
+                                              ? AstralithColors.errorRed
+                                              : AstralithColors.warningAmber)
+                                          .withOpacity(0.18),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      '${(ratio * 100).round()}%',
+                                      style: TextStyle(
+                                        color: isExceeded
+                                            ? AstralithColors.errorRed
+                                            : AstralithColors.warningAmber,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    limitDisplay != null
+                                        ? '${fmtAmt(spentDisplay)} / ${fmtAmt(limitDisplay)}'
+                                        : fmtAmt(spentDisplay),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.right,
+                                    style: AstralithTheme.numericStyle(
+                                      fontSize: 11.5,
+                                      color: p.inkSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            _CleanGradientBar(
+                              fraction: ratio.clamp(0.0, 1.0),
+                              colors: barColors,
+                              height: 7,
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ] else ...[
+                const SizedBox(height: 14),
+
+                // Heatmap Mode: GitHub-Style 13-Week Spending Grid (Reference Image 1 right)
+                SpendingHeatmapCard(
+                  transactions: state.transactions,
+                  displayCurrency: state.displayCurrency,
+                  languageCode: state.user.languageCode,
+                  hideAmounts: privacyMode,
+                ),
+
+                const SizedBox(height: 12),
+
+                // Full Calendar Entry Card
+                GestureDetector(
+                  onTap: () {
+                    AstralithHaptics.light();
+                    Navigator.of(context).push(
+                      AstralithPageRoute(
+                        builder: (_) => const CashflowCalendarScreen(),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: p.surface,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: p.border),
+                      boxShadow: p.cardShadow,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: AstralithColors.skyCyan.withOpacity(0.16),
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          alignment: Alignment.center,
+                          child: const AstralithIcon(
+                            AwesomeIcon.repeat,
+                            size: 19,
+                            color: AstralithColors.skyCyan,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const AstralithIcon(
-                                AwesomeIcon.exportDoc,
-                                size: 17,
-                                color: AstralithColors.pureWhite,
-                              ),
-                              const SizedBox(width: 6),
                               Text(
-                                s.exportPdf,
-                                maxLines: 1,
-                                softWrap: false,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
+                                isId
+                                    ? 'Kalender Arus Kas & Streak'
+                                    : 'Cashflow & Streak Calendar',
+                                style: TextStyle(
+                                  color: p.ink,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                isId
+                                    ? 'Lihat rincian transaksi & tagihan per tanggal'
+                                    : 'Inspect daily transactions & bills by calendar date',
+                                style: TextStyle(
+                                  color: p.inkSecondary,
+                                  fontSize: 11.5,
                                 ),
                               ),
                             ],
                           ),
+                        ),
+                        const AstralithIcon(
+                          AwesomeIcon.arrowRight,
+                          size: 17,
+                          color: AstralithColors.skyCyan,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // Income vs Spending Clean Cards
+                Row(
+                  children: [
+                    Expanded(
+                      child: _CashflowCard(
+                        label: s.totalIncome,
+                        amount: currentMonthIncome,
+                        currency: state.displayCurrency,
+                        languageCode: state.user.languageCode,
+                        accentColor: p.positiveGreen,
+                        icon: AwesomeIcon.receive,
+                        hideAmount: privacyMode,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _CashflowCard(
+                        label: s.spending,
+                        amount: currentMonthSpend,
+                        currency: state.displayCurrency,
+                        languageCode: state.user.languageCode,
+                        accentColor: AstralithColors.solarYellowDeep,
+                        icon: AwesomeIcon.send,
+                        hideAmount: privacyMode,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CompactMetricCol extends StatelessWidget {
+  const _CompactMetricCol({
+    required this.label,
+    required this.value,
+    required this.sub,
+    required this.palette,
+    this.valueColor,
+  });
+
+  final String label;
+  final String value;
+  final String sub;
+  final AstralithPalette palette;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: palette.inkSecondary,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            maxLines: 1,
+            style: AstralithTheme.numericStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: valueColor ?? palette.ink,
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          sub,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: palette.inkTertiary,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Hero "Left to Spend" Budget Pace Card with Today Marker (Reference Image 3 right)
+class _BudgetPaceHeroCard extends StatelessWidget {
+  const _BudgetPaceHeroCard({
+    required this.metrics,
+    required this.totalBudget,
+    required this.monthlySpend,
+    required this.displayCurrency,
+    required this.languageCode,
+    required this.hideAmounts,
+  });
+
+  final FinancialHealthMetrics metrics;
+  final double totalBudget;
+  final double monthlySpend;
+  final String displayCurrency;
+  final String languageCode;
+  final bool hideAmounts;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
+    final isId = languageCode == 'id';
+    final leftToSpend =
+        (totalBudget - monthlySpend).clamp(0.0, double.infinity);
+    final spentRatio =
+        totalBudget > 0 ? (monthlySpend / totalBudget).clamp(0.0, 1.0) : 0.0;
+    final dayProgress = metrics.daysInMonth > 0
+        ? (metrics.daysElapsed / metrics.daysInMonth).clamp(0.05, 0.98)
+        : 0.5;
+    final isFast = spentRatio > dayProgress + 0.08;
+    final statusColor = isFast ? AstralithColors.novaCoral : p.positiveGreen;
+    final statusLabel = isFast
+        ? (isId ? 'Agak ngebut' : 'Too fast')
+        : (isId ? 'On pace' : 'On pace');
+
+    String fmt(double v) => hideAmounts
+        ? PrivacyModeService.maskedAmount(displayCurrency)
+        : CurrencyFormatter.formatInline(
+            v,
+            currency: displayCurrency,
+            languageCode: languageCode,
+            compact: true,
+          );
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: p.border),
+        boxShadow: p.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            isId ? 'Sisa jajan bulan ini' : 'Left to spend',
+            style: TextStyle(
+              color: p.inkSecondary,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    fmt(leftToSpend),
+                    style: AstralithTheme.numericStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
+                      color: p.ink,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: statusColor.withOpacity(0.16),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: TextStyle(
+                    color: statusColor,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          // Progress bar with vertical "today pace" tick marker
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final w = constraints.maxWidth;
+              final fillW = (w * spentRatio).clamp(0.0, w);
+              final markerX = (w * dayProgress).clamp(4.0, w - 4.0);
+              return SizedBox(
+                height: 16,
+                child: Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    Container(
+                      height: 6,
+                      width: w,
+                      decoration: BoxDecoration(
+                        color: p.surfaceElevated,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    Container(
+                      height: 6,
+                      width: fillW,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    Positioned(
+                      left: markerX - 1.5,
+                      child: Container(
+                        width: 3,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: p.ink,
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                     ),
                   ],
                 ),
+              );
+            },
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Text(
+                '${(spentRatio * 100).round()}% ${isId ? 'terpakai' : 'spent'}',
+                style: TextStyle(
+                  color: p.inkSecondary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                isId
+                    ? '${metrics.daysRemaining} hari lagi'
+                    : '${metrics.daysRemaining} days left',
+                style: TextStyle(
+                  color: p.inkSecondary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          Divider(height: 1, color: p.divider),
+          const SizedBox(height: 10),
+          _BudgetKeyRow(
+            label: isId ? 'Budget' : 'Budget',
+            value: fmt(totalBudget),
+            palette: p,
+          ),
+          const SizedBox(height: 6),
+          _BudgetKeyRow(
+            label: isId ? 'Terpakai' : 'Spent',
+            value: fmt(monthlySpend),
+            palette: p,
+          ),
+          const SizedBox(height: 6),
+          _BudgetKeyRow(
+            label: isId ? 'Aman / hari' : 'Safe to spend',
+            value: '${fmt(metrics.safeToSpendPerDay)} / ${isId ? 'hr' : 'day'}',
+            valueColor: p.positiveGreen,
+            palette: p,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BudgetKeyRow extends StatelessWidget {
+  const _BudgetKeyRow({
+    required this.label,
+    required this.value,
+    required this.palette,
+    this.valueColor,
+  });
+
+  final String label;
+  final String value;
+  final AstralithPalette palette;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: palette.inkSecondary,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const Spacer(),
+        Text(
+          value,
+          style: AstralithTheme.numericStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: valueColor ?? palette.ink,
           ),
         ),
       ],
@@ -1090,16 +1382,14 @@ class _CashflowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF202025), Color(0xFF17171B)],
-        ),
+        color: p.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.10)),
+        border: Border.all(color: p.border),
+        boxShadow: p.cardShadow,
       ),
       child: Row(
         children: [
@@ -1122,8 +1412,8 @@ class _CashflowCard extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AstralithColors.mutedDarkText,
+                  style: TextStyle(
+                    color: p.inkSecondary,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
                   ),
@@ -1144,7 +1434,7 @@ class _CashflowCard extends StatelessWidget {
                     style: AstralithTheme.numericStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
-                      color: AstralithColors.pureWhite,
+                      color: p.ink,
                     ),
                   ),
                 ),
@@ -1171,6 +1461,7 @@ class _CleanGradientBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final fillWidth = (constraints.maxWidth * fraction)
@@ -1178,7 +1469,7 @@ class _CleanGradientBar extends StatelessWidget {
         return Container(
           height: height,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: p.surfaceElevated,
             borderRadius: BorderRadius.circular(height),
           ),
           alignment: Alignment.centerLeft,
@@ -1198,7 +1489,7 @@ class _CleanGradientBar extends StatelessWidget {
   }
 }
 
-/// Clean Matte Glassmorphic Section Container (zero neon glow, responsive header)
+/// Clean Matte Section Container (OLED Dark & Light Mode)
 class _GlassSectionCard extends StatelessWidget {
   const _GlassSectionCard({
     required this.title,
@@ -1212,37 +1503,36 @@ class _GlassSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF202025), Color(0xFF18181C)],
-        ),
+        color: p.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: Colors.white.withOpacity(0.10),
+          color: p.border,
           width: 1,
         ),
+        boxShadow: p.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: const TextStyle(
-              color: AstralithColors.pureWhite,
+            style: TextStyle(
+              color: p.ink,
               fontSize: 15.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
             ),
           ),
           if (subtitle != null) ...[
             const SizedBox(height: 2),
             Text(
               subtitle!,
-              style: const TextStyle(
-                color: AstralithColors.mutedDarkText,
+              style: TextStyle(
+                color: p.inkSecondary,
                 fontSize: 11.5,
               ),
             ),
@@ -1274,6 +1564,7 @@ class _FinancialToolCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 155;
@@ -1286,104 +1577,78 @@ class _FinancialToolCard extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(22),
             onTap: onTap,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(22),
-              child: Container(
-                padding: EdgeInsets.all(pad),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color.alphaBlend(
-                        accentColor.withOpacity(0.11),
-                        const Color(0xFF1F1F25),
-                      ),
-                      const Color(0xFF16161A),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: accentColor.withOpacity(0.24),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: badgeSize,
-                          height: badgeSize,
-                          decoration: BoxDecoration(
-                            color: accentColor.withOpacity(0.18),
-                            borderRadius: BorderRadius.circular(11),
-                            border: Border.all(
-                              color: accentColor.withOpacity(0.26),
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: AstralithIcon(
-                            icon,
-                            size: iconSize,
-                            color: accentColor,
-                          ),
+            child: Container(
+              padding: EdgeInsets.all(pad),
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: p.border),
+                boxShadow: p.cardShadow,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: badgeSize,
+                        height: badgeSize,
+                        decoration: BoxDecoration(
+                          color: accentColor.withOpacity(0.16),
+                          borderRadius: BorderRadius.circular(11),
                         ),
-                        const Spacer(),
-                        Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.06),
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: const AstralithIcon(
-                            AwesomeIcon.arrowRight,
-                            size: 13,
-                            color: AstralithColors.mutedDarkText,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: compact ? 10 : 12),
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AstralithColors.pureWhite,
-                        fontSize: compact ? 12.5 : 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        amountText,
-                        maxLines: 1,
-                        style: AstralithTheme.numericStyle(
-                          fontSize: compact ? 14.5 : 16,
-                          fontWeight: FontWeight.w800,
+                        alignment: Alignment.center,
+                        child: AstralithIcon(
+                          icon,
+                          size: iconSize,
                           color: accentColor,
                         ),
                       ),
+                      const Spacer(),
+                      AstralithIcon(
+                        AwesomeIcon.arrowRight,
+                        size: 13,
+                        color: p.inkTertiary,
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: compact ? 10 : 12),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: p.ink,
+                      fontSize: compact ? 12.5 : 13.5,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
+                  ),
+                  const SizedBox(height: 3),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      amountText,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AstralithColors.mutedDarkText,
-                        fontSize: compact ? 10.5 : 11.5,
-                        fontWeight: FontWeight.w500,
+                      style: AstralithTheme.numericStyle(
+                        fontSize: compact ? 14.5 : 16,
+                        fontWeight: FontWeight.w800,
+                        color: accentColor,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: p.inkSecondary,
+                      fontSize: compact ? 10.5 : 11.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

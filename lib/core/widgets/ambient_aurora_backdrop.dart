@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/astralith_colors.dart';
 
-/// Clean, minimalist Obsidian Dark background (zero neon glow, zero repaint cost).
+/// Clean, minimalist OLED Dark / Soft Light canvas backdrop (zero neon glow, zero repaint cost).
 class AmbientAuroraBackdrop extends StatelessWidget {
   const AmbientAuroraBackdrop({
     super.key,
@@ -16,16 +16,10 @@ class AmbientAuroraBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const DecoratedBox(
+    final p = AstralithPalette.of(context);
+    return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF101012),
-            Color(0xFF161619),
-          ],
-        ),
+        color: p.bg,
       ),
     );
   }

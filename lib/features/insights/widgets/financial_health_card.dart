@@ -44,6 +44,7 @@ class FinancialHealthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final (accent, secondary) = _accentPair(metrics.grade);
     final formattedSafe = CurrencyFormatter.formatInline(
       metrics.safeToSpendPerDay,
@@ -69,22 +70,13 @@ class FinancialHealthCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.alphaBlend(
-                  accent.withOpacity(0.11),
-                  const Color(0xFF1E1E24),
-                ),
-                const Color(0xFF141419),
-              ],
-            ),
+            color: p.surface,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: accent.withOpacity(0.28),
+              color: p.isDark ? accent.withOpacity(0.28) : p.border,
               width: 1,
             ),
+            boxShadow: p.cardShadow,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -114,8 +106,8 @@ class FinancialHealthCard extends StatelessWidget {
                           : 'Health Score & Safe-to-Spend',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AstralithColors.pureWhite,
+                      style: TextStyle(
+                        color: p.ink,
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.2,
@@ -173,13 +165,13 @@ class FinancialHealthCard extends StatelessWidget {
                                 style: AstralithTheme.numericStyle(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w800,
-                                  color: AstralithColors.pureWhite,
+                                  color: p.ink,
                                 ),
                               ),
                               Text(
                                 '/100',
                                 style: TextStyle(
-                                  color: Colors.white.withOpacity(0.45),
+                                  color: p.inkTertiary,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -201,7 +193,7 @@ class FinancialHealthCard extends StatelessWidget {
                             formattedSafeDaily: formattedSafe,
                           ),
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.84),
+                            color: p.inkSecondary,
                             fontSize: 12.6,
                             height: 1.42,
                             fontWeight: FontWeight.w500,
@@ -538,17 +530,18 @@ class _MetricChipTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
+    final effectiveAccent =
+        accent == AstralithColors.pureWhite ? p.ink : accent;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       decoration: BoxDecoration(
         color: highlight
-            ? accent.withOpacity(0.11)
-            : Colors.white.withOpacity(0.04),
+            ? effectiveAccent.withOpacity(0.11)
+            : p.surfaceElevated,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: highlight
-              ? accent.withOpacity(0.32)
-              : Colors.white.withOpacity(0.07),
+          color: highlight ? effectiveAccent.withOpacity(0.32) : p.border,
         ),
       ),
       child: Column(
@@ -558,8 +551,8 @@ class _MetricChipTile extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AstralithColors.mutedDarkText,
+            style: TextStyle(
+              color: p.inkSecondary,
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
             ),
@@ -574,7 +567,7 @@ class _MetricChipTile extends StatelessWidget {
               style: AstralithTheme.numericStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w800,
-                color: accent,
+                color: effectiveAccent,
               ),
             ),
           ),

@@ -4,8 +4,10 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/astralith_icon.dart';
 import '../../../core/widgets/spring_pressable.dart';
 
-/// Ultra-fast 120 FPS Floating Bottom Pill Dock without heavy BackdropFilter readback lag.
-/// Uses frosted-obsidian layered gradient + continuous sliding pill indicator.
+/// Ultra-fast 120 FPS Split Glass Bottom Dock (Opsi A):
+/// - Left: Symmetric 3-tab frosted pill (Insights · Home · Wallet) with continuous sliding pill
+/// - Right: Dedicated circular `+` quick action button in thumb reach (Gen-Z / iOS modern style)
+/// Adapts seamlessly to True OLED Dark & crisp Light Mode.
 class FloatingPillDock extends StatelessWidget {
   const FloatingPillDock({
     super.key,
@@ -14,6 +16,8 @@ class FloatingPillDock extends StatelessWidget {
     this.pagePosition,
     this.insightsTabKey,
     this.cardsTabKey,
+    this.onQuickAction,
+    this.onQuickActionLongPress,
   });
 
   final int activeIndex;
@@ -21,13 +25,16 @@ class FloatingPillDock extends StatelessWidget {
   final double? pagePosition;
   final Key? insightsTabKey;
   final Key? cardsTabKey;
+  final VoidCallback? onQuickAction;
+  final VoidCallback? onQuickActionLongPress;
 
-  static const double _itemWidth = 58.0;
-  static const double _itemGap = 8.0;
-  static const double _itemHeight = 48.0;
+  static const double _itemWidth = 56.0;
+  static const double _itemGap = 6.0;
+  static const double _itemHeight = 46.0;
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final pos = (pagePosition ?? activeIndex.toDouble()).clamp(0.0, 2.0);
     final pillLeft = pos * (_itemWidth + _itemGap);
 
@@ -36,84 +43,142 @@ class FloatingPillDock extends StatelessWidget {
         top: false,
         minimum: const EdgeInsets.only(bottom: 14),
         child: Center(
-          child: Container(
-            height: 62,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xF5242428), Color(0xF8151518)],
-              ),
-              borderRadius: BorderRadius.circular(36),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.14),
-                width: 1,
-              ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x70000000),
-                  blurRadius: 20,
-                  offset: Offset(0, 8),
-                ),
-              ],
-            ),
-            child: SizedBox(
-              width: (_itemWidth * 3) + (_itemGap * 2),
-              height: _itemHeight,
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: pillLeft,
-                    top: 0,
-                    bottom: 0,
-                    width: _itemWidth,
-                    child: const DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AstralithColors.pureWhite,
-                        borderRadius: BorderRadius.all(Radius.circular(26)),
-                      ),
-                    ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 1. Symmetric 3-Tab Frosted Pill
+              Container(
+                height: 60,
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+                decoration: BoxDecoration(
+                  color: p.dockBg,
+                  borderRadius: BorderRadius.circular(34),
+                  border: Border.all(
+                    color: p.dockBorder,
+                    width: 1,
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  boxShadow: [
+                    BoxShadow(
+                      color: p.isDark
+                          ? const Color(0x88000000)
+                          : const Color(0x1C000000),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: SizedBox(
+                  width: (_itemWidth * 3) + (_itemGap * 2),
+                  height: _itemHeight,
+                  child: Stack(
                     children: [
-                      _DockIcon(
-                        key: insightsTabKey,
-                        activeIcon: AwesomeIcon.insights,
-                        inactiveIcon: AwesomeIcon.insightsLinear,
-                        proximity: (1.0 - (pos - 0.0).abs()).clamp(0.0, 1.0),
-                        onTap: () {
-                          AstralithHaptics.light();
-                          onSelect(0);
-                        },
+                      Positioned(
+                        left: pillLeft,
+                        top: 0,
+                        bottom: 0,
+                        width: _itemWidth,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: p.pillActiveBg,
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(24),
+                            ),
+                          ),
+                        ),
                       ),
-                      const SizedBox(width: _itemGap),
-                      _DockIcon(
-                        activeIcon: AwesomeIcon.home,
-                        inactiveIcon: AwesomeIcon.homeLinear,
-                        proximity: (1.0 - (pos - 1.0).abs()).clamp(0.0, 1.0),
-                        onTap: () {
-                          AstralithHaptics.light();
-                          onSelect(1);
-                        },
-                      ),
-                      const SizedBox(width: _itemGap),
-                      _DockIcon(
-                        key: cardsTabKey,
-                        activeIcon: AwesomeIcon.cards,
-                        inactiveIcon: AwesomeIcon.cardsLinear,
-                        proximity: (1.0 - (pos - 2.0).abs()).clamp(0.0, 1.0),
-                        onTap: () {
-                          AstralithHaptics.light();
-                          onSelect(2);
-                        },
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _DockIcon(
+                            key: insightsTabKey,
+                            activeIcon: AwesomeIcon.insights,
+                            inactiveIcon: AwesomeIcon.insightsLinear,
+                            proximity: (1.0 - (pos - 0.0).abs()).clamp(0.0, 1.0),
+                            palette: p,
+                            onTap: () {
+                              AstralithHaptics.light();
+                              onSelect(0);
+                            },
+                          ),
+                          const SizedBox(width: _itemGap),
+                          _DockIcon(
+                            activeIcon: AwesomeIcon.home,
+                            inactiveIcon: AwesomeIcon.homeLinear,
+                            proximity: (1.0 - (pos - 1.0).abs()).clamp(0.0, 1.0),
+                            palette: p,
+                            onTap: () {
+                              AstralithHaptics.light();
+                              onSelect(1);
+                            },
+                          ),
+                          const SizedBox(width: _itemGap),
+                          _DockIcon(
+                            key: cardsTabKey,
+                            activeIcon: AwesomeIcon.cards,
+                            inactiveIcon: AwesomeIcon.cardsLinear,
+                            proximity: (1.0 - (pos - 2.0).abs()).clamp(0.0, 1.0),
+                            palette: p,
+                            onTap: () {
+                              AstralithHaptics.light();
+                              onSelect(2);
+                            },
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
-            ),
+
+              // 2. Dedicated Split Quick-Add Button (+)
+              if (onQuickAction != null) ...[
+                const SizedBox(width: 12),
+                GestureDetector(
+                  onLongPress: onQuickActionLongPress != null
+                      ? () {
+                          AstralithHaptics.medium();
+                          onQuickActionLongPress!();
+                        }
+                      : null,
+                  child: SpringPressable(
+                    pressedScale: 0.90,
+                    onTap: () {
+                      AstralithHaptics.light();
+                      onQuickAction!();
+                    },
+                    child: Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        color: p.pillActiveBg,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: p.isDark
+                              ? Colors.white.withOpacity(0.18)
+                              : Colors.black.withOpacity(0.06),
+                          width: 1,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: p.isDark
+                                ? const Color(0x88000000)
+                                : const Color(0x22000000),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.add_rounded,
+                        size: 28,
+                        color: p.pillActiveInk,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
@@ -127,19 +192,24 @@ class _DockIcon extends StatelessWidget {
     required this.activeIcon,
     required this.inactiveIcon,
     required this.proximity,
+    required this.palette,
     required this.onTap,
   });
 
   final AwesomeIcon activeIcon;
   final AwesomeIcon inactiveIcon;
   final double proximity;
+  final AstralithPalette palette;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final inactiveColor = palette.isDark
+        ? Colors.white.withOpacity(0.62)
+        : palette.inkSecondary;
     final iconColor = Color.lerp(
-      Colors.white.withOpacity(0.68),
-      AstralithColors.obsidianBg,
+      inactiveColor,
+      palette.pillActiveInk,
       proximity,
     )!;
 
@@ -152,7 +222,7 @@ class _DockIcon extends StatelessWidget {
         child: Center(
           child: AstralithIcon(
             proximity >= 0.5 ? activeIcon : inactiveIcon,
-            size: 23,
+            size: 22.5,
             color: iconColor,
           ),
         ),

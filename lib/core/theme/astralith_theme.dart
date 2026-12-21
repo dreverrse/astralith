@@ -14,6 +14,7 @@ abstract final class AstralithTheme {
     return _cachedFontFamily;
   }
 
+  /// True OLED Dark Theme (#000000 canvas + #141416 crisp surfaces)
   static ThemeData buildDarkTheme() {
     final baseText = GoogleFonts.plusJakartaSansTextTheme(
       ThemeData.dark().textTheme,
@@ -22,11 +23,11 @@ abstract final class AstralithTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: AstralithColors.obsidianBg,
+      scaffoldBackgroundColor: AstralithColors.oledBlack,
       colorScheme: const ColorScheme.dark(
         primary: AstralithColors.vibrantGreen,
         secondary: AstralithColors.solarYellow,
-        surface: AstralithColors.charcoalBg,
+        surface: AstralithColors.oledSurface,
         error: AstralithColors.errorRed,
       ),
       textTheme: baseText.apply(
@@ -37,6 +38,35 @@ abstract final class AstralithTheme {
         backgroundColor: Colors.transparent,
         elevation: 0,
         systemOverlayStyle: SystemUiOverlayStyle.light,
+      ),
+      splashFactory: InkSparkle.splashFactory,
+    );
+  }
+
+  /// Crisp iOS-inspired Light Mode Theme (#F4F5F7 canvas + #FFFFFF cards)
+  static ThemeData buildLightTheme() {
+    final baseText = GoogleFonts.plusJakartaSansTextTheme(
+      ThemeData.light().textTheme,
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.light,
+      scaffoldBackgroundColor: AstralithColors.lightCanvas,
+      colorScheme: const ColorScheme.light(
+        primary: Color(0xFF13B363),
+        secondary: AstralithColors.solarYellowDeep,
+        surface: AstralithColors.lightSurface,
+        error: AstralithColors.errorRed,
+      ),
+      textTheme: baseText.apply(
+        bodyColor: const Color(0xFF111114),
+        displayColor: const Color(0xFF111114),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
       ),
       splashFactory: InkSparkle.splashFactory,
     );

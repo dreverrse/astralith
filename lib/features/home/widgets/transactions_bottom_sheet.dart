@@ -208,6 +208,7 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
     final items = _filtered;
     final entries = _buildGroupedEntries(items);
     final isId = widget.languageCode == 'id';
+    final p = AstralithPalette.of(context);
 
     return DraggableScrollableSheet(
       controller: _sheetController,
@@ -218,16 +219,21 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
       snapSizes: const [_midSize, _maxSize],
       builder: (context, scrollController) {
         return Container(
-          decoration: const BoxDecoration(
-            color: AstralithColors.pureWhite,
-            borderRadius: BorderRadius.vertical(
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: const BorderRadius.vertical(
               top: Radius.circular(AstralithTheme.sheetRadius),
+            ),
+            border: Border(
+              top: BorderSide(color: p.borderStrong),
             ),
             boxShadow: [
               BoxShadow(
-                color: Color(0x33000000),
+                color: p.isDark
+                    ? const Color(0x66000000)
+                    : const Color(0x22000000),
                 blurRadius: 24,
-                offset: Offset(0, -6),
+                offset: const Offset(0, -6),
               ),
             ],
           ),
@@ -248,7 +254,7 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDCDCE0),
+                        color: p.borderStrong,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -271,8 +277,8 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                             child: Text(
                               s.transactions,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: AstralithColors.expenseInk,
+                              style: TextStyle(
+                                color: p.ink,
                                 fontSize: 17,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -306,27 +312,27 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                   child: TextField(
                     controller: _searchController,
                     autofocus: true,
-                    style: const TextStyle(
-                      color: AstralithColors.expenseInk,
+                    style: TextStyle(
+                      color: p.ink,
                       fontSize: 14,
                     ),
                     onChanged: (v) => setState(() => _searchQuery = v),
                     decoration: InputDecoration(
                       hintText: s.searchTransactions,
-                      hintStyle: const TextStyle(
-                        color: AstralithColors.secondaryGray,
+                      hintStyle: TextStyle(
+                        color: p.inkSecondary,
                         fontSize: 14,
                       ),
-                      prefixIcon: const Padding(
-                        padding: EdgeInsets.all(12),
+                      prefixIcon: Padding(
+                        padding: const EdgeInsets.all(12),
                         child: AstralithIcon(
                           AwesomeIcon.search,
-                          color: AstralithColors.secondaryGray,
+                          color: p.inkSecondary,
                           size: 18,
                         ),
                       ),
                       filled: true,
-                      fillColor: AstralithColors.softGrayPill,
+                      fillColor: p.pillBg,
                       contentPadding: const EdgeInsets.symmetric(vertical: 10),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -484,9 +490,8 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                                               tx.merchantName,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                color:
-                                                    AstralithColors.expenseInk,
+                                              style: TextStyle(
+                                                color: p.ink,
                                                 fontSize: 15.5,
                                                 fontWeight: FontWeight.w600,
                                               ),
@@ -494,9 +499,8 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                                             const SizedBox(height: 2),
                                             Text(
                                               '${s.categoryLabel(tx.category)} · $timeMeta',
-                                              style: const TextStyle(
-                                                color: AstralithColors
-                                                    .secondaryGray,
+                                              style: TextStyle(
+                                                color: p.inkSecondary,
                                                 fontSize: 12.5,
                                               ),
                                             ),
@@ -520,8 +524,8 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                                           fontSize: 15.5,
                                           fontWeight: FontWeight.w700,
                                           color: isIncome
-                                              ? AstralithColors.vibrantGreen
-                                              : AstralithColors.expenseInk,
+                                              ? p.positiveGreen
+                                              : p.ink,
                                         ),
                                       ),
                                     ],
@@ -529,10 +533,10 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                                 ),
                               ),
                               if (rowItem.showBottomDivider)
-                                const Divider(
+                                Divider(
                                   height: 1,
                                   indent: 58,
-                                  color: AstralithColors.sheetDivider,
+                                  color: p.divider,
                                 ),
                             ],
                           );
@@ -560,22 +564,21 @@ class _HeaderIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return GestureDetector(
       onTap: onTap,
       child: Container(
         width: 38,
         height: 38,
         decoration: BoxDecoration(
-          color: active
-              ? AstralithColors.expenseInk
-              : AstralithColors.softGrayPill,
+          color: active ? p.pillActiveBg : p.pillBg,
           shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
         child: AstralithIcon(
           icon,
           size: 19,
-          color: active ? AstralithColors.pureWhite : AstralithColors.expenseInk,
+          color: active ? p.pillActiveInk : p.ink,
         ),
       ),
     );
@@ -597,6 +600,7 @@ class _FilterChipPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return GestureDetector(
       onTap: () {
         AstralithHaptics.light();
@@ -605,9 +609,7 @@ class _FilterChipPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected
-              ? AstralithColors.expenseInk
-              : AstralithColors.softGrayPill,
+          color: selected ? p.pillActiveBg : p.pillBg,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
@@ -617,18 +619,14 @@ class _FilterChipPill extends StatelessWidget {
               AstralithIcon(
                 icon!,
                 size: 14,
-                color: selected
-                    ? AstralithColors.pureWhite
-                    : AstralithColors.expenseInk,
+                color: selected ? p.pillActiveInk : p.ink,
               ),
               const SizedBox(width: 4),
             ],
             Text(
               label,
               style: TextStyle(
-                color: selected
-                    ? AstralithColors.pureWhite
-                    : AstralithColors.expenseInk,
+                color: selected ? p.pillActiveInk : p.ink,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
               ),
@@ -763,6 +761,7 @@ class TransactionDaySectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final label = formatTransactionDayLabel(day, isId: isId);
     final isPositive = netDisplay >= 0;
     final rightText = hideAmounts
@@ -780,10 +779,10 @@ class TransactionDaySectionBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3F4F7),
+        color: p.surfaceElevated,
         borderRadius: BorderRadius.circular(11),
         border: Border.all(
-          color: const Color(0xFFE6E8EE),
+          color: p.border,
           width: 0.9,
         ),
       ),
@@ -796,9 +795,9 @@ class TransactionDaySectionBar extends StatelessWidget {
               shape: BoxShape.circle,
               color: hasFlow
                   ? (isPositive
-                      ? AstralithColors.vibrantGreen
-                      : AstralithColors.expenseInk.withOpacity(0.55))
-                  : AstralithColors.secondaryGray,
+                      ? p.positiveGreen
+                      : p.ink.withOpacity(0.45))
+                  : p.inkSecondary,
             ),
           ),
           const SizedBox(width: 8),
@@ -807,8 +806,8 @@ class TransactionDaySectionBar extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AstralithColors.expenseInk,
+              style: TextStyle(
+                color: p.ink,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.1,
@@ -821,9 +820,7 @@ class TransactionDaySectionBar extends StatelessWidget {
             style: AstralithTheme.numericStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
-              color: hasFlow && isPositive
-                  ? AstralithColors.vibrantGreen
-                  : AstralithColors.secondaryGray,
+              color: hasFlow && isPositive ? p.positiveGreen : p.inkSecondary,
             ),
           ),
         ],

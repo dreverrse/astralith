@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -26,6 +27,7 @@ import '../services/privacy_mode_service.dart';
 import '../services/reminder_service.dart';
 import '../services/security_service.dart';
 import '../services/telemetry_service.dart';
+import '../services/theme_mode_service.dart';
 
 class BudgetAlert {
   const BudgetAlert({
@@ -500,6 +502,29 @@ class MarketTickerNotifier extends Notifier<MarketTickerState> {
 final privacyModeProvider = NotifierProvider<PrivacyModeNotifier, bool>(
   PrivacyModeNotifier.new,
 );
+
+final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
+  ThemeModeNotifier.new,
+);
+
+class ThemeModeNotifier extends Notifier<ThemeMode> {
+  final _service = ThemeModeService();
+
+  @override
+  ThemeMode build() {
+    Future<void>.microtask(_load);
+    return ThemeMode.dark;
+  }
+
+  Future<void> _load() async {
+    state = await _service.load();
+  }
+
+  Future<void> setMode(ThemeMode mode) async {
+    state = mode;
+    await _service.save(mode);
+  }
+}
 
 class PrivacyModeNotifier extends Notifier<bool> {
   final _service = PrivacyModeService();

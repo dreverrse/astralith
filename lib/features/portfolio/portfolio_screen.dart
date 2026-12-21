@@ -12,6 +12,7 @@ import '../../data/models/investment_holding.dart';
 import '../../services/market_ticker_service.dart';
 import '../../services/privacy_mode_service.dart';
 import '../../state/astralith_providers.dart';
+import '../home/widgets/market_ticker_banner.dart';
 
 /// Investment Portfolio & Total Net Worth Tracker powered by live MarketTickerService prices.
 class PortfolioScreen extends ConsumerWidget {
@@ -97,8 +98,9 @@ class PortfolioScreen extends ConsumerWidget {
       );
     }
 
+    final p = AstralithPalette.of(context);
     return Scaffold(
-      backgroundColor: AstralithColors.obsidianBg,
+      backgroundColor: p.bg,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           AstralithHaptics.light();
@@ -145,17 +147,17 @@ class PortfolioScreen extends ConsumerWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: AstralithColors.glassFill,
+                            color: p.surface,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: AstralithColors.glassBorder,
+                              color: p.border,
                             ),
                           ),
                           alignment: Alignment.center,
-                          child: const AstralithIcon(
+                          child: AstralithIcon(
                             AwesomeIcon.arrowLeft,
                             size: 19,
-                            color: AstralithColors.pureWhite,
+                            color: p.ink,
                           ),
                         ),
                       ),
@@ -168,8 +170,8 @@ class PortfolioScreen extends ConsumerWidget {
                               isId
                                   ? 'Portofolio & Kekayaan'
                                   : 'Portfolio & Net Worth',
-                              style: const TextStyle(
-                                color: AstralithColors.pureWhite,
+                              style: TextStyle(
+                                color: p.ink,
                                 fontSize: 19,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.3,
@@ -179,8 +181,8 @@ class PortfolioScreen extends ConsumerWidget {
                               snap != null
                                   ? '${isId ? 'Harga live' : 'Live prices'} · ${DateFormat('HH:mm').format(snap.updatedAt)}'
                                   : (isId ? 'Sinkronisasi harga...' : 'Syncing prices...'),
-                              style: const TextStyle(
-                                color: AstralithColors.mutedDarkText,
+                              style: TextStyle(
+                                color: p.inkSecondary,
                                 fontSize: 11.5,
                               ),
                             ),
@@ -231,6 +233,14 @@ class PortfolioScreen extends ConsumerWidget {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(20, 6, 20, 100),
                     children: [
+                      // 0. Live Market Ticker moved here from Home for a cleaner dashboard
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: MarketTickerBanner(
+                          displayCurrency: displayCurrency,
+                          languageCode: state.user.languageCode,
+                        ),
+                      ),
                       // 1. Total Net Worth Hero Card
                       Container(
                         padding: const EdgeInsets.all(18),

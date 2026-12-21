@@ -46,7 +46,10 @@ class CardsScreen extends ConsumerStatefulWidget {
 }
 
 class _CardsScreenState extends ConsumerState<CardsScreen> {
-  bool _isExpandedStack = false;
+  // 0 = Apple Wallet Stacked Deck (default), 1 = Glass Pocket, 2 = Full 3D Cards List
+  int _viewMode = 0;
+  bool _showSummary = false;
+  String? _focusedCardId;
   bool _nfcEnabled = false;
   bool _handlingNfc = false;
   StreamSubscription<NfcScannedCard>? _nfcSub;
@@ -72,8 +75,8 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
         ref: ref,
         scanned: card,
         onCardFocused: () {
-          if (mounted && _isExpandedStack) {
-            setState(() => _isExpandedStack = false);
+          if (mounted && _viewMode != 0) {
+            setState(() => _viewMode = 0);
           }
         },
       );
@@ -97,141 +100,134 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
       );
     }
 
+    final p = AstralithPalette.of(context);
     final s = state.strings;
+    final isId = state.user.languageCode == 'id';
     final privacyMode = ref.watch(privacyModeProvider);
+
+    // Aggregate monthly budget limit & spending across active cards for Summary Bar
+    double totalMonthlyLimit = 0;
+    double totalMonthlySpent = 0;
+    for (final c in state.cards) {
+      if (!c.isActive) continue;
+      final spentCard = state.monthlySpendingForCard(c);
+      totalMonthlySpent += CurrencyFormatter.convert(
+        amount: spentCard,
+        fromCurrency: c.currency,
+        toCurrency: state.displayCurrency,
+      );
+      if (c.monthlyLimit != null && c.monthlyLimit! > 0) {
+        totalMonthlyLimit += CurrencyFormatter.convert(
+          amount: c.monthlyLimit!,
+          fromCurrency: c.currency,
+          toCurrency: state.displayCurrency,
+        );
+      }
+    }
+    final budgetRatio = totalMonthlyLimit > 0
+        ? (totalMonthlySpent / totalMonthlyLimit).clamp(0.0, 1.0)
+        : 0.0;
+
+    WalletCard? focusedCard;
+    if (_focusedCardId != null) {
+      for (final c in state.cards) {
+        if (c.id == _focusedCardId) {
+          focusedCard = c;
+          break;
+        }
+      }
+    }
+
+    String fmt(double v, {bool compact = true}) {
+      if (privacyMode) {
+        return PrivacyModeService.maskedAmount(state.displayCurrency);
+      }
+      return CurrencyFormatter.formatInline(
+        v,
+        currency: state.displayCurrency,
+        languageCode: state.user.languageCode,
+        compact: compact,
+      );
+    }
 
     return Stack(
       children: [
-        const Positioned.fill(
-          child: AmbientAuroraBackdrop(
-            primaryGlow: AstralithColors.skyCyan,
-            secondaryGlow: AstralithColors.solarYellow,
-            intensity: 0.12,
-          ),
-        ),
+        const Positioned.fill(child: AmbientAuroraBackdrop()),
         SafeArea(
           bottom: false,
           child: Column(
             children: [
-              // Header: "Cards" (left) + Collapse/Expand toggle & "+ Card" pill (right)
+              // 1. Minimal Editorial Header ("Wallet" + circular NFC / QR / View / + buttons)
               Padding(
-                padding: const EdgeInsets.fromLTRB(22, 12, 20, 14),
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
                 child: Row(
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            s.cards,
-                            style: const TextStyle(
-                              color: AstralithColors.pureWhite,
-                              fontSize: 30,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.6,
+                      child: GestureDetector(
+                        onTap: () {
+                          AstralithHaptics.light();
+                          setState(() {
+                            _focusedCardId = null;
+                            _viewMode = (_viewMode + 1) % 3;
+                          });
+                        },
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                s.cards,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: p.ink,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.7,
+                                ),
+                              ),
                             ),
-                          ),
-                          Text(
-                            '${state.cards.where((c) => c.isActive).length}/${state.cards.length} ${s.activeLabel} · ${privacyMode ? PrivacyModeService.maskedAmount(state.displayCurrency) : CurrencyFormatter.formatInline(state.totalActiveBalance, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AstralithColors.mutedDarkText,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: p.surface,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: p.border),
+                              ),
+                              child: Text(
+                                _viewMode == 0
+                                    ? 'Stack'
+                                    : _viewMode == 1
+                                        ? 'Pocket'
+                                        : 'List',
+                                style: TextStyle(
+                                  color: p.inkSecondary,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    if (_isExpandedStack) ...[
-                      Material(
-                        color: const Color(0xFF232329),
-                        borderRadius: BorderRadius.circular(24),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(24),
-                          onTap: () {
-                            AstralithHaptics.light();
-                            setState(() => _isExpandedStack = false);
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(
-                                color: Colors.white.withOpacity(0.12),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const AstralithIcon(
-                                  AwesomeIcon.wallet,
-                                  size: 15,
-                                  color: AstralithColors.pureWhite,
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  s.collapseWallet,
-                                  style: const TextStyle(
-                                    color: AstralithColors.pureWhite,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    Material(
-                      key: widget.addCardKey,
-                      color: AstralithColors.pureWhite,
-                      borderRadius: BorderRadius.circular(24),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(24),
-                        onTap: () {
-                          AstralithHaptics.light();
-                          _showAddCardSheet(context, ref);
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          child: Text(
-                            s.addWallet,
-                            style: const TextStyle(
-                              color: AstralithColors.obsidianBg,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Glass Wallet Quick Bar: NFC Auto-Tracking & QR/Barcode Vault
-              Padding(
-                key: widget.nfcVaultKey,
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Material(
-                        color: const Color(0xFF1A1B24),
-                        borderRadius: BorderRadius.circular(18),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(18),
+                    // Compact NFC & QR Vault icon pills (preserve nfcVaultKey for tutorial)
+                    Row(
+                      key: widget.nfcVaultKey,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _WalletHeaderCircleBtn(
+                          icon: AwesomeIcon.wifi,
+                          accent: _nfcEnabled
+                              ? p.positiveGreen
+                              : AstralithColors.skyCyan,
+                          palette: p,
+                          tooltip: isId ? 'NFC e-Money' : 'NFC Tap',
                           onTap: () {
                             AstralithHaptics.light();
                             showModalBottomSheet<void>(
@@ -243,67 +239,13 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                               ),
                             );
                           },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: (_nfcEnabled
-                                        ? AstralithColors.vibrantGreen
-                                        : AstralithColors.skyCyan)
-                                    .withOpacity(0.28),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                AstralithIcon(
-                                  AwesomeIcon.wifi,
-                                  size: 16,
-                                  color: _nfcEnabled
-                                      ? AstralithColors.vibrantGreen
-                                      : AstralithColors.skyCyan,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    state.user.languageCode == 'id'
-                                        ? 'NFC e-Money'
-                                        : 'NFC Tap',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AstralithColors.pureWhite,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: _nfcEnabled
-                                        ? AstralithColors.vibrantGreen
-                                        : AstralithColors.mutedDarkText,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Material(
-                        color: const Color(0xFF1A1B24),
-                        borderRadius: BorderRadius.circular(18),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(18),
+                        const SizedBox(width: 7),
+                        _WalletHeaderCircleBtn(
+                          icon: AwesomeIcon.receipt,
+                          accent: AstralithColors.solarYellowDeep,
+                          palette: p,
+                          tooltip: isId ? 'QRIS & Vault' : 'QR & Vault',
                           onTap: () {
                             AstralithHaptics.light();
                             Navigator.of(context).push(
@@ -312,46 +254,31 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                               ),
                             );
                           },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: AstralithColors.solarYellow
-                                    .withOpacity(0.28),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                const AstralithIcon(
-                                  AwesomeIcon.receipt,
-                                  size: 16,
-                                  color: AstralithColors.solarYellow,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    state.user.languageCode == 'id'
-                                        ? 'QRIS & Vault'
-                                        : 'QR & Vault',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AstralithColors.pureWhite,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                const AstralithIcon(
-                                  AwesomeIcon.arrowRight,
-                                  size: 13,
-                                  color: AstralithColors.solarYellow,
-                                ),
-                              ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 7),
+                    Material(
+                      key: widget.addCardKey,
+                      color: p.pillActiveBg,
+                      borderRadius: BorderRadius.circular(22),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(22),
+                        onTap: () {
+                          AstralithHaptics.light();
+                          _showAddCardSheet(context, ref);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 9,
+                          ),
+                          child: Text(
+                            s.addWallet,
+                            style: TextStyle(
+                              color: p.pillActiveInk,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
@@ -361,29 +288,295 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                 ),
               ),
 
-              // Smooth Animated Switch between Astralith Glass Wallet & Expanded Vertical Stack
+              // 2. Collapsible Summary Bar (Reference Image 4 "Show summary v")
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: p.border),
+                    boxShadow: p.cardShadow,
+                  ),
+                  child: Column(
+                    children: [
+                      InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: () {
+                          AstralithHaptics.light();
+                          setState(() => _showSummary = !_showSummary);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 11,
+                          ),
+                          child: Row(
+                            children: [
+                              AstralithIcon(
+                                privacyMode
+                                    ? AwesomeIcon.eyeSlash
+                                    : AwesomeIcon.eye,
+                                size: 15,
+                                color: p.inkSecondary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _showSummary
+                                      ? (isId
+                                          ? 'Sembunyikan ringkasan'
+                                          : 'Hide summary')
+                                      : (isId
+                                          ? 'Lihat ringkasan · ${fmt(state.totalActiveBalance)}'
+                                          : 'Show summary · ${fmt(state.totalActiveBalance)}'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: p.ink,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              Icon(
+                                _showSummary
+                                    ? Icons.keyboard_arrow_up_rounded
+                                    : Icons.keyboard_arrow_down_rounded,
+                                size: 20,
+                                color: p.inkSecondary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (_showSummary) ...[
+                        Divider(height: 1, color: p.divider),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      fmt(
+                                        state.totalActiveBalance,
+                                        compact: false,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AstralithTheme.numericStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w800,
+                                        color: p.ink,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: p.positiveGreen.withOpacity(0.16),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      totalMonthlyLimit > 0
+                                          ? '${(budgetRatio * 100).round()}% ${isId ? 'terpakai' : 'used'}'
+                                          : '${state.cards.where((c) => c.isActive).length}/${state.cards.length} ${s.activeLabel}',
+                                      style: TextStyle(
+                                        color: p.positiveGreen,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (totalMonthlyLimit > 0) ...[
+                                const SizedBox(height: 10),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: LinearProgressIndicator(
+                                    value: budgetRatio,
+                                    minHeight: 6,
+                                    backgroundColor: p.surfaceElevated,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      budgetRatio >= 0.9
+                                          ? AstralithColors.errorRed
+                                          : p.positiveGreen,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      isId
+                                          ? 'Terpakai bulan ini'
+                                          : 'Spent this month',
+                                      style: TextStyle(
+                                        color: p.inkSecondary,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    fmt(totalMonthlySpent),
+                                    style: AstralithTheme.numericStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: p.ink,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (totalMonthlyLimit > 0) ...[
+                                const SizedBox(height: 5),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        isId
+                                            ? 'Total limit bulanan'
+                                            : 'Total monthly limit',
+                                        style: TextStyle(
+                                          color: p.inkSecondary,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      fmt(totalMonthlyLimit),
+                                      style: AstralithTheme.numericStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: p.ink,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+
+              // 3. Smooth Switch between Apple Wallet Stacked Deck, Glass Pocket & Expanded 3D Cards
               Expanded(
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 340),
+                  duration: const Duration(milliseconds: 300),
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, anim) => FadeTransition(
-                    opacity: anim,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 0.05),
-                        end: Offset.zero,
-                      ).animate(anim),
-                      child: child,
-                    ),
-                  ),
-                  child: !_isExpandedStack
+                  child: _viewMode == 0
                       ? SingleChildScrollView(
-                          key: const ValueKey('glass_wallet_mode'),
-                          padding: const EdgeInsets.fromLTRB(20, 6, 20, 120),
+                          key: const ValueKey('apple_wallet_stack_mode'),
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 124),
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              AstralithGlassWallet(
+                              if (focusedCard != null) ...[
+                                // Focused Card Expanded View (Reference Image 4 right)
+                                _FocusedWalletCardPanel(
+                                  key: widget.glassWalletKey,
+                                  card: focusedCard,
+                                  holderName: state.user.name.toUpperCase(),
+                                  displayCurrency: state.displayCurrency,
+                                  languageCode: state.user.languageCode,
+                                  monthlySpentInCardCurrency:
+                                      state.monthlySpendingForCard(focusedCard),
+                                  hideAmounts: privacyMode,
+                                  isId: isId,
+                                  freezeLabel: focusedCard.isFrozen
+                                      ? s.unfreeze
+                                      : s.freeze,
+                                  detailsLabel: s.details,
+                                  settingsLabel: s.settings,
+                                  onBackToStack: () {
+                                    AstralithHaptics.light();
+                                    setState(() => _focusedCardId = null);
+                                  },
+                                  onFreeze: () {
+                                    AstralithHaptics.medium();
+                                    ref
+                                        .read(astralithProvider.notifier)
+                                        .toggleCardFreeze(focusedCard!.id);
+                                  },
+                                  onDetails: () {
+                                    AstralithHaptics.light();
+                                    _showCardDetailsSheet(
+                                      context,
+                                      state,
+                                      focusedCard!,
+                                    );
+                                  },
+                                  onSettings: () {
+                                    AstralithHaptics.light();
+                                    _showCardSettingsSheet(
+                                      context,
+                                      ref,
+                                      focusedCard!,
+                                      state,
+                                    );
+                                  },
+                                  onToggleActive: () {
+                                    AstralithHaptics.light();
+                                    ref
+                                        .read(astralithProvider.notifier)
+                                        .toggleCardActive(focusedCard!.id);
+                                  },
+                                ),
+                              ] else ...[
+                                // Apple Wallet-style Vertical Overlapping Card Deck
+                                _AppleWalletCardDeck(
+                                  key: widget.glassWalletKey,
+                                  cards: state.cards,
+                                  displayCurrency: state.displayCurrency,
+                                  languageCode: state.user.languageCode,
+                                  hideAmounts: privacyMode,
+                                  frozenLabel: s.frozenBadge,
+                                  onTapCard: (card) {
+                                    AstralithHaptics.light();
+                                    setState(() => _focusedCardId = card.id);
+                                  },
+                                ),
+                                const SizedBox(height: 14),
+                                Center(
+                                  child: Text(
+                                    isId
+                                        ? 'Ketuk kartu untuk melihat limit, transaksi & pengaturan'
+                                        : 'Tap any card to inspect limits, history & settings',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: p.inkTertiary,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        )
+                      : _viewMode == 1
+                          ? SingleChildScrollView(
+                              key: const ValueKey('glass_wallet_mode'),
+                              padding:
+                                  const EdgeInsets.fromLTRB(20, 6, 20, 124),
+                              child: AstralithGlassWallet(
                                 key: widget.glassWalletKey,
                                 cards: state.cards,
                                 totalActiveBalance: state.totalActiveBalance,
@@ -417,214 +610,67 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                                   );
                                 },
                                 onExpandToStack: () {
-                                  setState(() => _isExpandedStack = true);
+                                  setState(() => _viewMode = 2);
                                 },
                               ),
-                              const SizedBox(height: 14),
-                              // Quick Compact Wallet Strip for instant overview
-                              Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF1A1A1D),
-                                  borderRadius: BorderRadius.circular(24),
-                                  border: Border.all(
-                                    color: Colors.white.withOpacity(0.08),
+                            )
+                          : ListView.separated(
+                              key: const ValueKey('expanded_card_stack_mode'),
+                              padding:
+                                  const EdgeInsets.fromLTRB(20, 6, 20, 124),
+                              itemCount: state.cards.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 22),
+                              itemBuilder: (context, index) {
+                                final card = state.cards[index];
+                                final spentUsd =
+                                    state.monthlySpendingForCard(card);
+                                return RepaintBoundary(
+                                  child: _Glass3DWalletCardTile(
+                                    card: card,
+                                    holderName: state.user.name.toUpperCase(),
+                                    displayCurrency: state.displayCurrency,
+                                    languageCode: state.user.languageCode,
+                                    monthlySpentInCardCurrency: spentUsd,
+                                    frozenBadgeText: s.frozenBadge,
+                                    freezeLabel:
+                                        card.isFrozen ? s.unfreeze : s.freeze,
+                                    detailsLabel: s.details,
+                                    settingsLabel: s.settings,
+                                    limitWord: s.limitLabel,
+                                    onFreeze: () {
+                                      AstralithHaptics.medium();
+                                      ref
+                                          .read(astralithProvider.notifier)
+                                          .toggleCardFreeze(card.id);
+                                    },
+                                    onDetails: () {
+                                      AstralithHaptics.light();
+                                      _showCardDetailsSheet(
+                                        context,
+                                        state,
+                                        card,
+                                      );
+                                    },
+                                    onSettings: () {
+                                      AstralithHaptics.light();
+                                      _showCardSettingsSheet(
+                                        context,
+                                        ref,
+                                        card,
+                                        state,
+                                      );
+                                    },
+                                    onToggleActive: (_) {
+                                      AstralithHaptics.light();
+                                      ref
+                                          .read(astralithProvider.notifier)
+                                          .toggleCardActive(card.id);
+                                    },
                                   ),
-                                ),
-                                child: Column(
-                                  children: List.generate(state.cards.length, (i) {
-                                    final card = state.cards[i];
-                                    final brand =
-                                        WalletBrandRegistry.match(card.label);
-                                    final dispBal = CurrencyFormatter.convert(
-                                      amount: card.balance,
-                                      fromCurrency: card.currency,
-                                      toCurrency: state.displayCurrency,
-                                    );
-                                    return Column(
-                                      children: [
-                                        if (i > 0)
-                                          Divider(
-                                            height: 16,
-                                            color:
-                                                Colors.white.withOpacity(0.07),
-                                          ),
-                                        InkWell(
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                          onTap: () {
-                                            AstralithHaptics.light();
-                                            _showCardDetailsSheet(
-                                              context,
-                                              state,
-                                              card,
-                                            );
-                                          },
-                                          child: Row(
-                                            children: [
-                                              if (brand != null)
-                                                WalletBrandBadge(
-                                                  brand: brand,
-                                                  size: 32,
-                                                  onColoredSurface: false,
-                                                )
-                                              else
-                                                Container(
-                                                  width: 32,
-                                                  height: 32,
-                                                  decoration: BoxDecoration(
-                                                    color: (card.isFrozen
-                                                            ? const Color(
-                                                                0xFF7CC8EB,
-                                                              )
-                                                            : card.colorTheme
-                                                                .primary)
-                                                        .withOpacity(0.18),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                      10,
-                                                    ),
-                                                  ),
-                                                  alignment: Alignment.center,
-                                                  child: AstralithIcon(
-                                                    AwesomeIcon.wallet,
-                                                    size: 16,
-                                                    color: card.isFrozen
-                                                        ? const Color(
-                                                            0xFF7CC8EB,
-                                                          )
-                                                        : card
-                                                            .colorTheme.primary,
-                                                  ),
-                                                ),
-                                              const SizedBox(width: 10),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      card.label,
-                                                      maxLines: 1,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                      style: TextStyle(
-                                                        color: card.isActive
-                                                            ? AstralithColors
-                                                                .pureWhite
-                                                            : AstralithColors
-                                                                .mutedDarkText,
-                                                        fontSize: 13.5,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                    Text(
-                                                      '${brand?.categoryLabel ?? state.displayCurrency}${card.isFrozen ? ' · ${s.frozenBadge}' : ''}',
-                                                      style: const TextStyle(
-                                                        color: AstralithColors
-                                                            .mutedDarkText,
-                                                        fontSize: 11.5,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Text(
-                                                privacyMode
-                                                    ? PrivacyModeService
-                                                        .maskedAmount(
-                                                        state.displayCurrency,
-                                                      )
-                                                    : CurrencyFormatter
-                                                        .formatInline(
-                                                        dispBal,
-                                                        currency: state
-                                                            .displayCurrency,
-                                                        languageCode: state
-                                                            .user.languageCode,
-                                                        compact: true,
-                                                      ),
-                                                style:
-                                                    AstralithTheme.numericStyle(
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: card.isActive
-                                                      ? AstralithColors.pureWhite
-                                                      : AstralithColors
-                                                          .mutedDarkText,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                              const AstralithIcon(
-                                                AwesomeIcon.arrowRight,
-                                                size: 15,
-                                                color: AstralithColors
-                                                    .mutedDarkText,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    );
-                                  }),
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : ListView.separated(
-                          key: const ValueKey('expanded_card_stack_mode'),
-                          padding: const EdgeInsets.fromLTRB(20, 6, 20, 120),
-                          itemCount: state.cards.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 22),
-                          itemBuilder: (context, index) {
-                            final card = state.cards[index];
-                            final spentUsd = state.monthlySpendingForCard(card);
-                            return RepaintBoundary(
-                              child: _Glass3DWalletCardTile(
-                                card: card,
-                                holderName: state.user.name.toUpperCase(),
-                                displayCurrency: state.displayCurrency,
-                                languageCode: state.user.languageCode,
-                                monthlySpentInCardCurrency: spentUsd,
-                                frozenBadgeText: s.frozenBadge,
-                                freezeLabel:
-                                    card.isFrozen ? s.unfreeze : s.freeze,
-                                detailsLabel: s.details,
-                                settingsLabel: s.settings,
-                                limitWord: s.limitLabel,
-                                onFreeze: () {
-                                  AstralithHaptics.medium();
-                                  ref
-                                      .read(astralithProvider.notifier)
-                                      .toggleCardFreeze(card.id);
-                                },
-                                onDetails: () {
-                                  AstralithHaptics.light();
-                                  _showCardDetailsSheet(context, state, card);
-                                },
-                                onSettings: () {
-                                  AstralithHaptics.light();
-                                  _showCardSettingsSheet(
-                                    context,
-                                    ref,
-                                    card,
-                                    state,
-                                  );
-                                },
-                                onToggleActive: (_) {
-                                  AstralithHaptics.light();
-                                  ref
-                                      .read(astralithProvider.notifier)
-                                      .toggleCardActive(card.id);
-                                },
-                              ),
-                            );
-                          },
-                        ),
+                                );
+                              },
+                            ),
                 ),
               ),
             ],
@@ -2361,6 +2407,715 @@ class _SheetTextField extends StatelessWidget {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+}
+
+
+class _WalletHeaderCircleBtn extends StatelessWidget {
+  const _WalletHeaderCircleBtn({
+    required this.icon,
+    required this.accent,
+    required this.palette,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final AwesomeIcon icon;
+  final Color accent;
+  final AstralithPalette palette;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: palette.surface,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: palette.border),
+            ),
+            alignment: Alignment.center,
+            child: AstralithIcon(icon, size: 17, color: accent),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Apple Wallet-style Vertical Overlapping Card Stack (Reference Image 4)
+class _AppleWalletCardDeck extends StatelessWidget {
+  const _AppleWalletCardDeck({
+    super.key,
+    required this.cards,
+    required this.displayCurrency,
+    required this.languageCode,
+    required this.hideAmounts,
+    required this.frozenLabel,
+    required this.onTapCard,
+  });
+
+  final List<WalletCard> cards;
+  final String displayCurrency;
+  final String languageCode;
+  final bool hideAmounts;
+  final String frozenLabel;
+  final ValueChanged<WalletCard> onTapCard;
+
+  static List<Color> _gradientFor(WalletCard card, WalletBrand? brand) {
+    if (card.isFrozen) {
+      return const [Color(0xFF7FAEC8), Color(0xFF3E6A85)];
+    }
+    if (brand != null && brand.gradient.length >= 2) {
+      return brand.gradient;
+    }
+    return [card.colorTheme.primary, card.colorTheme.secondary];
+  }
+
+  static Color _foregroundFor(WalletCard card, WalletBrand? brand) {
+    if (card.isFrozen) return Colors.white;
+    if (brand != null) return brand.foreground;
+    return card.colorTheme.onCard;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (cards.isEmpty) return const SizedBox.shrink();
+    const double cardHeight = 198.0;
+    const double peekStep = 64.0;
+    final double totalHeight = cardHeight + ((cards.length - 1) * peekStep);
+
+    return SizedBox(
+      height: totalHeight,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: List.generate(cards.length, (i) {
+          final card = cards[i];
+          final brand = WalletBrandRegistry.match(card.label);
+          final grad = _gradientFor(card, brand);
+          final fg = _foregroundFor(card, brand);
+          final dispBal = CurrencyFormatter.convert(
+            amount: card.balance,
+            fromCurrency: card.currency,
+            toCurrency: displayCurrency,
+          );
+          final isLast = i == cards.length - 1;
+
+          return Positioned(
+            top: i * peekStep,
+            left: 0,
+            right: 0,
+            height: cardHeight,
+            child: GestureDetector(
+              onTap: () => onTapCard(card),
+              child: Opacity(
+                opacity: card.isActive ? 1.0 : 0.62,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: grad,
+                    ),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.22),
+                      width: 1.0,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x40000000),
+                        blurRadius: 16,
+                        offset: Offset(0, -4),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    children: [
+                      // Subtle specular diagonal sheen
+                      Positioned(
+                        right: -36,
+                        bottom: -36,
+                        child: Container(
+                          width: 150,
+                          height: 150,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withOpacity(0.08),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 15, 18, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Top Peek Strip (always visible even when stacked!)
+                            Row(
+                              children: [
+                                if (brand != null)
+                                  WalletBrandBadge(
+                                    brand: brand,
+                                    size: 30,
+                                    onColoredSurface: true,
+                                  )
+                                else
+                                  Container(
+                                    width: 30,
+                                    height: 30,
+                                    decoration: BoxDecoration(
+                                      color: fg.withOpacity(0.16),
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: AstralithIcon(
+                                      AwesomeIcon.wallet,
+                                      size: 16,
+                                      color: fg,
+                                    ),
+                                  ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        card.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: fg,
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.2,
+                                        ),
+                                      ),
+                                      if (card.isFrozen)
+                                        Text(
+                                          frozenLabel,
+                                          style: TextStyle(
+                                            color: fg.withOpacity(0.85),
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  hideAmounts
+                                      ? PrivacyModeService.maskedAmount(
+                                          displayCurrency,
+                                        )
+                                      : CurrencyFormatter.formatInline(
+                                          dispBal,
+                                          currency: displayCurrency,
+                                          languageCode: languageCode,
+                                          compact: true,
+                                        ),
+                                  style: AstralithTheme.numericStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: fg,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            if (isLast) ...[
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withOpacity(0.18),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      brand?.categoryLabel ?? displayCurrency,
+                                      style: TextStyle(
+                                        color: fg.withOpacity(0.92),
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.4,
+                                      ),
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  AstralithIcon(
+                                    AwesomeIcon.wifi,
+                                    size: 16,
+                                    color: fg.withOpacity(0.75),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+}
+
+/// Focused Card Panel when tapping a card from the Apple Wallet Deck (Reference Image 4 right)
+class _FocusedWalletCardPanel extends StatelessWidget {
+  const _FocusedWalletCardPanel({
+    super.key,
+    required this.card,
+    required this.holderName,
+    required this.displayCurrency,
+    required this.languageCode,
+    required this.monthlySpentInCardCurrency,
+    required this.hideAmounts,
+    required this.isId,
+    required this.freezeLabel,
+    required this.detailsLabel,
+    required this.settingsLabel,
+    required this.onBackToStack,
+    required this.onFreeze,
+    required this.onDetails,
+    required this.onSettings,
+    required this.onToggleActive,
+  });
+
+  final WalletCard card;
+  final String holderName;
+  final String displayCurrency;
+  final String languageCode;
+  final double monthlySpentInCardCurrency;
+  final bool hideAmounts;
+  final bool isId;
+  final String freezeLabel;
+  final String detailsLabel;
+  final String settingsLabel;
+  final VoidCallback onBackToStack;
+  final VoidCallback onFreeze;
+  final VoidCallback onDetails;
+  final VoidCallback onSettings;
+  final VoidCallback onToggleActive;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
+    final brand = WalletBrandRegistry.match(card.label);
+    final grad = _AppleWalletCardDeck._gradientFor(card, brand);
+    final fg = _AppleWalletCardDeck._foregroundFor(card, brand);
+
+    final dispBal = CurrencyFormatter.convert(
+      amount: card.balance,
+      fromCurrency: card.currency,
+      toCurrency: displayCurrency,
+    );
+    final dispSpent = CurrencyFormatter.convert(
+      amount: monthlySpentInCardCurrency,
+      fromCurrency: card.currency,
+      toCurrency: displayCurrency,
+    );
+    final dispLimit = card.monthlyLimit != null
+        ? CurrencyFormatter.convert(
+            amount: card.monthlyLimit!,
+            fromCurrency: card.currency,
+            toCurrency: displayCurrency,
+          )
+        : null;
+    final limitRatio = (dispLimit != null && dispLimit > 0)
+        ? (dispSpent / dispLimit).clamp(0.0, 1.0)
+        : 0.0;
+    final remainingLimit = (dispLimit != null && dispLimit > 0)
+        ? (dispLimit - dispSpent).clamp(0.0, double.infinity)
+        : null;
+
+    String fmt(double v) => hideAmounts
+        ? PrivacyModeService.maskedAmount(displayCurrency)
+        : CurrencyFormatter.formatInline(
+            v,
+            currency: displayCurrency,
+            languageCode: languageCode,
+            compact: true,
+          );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Back to full stack pill
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: onBackToStack,
+            icon: AstralithIcon(
+              AwesomeIcon.arrowLeft,
+              size: 16,
+              color: p.ink,
+            ),
+            label: Text(
+              isId ? 'Semua Kartu' : 'All Cards',
+              style: TextStyle(
+                color: p.ink,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              backgroundColor: p.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(color: p.border),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Full Hero Card
+        GestureDetector(
+          onTap: onDetails,
+          child: Container(
+            height: 204,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: grad,
+              ),
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.24),
+                width: 1,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x36000000),
+                  blurRadius: 22,
+                  offset: Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (brand != null)
+                      WalletBrandBadge(
+                        brand: brand,
+                        size: 34,
+                        onColoredSurface: true,
+                      )
+                    else
+                      AstralithIcon(AwesomeIcon.wallet, size: 22, color: fg),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        card.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: fg,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    AstralithIcon(
+                      AwesomeIcon.wifi,
+                      size: 18,
+                      color: fg.withOpacity(0.8),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                Text(
+                  isId ? 'Saldo Dompet' : 'Card Balance',
+                  style: TextStyle(
+                    color: fg.withOpacity(0.78),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    hideAmounts
+                        ? PrivacyModeService.maskedAmount(displayCurrency)
+                        : CurrencyFormatter.formatInline(
+                            dispBal,
+                            currency: displayCurrency,
+                            languageCode: languageCode,
+                            compact: false,
+                          ),
+                    style: AstralithTheme.numericStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      color: fg,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Text(
+                      holderName,
+                      style: TextStyle(
+                        color: fg.withOpacity(0.82),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      card.isFrozen
+                          ? (isId ? 'DIBEKUKAN' : 'FROZEN')
+                          : (card.isActive
+                              ? (isId ? 'AKTIF' : 'ACTIVE')
+                              : (isId ? 'NONAKTIF' : 'INACTIVE')),
+                      style: TextStyle(
+                        color: fg.withOpacity(0.9),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 14),
+
+        // Remaining Limit & Monthly Spend Summary Card (Reference Image 4 right)
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: p.border),
+            boxShadow: p.cardShadow,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    remainingLimit != null
+                        ? (isId ? 'Sisa Limit Bulan Ini' : 'Remaining Limit')
+                        : (isId ? 'Pengeluaran Bulan Ini' : 'Spent This Month'),
+                    style: TextStyle(
+                      color: p.inkSecondary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (dispLimit != null && dispLimit > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: (limitRatio >= 0.85
+                                ? AstralithColors.errorRed
+                                : p.positiveGreen)
+                            .withOpacity(0.16),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${(limitRatio * 100).round()}% ${isId ? 'terpakai' : 'used'}',
+                        style: TextStyle(
+                          color: limitRatio >= 0.85
+                              ? AstralithColors.errorRed
+                              : p.positiveGreen,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                fmt(remainingLimit ?? dispSpent),
+                style: AstralithTheme.numericStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: p.ink,
+                ),
+              ),
+              if (dispLimit != null && dispLimit > 0) ...[
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: limitRatio,
+                    minHeight: 6,
+                    backgroundColor: p.surfaceElevated,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      limitRatio >= 0.9
+                          ? AstralithColors.errorRed
+                          : limitRatio >= 0.75
+                              ? AstralithColors.warningAmber
+                              : p.positiveGreen,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text(
+                      '${fmt(dispSpent)} ${isId ? 'terpakai' : 'used'}',
+                      style: TextStyle(color: p.inkSecondary, fontSize: 11.5),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${isId ? 'dari' : 'of'} ${fmt(dispLimit)}',
+                      style: TextStyle(color: p.inkSecondary, fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 14),
+              // Quick Action Row
+              Row(
+                children: [
+                  Expanded(
+                    child: _FocusedActionBtn(
+                      icon: AwesomeIcon.snow,
+                      label: freezeLabel,
+                      palette: p,
+                      accent: card.isFrozen
+                          ? AstralithColors.skyCyan
+                          : p.ink,
+                      onTap: onFreeze,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _FocusedActionBtn(
+                      icon: AwesomeIcon.receipt,
+                      label: detailsLabel,
+                      palette: p,
+                      accent: p.ink,
+                      onTap: onDetails,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _FocusedActionBtn(
+                      icon: AwesomeIcon.settings,
+                      label: settingsLabel,
+                      palette: p,
+                      accent: p.ink,
+                      onTap: onSettings,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Divider(height: 1, color: p.divider),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      isId
+                          ? 'Hitung di Total Saldo'
+                          : 'Include in Total Balance',
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Switch.adaptive(
+                    value: card.isActive,
+                    activeColor: p.positiveGreen,
+                    onChanged: (_) => onToggleActive(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FocusedActionBtn extends StatelessWidget {
+  const _FocusedActionBtn({
+    required this.icon,
+    required this.label,
+    required this.palette,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final AwesomeIcon icon;
+  final String label;
+  final AstralithPalette palette;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: palette.surfaceElevated,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+          child: Column(
+            children: [
+              AstralithIcon(icon, size: 17, color: accent),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: palette.ink,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

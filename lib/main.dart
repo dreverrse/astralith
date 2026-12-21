@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/astralith_theme.dart';
 import 'features/shell/astralith_shell.dart';
 import 'services/telemetry_service.dart';
+import 'state/astralith_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,7 +39,7 @@ Future<void> main() async {
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: Color(0xFF121212),
+        systemNavigationBarColor: Color(0xFF000000),
         systemNavigationBarIconBrightness: Brightness.light,
       ),
     );
@@ -49,15 +50,39 @@ Future<void> main() async {
   runApp(const ProviderScope(child: AstralithApp()));
 }
 
-class AstralithApp extends StatelessWidget {
+class AstralithApp extends ConsumerWidget {
   const AstralithApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+
     return MaterialApp(
       title: 'Astralith',
       debugShowCheckedModeBanner: false,
-      theme: AstralithTheme.buildDarkTheme(),
+      theme: AstralithTheme.buildLightTheme(),
+      darkTheme: AstralithTheme.buildDarkTheme(),
+      themeMode: themeMode,
+      builder: (context, child) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final overlayStyle = isDark
+            ? const SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: Brightness.light,
+                systemNavigationBarColor: Color(0xFF000000),
+                systemNavigationBarIconBrightness: Brightness.light,
+              )
+            : const SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: Brightness.dark,
+                systemNavigationBarColor: Color(0xFFF4F5F7),
+                systemNavigationBarIconBrightness: Brightness.dark,
+              );
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: overlayStyle,
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       home: const AstralithShell(),
     );
   }

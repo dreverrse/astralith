@@ -123,8 +123,9 @@ class _RecurringBillsScreenState extends ConsumerState<RecurringBillsScreen> {
         return a.daysUntilDue(now).compareTo(b.daysUntilDue(now));
       });
 
+    final p = AstralithPalette.of(context);
     return Scaffold(
-      backgroundColor: AstralithColors.obsidianBg,
+      backgroundColor: p.bg,
       body: Stack(
         children: [
           const Positioned.fill(child: AmbientAuroraBackdrop()),
@@ -146,9 +147,9 @@ class _RecurringBillsScreenState extends ConsumerState<RecurringBillsScreen> {
                               AstralithHaptics.light();
                               Navigator.of(context).pop();
                             },
-                            icon: const AstralithIcon(
+                            icon: AstralithIcon(
                               AwesomeIcon.arrowLeft,
-                              color: AstralithColors.pureWhite,
+                              color: p.ink,
                               size: 22,
                             ),
                           ),
@@ -160,18 +161,18 @@ class _RecurringBillsScreenState extends ConsumerState<RecurringBillsScreen> {
                               child: Text(
                                 s.recurringBills,
                                 maxLines: 1,
-                                style: const TextStyle(
-                                  color: AstralithColors.pureWhite,
-                                  fontSize: 21,
+                                style: TextStyle(
+                                  color: p.ink,
+                                  fontSize: 22,
                                   fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.3,
+                                  letterSpacing: -0.4,
                                 ),
                               ),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Material(
-                            color: AstralithColors.pureWhite,
+                            color: p.pillActiveBg,
                             borderRadius: BorderRadius.circular(22),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(22),
@@ -187,16 +188,16 @@ class _RecurringBillsScreenState extends ConsumerState<RecurringBillsScreen> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const AstralithIcon(
+                                    AstralithIcon(
                                       AwesomeIcon.addCircle,
                                       size: 16,
-                                      color: AstralithColors.obsidianBg,
+                                      color: p.pillActiveInk,
                                     ),
                                     const SizedBox(width: 5),
                                     Text(
                                       isId ? 'Tagihan' : 'Add Bill',
-                                      style: const TextStyle(
-                                        color: AstralithColors.obsidianBg,
+                                      style: TextStyle(
+                                        color: p.pillActiveInk,
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w800,
                                       ),
@@ -570,213 +571,145 @@ class _RecurringHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final remaining = (monthlyTotal - paidThisMonth).clamp(0.0, double.infinity);
     final pct = (paidRatio * 100).round();
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF282317), Color(0xFF1A191E), Color(0xFF141418)],
+    return Container(
+      padding: EdgeInsets.all(compact ? 16 : 20),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: p.border),
+        boxShadow: p.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            isId ? 'Sisa tagihan bulan ini' : 'Left to pay',
+            style: TextStyle(
+              color: p.inkSecondary,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(
-            color: AstralithColors.solarYellow.withOpacity(0.26),
-          ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -28,
-              top: -28,
-              child: Container(
-                width: 132,
-                height: 132,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      AstralithColors.solarYellow.withOpacity(0.20),
-                      Colors.transparent,
-                    ],
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: AstralithMoneyText(
+                    amount: remaining,
+                    currency: currency,
+                    languageCode: languageCode,
+                    compact: true,
+                    fontSize: compact ? 28 : 32,
+                    fontWeight: FontWeight.w800,
+                    color: p.ink,
+                    decimalColor: p.inkSecondary,
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: EdgeInsets.all(compact ? 16 : 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const AstralithIcon(
-                        AwesomeIcon.repeat,
-                        size: 14,
-                        color: AstralithColors.solarYellow,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AstralithColors.mutedDarkText,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AstralithColors.solarYellow.withOpacity(0.16),
-                          borderRadius: BorderRadius.circular(11),
-                          border: Border.all(
-                            color: AstralithColors.solarYellow.withOpacity(0.32),
-                          ),
-                        ),
-                        child: Text(
-                          isId
-                              ? '$activeCount aktif'
-                              : '$activeCount active',
-                          style: const TextStyle(
-                            color: AstralithColors.solarYellow,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: p.positiveGreen.withOpacity(0.16),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Text(
+                  isId ? '$pct% lunas' : '$pct% paid',
+                  style: TextStyle(
+                    color: p.positiveGreen,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
                   ),
-                  const SizedBox(height: 6),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: AstralithMoneyText(
-                      amount: monthlyTotal,
-                      currency: currency,
-                      languageCode: languageCode,
-                      compact: true,
-                      fontSize: compact ? 26 : 30,
-                      fontWeight: FontWeight.w800,
-                      color: AstralithColors.pureWhite,
-                    ),
-                  ),
-                  if (monthlyTotal > 0) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      '≈ ${CurrencyFormatter.formatInline(monthlyTotal * 12, currency: currency, languageCode: languageCode, compact: true)} / ${isId ? 'tahun' : 'year'}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AstralithColors.mutedDarkText,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  // Monthly Paid Progress Bar
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          isId
-                              ? 'Terbayar bulan ini ($pct%)'
-                              : 'Paid this month ($pct%)',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AstralithColors.mutedDarkText,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${isId ? 'Sisa' : 'Left'} ${CurrencyFormatter.formatInline(remaining, currency: currency, languageCode: languageCode, compact: true)}',
-                        style: AstralithTheme.numericStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: remaining == 0 && monthlyTotal > 0
-                              ? AstralithColors.vibrantGreen
-                              : AstralithColors.pureWhite,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 7),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final fillW = (constraints.maxWidth * paidRatio)
-                          .clamp(0.0, constraints.maxWidth);
-                      return Container(
-                        height: 8,
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.08),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        alignment: Alignment.centerLeft,
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 360),
-                          curve: Curves.easeOutCubic,
-                          width: fillW,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                AstralithColors.solarYellow,
-                                AstralithColors.vibrantGreen,
-                              ],
-                            ),
-                            borderRadius: BorderRadius.all(Radius.circular(8)),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      _HeroMetaChip(
-                        text: isId
-                            ? '$paidCount lunas'
-                            : '$paidCount paid',
-                        color: AstralithColors.vibrantGreen,
-                      ),
-                      _HeroMetaChip(
-                        text: isId
-                            ? '$unpaidCount menunggu'
-                            : '$unpaidCount pending',
-                        color: AstralithColors.solarYellow,
-                      ),
-                      _HeroMetaChip(
-                        text: isId
-                            ? '$autoCount auto-catat'
-                            : '$autoCount auto-post',
-                        color: AstralithColors.skyCyan,
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Divider(height: 1, color: p.divider),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: p.inkSecondary,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                CurrencyFormatter.formatInline(
+                  monthlyTotal,
+                  currency: currency,
+                  languageCode: languageCode,
+                  compact: true,
+                ),
+                style: AstralithTheme.numericStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: p.ink,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Text(
+                isId ? 'Sudah dibayar' : 'Paid',
+                style: TextStyle(
+                  color: p.inkSecondary,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                CurrencyFormatter.formatInline(
+                  paidThisMonth,
+                  currency: currency,
+                  languageCode: languageCode,
+                  compact: true,
+                ),
+                style: AstralithTheme.numericStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: p.positiveGreen,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              _HeroMetaChip(
+                text: isId ? '$paidCount lunas' : '$paidCount paid',
+                color: p.positiveGreen,
+              ),
+              _HeroMetaChip(
+                text: isId ? '$unpaidCount menunggu' : '$unpaidCount pending',
+                color: AstralithColors.warningAmber,
+              ),
+              _HeroMetaChip(
+                text: isId ? '$autoCount auto ⚡' : '$autoCount auto ⚡',
+                color: AstralithColors.skyCyan,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -824,24 +757,30 @@ class _BillFilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
+    final isNeutralAccent = accent == AstralithColors.pureWhite;
+    final activeBg = isNeutralAccent ? p.pillActiveBg : accent.withOpacity(0.18);
+    final activeFg = isNeutralAccent ? p.pillActiveInk : accent;
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
-          color: active ? accent.withOpacity(0.18) : const Color(0xFF1A1A20),
-          borderRadius: BorderRadius.circular(16),
+          color: active ? activeBg : p.surface,
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: active
-                ? accent.withOpacity(0.55)
-                : Colors.white.withOpacity(0.08),
+                ? (isNeutralAccent
+                    ? Colors.transparent
+                    : accent.withOpacity(0.55))
+                : p.border,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: active ? accent : AstralithColors.mutedDarkText,
+            color: active ? activeFg : p.inkSecondary,
             fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
@@ -1068,15 +1007,31 @@ class _RecurringBillCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
+  static List<Color> _vibrantCardGradient(
+    String category,
+    String title,
+    bool isPaid,
+  ) {
+    if (isPaid) {
+      return const [Color(0xFF138A52), Color(0xFF0C633A)];
+    }
+    const palettes = <List<Color>>[
+      [Color(0xFFE5312D), Color(0xFFB81E1A)], // Vivid Crimson
+      [Color(0xFF1F75FE), Color(0xFF1350C4)], // Electric Royal Blue
+      [Color(0xFF0694C7), Color(0xFF056B94)], // Deep Cyan
+      [Color(0xFF8B47E8), Color(0xFF6124B8)], // Vivid Violet
+      [Color(0xFF2842C9), Color(0xFF17278C)], // Deep Indigo
+      [Color(0xFFD92B7A), Color(0xFFA31857)], // Vibrant Magenta
+      [Color(0xFFD95826), Color(0xFFA83910)], // Warm Sunset Orange
+    ];
+    final seed = (category.hashCode ^ title.hashCode).abs();
+    return palettes[seed % palettes.length];
+  }
+
   @override
   Widget build(BuildContext context) {
     final isUrgent = !isPaid && daysLeft <= 3;
-    final cardAccent = isPaid ? AstralithColors.vibrantGreen : accent;
-    final statusColor = isPaid
-        ? AstralithColors.vibrantGreen
-        : (isUrgent
-            ? AstralithColors.novaCoral
-            : AstralithColors.solarYellow);
+    final grad = _vibrantCardGradient(bill.category, bill.title, isPaid);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
@@ -1085,41 +1040,40 @@ class _RecurringBillCard extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color.alphaBlend(
-                cardAccent.withOpacity(isPaid ? 0.10 : 0.12),
-                const Color(0xFF1D1D23),
-              ),
-              const Color(0xFF151519),
-            ],
+            colors: grad,
           ),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isUrgent
-                ? AstralithColors.novaCoral.withOpacity(0.45)
-                : cardAccent.withOpacity(0.24),
+            color: Colors.white.withOpacity(isUrgent ? 0.42 : 0.20),
+            width: isUrgent ? 1.2 : 0.9,
           ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x2A000000),
+              blurRadius: 14,
+              offset: Offset(0, 6),
+            ),
+          ],
         ),
         child: Padding(
           padding: EdgeInsets.all(compact ? 14 : 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header: Category Icon + Title/Wallet + Amount
+              // Header: Clean Icon Tile + Title with ⚡ Auto indicator + Amount & Due Badge
               Row(
                 children: [
                   Container(
                     width: compact ? 38 : 42,
                     height: compact ? 38 : 42,
                     decoration: BoxDecoration(
-                      color: cardAccent.withOpacity(0.18),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: cardAccent.withOpacity(0.32)),
+                      color: Colors.white.withOpacity(0.22),
+                      borderRadius: BorderRadius.circular(13),
                     ),
                     alignment: Alignment.center,
                     child: AstralithIcon(
                       isPaid ? AwesomeIcon.tickCircle : icon,
-                      color: cardAccent,
+                      color: Colors.white,
                       size: compact ? 19 : 21,
                     ),
                   ),
@@ -1128,23 +1082,36 @@ class _RecurringBillCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          bill.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AstralithColors.pureWhite,
-                            fontSize: compact ? 14.5 : 15.5,
-                            fontWeight: FontWeight.w800,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                bill.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: compact ? 14.5 : 15.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            if (bill.autoPost) ...[
+                              const SizedBox(width: 4),
+                              const Text(
+                                '⚡',
+                                style: TextStyle(fontSize: 13),
+                              ),
+                            ],
+                          ],
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${card?.label ?? (isId ? 'Dompet' : 'Wallet')} · $categoryLabel',
+                          '$categoryLabel · ${card?.label ?? (isId ? 'Dompet' : 'Wallet')}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AstralithColors.mutedDarkText,
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.82),
                             fontSize: 11.5,
                             fontWeight: FontWeight.w500,
                           ),
@@ -1154,7 +1121,7 @@ class _RecurringBillCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: compact ? 108 : 132),
+                    constraints: BoxConstraints(maxWidth: compact ? 112 : 138),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -1170,21 +1137,31 @@ class _RecurringBillCard extends StatelessWidget {
                             ),
                             maxLines: 1,
                             style: AstralithTheme.numericStyle(
-                              fontSize: compact ? 14.5 : 15.5,
+                              fontSize: compact ? 15 : 16,
                               fontWeight: FontWeight.w800,
-                              color: AstralithColors.pureWhite,
+                              color: Colors.white,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          frequencyLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AstralithColors.mutedDarkText,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
+                        const SizedBox(height: 3),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.24),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            isPaid ? paidThisMonthLabel : dueLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
@@ -1195,7 +1172,7 @@ class _RecurringBillCard extends StatelessWidget {
 
               const SizedBox(height: 11),
 
-              // Meta Strip: Due Countdown Pill + Tgl + Auto-Post Toggle
+              // Compact Meta Strip on Vibrant Card
               Wrap(
                 spacing: 7,
                 runSpacing: 7,
@@ -1203,52 +1180,16 @@ class _RecurringBillCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 9,
-                      vertical: 5,
+                      vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.14),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: statusColor.withOpacity(0.32)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AstralithIcon(
-                          isPaid
-                              ? AwesomeIcon.tickCircle
-                              : (isUrgent
-                                  ? AwesomeIcon.warning
-                                  : AwesomeIcon.notification),
-                          size: 12.5,
-                          color: statusColor,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          isPaid ? paidThisMonthLabel : dueLabel,
-                          style: TextStyle(
-                            color: statusColor,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.06),
+                      color: Colors.black.withOpacity(0.20),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      isId
-                          ? 'Tgl ${bill.dueDayOfMonth}'
-                          : 'Day ${bill.dueDayOfMonth}',
-                      style: const TextStyle(
-                        color: AstralithColors.mutedDarkText,
+                      '$frequencyLabel · ${isId ? 'Tgl ${bill.dueDayOfMonth}' : 'Day ${bill.dueDayOfMonth}'}',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.92),
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1259,43 +1200,21 @@ class _RecurringBillCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 9,
-                        vertical: 5,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
                         color: bill.autoPost
-                            ? AstralithColors.mintEmerald.withOpacity(0.14)
-                            : Colors.white.withOpacity(0.05),
+                            ? Colors.white.withOpacity(0.24)
+                            : Colors.black.withOpacity(0.18),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: bill.autoPost
-                              ? AstralithColors.mintEmerald.withOpacity(0.34)
-                              : Colors.white.withOpacity(0.08),
-                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AstralithIcon(
-                            AwesomeIcon.sparkle,
-                            size: 12,
-                            color: bill.autoPost
-                                ? AstralithColors.mintEmerald
-                                : AstralithColors.mutedDarkText,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            bill.autoPost
-                                ? (isId ? 'Auto ON' : 'Auto ON')
-                                : (isId ? 'Manual' : 'Manual'),
-                            style: TextStyle(
-                              color: bill.autoPost
-                                  ? AstralithColors.mintEmerald
-                                  : AstralithColors.mutedDarkText,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        bill.autoPost ? '⚡ Auto ON' : 'Manual',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -1312,11 +1231,12 @@ class _RecurringBillCard extends StatelessWidget {
                       child: ElevatedButton(
                         onPressed: onPayNow,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AstralithColors.pureWhite,
-                          foregroundColor: AstralithColors.obsidianBg,
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFF111114),
+                          elevation: 0,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
-                            vertical: 11,
+                            vertical: 10,
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
@@ -1330,7 +1250,7 @@ class _RecurringBillCard extends StatelessWidget {
                               const AstralithIcon(
                                 AwesomeIcon.cardSend,
                                 size: 15,
-                                color: AstralithColors.obsidianBg,
+                                color: Color(0xFF111114),
                               ),
                               const SizedBox(width: 6),
                               Text(
@@ -1349,15 +1269,11 @@ class _RecurringBillCard extends StatelessWidget {
                   else
                     Expanded(
                       child: Container(
-                        height: 42,
+                        height: 40,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
-                          color: AstralithColors.vibrantGreen.withOpacity(0.12),
+                          color: Colors.white.withOpacity(0.18),
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color:
-                                AstralithColors.vibrantGreen.withOpacity(0.28),
-                          ),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -1365,7 +1281,7 @@ class _RecurringBillCard extends StatelessWidget {
                             const AstralithIcon(
                               AwesomeIcon.tickCircle,
                               size: 15,
-                              color: AstralithColors.vibrantGreen,
+                              color: Colors.white,
                             ),
                             const SizedBox(width: 6),
                             Flexible(
@@ -1374,7 +1290,7 @@ class _RecurringBillCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: AstralithColors.vibrantGreen,
+                                  color: Colors.white,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -1386,18 +1302,18 @@ class _RecurringBillCard extends StatelessWidget {
                     ),
                   const SizedBox(width: 8),
                   Material(
-                    color: Colors.white.withOpacity(0.07),
+                    color: Colors.white.withOpacity(0.18),
                     borderRadius: BorderRadius.circular(14),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(14),
                       onTap: onEdit,
                       child: Container(
-                        width: 42,
-                        height: 42,
+                        width: 40,
+                        height: 40,
                         alignment: Alignment.center,
                         child: const AstralithIcon(
                           AwesomeIcon.edit,
-                          color: AstralithColors.pureWhite,
+                          color: Colors.white,
                           size: 17,
                         ),
                       ),
@@ -1405,18 +1321,18 @@ class _RecurringBillCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Material(
-                    color: AstralithColors.errorRed.withOpacity(0.12),
+                    color: Colors.black.withOpacity(0.22),
                     borderRadius: BorderRadius.circular(14),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(14),
                       onTap: onDelete,
                       child: Container(
-                        width: 42,
-                        height: 42,
+                        width: 40,
+                        height: 40,
                         alignment: Alignment.center,
                         child: const AstralithIcon(
                           AwesomeIcon.trash,
-                          color: AstralithColors.errorRed,
+                          color: Colors.white,
                           size: 17,
                         ),
                       ),

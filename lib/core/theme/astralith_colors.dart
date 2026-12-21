@@ -40,6 +40,109 @@ abstract final class AstralithColors {
   static const Color warningAmber = Color(0xFFFFB020);
   static const Color errorRed = Color(0xFFFF3B30);
   static const Color frozenOverlay = Color(0xCC9AD0EC);
+
+  // OLED Dark & Gen-Z Light Palette Tokens
+  static const Color oledBlack = Color(0xFF000000);
+  static const Color oledSurface = Color(0xFF141416);
+  static const Color oledSurfaceElevated = Color(0xFF1C1C1F);
+  static const Color lightCanvas = Color(0xFFF4F5F7);
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightSurfaceElevated = Color(0xFFECEEF3);
+}
+
+/// Adaptive theme-aware palette supporting True OLED Dark & crisp iOS Light Mode.
+class AstralithPalette {
+  const AstralithPalette._({
+    required this.isDark,
+    required this.bg,
+    required this.surface,
+    required this.surfaceElevated,
+    required this.surfaceMuted,
+    required this.border,
+    required this.borderStrong,
+    required this.divider,
+    required this.ink,
+    required this.inkSecondary,
+    required this.inkTertiary,
+    required this.pillBg,
+    required this.pillActiveBg,
+    required this.pillActiveInk,
+    required this.dockBg,
+    required this.dockBorder,
+    required this.positiveGreen,
+  });
+
+  final bool isDark;
+  final Color bg;
+  final Color surface;
+  final Color surfaceElevated;
+  final Color surfaceMuted;
+  final Color border;
+  final Color borderStrong;
+  final Color divider;
+  final Color ink;
+  final Color inkSecondary;
+  final Color inkTertiary;
+  final Color pillBg;
+  final Color pillActiveBg;
+  final Color pillActiveInk;
+  final Color dockBg;
+  final Color dockBorder;
+  final Color positiveGreen;
+
+  static const AstralithPalette dark = AstralithPalette._(
+    isDark: true,
+    bg: Color(0xFF000000),
+    surface: Color(0xFF141416),
+    surfaceElevated: Color(0xFF1C1C20),
+    surfaceMuted: Color(0xFF222227),
+    border: Color(0x14FFFFFF),
+    borderStrong: Color(0x24FFFFFF),
+    divider: Color(0x12FFFFFF),
+    ink: Color(0xFFFFFFFF),
+    inkSecondary: Color(0xFF9A9AA2),
+    inkTertiary: Color(0xFF6B6B74),
+    pillBg: Color(0xFF1E1E23),
+    pillActiveBg: Color(0xFFFFFFFF),
+    pillActiveInk: Color(0xFF000000),
+    dockBg: Color(0xF217171B),
+    dockBorder: Color(0x22FFFFFF),
+    positiveGreen: Color(0xFF22D97F),
+  );
+
+  static const AstralithPalette light = AstralithPalette._(
+    isDark: false,
+    bg: Color(0xFFF4F5F7),
+    surface: Color(0xFFFFFFFF),
+    surfaceElevated: Color(0xFFF0F1F5),
+    surfaceMuted: Color(0xFFE7E9F0),
+    border: Color(0x10000000),
+    borderStrong: Color(0x1E000000),
+    divider: Color(0x0E000000),
+    ink: Color(0xFF111114),
+    inkSecondary: Color(0xFF666772),
+    inkTertiary: Color(0xFF8E8F9B),
+    pillBg: Color(0xFFEAEBF0),
+    pillActiveBg: Color(0xFF111114),
+    pillActiveInk: Color(0xFFFFFFFF),
+    dockBg: Color(0xF6FFFFFF),
+    dockBorder: Color(0x16000000),
+    positiveGreen: Color(0xFF13B363),
+  );
+
+  static AstralithPalette of(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark ? dark : light;
+  }
+
+  List<BoxShadow> get cardShadow => isDark
+      ? const []
+      : const [
+          BoxShadow(
+            color: Color(0x0A000000),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ];
 }
 
 enum CardColorTheme {
