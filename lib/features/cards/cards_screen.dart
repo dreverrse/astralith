@@ -790,6 +790,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                             size: 24,
                             bareOnCard: true,
                             tintColor: sp.ink,
+                            surfaceColor: sp.surface,
                           );
                         }
                         return Text(
@@ -1827,8 +1828,12 @@ class _AddCardSheetState extends ConsumerState<_AddCardSheet> {
                                   size: 16,
                                   bareOnCard: true,
                                   tintColor: selected ? b.foreground : p.ink,
+                                  surfaceColor: selected
+                                      ? b.primary
+                                      : p.surfaceElevated,
                                 ),
-                                if (b.svgAsset == null) ...[
+                                if (b.svgAsset == null ||
+                                    WalletBrandBadge.isIconOnlySvg(b.id)) ...[
                                   const SizedBox(width: 6),
                                   Text(
                                     b.displayName,

@@ -210,7 +210,7 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // ROW 1: Direct Bare Brand Logo (NO background box!) + Card Name / Balance
+                // ROW 1: Top-Left Bare Brand Logo (NO box, NO blob!) + Top-Right Balance (peek) OR Network/NFC (full)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -222,12 +222,14 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
                           children: [
                             WalletBrandBadge(
                               brand: brand,
-                              size: widget.isStackedPeek ? 21 : 24,
+                              size: widget.isStackedPeek ? 20 : 23,
                               bareOnCard: true,
                               tintColor: fg,
+                              surfaceColor: grad.first,
                             ),
                             if (brand.svgAsset == null ||
-                                brand.category == WalletBrandCategory.crypto) ...[
+                                brand.category == WalletBrandCategory.crypto ||
+                                WalletBrandBadge.isIconOnlySvg(brand.id)) ...[
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
@@ -290,80 +292,78 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
                           ],
                         ),
                       ),
-                    const Spacer(),
-                    if (widget.isStackedPeek) ...[
-                      // In stacked peek strip, show balance cleanly on top-right
-                      Text(
-                        balanceText,
-                        maxLines: 1,
-                        style: AstralithTheme.numericStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: fg,
-                        ).copyWith(shadows: textShadow),
-                      ),
-                    ] else ...[
-                      // On full physical card, show status/tier tag + NFC contactless waves
-                      if (widget.card.isFrozen)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.24),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              AstralithIcon(
-                                AwesomeIcon.snow,
-                                size: 11,
+                    const SizedBox(width: 10),
+                    if (widget.isStackedPeek)
+                      // Stacked Peek: Money neatly pinned to Top-Right corner!
+                      Flexible(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              balanceText,
+                              maxLines: 1,
+                              textAlign: TextAlign.right,
+                              style: AstralithTheme.numericStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w800,
                                 color: fg,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                isId ? 'BEKU' : 'FROZEN',
-                                style: TextStyle(
-                                  color: fg,
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.7,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else if (widget.style.customTag.trim().isNotEmpty)
-                        Text(
-                          widget.style.customTag.trim().toUpperCase(),
-                          style: TextStyle(
-                            color: fg.withOpacity(0.76),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.2,
-                            shadows: textShadow,
-                          ),
-                        )
-                      else
-                        Text(
-                          brand?.categoryLabel ?? 'ASTRALITH',
-                          style: TextStyle(
-                            color: fg.withOpacity(0.72),
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.1,
-                            shadows: textShadow,
+                              ).copyWith(shadows: textShadow),
+                            ),
                           ),
                         ),
-                    ],
+                      )
+                    else
+                      // Full Card Top-Right: Status/Frozen or Network Badge + NFC waves
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (widget.card.isFrozen)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withOpacity(0.24),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  AstralithIcon(
+                                    AwesomeIcon.snow,
+                                    size: 11,
+                                    color: fg,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    isId ? 'BEKU' : 'FROZEN',
+                                    style: TextStyle(
+                                      color: fg,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.7,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else
+                            _CardNetworkMark(
+                              badge: effectiveNetwork,
+                              foreground: fg,
+                            ),
+                        ],
+                      ),
                   ],
                 ),
 
-                SizedBox(height: widget.isStackedPeek ? 12 : 15),
+                SizedBox(height: widget.isStackedPeek ? 12 : 16),
 
-                // ROW 2: Metallic EMV Smart Chip + Contactless NFC Waves + Balance (on full card)
+                // ROW 2: Authentic Metallic EMV Smart Chip + Contactless NFC Waves on left
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -383,17 +383,119 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
                         color: fg.withOpacity(0.75),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const Spacer(),
                     if (!widget.isStackedPeek)
+                      Text(
+                        widget.style.customTag.trim().isNotEmpty
+                            ? widget.style.customTag.trim().toUpperCase()
+                            : (brand?.categoryLabel ?? 'ASTRALITH'),
+                        style: TextStyle(
+                          color: fg.withOpacity(0.68),
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.1,
+                          shadows: textShadow,
+                        ),
+                      ),
+                  ],
+                ),
+
+                const Spacer(),
+
+                // ROW 3 & 4: Bottom-Left (Card Number + Holder Name) | Bottom-Right (POJOK KANAN: Balance!)
+                if (widget.isStackedPeek) ...[
+                  Text(
+                    _formattedDigits(widget.card),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AstralithTheme.numericStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: fg.withOpacity(0.90),
+                      letterSpacing: 1.8,
+                    ).copyWith(shadows: textShadow),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
                       Expanded(
+                        child: Text(
+                          widget.holderName.isEmpty
+                              ? 'ASTRALITH MEMBER'
+                              : widget.holderName.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: fg.withOpacity(0.84),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.0,
+                            shadows: textShadow,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _CardNetworkMark(
+                        badge: effectiveNetwork,
+                        foreground: fg,
+                      ),
+                    ],
+                  ),
+                ] else
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      // Bottom-Left: Embossed masked digits + Cardholder name
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _formattedDigits(widget.card),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AstralithTheme.numericStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: fg.withOpacity(0.88),
+                                letterSpacing: 1.3,
+                              ).copyWith(shadows: textShadow),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              widget.holderName.isEmpty
+                                  ? 'ASTRALITH MEMBER'
+                                  : widget.holderName.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: fg.withOpacity(0.76),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.9,
+                                shadows: textShadow,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      // Bottom-Right (POJOK KANAN): Clean right-aligned Money/Balance!
+                      Expanded(
+                        flex: 5,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
                               isId ? 'SALDO' : 'BALANCE',
+                              textAlign: TextAlign.right,
                               style: TextStyle(
-                                color: fg.withOpacity(0.66),
-                                fontSize: 9.5,
+                                color: fg.withOpacity(0.68),
+                                fontSize: 9,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1.0,
                               ),
@@ -405,8 +507,9 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
                               child: Text(
                                 balanceText,
                                 maxLines: 1,
+                                textAlign: TextAlign.right,
                                 style: AstralithTheme.numericStyle(
-                                  fontSize: 22,
+                                  fontSize: 20,
                                   fontWeight: FontWeight.w900,
                                   color: fg,
                                 ).copyWith(shadows: textShadow),
@@ -415,59 +518,8 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
                           ],
                         ),
                       ),
-                  ],
-                ),
-
-                const Spacer(),
-
-                // ROW 3: Embossed Masked Card Number
-                Text(
-                  _formattedDigits(widget.card),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AstralithTheme.numericStyle(
-                    fontSize: widget.isStackedPeek ? 12.5 : 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: fg.withOpacity(0.90),
-                    letterSpacing: 1.8,
-                  ).copyWith(shadows: textShadow),
-                ),
-
-                const SizedBox(height: 8),
-
-                // ROW 4: Cardholder Name + Authentic Network Badge (VISA / Mastercard / GPN / DEBIT)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            widget.holderName.isEmpty
-                                ? 'ASTRALITH MEMBER'
-                                : widget.holderName.toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: fg.withOpacity(0.86),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.0,
-                              shadows: textShadow,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    _CardNetworkMark(
-                      badge: effectiveNetwork,
-                      foreground: fg,
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
           ),

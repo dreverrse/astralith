@@ -15,6 +15,7 @@ class WalletBrandBadge extends StatelessWidget {
     this.onColoredSurface = true,
     this.bareOnCard = false,
     this.tintColor,
+    this.surfaceColor,
   });
 
   final WalletBrand brand;
@@ -27,6 +28,10 @@ class WalletBrandBadge extends StatelessWidget {
 
   /// Optional foreground tint color used when [bareOnCard] is true.
   final Color? tintColor;
+
+  /// Underlying card/chip surface color used for transparent inner cutouts
+  /// on multi-layer SVGs (e.g. GoPay wallet icon, DANA ribbon, ShopeePay S).
+  final Color? surfaceColor;
 
   @override
   Widget build(BuildContext context) {
@@ -145,15 +150,54 @@ class WalletBrandBadge extends StatelessWidget {
     );
   }
 
+  /// SVGs whose outer shape is a filled box/circle around a white inner glyph
+  /// (removing the outer box makes the pure logo sit directly on the card).
+  static const _stripBoxBrands = {'seabank', 'flip', 'doku', 'krom', 'neobank'};
+
+  /// SVGs that have white cutout details inside colored icons + wordmark text
+  /// (mapping white -> card surfaceColor preserves crisp inner details with ZERO blobs).
+  static const _layeredCutoutBrands = {'gopay', 'dana', 'shopeepay', 'cimb'};
+
+  /// Square/emblem-only SVGs that don't include a readable horizontal wordmark,
+  /// so cards and chips should show the brand label right next to the bare icon.
+  static const _iconOnlySvgBrands = {'ovo', 'isaku', 'krom', 'neobank', 'cimb'};
+
+  static bool isIconOnlySvg(String brandId) =>
+      _iconOnlySvgBrands.contains(brandId);
+
   /// Renders the brand logo directly onto the card surface without any box/background.
   Widget _buildBareCardLogo(String? svgPath) {
     final fg = tintColor ?? brand.foreground;
+    final cutout = (surfaceColor ?? brand.primary).withOpacity(1.0);
 
-    // 1. Transparent vector wordmarks (BCA, Mandiri, BRI, BNI, GoPay, DANA, OVO,
-    // ShopeePay, Jago, SeaBank, Blu, Jenius, Wise, etc.) stamped cleanly in card ink!
+    // 1. Transparent vector wordmarks & icons (BCA, Mandiri, BRI, BNI, GoPay, DANA,
+    // OVO, ShopeePay, Jago, SeaBank, Blu, Jenius, Wise, etc.) stamped cleanly on card!
     if (svgPath != null && !brand.isCardPlateSvg) {
-      final logoHeight = size.clamp(16.0, 36.0);
-      final logoMaxWidth = (logoHeight * 3.2).clamp(56.0, 118.0);
+      final logoHeight = size.clamp(16.0, 34.0);
+      final logoMaxWidth = (logoHeight * 3.4).clamp(58.0, 118.0);
+
+      if (_stripBoxBrands.contains(brand.id) ||
+          _layeredCutoutBrands.contains(brand.id)) {
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: logoMaxWidth,
+            maxHeight: logoHeight,
+          ),
+          child: SvgPicture.asset(
+            svgPath,
+            height: logoHeight,
+            fit: BoxFit.contain,
+            alignment: Alignment.centerLeft,
+            colorMapper: _BareCardLogoColorMapper(
+              brandId: brand.id,
+              foreground: fg,
+              cutoutColor: cutout,
+              stripOuterBox: _stripBoxBrands.contains(brand.id),
+            ),
+          ),
+        );
+      }
+
       return ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: logoMaxWidth,
@@ -340,6 +384,65 @@ class WalletBrandBadge extends StatelessWidget {
         );
     }
   }
+}
+
+class _BareCardLogoColorMapper extends ColorMapper {
+  const _BareCardLogoColorMapper({
+    required this.brandId,
+    required this.foreground,
+    required this.cutoutColor,
+    required this.stripOuterBox,
+  });
+
+  final String brandId;
+  final Color foreground;
+  final Color cutoutColor;
+  final bool stripOuterBox;
+
+  static bool _isNearWhite(Color c) {
+    return c.alpha > 200 && c.red >= 245 && c.green >= 245 && c.blue >= 245;
+  }
+
+  static bool _isNearBlack(Color c) {
+    return c.alpha > 200 && c.red <= 25 && c.green <= 25 && c.blue <= 25;
+  }
+
+  @override
+  Color substitute(
+    String? id,
+    String elementName,
+    String attributeName,
+    Color color,
+  ) {
+    if (color.alpha == 0) return color;
+
+    if (stripOuterBox) {
+      // SVGs like SeaBank, Flip, DOKU, Krom, Neobank have a colored outer box
+      // behind a white inner logo: erase the box and stamp the inner logo in `foreground`!
+      if (_isNearWhite(color)) return foreground;
+      if (brandId == 'neobank' && _isNearBlack(color)) return cutoutColor;
+      return Colors.transparent;
+    }
+
+    // Layered cutout SVGs (GoPay, DANA, ShopeePay, CIMB):
+    // Keep inner white cutouts punched cleanly in `cutoutColor`, stamp everything else in `foreground`!
+    if (_isNearWhite(color)) return cutoutColor;
+    return foreground;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is _BareCardLogoColorMapper &&
+        other.brandId == brandId &&
+        other.foreground == foreground &&
+        other.cutoutColor == cutoutColor &&
+        other.stripOuterBox == stripOuterBox;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(brandId, foreground, cutoutColor, stripOuterBox);
 }
 
 class _EthereumPainter extends CustomPainter {

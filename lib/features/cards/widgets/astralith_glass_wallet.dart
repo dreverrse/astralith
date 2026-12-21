@@ -760,21 +760,24 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Top row: Bare Brand Logo directly on card (NO box!) + Currency/Chip hint
+                    // Top row: Bare Brand Logo (top-left) + Balance neatly at Top-Right corner!
                     Row(
                       children: [
                         if (brand != null)
                           Flexible(
+                            flex: 3,
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 WalletBrandBadge(
                                   brand: brand,
-                                  size: 20,
+                                  size: 19,
                                   bareOnCard: true,
                                   tintColor: foreground,
+                                  surfaceColor: gradient.first,
                                 ),
                                 if (brand.svgAsset == null ||
+                                    WalletBrandBadge.isIconOnlySvg(brand.id) ||
                                     card.label.toLowerCase() !=
                                         brand.displayName.toLowerCase()) ...[
                                   const SizedBox(width: 7),
@@ -822,27 +825,43 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                             ),
                           ),
                         const SizedBox(width: 8),
-                        if (card.isFrozen)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: AstralithIcon(
-                              AwesomeIcon.snow,
-                              size: 13,
-                              color: foreground,
+                        Flexible(
+                          flex: 2,
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                widget.hideAmounts
+                                    ? PrivacyModeService.maskedAmount(
+                                        widget.displayCurrency,
+                                      )
+                                    : CurrencyFormatter.formatInline(
+                                        CurrencyFormatter.convert(
+                                          amount: card.balance,
+                                          fromCurrency: card.currency,
+                                          toCurrency: widget.displayCurrency,
+                                        ),
+                                        currency: widget.displayCurrency,
+                                        languageCode: widget.languageCode,
+                                        compact: true,
+                                      ),
+                                maxLines: 1,
+                                textAlign: TextAlign.right,
+                                style: AstralithTheme.numericStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: foreground,
+                                ),
+                              ),
                             ),
-                          ),
-                        Transform.rotate(
-                          angle: pi / 2,
-                          child: AstralithIcon(
-                            AwesomeIcon.wifi,
-                            size: 14,
-                            color: foreground.withOpacity(0.76),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
-                    // Metallic EMV Chip + Card Balance visible when card rises out of pocket
+                    // Metallic EMV Chip + NFC Waves visible when card rises out of pocket
                     Row(
                       children: [
                         if (customStyle.hasChip) ...[
@@ -851,35 +870,24 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                             width: 34,
                             height: 24,
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 8),
                         ],
-                        Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: Text(
-                              widget.hideAmounts
-                                  ? PrivacyModeService.maskedAmount(
-                                      widget.displayCurrency,
-                                    )
-                                  : CurrencyFormatter.formatInline(
-                                      CurrencyFormatter.convert(
-                                        amount: card.balance,
-                                        fromCurrency: card.currency,
-                                        toCurrency: widget.displayCurrency,
-                                      ),
-                                      currency: widget.displayCurrency,
-                                      languageCode: widget.languageCode,
-                                      compact: true,
-                                    ),
-                              style: AstralithTheme.numericStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: foreground,
-                              ),
-                            ),
+                        Transform.rotate(
+                          angle: pi / 2,
+                          child: AstralithIcon(
+                            AwesomeIcon.wifi,
+                            size: 14,
+                            color: foreground.withOpacity(0.76),
                           ),
                         ),
+                        if (card.isFrozen) ...[
+                          const Spacer(),
+                          AstralithIcon(
+                            AwesomeIcon.snow,
+                            size: 14,
+                            color: foreground,
+                          ),
+                        ],
                       ],
                     ),
                   ],
