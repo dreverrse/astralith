@@ -78,7 +78,11 @@ enum AwesomeIcon {
   tutorialBook('tutorial_book.svg'),
   moon('moon.svg'),
   sun('sun.svg'),
-  themeAuto('theme_auto.svg');
+  themeAuto('theme_auto.svg'),
+  historyClock('history_clock.svg'),
+  chatNew('chat_new.svg'),
+  scanReceipt('scan_receipt.svg'),
+  copyText('copy_text.svg');
 
   const AwesomeIcon(this.fileName);
   final String fileName;

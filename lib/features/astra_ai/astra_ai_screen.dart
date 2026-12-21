@@ -11,7 +11,6 @@ import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/utils/wallet_brand_registry.dart';
-import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/wallet_brand_badge.dart';
 import '../../data/models/transaction_record.dart';
@@ -209,6 +208,13 @@ class AstraAiChatNotifier extends Notifier<AstraAiChatState> {
     );
   }
 
+  void removeLastAssistantMessage() {
+    if (state.messages.isEmpty || state.messages.last.isUser) return;
+    state = state.copyWith(
+      messages: state.messages.sublist(0, state.messages.length - 1),
+    );
+  }
+
   Future<void> startNewChat({required bool isId}) async {
     if (state.messages.isEmpty) return;
     final firstUser = state.messages.where((m) => m.isUser).firstOrNull;
@@ -271,44 +277,31 @@ class AstraAiChatNotifier extends Notifier<AstraAiChatState> {
   }
 }
 
-/// Reusable cleanly-framed Astra AI emblem (balanced scale, never over-zoomed).
+/// Reusable cleanly-framed Astra AI emblem (ultra-minimal pure black circle).
 class _AstraLogoMark extends StatelessWidget {
   const _AstraLogoMark({
     required this.size,
-    this.borderOpacity = 0.18,
-    this.showShadow = false,
+    this.borderOpacity = 0.14,
   });
 
   final double size;
   final double borderOpacity;
-  final bool showShadow;
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFF0E0E11),
+        color: Colors.black,
         border: Border.all(
-          color: Colors.white.withOpacity(borderOpacity),
-          width: 1.1,
+          color: p.isDark
+              ? Colors.white.withOpacity(borderOpacity)
+              : Colors.black.withOpacity(0.12),
+          width: 1.0,
         ),
-        boxShadow: showShadow
-            ? [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.50),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-                BoxShadow(
-                  color: Colors.white.withOpacity(0.06),
-                  blurRadius: 16,
-                  spreadRadius: 1,
-                ),
-              ]
-            : null,
       ),
       child: ClipOval(
         child: Image.asset(
@@ -358,10 +351,39 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
   bool _isThinking = false;
   final Set<String> _savingMessageIds = {};
   late List<_PromptSuggestion> _activeSuggestions;
+  late int _greetingIndex;
+
+  static const List<String> _greetingPoolId = [
+    'Mau cek apa hari ini, {name}?',
+    'Halo {name}, dompet aman?',
+    'Ada pengeluaran baru, {name}?',
+    'Yuk rapihin keuangan, {name}.',
+    'Cek saldo atau jajan dulu, {name}?',
+    'Siap bantu atur uangmu, {name}.',
+    'Mau hitung-hitung apa nih, {name}?',
+    'Cek arus kas hari ini yuk, {name}.',
+    'Ada struk yang mau di-scan, {name}?',
+    'Fokus hemat atau investasi, {name}?',
+    'Tanya apa aja soal uangmu, {name}.',
+    'Gimana kabar tabunganmu, {name}?',
+  ];
+
+  static const List<String> _greetingPoolEn = [
+    'What are we checking today, {name}?',
+    'Hey {name}, how are the wallets looking?',
+    'Any new expenses to log, {name}?',
+    'Let\'s keep your money tidy, {name}.',
+    'Ready to plan your next move, {name}?',
+    'Ask anything about your finances, {name}.',
+    'Got a receipt to scan today, {name}?',
+    'Saving mode or investing today, {name}?',
+    'Want a quick cashflow check, {name}?',
+    'How are your goals coming along, {name}?',
+  ];
 
   static const List<_PromptSuggestion> _suggestionPool = [
     _PromptSuggestion(
-      icon: AwesomeIcon.receipt,
+      icon: AwesomeIcon.scanReceipt,
       color: AstralithColors.solarYellow,
       labelId: 'Scan struk belanja otomatis',
       labelEn: 'Scan shopping receipt',
@@ -386,7 +408,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
       queryEn: 'Check all my wallet balances and total net worth',
     ),
     _PromptSuggestion(
-      icon: AwesomeIcon.money,
+      icon: AwesomeIcon.chartTrend,
       color: AstralithColors.warningAmber,
       labelId: 'Harga Emas, BTC & saham live',
       labelEn: 'Live Gold, BTC & stock prices',
@@ -410,7 +432,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
       queryEn: 'Which spending category is draining me most this month?',
     ),
     _PromptSuggestion(
-      icon: AwesomeIcon.note,
+      icon: AwesomeIcon.calendarBill,
       color: AstralithColors.mintEmerald,
       labelId: 'Cek tagihan rutin & hutang/piutang',
       labelEn: 'Check bills & debts status',
@@ -418,7 +440,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
       queryEn: 'Check my recurring bills, debts, and receivables status',
     ),
     _PromptSuggestion(
-      icon: AwesomeIcon.dollar,
+      icon: AwesomeIcon.piggyBank,
       color: AstralithColors.solarYellow,
       labelId: 'Simulasi target nabung Rp 10 juta',
       labelEn: 'Simulate 10M savings target',
@@ -426,7 +448,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
       queryEn: 'Build a realistic savings plan to reach my next savings goal',
     ),
     _PromptSuggestion(
-      icon: AwesomeIcon.shieldTick,
+      icon: AwesomeIcon.dailyLimit,
       color: AstralithColors.astralViolet,
       labelId: 'Cek batas pengeluaran harian',
       labelEn: 'Check daily spending limit',
@@ -442,15 +464,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
       queryEn: 'Coffee 12 via GoPay',
     ),
     _PromptSuggestion(
-      icon: AwesomeIcon.shieldTick,
-      color: AstralithColors.mintEmerald,
-      labelId: 'Batas aman belanja harian saya',
-      labelEn: 'My safe daily spending limit',
-      queryId: 'Berapa batas aman pengeluaran harian saya sampai akhir bulan?',
-      queryEn: 'What is my safe daily spending limit until month end?',
-    ),
-    _PromptSuggestion(
-      icon: AwesomeIcon.verify,
+      icon: AwesomeIcon.tickCircle,
       color: AstralithColors.skyCyan,
       labelId: 'Tips hemat sesuai pola saya',
       labelEn: 'Personal saving tips for me',
@@ -463,6 +477,21 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
   void initState() {
     super.initState();
     _activeSuggestions = _pickRandomSuggestions();
+    _greetingIndex = _rng.nextInt(_greetingPoolId.length);
+  }
+
+  int _pickNextGreetingIndex(int current) {
+    final len = _greetingPoolId.length;
+    if (len <= 1) return 0;
+    int next = _rng.nextInt(len);
+    if (next == current) next = (next + 1 + _rng.nextInt(len - 1)) % len;
+    return next;
+  }
+
+  String _currentGreeting({required bool isId, required String firstName}) {
+    final pool = isId ? _greetingPoolId : _greetingPoolEn;
+    final template = pool[_greetingIndex % pool.length];
+    return template.replaceAll('{name}', firstName);
   }
 
   List<_PromptSuggestion> _pickRandomSuggestions({
@@ -472,16 +501,81 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     final fresh = _suggestionPool
         .where((item) => !avoidLabels.contains(item.labelId))
         .toList();
-    final source = fresh.length >= 3 ? fresh : List<_PromptSuggestion>.from(_suggestionPool);
+    final source = fresh.length >= 3
+        ? fresh
+        : List<_PromptSuggestion>.from(_suggestionPool);
     source.shuffle(_rng);
     return source.take(3).toList();
   }
 
-  void _shuffleSuggestions() {
+  void _regenerateWelcome() {
     AstralithHaptics.light();
     setState(() {
+      _greetingIndex = _pickNextGreetingIndex(_greetingIndex);
       _activeSuggestions = _pickRandomSuggestions(avoid: _activeSuggestions);
     });
+  }
+
+  Future<void> _regenerateLastReply() async {
+    if (_isThinking) return;
+    final appState = ref.read(astralithProvider).valueOrNull;
+    if (appState == null) return;
+
+    final chatState = ref.read(astraAiChatProvider);
+    final msgs = chatState.messages;
+    if (msgs.isEmpty) return;
+
+    // Find the last user message that triggered the latest assistant reply
+    int lastUserIdx = -1;
+    for (int i = msgs.length - 1; i >= 0; i--) {
+      if (msgs[i].isUser) {
+        lastUserIdx = i;
+        break;
+      }
+    }
+    if (lastUserIdx < 0) return;
+
+    final lastUserText = msgs[lastUserIdx].text;
+    final priorHistory = msgs
+        .take(lastUserIdx)
+        .map((m) => AstraConversationTurn(isUser: m.isUser, text: m.text))
+        .toList();
+
+    AstralithHaptics.light();
+    final chatNotifier = ref.read(astraAiChatProvider.notifier);
+    if (!msgs.last.isUser) {
+      chatNotifier.removeLastAssistantMessage();
+    }
+
+    setState(() => _isThinking = true);
+    _scrollToBottom();
+
+    final holdings = ref.read(portfolioProvider);
+    final marketSnap = ref.read(marketTickerProvider).snapshot;
+    final privacy = ref.read(privacyModeProvider);
+
+    final reply = await AstraAiEngine.respondWithOpenRouter(
+      userMessage: lastUserText,
+      history: priorHistory,
+      state: appState,
+      holdings: holdings,
+      marketSnapshot: marketSnap,
+      privacyMode: privacy,
+    );
+
+    if (!mounted) return;
+    chatNotifier.addMessage(
+      AstraChatMessage(
+        id: 'ai_${DateTime.now().microsecondsSinceEpoch}',
+        isUser: false,
+        text: reply.text,
+        timestamp: DateTime.now(),
+        pendingLog: reply.pendingLog,
+        followUpPrompts: reply.followUpPrompts,
+      ),
+    );
+    setState(() => _isThinking = false);
+    _scrollToBottom();
   }
 
   @override
@@ -665,7 +759,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
               query: 'Cek saldo semua dompet dan total kekayaan bersih saya',
             ),
             (
-              icon: AwesomeIcon.money,
+              icon: AwesomeIcon.chartTrend,
               color: AstralithColors.warningAmber,
               label: 'Harga Emas & BTC real-time',
               query: 'Berapa harga emas, BTC, dan saham sekarang?',
@@ -677,7 +771,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
               query: 'Dengan keuangan saya sekarang, aman beli barang 500rb gak?',
             ),
             (
-              icon: AwesomeIcon.shieldTick,
+              icon: AwesomeIcon.dailyLimit,
               color: AstralithColors.mintEmerald,
               label: 'Cek batas harian & tips hemat',
               query: 'Berapa sisa batas pengeluaran harian aman saya bulan ini?',
@@ -703,7 +797,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
               query: 'Check all my wallet balances and total net worth',
             ),
             (
-              icon: AwesomeIcon.money,
+              icon: AwesomeIcon.chartTrend,
               color: AstralithColors.warningAmber,
               label: 'Live Gold & BTC prices',
               query: 'What are the live Gold, BTC and stock prices right now?',
@@ -715,7 +809,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
               query: 'Based on my finances, can I safely afford 500 right now?',
             ),
             (
-              icon: AwesomeIcon.shieldTick,
+              icon: AwesomeIcon.dailyLimit,
               color: AstralithColors.mintEmerald,
               label: 'Check safe daily spending limit',
               query: 'What is my safe daily spending limit for this month?',
@@ -996,501 +1090,452 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     final firstName = appState.user.name.trim().split(' ').first;
     final hasText = _inputCtrl.text.trim().isNotEmpty;
     final headerTitle = messages.isEmpty
-        ? (isId ? 'Chat Baru' : 'New Chat')
-        : (chatState.activeTitle ?? (isId ? 'Chat Baru' : 'New Chat'));
+        ? 'Astra AI'
+        : (chatState.activeTitle ?? 'Astra AI');
+    final greetingText = _currentGreeting(isId: isId, firstName: firstName);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: p.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: p.bg,
         resizeToAvoidBottomInset: true,
-        body: Stack(
-          children: [
-            if (p.isDark)
-              const Positioned.fill(
-                child: AmbientAuroraBackdrop(
-                  primaryGlow: AstralithColors.astralViolet,
-                  secondaryGlow: AstralithColors.solarYellow,
-                  intensity: 0.08,
+        body: SafeArea(
+          child: Column(
+            children: [
+              // 1. Ultra-Clean Minimal Top Bar: [←]   Title   [New Chat] [History]
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                child: Row(
+                  children: [
+                    _DarkCircleIconButton(
+                      tooltip: isId ? 'Kembali' : 'Back',
+                      onTap: () {
+                        AstralithHaptics.light();
+                        Navigator.of(context).pop();
+                      },
+                      child: AstralithIcon(
+                        AwesomeIcon.arrowLeft,
+                        size: 18,
+                        color: p.ink,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        headerTitle,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AstralithTheme.displayStyle(
+                          color: p.ink,
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    _DarkCircleIconButton(
+                      tooltip: isId ? 'Chat Baru' : 'New Chat',
+                      onTap: () {
+                        AstralithHaptics.light();
+                        ref
+                            .read(astraAiChatProvider.notifier)
+                            .startNewChat(isId: isId);
+                        setState(() {
+                          _greetingIndex =
+                              _pickNextGreetingIndex(_greetingIndex);
+                          _activeSuggestions = _pickRandomSuggestions(
+                            avoid: _activeSuggestions,
+                          );
+                        });
+                      },
+                      child: AstralithIcon(
+                        AwesomeIcon.chatNew,
+                        size: 17,
+                        color: p.ink,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _DarkCircleIconButton(
+                      tooltip: isId ? 'Riwayat Chat' : 'Chat History',
+                      onTap: () => _openHistorySheet(isId: isId),
+                      child: AstralithIcon(
+                        AwesomeIcon.historyClock,
+                        size: 17.5,
+                        color: p.ink,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            SafeArea(
-              child: Column(
-                children: [
-                  // 1. Minimalist Top Bar: [×]   Dynamic Title   [+] [History]
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                    child: Row(
-                      children: [
-                        _DarkCircleIconButton(
-                          onTap: () {
-                            AstralithHaptics.light();
-                            Navigator.of(context).pop();
-                          },
-                          child: CustomPaint(
-                            size: const Size(13, 13),
-                            painter: _MinimalCrossPainter(color: p.ink),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            headerTitle,
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: p.ink,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        _DarkCircleIconButton(
-                          onTap: () {
-                            AstralithHaptics.light();
-                            ref
-                                .read(astraAiChatProvider.notifier)
-                                .startNewChat(isId: isId);
-                            setState(() {
-                              _activeSuggestions = _pickRandomSuggestions(
-                                avoid: _activeSuggestions,
-                              );
-                            });
-                          },
-                          child: CustomPaint(
-                            size: const Size(13, 13),
-                            painter: _MinimalPlusPainter(color: p.ink),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _DarkCircleIconButton(
-                          onTap: () => _openHistorySheet(isId: isId),
-                          child: AstralithIcon(
-                            AwesomeIcon.repeat,
-                            size: 16,
-                            color: p.ink,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
 
-                  // 2. Main Body: Clean Editorial Welcome OR Active Chat
-                  Expanded(
-                    child: messages.isEmpty && !_isThinking
-                        ? LayoutBuilder(
-                            builder: (context, constraints) {
-                              return SingleChildScrollView(
-                                physics: const BouncingScrollPhysics(),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                ),
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    minHeight: constraints.maxHeight,
-                                  ),
-                                  child: Column(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+              // 2. Main Body: Ultra-Clean Welcome OR Active Chat
+              Expanded(
+                child: messages.isEmpty && !_isThinking
+                    ? LayoutBuilder(
+                        builder: (context, constraints) {
+                          return SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(horizontal: 22),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: constraints.maxHeight,
+                              ),
+                              child: Column(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const SizedBox(height: 16),
+
+                                  // Ultra-Clean Hero: New Logo + Dynamic Random Greeting
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const SizedBox(height: 12),
-
-                                      // Clean Editorial Hero
-                                      Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const _AstraLogoMark(
-                                            size: 66,
-                                            borderOpacity: 0.22,
-                                            showShadow: true,
-                                          ),
-                                          const SizedBox(height: 18),
-                                          Text(
-                                            'ASTRALITH INTELLIGENCE',
-                                            style: TextStyle(
-                                              color: p.isDark
-                                                  ? AstralithColors.solarYellow
-                                                  : const Color(0xFFB58900),
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w800,
-                                              letterSpacing: 2.0,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            isId
-                                                ? 'Ada yang bisa saya\nbantu, $firstName?'
-                                                : 'How can I help\nyou today, $firstName?',
-                                            textAlign: TextAlign.center,
-                                            style: TextStyle(
-                                              color: p.ink,
-                                              fontSize: 24,
-                                              fontWeight: FontWeight.w800,
-                                              height: 1.24,
-                                              letterSpacing: -0.5,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            isId
-                                                ? 'Analisis keuangan, scan struk belanja, atau catat transaksi langsung lewat chat.'
-                                                : 'Financial insights, in-app receipt scanning & instant chat logging.',
-                                            textAlign: TextAlign.center,
-                                            style: TextStyle(
-                                              color: p.inkSecondary,
-                                              fontSize: 13,
-                                              height: 1.4,
-                                            ),
-                                          ),
-                                        ],
+                                      const _AstraLogoMark(
+                                        size: 56,
+                                        borderOpacity: 0.16,
                                       ),
-
-                                      // 3 Dynamic Random Suggestion Cards above Composer
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          top: 22,
-                                          bottom: 10,
-                                        ),
-                                        child: Column(
-                                          children: [
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                left: 4,
-                                                right: 2,
-                                                bottom: 9,
-                                              ),
-                                              child: Row(
-                                                children: [
-                                                  Text(
-                                                    isId
-                                                        ? 'REKOMENDASI CHAT'
-                                                        : 'SUGGESTED PROMPTS',
-                                                    style: TextStyle(
-                                                      color: p.inkSecondary,
-                                                      fontSize: 10.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      letterSpacing: 1.2,
-                                                    ),
-                                                  ),
-                                                  const Spacer(),
-                                                  Material(
-                                                    color: p.surface,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                      12,
-                                                    ),
-                                                    child: InkWell(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                        12,
-                                                      ),
-                                                      onTap:
-                                                          _shuffleSuggestions,
-                                                      child: Container(
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .symmetric(
-                                                          horizontal: 10,
-                                                          vertical: 5,
-                                                        ),
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(12),
-                                                          border: Border.all(
-                                                            color: p.border,
-                                                          ),
-                                                        ),
-                                                        child: Row(
-                                                          mainAxisSize:
-                                                              MainAxisSize.min,
-                                                          children: [
-                                                            const AstralithIcon(
-                                                              AwesomeIcon
-                                                                  .repeat,
-                                                              size: 12,
-                                                              color: AstralithColors
-                                                                  .solarYellowDeep,
-                                                            ),
-                                                            const SizedBox(
-                                                              width: 5,
-                                                            ),
-                                                            Text(
-                                                              isId
-                                                                  ? 'Acak'
-                                                                  : 'Shuffle',
-                                                              style: TextStyle(
-                                                                color: p.ink,
-                                                                fontSize: 11,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w700,
-                                                              ),
-                                                            ),
-                                                          ],
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
+                                      const SizedBox(height: 20),
+                                      AnimatedSwitcher(
+                                        duration:
+                                            const Duration(milliseconds: 260),
+                                        transitionBuilder: (child, anim) =>
+                                            FadeTransition(
+                                          opacity: anim,
+                                          child: SlideTransition(
+                                            position: Tween<Offset>(
+                                              begin: const Offset(0, 0.08),
+                                              end: Offset.zero,
+                                            ).animate(
+                                              CurvedAnimation(
+                                                parent: anim,
+                                                curve: Curves.easeOutCubic,
                                               ),
                                             ),
-                                            for (int i = 0;
-                                                i < _activeSuggestions.length;
-                                                i++) ...[
-                                              if (i > 0)
-                                                const SizedBox(height: 9),
-                                              _DarkSuggestionCard(
-                                                icon: _activeSuggestions[i].icon,
-                                                iconColor:
-                                                    _activeSuggestions[i].color,
-                                                label: isId
-                                                    ? _activeSuggestions[i]
-                                                        .labelId
-                                                    : _activeSuggestions[i]
-                                                        .labelEn,
-                                                onTap: () {
-                                                  final item =
-                                                      _activeSuggestions[i];
-                                                  if (item.isScanReceipt) {
-                                                    _openScanReceipt(
-                                                      appState
-                                                          .user.languageCode,
-                                                    );
-                                                  } else {
-                                                    _send(
-                                                      isId
-                                                          ? item.queryId
-                                                          : item.queryEn,
-                                                    );
-                                                  }
-                                                },
+                                            child: child,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          greetingText,
+                                          key: ValueKey(greetingText),
+                                          textAlign: TextAlign.center,
+                                          style: AstralithTheme.displayStyle(
+                                            color: p.ink,
+                                            fontSize: 25,
+                                            fontWeight: FontWeight.w700,
+                                            height: 1.24,
+                                            letterSpacing: -0.7,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      GestureDetector(
+                                        onTap: _regenerateWelcome,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: p.surface,
+                                            borderRadius:
+                                                BorderRadius.circular(18),
+                                            border: Border.all(color: p.border),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              AstralithIcon(
+                                                AwesomeIcon.repeat,
+                                                size: 12.5,
+                                                color: p.inkSecondary,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                isId
+                                                    ? 'Sapaan & ide lain'
+                                                    : 'Refresh ideas',
+                                                style: TextStyle(
+                                                  color: p.inkSecondary,
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
                                               ),
                                             ],
-                                          ],
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
-                                ),
-                              );
-                            },
-                          )
-                        : ListView.builder(
-                            controller: _scrollCtrl,
-                            physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
-                            itemCount: messages.length + (_isThinking ? 1 : 0),
-                            itemBuilder: (context, idx) {
-                              if (_isThinking && idx == messages.length) {
-                                return _AnimatedThinkingRow(isId: isId);
-                              }
-                              final msg = messages[idx];
-                              final isLast = idx == messages.length - 1;
-                              return _DarkChatMessageRow(
-                                message: msg,
-                                appState: appState,
-                                isLastMessage: isLast,
-                                isSaving: _savingMessageIds.contains(msg.id),
-                                userBubbleColor: p.pillActiveBg,
-                                onTapPrompt: (pr) => _send(pr),
-                                onToggleLogType: () {
-                                  final log = msg.pendingLog;
-                                  if (log == null || msg.logSaved) return;
-                                  AstralithHaptics.light();
-                                  final cur = msg.overrideType ?? log.type;
-                                  ref
-                                      .read(astraAiChatProvider.notifier)
-                                      .updateMessage(
-                                        msg.id,
-                                        (old) => old.copyWith(
-                                          overrideType:
-                                              cur == TransactionType.income
-                                                  ? TransactionType.expense
-                                                  : TransactionType.income,
-                                        ),
-                                      );
-                                },
-                                onCycleWallet: () {
-                                  final log = msg.pendingLog;
-                                  if (log == null ||
-                                      msg.logSaved ||
-                                      appState.cards.length <= 1) {
-                                    return;
-                                  }
-                                  AstralithHaptics.light();
-                                  final curId =
-                                      msg.overrideCardId ?? log.matchedCard?.id;
-                                  final curIdx = appState.cards
-                                      .indexWhere((c) => c.id == curId);
-                                  final nextCard = appState.cards[
-                                      (curIdx + 1) % appState.cards.length];
-                                  ref
-                                      .read(astraAiChatProvider.notifier)
-                                      .updateMessage(
-                                        msg.id,
-                                        (old) => old.copyWith(
-                                          overrideCardId: nextCard.id,
-                                        ),
-                                      );
-                                },
-                                onConfirmLog: () =>
-                                    _confirmPendingLog(msg, appState),
-                              );
-                            },
-                          ),
-                  ),
 
-                  // 3. Floating Single-Line Pill Composer Bar (Left = Scan Struk)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-                    child: Container(
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: p.surface,
-                        borderRadius: BorderRadius.circular(25),
-                        border: Border.all(color: p.border, width: 1.0),
-                        boxShadow: p.cardShadow,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 7),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          // Scan Struk button
-                          Tooltip(
-                            message: isId ? 'Scan Struk' : 'Scan Receipt',
-                            child: Material(
-                              color:
-                                  AstralithColors.solarYellow.withOpacity(0.18),
-                              shape: const CircleBorder(),
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: () => _openScanReceipt(
-                                  appState.user.languageCode,
-                                ),
-                                child: const SizedBox(
-                                  width: 36,
-                                  height: 36,
-                                  child: Center(
-                                    child: AstralithIcon(
-                                      AwesomeIcon.receipt,
-                                      size: 17,
-                                      color: AstralithColors.solarYellowDeep,
+                                  // Clean Minimal Prompt Chips above Composer
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      top: 24,
+                                      bottom: 12,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        for (int i = 0;
+                                            i < _activeSuggestions.length;
+                                            i++) ...[
+                                          if (i > 0) const SizedBox(height: 8),
+                                          _DarkSuggestionCard(
+                                            icon: _activeSuggestions[i].icon,
+                                            iconColor:
+                                                _activeSuggestions[i].color,
+                                            label: isId
+                                                ? _activeSuggestions[i].labelId
+                                                : _activeSuggestions[i].labelEn,
+                                            onTap: () {
+                                              final item =
+                                                  _activeSuggestions[i];
+                                              if (item.isScanReceipt) {
+                                                _openScanReceipt(
+                                                  appState.user.languageCode,
+                                                );
+                                              } else {
+                                                _send(
+                                                  isId
+                                                      ? item.queryId
+                                                      : item.queryEn,
+                                                );
+                                              }
+                                            },
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                   ),
-                                ),
+                                ],
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextField(
-                              controller: _inputCtrl,
-                              focusNode: _focusNode,
-                              maxLines: 1,
-                              textAlignVertical: TextAlignVertical.center,
-                              textInputAction: TextInputAction.send,
-                              onChanged: (_) => setState(() {}),
-                              onSubmitted: (_) => _send(),
-                              style: TextStyle(
-                                color: p.ink,
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: isId
-                                    ? 'Tanya Astra AI...'
-                                    : 'Ask Astra AI...',
-                                hintMaxLines: 1,
-                                hintStyle: TextStyle(
-                                  color: p.inkTertiary,
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                                filled: false,
-                                isCollapsed: true,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 12,
-                                ),
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          if (hasText)
-                            Tooltip(
-                              message: isId ? 'Kirim' : 'Send',
-                              child: Material(
-                                color: p.pillActiveBg,
-                                shape: const CircleBorder(),
-                                child: InkWell(
-                                  customBorder: const CircleBorder(),
-                                  onTap: _isThinking ? null : () => _send(),
-                                  child: SizedBox(
-                                    width: 36,
-                                    height: 36,
-                                    child: Center(
-                                      child: CustomPaint(
-                                        size: const Size(17, 17),
-                                        painter: _PaperPlaneSendPainter(
-                                          color: p.pillActiveInk,
+                          );
+                        },
+                      )
+                    : ListView.builder(
+                        controller: _scrollCtrl,
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
+                        itemCount: messages.length + (_isThinking ? 1 : 0),
+                        itemBuilder: (context, idx) {
+                          if (_isThinking && idx == messages.length) {
+                            return _AnimatedThinkingRow(isId: isId);
+                          }
+                          final msg = messages[idx];
+                          final isLast = idx == messages.length - 1;
+                          return _DarkChatMessageRow(
+                            message: msg,
+                            appState: appState,
+                            isLastMessage: isLast,
+                            isSaving: _savingMessageIds.contains(msg.id),
+                            userBubbleColor: p.pillActiveBg,
+                            onTapPrompt: (pr) => _send(pr),
+                            onRegenerate: (isLast && !msg.isUser && !_isThinking)
+                                ? _regenerateLastReply
+                                : null,
+                            onCopy: !msg.isUser
+                                ? () {
+                                    AstralithHaptics.light();
+                                    Clipboard.setData(
+                                      ClipboardData(text: msg.text),
+                                    );
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          behavior: SnackBarBehavior.floating,
+                                          duration:
+                                              const Duration(milliseconds: 1400),
+                                          content: Text(
+                                            isId
+                                                ? 'Jawaban disalin'
+                                                : 'Copied to clipboard',
+                                          ),
                                         ),
-                                      ),
+                                      );
+                                  }
+                                : null,
+                            onToggleLogType: () {
+                              final log = msg.pendingLog;
+                              if (log == null || msg.logSaved) return;
+                              AstralithHaptics.light();
+                              final cur = msg.overrideType ?? log.type;
+                              ref
+                                  .read(astraAiChatProvider.notifier)
+                                  .updateMessage(
+                                    msg.id,
+                                    (old) => old.copyWith(
+                                      overrideType:
+                                          cur == TransactionType.income
+                                              ? TransactionType.expense
+                                              : TransactionType.income,
                                     ),
-                                  ),
+                                  );
+                            },
+                            onCycleWallet: () {
+                              final log = msg.pendingLog;
+                              if (log == null ||
+                                  msg.logSaved ||
+                                  appState.cards.length <= 1) {
+                                return;
+                              }
+                              AstralithHaptics.light();
+                              final curId =
+                                  msg.overrideCardId ?? log.matchedCard?.id;
+                              final curIdx = appState.cards
+                                  .indexWhere((c) => c.id == curId);
+                              final nextCard = appState
+                                  .cards[(curIdx + 1) % appState.cards.length];
+                              ref
+                                  .read(astraAiChatProvider.notifier)
+                                  .updateMessage(
+                                    msg.id,
+                                    (old) => old.copyWith(
+                                      overrideCardId: nextCard.id,
+                                    ),
+                                  );
+                            },
+                            onConfirmLog: () =>
+                                _confirmPendingLog(msg, appState),
+                          );
+                        },
+                      ),
+              ),
+
+              // 3. Clean Floating Pill Composer Bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                child: Container(
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(color: p.border, width: 1.0),
+                    boxShadow: p.cardShadow,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // Scan Struk button (clean monochrome neutral)
+                      Tooltip(
+                        message: isId ? 'Scan Struk' : 'Scan Receipt',
+                        child: Material(
+                          color: p.surfaceElevated,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => _openScanReceipt(
+                              appState.user.languageCode,
+                            ),
+                            child: SizedBox(
+                              width: 38,
+                              height: 38,
+                              child: Center(
+                                child: AstralithIcon(
+                                  AwesomeIcon.scanReceipt,
+                                  size: 18,
+                                  color: p.ink,
                                 ),
                               ),
-                            )
-                          else
-                            Tooltip(
-                              message:
-                                  isId ? 'Perintah Cepat' : 'Quick Prompts',
-                              child: Material(
-                                color: AstralithColors.astralViolet
-                                    .withOpacity(0.16),
-                                shape: const CircleBorder(),
-                                child: InkWell(
-                                  customBorder: const CircleBorder(),
-                                  onTap: () =>
-                                      _openQuickPromptsSheet(isId: isId),
-                                  child: Container(
-                                    width: 36,
-                                    height: 36,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: AstralithColors.astralViolet
-                                            .withOpacity(0.38),
-                                        width: 1,
-                                      ),
-                                    ),
-                                    child: const Center(
-                                      child: AstralithIcon(
-                                        AwesomeIcon.sparkle,
-                                        size: 17,
-                                        color: AstralithColors.astralViolet,
-                                      ),
-                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _inputCtrl,
+                          focusNode: _focusNode,
+                          maxLines: 1,
+                          textAlignVertical: TextAlignVertical.center,
+                          textInputAction: TextInputAction.send,
+                          onChanged: (_) => setState(() {}),
+                          onSubmitted: (_) => _send(),
+                          style: TextStyle(
+                            color: p.ink,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: isId
+                                ? 'Tanya Astra AI...'
+                                : 'Ask Astra AI...',
+                            hintMaxLines: 1,
+                            hintStyle: TextStyle(
+                              color: p.inkTertiary,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w400,
+                            ),
+                            filled: false,
+                            isCollapsed: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 12,
+                            ),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      if (hasText)
+                        Tooltip(
+                          message: isId ? 'Kirim' : 'Send',
+                          child: Material(
+                            color: p.pillActiveBg,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: _isThinking ? null : () => _send(),
+                              child: SizedBox(
+                                width: 38,
+                                height: 38,
+                                child: Center(
+                                  child: AstralithIcon(
+                                    AwesomeIcon.arrowUp,
+                                    size: 18,
+                                    color: p.pillActiveInk,
                                   ),
                                 ),
                               ),
                             ),
-                        ],
-                      ),
-                    ),
+                          ),
+                        )
+                      else
+                        Tooltip(
+                          message: isId ? 'Perintah Cepat' : 'Quick Prompts',
+                          child: Material(
+                            color: p.surfaceElevated,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => _openQuickPromptsSheet(isId: isId),
+                              child: SizedBox(
+                                width: 38,
+                                height: 38,
+                                child: Center(
+                                  child: AstralithIcon(
+                                    AwesomeIcon.sparkle,
+                                    size: 17,
+                                    color: p.inkSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1501,15 +1546,17 @@ class _DarkCircleIconButton extends StatelessWidget {
   const _DarkCircleIconButton({
     required this.onTap,
     required this.child,
+    this.tooltip,
   });
 
   final VoidCallback onTap;
   final Widget child;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
-    return Material(
+    final btn = Material(
       color: p.surface,
       shape: const CircleBorder(),
       child: InkWell(
@@ -1527,6 +1574,8 @@ class _DarkCircleIconButton extends StatelessWidget {
         ),
       ),
     );
+    if (tooltip == null) return btn;
+    return Tooltip(message: tooltip!, child: btn);
   }
 }
 
@@ -1548,30 +1597,21 @@ class _DarkSuggestionCard extends StatelessWidget {
     final p = AstralithPalette.of(context);
     return Material(
       color: p.surface,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: Container(
-          height: 52,
+          height: 46,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: p.border, width: 1),
           ),
           child: Row(
             children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: iconColor.withOpacity(0.14),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                alignment: Alignment.center,
-                child: AstralithIcon(icon, size: 16, color: iconColor),
-              ),
-              const SizedBox(width: 12),
+              AstralithIcon(icon, size: 17, color: iconColor),
+              const SizedBox(width: 11),
               Expanded(
                 child: Text(
                   label,
@@ -1579,15 +1619,10 @@ class _DarkSuggestionCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: p.ink,
-                    fontSize: 13.8,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              ),
-              AstralithIcon(
-                AwesomeIcon.arrowRight,
-                size: 14,
-                color: p.inkTertiary,
               ),
             ],
           ),
@@ -1629,7 +1664,7 @@ class _AnimatedThinkingRowState extends State<_AnimatedThinkingRow>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2000),
+      duration: const Duration(milliseconds: 1600),
     )..repeat();
     _phraseTimer = Timer.periodic(const Duration(milliseconds: 2200), (_) {
       if (!mounted) return;
@@ -1646,6 +1681,7 @@ class _AnimatedThinkingRowState extends State<_AnimatedThinkingRow>
 
   @override
   Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
     final phrases = widget.isId ? _phrasesId : _phrasesEn;
     final label = phrases[_phraseIdx % phrases.length];
 
@@ -1654,156 +1690,67 @@ class _AnimatedThinkingRowState extends State<_AnimatedThinkingRow>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Glowing orbiting cosmic halo around Astra AI emblem
-          AnimatedBuilder(
-            animation: _ctrl,
-            builder: (context, child) {
-              final pulse =
-                  0.65 + 0.35 * math.sin(_ctrl.value * math.pi * 2);
-              return SizedBox(
-                width: 34,
-                height: 34,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AstralithColors.astralViolet
-                                .withOpacity(0.28 * pulse),
-                            blurRadius: 12,
-                            spreadRadius: 1,
-                          ),
-                          BoxShadow(
-                            color: AstralithColors.solarYellow
-                                .withOpacity(0.18 * pulse),
-                            blurRadius: 8,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Transform.rotate(
-                      angle: _ctrl.value * math.pi * 2,
-                      child: const CustomPaint(
-                        size: Size(34, 34),
-                        painter: _CosmicOrbitRingPainter(),
-                      ),
-                    ),
-                    child!,
-                  ],
-                ),
-              );
-            },
-            child: const _AstraLogoMark(size: 24, borderOpacity: 0.28),
-          ),
+          const _AstraLogoMark(size: 26, borderOpacity: 0.18),
           const SizedBox(width: 10),
           Flexible(
             child: AnimatedBuilder(
               animation: _ctrl,
               builder: (context, _) {
                 final t = _ctrl.value;
-                const dotColors = [
-                  AstralithColors.solarYellow,
-                  AstralithColors.skyCyan,
-                  AstralithColors.astralViolet,
-                ];
-                final p = AstralithPalette.of(context);
                 return Container(
-                  padding: const EdgeInsets.fromLTRB(13, 10, 13, 9),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: p.surface,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: Color.lerp(
-                        AstralithColors.astralViolet.withOpacity(0.28),
-                        AstralithColors.solarYellowDeep.withOpacity(0.32),
-                        0.5 + 0.5 * math.sin(t * math.pi * 2),
-                      )!,
-                      width: 1,
-                    ),
+                    border: Border.all(color: p.border),
                   ),
-                  child: Column(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Flexible(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 260),
+                          transitionBuilder: (child, anim) =>
+                              FadeTransition(opacity: anim, child: child),
+                          child: Text(
+                            label,
+                            key: ValueKey(label),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: p.inkSecondary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Row(
                         mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 320),
-                              transitionBuilder: (child, anim) =>
-                                  FadeTransition(opacity: anim, child: child),
-                              child: Text(
-                                label,
-                                key: ValueKey(label),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: p.ink,
-                                  fontSize: 12.8,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.1,
+                        children: List.generate(3, (i) {
+                          final wave =
+                              math.sin((t * math.pi * 2) - (i * 0.85));
+                          final dy = -2.5 * math.max(0.0, wave);
+                          final opacity = 0.32 + 0.68 * (0.5 + 0.5 * wave);
+                          return Padding(
+                            padding: EdgeInsets.only(left: i == 0 ? 0 : 4),
+                            child: Transform.translate(
+                              offset: Offset(0, dy),
+                              child: Container(
+                                width: 5,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: p.ink.withOpacity(opacity),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 9),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: List.generate(3, (i) {
-                              final phase =
-                                  (t * math.pi * 2) - (i * 0.85);
-                              final wave = math.sin(phase);
-                              final dy = -3.2 * math.max(0.0, wave);
-                              final scale =
-                                  0.82 + 0.34 * math.max(0.0, wave);
-                              final opacity =
-                                  0.45 + 0.55 * (0.5 + 0.5 * wave);
-                              return Padding(
-                                padding: EdgeInsets.only(left: i == 0 ? 0 : 4),
-                                child: Transform.translate(
-                                  offset: Offset(0, dy),
-                                  child: Transform.scale(
-                                    scale: scale,
-                                    child: Container(
-                                      width: 5.5,
-                                      height: 5.5,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: dotColors[i]
-                                            .withOpacity(opacity),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: dotColors[i]
-                                                .withOpacity(0.55 * opacity),
-                                            blurRadius: 6,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 7),
-                      // Fluid cosmic energy shimmer bar
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: SizedBox(
-                          width: 148,
-                          height: 2.5,
-                          child: CustomPaint(
-                            painter: _CosmicShimmerBarPainter(progress: t),
-                          ),
-                        ),
+                          );
+                        }),
                       ),
                     ],
                   ),
@@ -1817,74 +1764,6 @@ class _AnimatedThinkingRowState extends State<_AnimatedThinkingRow>
   }
 }
 
-class _CosmicOrbitRingPainter extends CustomPainter {
-  const _CosmicOrbitRingPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
-      ..strokeCap = StrokeCap.round
-      ..shader = const SweepGradient(
-        colors: [
-          Color(0x00FFE033),
-          AstralithColors.solarYellow,
-          AstralithColors.skyCyan,
-          AstralithColors.astralViolet,
-          Color(0x009B6BFF),
-        ],
-        stops: [0.0, 0.25, 0.55, 0.85, 1.0],
-      ).createShader(rect);
-    canvas.drawArc(
-      rect.deflate(1.2),
-      0,
-      math.pi * 1.65,
-      false,
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _CosmicOrbitRingPainter oldDelegate) => false;
-}
-
-class _CosmicShimmerBarPainter extends CustomPainter {
-  const _CosmicShimmerBarPainter({required this.progress});
-
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bgPaint = Paint()..color = Colors.white.withOpacity(0.08);
-    canvas.drawRect(Offset.zero & size, bgPaint);
-
-    final sweepX = -size.width * 0.5 + progress * (size.width * 2.0);
-    final barRect = Rect.fromLTWH(
-      sweepX - size.width * 0.35,
-      0,
-      size.width * 0.7,
-      size.height,
-    );
-    final shimmerPaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [
-          Color(0x00FFE033),
-          AstralithColors.solarYellow,
-          AstralithColors.skyCyan,
-          AstralithColors.astralViolet,
-          Color(0x009B6BFF),
-        ],
-      ).createShader(barRect);
-    canvas.drawRect(barRect, shimmerPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _CosmicShimmerBarPainter old) =>
-      old.progress != progress;
-}
-
 class _DarkChatMessageRow extends StatelessWidget {
   const _DarkChatMessageRow({
     required this.message,
@@ -1896,6 +1775,8 @@ class _DarkChatMessageRow extends StatelessWidget {
     required this.onToggleLogType,
     required this.onCycleWallet,
     required this.onConfirmLog,
+    this.onRegenerate,
+    this.onCopy,
   });
 
   final AstraChatMessage message;
@@ -1907,10 +1788,13 @@ class _DarkChatMessageRow extends StatelessWidget {
   final VoidCallback onToggleLogType;
   final VoidCallback onCycleWallet;
   final VoidCallback onConfirmLog;
+  final VoidCallback? onRegenerate;
+  final VoidCallback? onCopy;
 
   @override
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
+    final isId = appState.user.languageCode == 'id';
     final isUser = message.isUser;
     final maxBubbleW = MediaQuery.sizeOf(context).width * 0.82;
 
@@ -1931,7 +1815,6 @@ class _DarkChatMessageRow extends StatelessWidget {
                   bottomLeft: Radius.circular(20),
                   bottomRight: Radius.circular(6),
                 ),
-                border: Border.all(color: p.border),
               ),
               child: Text(
                 message.text,
@@ -1958,7 +1841,7 @@ class _DarkChatMessageRow extends StatelessWidget {
             children: [
               const Padding(
                 padding: EdgeInsets.only(top: 1, right: 10),
-                child: _AstraLogoMark(size: 26, borderOpacity: 0.22),
+                child: _AstraLogoMark(size: 26, borderOpacity: 0.16),
               ),
               Expanded(
                 child: Column(
@@ -1974,6 +1857,29 @@ class _DarkChatMessageRow extends StatelessWidget {
                         onToggleType: onToggleLogType,
                         onCycleWallet: onCycleWallet,
                         onConfirm: onConfirmLog,
+                      ),
+                    ],
+                    if (onCopy != null || onRegenerate != null) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          if (onRegenerate != null)
+                            _MessageActionPill(
+                              icon: AwesomeIcon.repeat,
+                              label: isId ? 'Ulangi' : 'Regenerate',
+                              palette: p,
+                              onTap: onRegenerate!,
+                            ),
+                          if (onRegenerate != null && onCopy != null)
+                            const SizedBox(width: 8),
+                          if (onCopy != null)
+                            _MessageActionPill(
+                              icon: AwesomeIcon.copyText,
+                              label: isId ? 'Salin' : 'Copy',
+                              palette: p,
+                              onTap: onCopy!,
+                            ),
+                        ],
                       ),
                     ],
                   ],
@@ -2020,6 +1926,50 @@ class _DarkChatMessageRow extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _MessageActionPill extends StatelessWidget {
+  const _MessageActionPill({
+    required this.icon,
+    required this.label,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final AwesomeIcon icon;
+  final String label;
+  final AstralithPalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AstralithIcon(icon, size: 13.5, color: palette.inkSecondary),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  color: palette.inkSecondary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -2313,79 +2263,4 @@ class _RichDarkChatText extends StatelessWidget {
       ),
     );
   }
-}
-
-class _MinimalCrossPainter extends CustomPainter {
-  const _MinimalCrossPainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = color
-      ..strokeWidth = 1.7
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      const Offset(2, 2),
-      Offset(size.width - 2, size.height - 2),
-      p,
-    );
-    canvas.drawLine(
-      Offset(size.width - 2, 2),
-      Offset(2, size.height - 2),
-      p,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _MinimalCrossPainter old) => old.color != color;
-}
-
-class _MinimalPlusPainter extends CustomPainter {
-  const _MinimalPlusPainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = color
-      ..strokeWidth = 1.7
-      ..strokeCap = StrokeCap.round;
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-    canvas.drawLine(Offset(cx, 1.5), Offset(cx, size.height - 1.5), p);
-    canvas.drawLine(Offset(1.5, cy), Offset(size.width - 1.5, cy), p);
-  }
-
-  @override
-  bool shouldRepaint(covariant _MinimalPlusPainter old) => old.color != color;
-}
-
-class _PaperPlaneSendPainter extends CustomPainter {
-  const _PaperPlaneSendPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final fill = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-
-    // Classic sleek paper-plane silhouette pointing upper-right
-    final plane = Path()
-      ..moveTo(w * 0.94, h * 0.08)
-      ..lineTo(w * 0.06, h * 0.44)
-      ..lineTo(w * 0.43, h * 0.58)
-      ..lineTo(w * 0.80, h * 0.22)
-      ..lineTo(w * 0.49, h * 0.64)
-      ..lineTo(w * 0.63, h * 0.94)
-      ..close();
-    canvas.drawPath(plane, fill);
-  }
-
-  @override
-  bool shouldRepaint(covariant _PaperPlaneSendPainter old) => old.color != color;
 }
