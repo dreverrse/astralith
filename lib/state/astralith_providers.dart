@@ -2119,11 +2119,51 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       toCurrency: 'USD',
     );
 
+    if (type == TransactionType.transfer &&
+        destinationCardId != null &&
+        destinationCardId == sourceCardId) {
+      return null;
+    }
+
+    // Guarantee internal wallet transfers always store a valid linked recipientId
+    // so edit/delete can accurately reverse BOTH source & destination balances!
+    String? effectiveRecipientId = recipientId;
+    if (type == TransactionType.transfer && destinationCardId != null) {
+      Recipient? linkedRec;
+      for (final r in current.recipients) {
+        if (r.linkedCardId == destinationCardId) {
+          linkedRec = r;
+          break;
+        }
+      }
+      if (linkedRec != null) {
+        effectiveRecipientId = linkedRec.id;
+      } else {
+        final destCard = current.cardsById[destinationCardId];
+        if (destCard != null) {
+          final createdRec = Recipient(
+            id: 'own-${destCard.id}',
+            userId: current.user.id,
+            name: destCard.label,
+            handle: '@my-${destCard.lastFour}',
+            bankName: 'Astralith',
+            accountLastFour: destCard.lastFour,
+            colorTheme: destCard.colorTheme,
+            isOwnAccount: true,
+            isFrequent: false,
+            linkedCardId: destCard.id,
+          );
+          await _repo.insertRecipient(createdRec);
+          effectiveRecipientId = createdRec.id;
+        }
+      }
+    }
+
     final record = TransactionRecord(
       id: _uuid.v4(),
       userId: current.user.id,
       cardId: sourceCardId,
-      recipientId: recipientId,
+      recipientId: effectiveRecipientId,
       type: type,
       amount: amountUsd,
       currency: 'USD',
@@ -2133,12 +2173,6 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       status: TransactionStatus.completed,
       createdAt: DateTime.now(),
     );
-
-    if (type == TransactionType.transfer &&
-        destinationCardId != null &&
-        destinationCardId == sourceCardId) {
-      return null;
-    }
 
     await _repo.recordTransaction(
       record: record,

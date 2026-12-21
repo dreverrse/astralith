@@ -26,10 +26,14 @@ class SendRequestSheet extends ConsumerStatefulWidget {
     super.key,
     required this.initialMode,
     this.recipient,
+    this.destinationCard,
   });
 
   final TransferMode initialMode;
   final Recipient? recipient;
+
+  /// Optional live destination wallet card for direct Wallet-to-Wallet transfers.
+  final WalletCard? destinationCard;
 
   @override
   ConsumerState<SendRequestSheet> createState() => _SendRequestSheetState();
@@ -40,6 +44,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
   late TransferMode _mode;
   String _expression = '';
   String? _selectedCardId;
+  String? _destinationCardId;
   String _category = 'Transfer';
   final _noteCtrl = TextEditingController();
   bool _showNoteField = false;
@@ -79,9 +84,14 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
 
     final state = ref.read(astralithProvider).valueOrNull;
     if (state != null && state.cards.isNotEmpty) {
-      final destCardId = widget.recipient?.linkedCardId;
+      final destCardId =
+          widget.destinationCard?.id ?? widget.recipient?.linkedCardId;
+      if (destCardId != null && state.cardsById.containsKey(destCardId)) {
+        _destinationCardId = destCardId;
+      }
       if (_mode == TransferMode.request &&
-          widget.recipient?.isOwnAccount == true &&
+          (widget.destinationCard != null ||
+              widget.recipient?.isOwnAccount == true) &&
           destCardId != null &&
           state.cardsById.containsKey(destCardId)) {
         _selectedCardId = destCardId;
@@ -120,6 +130,12 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
   bool get _isCashFlow =>
       _mode == TransferMode.cashExpense || _mode == TransferMode.cashIncome;
 
+  bool get _isOwnWalletTransfer =>
+      !_isCashFlow &&
+      (_destinationCardId != null ||
+          widget.destinationCard != null ||
+          widget.recipient?.isOwnAccount == true);
+
   bool get _isOutgoing =>
       _mode == TransferMode.send || _mode == TransferMode.cashExpense;
 
@@ -144,6 +160,9 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
   ) async {
     final s = state.strings;
     final rec = widget.recipient;
+    final destCard = _destinationCardId != null
+        ? state.cardsById[_destinationCardId]
+        : null;
 
     final TransactionType txType;
     final String merchantName;
@@ -162,18 +181,22 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
           ? _noteCtrl.text.trim()
           : s.categoryLabel(_category);
       statusLabel = s.cashIncomeLogged;
-    } else if (_mode == TransferMode.request &&
-        rec != null &&
-        rec.isOwnAccount) {
+    } else if (_mode == TransferMode.request && _isOwnWalletTransfer) {
+      final targetTopUp = destCard ?? selectedCard;
       txType = TransactionType.income;
       merchantName = _noteCtrl.text.trim().isNotEmpty
           ? _noteCtrl.text.trim()
-          : 'Top Up ${selectedCard.label}';
-      statusLabel = s.topUpLogged(selectedCard.label);
+          : 'Top Up ${targetTopUp.label}';
+      statusLabel = s.topUpLogged(targetTopUp.label);
     } else if (_mode == TransferMode.request) {
       txType = TransactionType.income;
       merchantName = rec?.name ?? 'Transfer';
       statusLabel = s.requestedFrom(rec?.firstName ?? 'Contact');
+    } else if (_isOwnWalletTransfer && destCard != null) {
+      txType = TransactionType.transfer;
+      merchantName = '${selectedCard.label} → ${destCard.label}';
+      statusLabel = s.transferredTo(destCard.label);
+      destinationCardId = destCard.id;
     } else if (rec != null && rec.isOwnAccount) {
       txType = TransactionType.transfer;
       merchantName = '${selectedCard.label} → ${rec.name}';
@@ -185,8 +208,13 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
       statusLabel = s.sentTo(rec?.firstName ?? 'Contact');
     }
 
+    final effectiveSourceId =
+        (_mode == TransferMode.request && _isOwnWalletTransfer && destCard != null)
+            ? destCard.id
+            : selectedCard.id;
+
     final budgetAlert = await ref.read(astralithProvider.notifier).commitTransaction(
-          sourceCardId: selectedCard.id,
+          sourceCardId: effectiveSourceId,
           amountInDisplayCurrency: finalAmount,
           type: txType,
           merchantName: merchantName,
@@ -255,11 +283,18 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
     final hasOp = InlineCalculator.hasOperator(_expression);
     final effectiveAmount = (evaluated != null && evaluated > 0) ? evaluated : 0.0;
 
-    final isFrozenBlocked = _isOutgoing && selectedCard.isFrozen;
+    final destCard = _destinationCardId != null
+        ? state.cardsById[_destinationCardId]
+        : null;
+    final isFrozenBlocked = (_isOutgoing && selectedCard.isFrozen) ||
+        (_mode == TransferMode.send &&
+            _isOwnWalletTransfer &&
+            destCard != null &&
+            destCard.isFrozen);
     final isSameCardTransfer = _mode == TransferMode.send &&
-        widget.recipient?.isOwnAccount == true &&
-        widget.recipient?.linkedCardId != null &&
-        widget.recipient!.linkedCardId == selectedCard.id;
+        _isOwnWalletTransfer &&
+        destCard != null &&
+        destCard.id == selectedCard.id;
     final isInsufficient =
         _isOutgoing && effectiveAmount > availableDisplay + 0.001;
 
@@ -283,7 +318,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
         ? dailyCfg.amountInCurrency(state.displayCurrency)
         : 0.0;
     final isExpenseFlow = _mode == TransferMode.cashExpense ||
-        (_mode == TransferMode.send && widget.recipient?.isOwnAccount != true);
+        (_mode == TransferMode.send && !_isOwnWalletTransfer);
     final projectedTodaySpend = state.todaySpending + effectiveAmount;
     final exceedsDailyLimit = isExpenseFlow &&
         dailyLimitDisp > 0 &&
@@ -401,108 +436,218 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
 
                 const SizedBox(height: 12),
 
-                // 2. Context Selector Dropdown
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: GestureDetector(
+                // 2. Context Selector: Dedicated 2-Way Wallet-to-Wallet Bar OR Standard Selector
+                if (_isOwnWalletTransfer &&
+                    _mode == TransferMode.send &&
+                    destCard != null)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _WalletRoutePill(
+                          tag: isId ? 'DARI' : 'FROM',
+                          card: selectedCard,
+                          displayCurrency: state.displayCurrency,
+                          languageCode: state.user.languageCode,
+                          palette: p,
+                          onTap: () {
+                            AstralithHaptics.light();
+                            _showCardPicker(
+                              context,
+                              state,
+                              isDestination: false,
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      // 1-tap swap Source <-> Destination wallets
+                      GestureDetector(
                         onTap: () {
-                          AstralithHaptics.light();
-                          _showCardPicker(context, state);
+                          AstralithHaptics.medium();
+                          setState(() {
+                            final oldSrc = _selectedCardId;
+                            _selectedCardId = _destinationCardId;
+                            _destinationCardId = oldSrc;
+                          });
                         },
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
+                          width: 34,
+                          height: 34,
                           decoration: BoxDecoration(
-                            color: p.surfaceElevated,
-                            borderRadius: BorderRadius.circular(20),
+                            color: AstralithColors.skyCyan
+                                .withOpacity(p.isDark ? 0.20 : 0.14),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AstralithColors.skyCyan.withOpacity(0.45),
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: const AstralithIcon(
+                            AwesomeIcon.swap,
+                            size: 16,
+                            color: AstralithColors.skyCyan,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: _WalletRoutePill(
+                          tag: isId ? 'KE' : 'TO',
+                          card: destCard,
+                          displayCurrency: state.displayCurrency,
+                          languageCode: state.user.languageCode,
+                          palette: p,
+                          onTap: () {
+                            AstralithHaptics.light();
+                            _showCardPicker(
+                              context,
+                              state,
+                              isDestination: true,
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      GestureDetector(
+                        onTap: () {
+                          AstralithHaptics.light();
+                          setState(() => _showNoteField = !_showNoteField);
+                        },
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: _showNoteField || _noteCtrl.text.isNotEmpty
+                                ? p.pillActiveBg
+                                : p.surfaceElevated,
+                            shape: BoxShape.circle,
                             border: Border.all(color: p.border),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Builder(
-                                builder: (_) {
-                                  final brand = WalletBrandRegistry.match(
-                                    selectedCard.label,
-                                  );
-                                  if (brand != null) {
-                                    return WalletBrandBadge(
-                                      brand: brand,
-                                      size: 20,
-                                      onColoredSurface: false,
-                                    );
-                                  }
-                                  return Container(
-                                    width: 10,
-                                    height: 10,
-                                    decoration: BoxDecoration(
-                                      color: selectedCard.colorTheme.primary,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  );
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  widget.recipient != null
-                                      ? (_mode == TransferMode.request &&
-                                              widget.recipient!.isOwnAccount
-                                          ? '+ ${selectedCard.label} (${state.displayCurrency})'
-                                          : '${selectedCard.label} → ${widget.recipient!.firstName} (${state.displayCurrency})')
-                                      : '${selectedCard.label} (${state.displayCurrency})',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: p.ink,
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              AstralithIcon(
-                                AwesomeIcon.arrowDown,
-                                color: p.ink,
-                                size: 16,
-                              ),
-                            ],
+                          alignment: Alignment.center,
+                          child: AstralithIcon(
+                            AwesomeIcon.note,
+                            size: 16,
+                            color: _showNoteField || _noteCtrl.text.isNotEmpty
+                                ? p.pillActiveInk
+                                : p.ink,
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: () {
-                        AstralithHaptics.light();
-                        setState(() => _showNoteField = !_showNoteField);
-                      },
-                      child: Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: _showNoteField || _noteCtrl.text.isNotEmpty
-                              ? p.pillActiveBg
-                              : p.surfaceElevated,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: p.border),
-                        ),
-                        alignment: Alignment.center,
-                        child: AstralithIcon(
-                          AwesomeIcon.note,
-                          size: 17,
-                          color: _showNoteField || _noteCtrl.text.isNotEmpty
-                              ? p.pillActiveInk
-                              : p.ink,
+                    ],
+                  )
+                else
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: GestureDetector(
+                          onTap: () {
+                            AstralithHaptics.light();
+                            _showCardPicker(
+                              context,
+                              state,
+                              isDestination: _mode == TransferMode.request &&
+                                  _isOwnWalletTransfer,
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: p.surfaceElevated,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: p.border),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Builder(
+                                  builder: (_) {
+                                    final shownCard = (_mode ==
+                                                TransferMode.request &&
+                                            _isOwnWalletTransfer &&
+                                            destCard != null)
+                                        ? destCard
+                                        : selectedCard;
+                                    final brand = WalletBrandRegistry.match(
+                                      shownCard.label,
+                                    );
+                                    if (brand != null) {
+                                      return WalletBrandBadge(
+                                        brand: brand,
+                                        size: 20,
+                                        onColoredSurface: false,
+                                      );
+                                    }
+                                    return Container(
+                                      width: 10,
+                                      height: 10,
+                                      decoration: BoxDecoration(
+                                        color: shownCard.colorTheme.primary,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    );
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    _mode == TransferMode.request &&
+                                            _isOwnWalletTransfer
+                                        ? '+ ${(destCard ?? selectedCard).label} (${state.displayCurrency})'
+                                        : widget.recipient != null
+                                            ? '${selectedCard.label} → ${widget.recipient!.firstName} (${state.displayCurrency})'
+                                            : '${selectedCard.label} (${state.displayCurrency})',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: p.ink,
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                AstralithIcon(
+                                  AwesomeIcon.arrowDown,
+                                  color: p.ink,
+                                  size: 16,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: () {
+                          AstralithHaptics.light();
+                          setState(() => _showNoteField = !_showNoteField);
+                        },
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: _showNoteField || _noteCtrl.text.isNotEmpty
+                                ? p.pillActiveBg
+                                : p.surfaceElevated,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: p.border),
+                          ),
+                          alignment: Alignment.center,
+                          child: AstralithIcon(
+                            AwesomeIcon.note,
+                            size: 17,
+                            color: _showNoteField || _noteCtrl.text.isNotEmpty
+                                ? p.pillActiveInk
+                                : p.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
 
                 if (_showNoteField) ...[
                   const SizedBox(height: 10),
@@ -883,9 +1028,19 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
     );
   }
 
-  void _showCardPicker(BuildContext context, AstralithState state) {
+  void _showCardPicker(
+    BuildContext context,
+    AstralithState state, {
+    bool isDestination = false,
+  }) {
     final s = state.strings;
     final p = AstralithPalette.of(context);
+    final isId = state.user.languageCode == 'id';
+    final pickerTitle = isDestination
+        ? (isId ? 'Pilih Dompet Tujuan' : 'Select Destination Wallet')
+        : (_isOwnWalletTransfer && _mode == TransferMode.send
+            ? (isId ? 'Pilih Dompet Asal' : 'Select Source Wallet')
+            : s.chooseWallet);
     showModalBottomSheet(
       context: context,
       backgroundColor: p.surface,
@@ -914,14 +1069,19 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  s.chooseWallet,
-                  style: TextStyle(
-                    color: p.ink,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                Expanded(
+                  child: Text(
+                    pickerTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: p.ink,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 // Quick Currency Switcher right inside context selector
                 GestureDetector(
                   onTap: () {
@@ -956,22 +1116,28 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
             ),
             const SizedBox(height: 14),
             ...state.cards.map((card) {
-              final isSameDest = _mode == TransferMode.send &&
-                  widget.recipient?.isOwnAccount == true &&
-                  widget.recipient?.linkedCardId == card.id;
-              final blocked = (_isOutgoing && card.isFrozen) || isSameDest;
+              final isOppositeEnd = _mode == TransferMode.send &&
+                  _isOwnWalletTransfer &&
+                  (isDestination
+                      ? card.id == _selectedCardId
+                      : card.id == _destinationCardId);
+              final frozenBlocked =
+                  ((_isOutgoing || isDestination) && card.isFrozen);
+              final blocked = frozenBlocked || isOppositeEnd;
               final bal = CurrencyFormatter.convert(
                 amount: card.balance,
                 fromCurrency: card.currency,
                 toCurrency: state.displayCurrency,
               );
-              final isSelected = card.id == _selectedCardId;
+              final isSelected = isDestination
+                  ? card.id == _destinationCardId
+                  : card.id == _selectedCardId;
               final brand = WalletBrandRegistry.match(card.label);
               return Opacity(
                 opacity: blocked ? 0.45 : 1.0,
                 child: ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                  leading: (_isOutgoing && card.isFrozen)
+                  leading: frozenBlocked
                       ? Container(
                           width: 44,
                           height: 32,
@@ -1014,9 +1180,11 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                     ),
                   ),
                   subtitle: Text(
-                    isSameDest
-                        ? '→ ${widget.recipient?.name ?? ''}'
-                        : (_isOutgoing && card.isFrozen)
+                    isOppositeEnd
+                        ? (isDestination
+                            ? (isId ? 'Dompet asal' : 'Source wallet')
+                            : (isId ? 'Dompet tujuan' : 'Destination wallet'))
+                        : frozenBlocked
                             ? s.frozenBadge
                             : CurrencyFormatter.formatInline(
                                 bal,
@@ -1025,7 +1193,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                                 compact: true,
                               ),
                     style: TextStyle(
-                      color: (_isOutgoing && card.isFrozen)
+                      color: frozenBlocked
                           ? AstralithColors.errorRed
                           : p.inkSecondary,
                       fontSize: 12.5,
@@ -1043,12 +1211,116 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
                       ? () => AstralithHaptics.error()
                       : () {
                           AstralithHaptics.light();
-                          setState(() => _selectedCardId = card.id);
+                          setState(() {
+                            if (isDestination) {
+                              _destinationCardId = card.id;
+                            } else {
+                              _selectedCardId = card.id;
+                            }
+                          });
                           Navigator.of(context).pop();
                         },
                 ),
               );
             }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact pill showing either Source ("DARI") or Destination ("KE") wallet with live balance.
+class _WalletRoutePill extends StatelessWidget {
+  const _WalletRoutePill({
+    required this.tag,
+    required this.card,
+    required this.displayCurrency,
+    required this.languageCode,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final String tag;
+  final WalletCard card;
+  final String displayCurrency;
+  final String languageCode;
+  final AstralithPalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bal = CurrencyFormatter.convert(
+      amount: card.balance,
+      fromCurrency: card.currency,
+      toCurrency: displayCurrency,
+    );
+    final balStr = CurrencyFormatter.formatInline(
+      bal,
+      currency: displayCurrency,
+      languageCode: languageCode,
+      compact: true,
+    );
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: palette.surfaceElevated,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: card.isFrozen
+                ? AstralithColors.errorRed.withOpacity(0.55)
+                : palette.border,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Text(
+                  tag,
+                  style: TextStyle(
+                    color: palette.inkTertiary,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                const Spacer(),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 14,
+                  color: palette.inkSecondary,
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              card.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: palette.ink,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                balStr,
+                maxLines: 1,
+                style: AstralithTheme.numericStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  color: palette.inkSecondary,
+                ),
+              ),
+            ),
           ],
         ),
       ),

@@ -1267,6 +1267,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 final card = state.cardsById[tx.cardId];
                                 final isIncome =
                                     tx.type == TransactionType.income;
+                                final isTransfer =
+                                    tx.type == TransactionType.transfer;
                                 final dispAmount = CurrencyFormatter.convert(
                                   amount: tx.amount,
                                   fromCurrency: tx.currency,
@@ -1355,24 +1357,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                 child: Text(
                                                   privacyMode
                                                       ? '••••••'
-                                                      : CurrencyFormatter
-                                                          .formatTransactionRow(
-                                                          dispAmount,
-                                                          currency: state
-                                                              .displayCurrency,
-                                                          isIncome: isIncome,
-                                                          languageCode: state
-                                                              .user
-                                                              .languageCode,
-                                                        ),
+                                                      : isTransfer
+                                                          ? '⇄ ${CurrencyFormatter.formatInline(dispAmount, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}'
+                                                          : CurrencyFormatter
+                                                              .formatTransactionRow(
+                                                              dispAmount,
+                                                              currency: state
+                                                                  .displayCurrency,
+                                                              isIncome:
+                                                                  isIncome,
+                                                              languageCode:
+                                                                  state.user
+                                                                      .languageCode,
+                                                            ),
                                                   maxLines: 1,
                                                   style: AstralithTheme
                                                       .numericStyle(
                                                     fontSize: 14.5,
                                                     fontWeight: FontWeight.w700,
-                                                    color: isIncome
-                                                        ? p.positiveGreen
-                                                        : p.ink,
+                                                    color: isTransfer
+                                                        ? AstralithColors
+                                                            .skyCyan
+                                                        : (isIncome
+                                                            ? p.positiveGreen
+                                                            : p.ink),
                                                   ),
                                                 ),
                                               ),

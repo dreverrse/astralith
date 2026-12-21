@@ -93,11 +93,20 @@ class _TransactionDetailSheetState
     final tx = widget.transaction;
     final card = state.cardsById[tx.cardId];
     final isIncome = tx.type == TransactionType.income;
+    final isTransfer = tx.type == TransactionType.transfer;
     final displayAmount = CurrencyFormatter.convert(
       amount: tx.amount,
       fromCurrency: tx.currency,
       toCurrency: state.displayCurrency,
     );
+    final formattedHeaderAmt = isTransfer
+        ? '⇄ ${CurrencyFormatter.formatInline(displayAmount, currency: state.displayCurrency, languageCode: state.user.languageCode, compact: true)}'
+        : CurrencyFormatter.formatTransactionRow(
+            displayAmount,
+            currency: state.displayCurrency,
+            isIncome: isIncome,
+            languageCode: state.user.languageCode,
+          );
 
     return Container(
       decoration: BoxDecoration(
@@ -144,6 +153,8 @@ class _TransactionDetailSheetState
                     children: [
                       Text(
                         _isEditing ? s.editTransaction : tx.merchantName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: p.ink,
                           fontSize: 18,
@@ -161,17 +172,23 @@ class _TransactionDetailSheetState
                     ],
                   ),
                 ),
-                Text(
-                  CurrencyFormatter.formatTransactionRow(
-                    displayAmount,
-                    currency: state.displayCurrency,
-                    isIncome: isIncome,
-                    languageCode: state.user.languageCode,
-                  ),
-                  style: AstralithTheme.numericStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: isIncome ? p.positiveGreen : p.ink,
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 135),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      formattedHeaderAmt,
+                      maxLines: 1,
+                      style: AstralithTheme.numericStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: isTransfer
+                            ? AstralithColors.skyCyan
+                            : (isIncome ? p.positiveGreen : p.ink),
+                      ),
+                    ),
                   ),
                 ),
               ],
