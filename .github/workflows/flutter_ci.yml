@@ -218,13 +218,6 @@ jobs:
             --dart-define=GOOGLE_WEB_CLIENT_ID="${{ secrets.GOOGLE_WEB_CLIENT_ID }}" \
             --dart-define=OPENROUTER_API_KEY="${{ secrets.OPENROUTER_API_KEY }}"
 
-      - name: Upload Installable Astralith APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: astralith-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
-          retention-days: 30
-
       - name: Auto-Publish APK & version.json to Vercel Website Repo (dreverrse/astralith-web)
         if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
         env:
@@ -284,3 +277,11 @@ jobs:
           else:
               print("No changes to publish.")
           PY
+
+      - name: Upload Installable Astralith APK
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: astralith-android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7
