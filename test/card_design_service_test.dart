@@ -53,5 +53,27 @@ void main() {
       expect(grad, gold.gradient);
       expect(fg, gold.foreground);
     });
+
+    test('supports new abstract, topographic, and aurora card finishes', () {
+      for (final finish in [
+        CardFinish.abstractWaves,
+        CardFinish.topographic,
+        CardFinish.auroraMesh,
+      ]) {
+        final style = CardVisualStyle(finish: finish);
+        final restored = CardVisualStyle.fromJson(style.toJson());
+        expect(restored.finish, finish);
+      }
+      final gopay = WalletBrandRegistry.match('GoPay');
+      final bca = WalletBrandRegistry.match('BCA');
+      expect(
+        const CardVisualStyle().resolveEffectiveFinish(gopay),
+        CardFinish.abstractWaves,
+      );
+      expect(
+        const CardVisualStyle().resolveEffectiveFinish(bca),
+        CardFinish.topographic,
+      );
+    });
   });
 }

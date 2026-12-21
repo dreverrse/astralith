@@ -12,8 +12,9 @@ import '../../../services/privacy_mode_service.dart';
 /// Hyper-realistic physical debit/credit/e-wallet/crypto card widget:
 /// - Bare vector brand logo stamped directly on the card surface (ZERO background plate)
 /// - Detailed metallic EMV smart chip (Gold / Silver / Obsidian) + Contactless NFC waves
-/// - Real-world surface textures (Brushed Metal, Matte Guilloché, Frosted Glass, Carbon, Holo)
-/// - Embossed card number, cardholder name, and network mark (VISA, Mastercard, GPN, DEBIT)
+/// - Rich abstract & tactile surface textures (Abstract Waves, Topographic, Aurora Mesh,
+///   Brushed Metal, Matte Silk, Frosted Glass, Carbon, Holo)
+/// - Privacy-first face (no 4-digit card number) with crisp bordered balance badge on right
 /// - Fully responsive, readable on every card color, and supports optional 3D tilt + shimmer.
 class PhysicalWalletCard extends StatefulWidget {
   const PhysicalWalletCard({
@@ -90,18 +91,6 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
   void _resetTilt() {
     if (_tilt == Offset.zero) return;
     setState(() => _tilt = Offset.zero);
-  }
-
-  String _formattedDigits(WalletCard card) {
-    final clean = card.lastFour.replaceAll(RegExp(r'[^0-9A-Za-z]'), '');
-    if (clean.length >= 4) {
-      final tail = clean.substring(clean.length - 4);
-      return '••••  ••••  ••••  $tail';
-    }
-    // Deterministic subtle 4-digit serial derived from card.id for cards without manual lastFour
-    final hash = card.id.codeUnits.fold<int>(0, (acc, c) => (acc * 31 + c) % 9000);
-    final tail = (1000 + hash).toString();
-    return '••••  ••••  ••••  $tail';
   }
 
   @override
@@ -188,12 +177,13 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(23),
                 child: CustomPaint(
-                  painter: _CardSurfaceTexturePainter(
+                  painter: CardSurfaceTexturePainter(
                     finish: effectiveFinish,
                     isLightFg: isLightFg,
                     shimmerPhase: shimmerPhase,
                     tilt: _tilt,
                     isFrozen: widget.card.isFrozen,
+                    seed: widget.card.id.hashCode,
                   ),
                   child: child,
                 ),
@@ -294,24 +284,17 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
                       ),
                     const SizedBox(width: 10),
                     if (widget.isStackedPeek)
-                      // Stacked Peek: Money neatly pinned to Top-Right corner!
+                      // Stacked Peek (Opsi 1): Bordered balance pill pinned to right edge!
                       Flexible(
-                        flex: 2,
+                        flex: 3,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: Text(
-                              balanceText,
-                              maxLines: 1,
-                              textAlign: TextAlign.right,
-                              style: AstralithTheme.numericStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w800,
-                                color: fg,
-                              ).copyWith(shadows: textShadow),
-                            ),
+                          child: _CardBalanceBorderPill(
+                            balanceText: balanceText,
+                            foreground: fg,
+                            isLightFg: isLightFg,
+                            textShadow: textShadow,
+                            compact: true,
                           ),
                         ),
                       )
@@ -402,20 +385,9 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
 
                 const Spacer(),
 
-                // ROW 3 & 4: Bottom-Left (Card Number + Holder Name) | Bottom-Right (POJOK KANAN: Balance!)
-                if (widget.isStackedPeek) ...[
-                  Text(
-                    _formattedDigits(widget.card),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AstralithTheme.numericStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: fg.withOpacity(0.90),
-                      letterSpacing: 1.8,
-                    ).copyWith(shadows: textShadow),
-                  ),
-                  const SizedBox(height: 6),
+                // ROW 3: Privacy-first bottom row (NO 4-digit card number!)
+                // Bottom-Left: Holder Name | Bottom-Right: Bordered Balance Pill (full) or Network Badge (peek)
+                if (widget.isStackedPeek)
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -441,30 +413,28 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
                         foreground: fg,
                       ),
                     ],
-                  ),
-                ] else
+                  )
+                else
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      // Bottom-Left: Embossed masked digits + Cardholder name
+                      // Bottom-Left: Cardholder Name only (4-digit card number hidden for clean privacy)
                       Expanded(
-                        flex: 5,
+                        flex: 4,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              _formattedDigits(widget.card),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AstralithTheme.numericStyle(
-                                fontSize: 12.5,
+                              isId ? 'PEMILIK' : 'CARDHOLDER',
+                              style: TextStyle(
+                                color: fg.withOpacity(0.56),
+                                fontSize: 8.5,
                                 fontWeight: FontWeight.w700,
-                                color: fg.withOpacity(0.88),
-                                letterSpacing: 1.3,
-                              ).copyWith(shadows: textShadow),
+                                letterSpacing: 1.1,
+                              ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 2),
                             Text(
                               widget.holderName.isEmpty
                                   ? 'ASTRALITH MEMBER'
@@ -472,9 +442,9 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: fg.withOpacity(0.76),
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
+                                color: fg.withOpacity(0.90),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
                                 letterSpacing: 0.9,
                                 shadows: textShadow,
                               ),
@@ -483,39 +453,19 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
                         ),
                       ),
                       const SizedBox(width: 10),
-                      // Bottom-Right (POJOK KANAN): Clean right-aligned Money/Balance!
-                      Expanded(
-                        flex: 5,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              isId ? 'SALDO' : 'BALANCE',
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                color: fg.withOpacity(0.68),
-                                fontSize: 9,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.0,
-                              ),
-                            ),
-                            const SizedBox(height: 1),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerRight,
-                              child: Text(
-                                balanceText,
-                                maxLines: 1,
-                                textAlign: TextAlign.right,
-                                style: AstralithTheme.numericStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w900,
-                                  color: fg,
-                                ).copyWith(shadows: textShadow),
-                              ),
-                            ),
-                          ],
+                      // Bottom-Right (Opsi 1): Sleek bordered balance badge on right corner!
+                      Flexible(
+                        flex: 6,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _CardBalanceBorderPill(
+                            label: isId ? 'SALDO' : 'BALANCE',
+                            balanceText: balanceText,
+                            foreground: fg,
+                            isLightFg: isLightFg,
+                            textShadow: textShadow,
+                            compact: false,
+                          ),
                         ),
                       ),
                     ],
@@ -767,14 +717,95 @@ class _CardNetworkMark extends StatelessWidget {
   }
 }
 
-/// Real-world physical card finish & specular sheen painter.
-class _CardSurfaceTexturePainter extends CustomPainter {
-  const _CardSurfaceTexturePainter({
+/// Sleek frosted bordered pill for right-aligned balance display on physical cards.
+class _CardBalanceBorderPill extends StatelessWidget {
+  const _CardBalanceBorderPill({
+    this.label,
+    required this.balanceText,
+    required this.foreground,
+    required this.isLightFg,
+    required this.textShadow,
+    required this.compact,
+  });
+
+  final String? label;
+  final String balanceText;
+  final Color foreground;
+  final bool isLightFg;
+  final List<Shadow> textShadow;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 10 : 12,
+        vertical: compact ? 5 : 6,
+      ),
+      decoration: BoxDecoration(
+        color: isLightFg
+            ? Colors.black.withOpacity(0.24)
+            : Colors.white.withOpacity(0.36),
+        borderRadius: BorderRadius.circular(compact ? 12 : 14),
+        border: Border.all(
+          color: foreground.withOpacity(isLightFg ? 0.36 : 0.28),
+          width: 1.1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(isLightFg ? 0.14 : 0.06),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (label != null) ...[
+            Text(
+              label!,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                color: foreground.withOpacity(0.68),
+                fontSize: 8.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.0,
+                height: 1.0,
+              ),
+            ),
+            const SizedBox(height: 2),
+          ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              balanceText,
+              maxLines: 1,
+              textAlign: TextAlign.right,
+              style: AstralithTheme.numericStyle(
+                fontSize: compact ? 14 : 18.5,
+                fontWeight: FontWeight.w900,
+                color: foreground,
+              ).copyWith(shadows: textShadow),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Real-world physical card finish, abstract vector art & specular sheen painter.
+class CardSurfaceTexturePainter extends CustomPainter {
+  const CardSurfaceTexturePainter({
     required this.finish,
     required this.isLightFg,
     required this.shimmerPhase,
     required this.tilt,
     required this.isFrozen,
+    this.seed = 0,
   });
 
   final CardFinish finish;
@@ -782,72 +813,316 @@ class _CardSurfaceTexturePainter extends CustomPainter {
   final double shimmerPhase;
   final Offset tilt;
   final bool isFrozen;
+  final int seed;
 
   @override
   void paint(Canvas canvas, Size size) {
     final highlightBase = isLightFg ? Colors.white : Colors.black;
+    final w = size.width;
+    final h = size.height;
+    final phaseShift = ((seed.abs() % 7) - 3) * 0.04;
 
     switch (finish) {
-      case CardFinish.brushedMetal:
-        final linePaint = Paint()
-          ..color = highlightBase.withOpacity(0.035)
-          ..strokeWidth = 0.8;
-        for (double y = 2; y < size.height; y += 3.5) {
-          canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
+      case CardFinish.abstractWaves:
+        // 1. Soft atmospheric radial light orb (top-right & bottom-left)
+        final orb1 = Paint()
+          ..shader = RadialGradient(
+            center: Alignment(0.65 + tilt.dx * 0.18, -0.55 + tilt.dy * 0.18),
+            radius: 0.95,
+            colors: [
+              highlightBase.withOpacity(isLightFg ? 0.22 : 0.14),
+              highlightBase.withOpacity(0.0),
+            ],
+          ).createShader(Offset.zero & size);
+        canvas.drawRect(Offset.zero & size, orb1);
+
+        // 2. Layered fluid silk abstract waves
+        final wave1 = Path()
+          ..moveTo(0, h * (0.64 + phaseShift))
+          ..cubicTo(
+            w * 0.28,
+            h * (0.34 - phaseShift),
+            w * 0.56,
+            h * 0.92,
+            w,
+            h * (0.42 + phaseShift),
+          )
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          wave1,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                highlightBase.withOpacity(isLightFg ? 0.13 : 0.09),
+                highlightBase.withOpacity(0.02),
+              ],
+            ).createShader(Offset.zero & size),
+        );
+
+        final wave2 = Path()
+          ..moveTo(0, h * 0.84)
+          ..cubicTo(
+            w * 0.34,
+            h * (0.58 + phaseShift),
+            w * 0.68,
+            h * 0.28,
+            w,
+            h * 0.66,
+          )
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          wave2,
+          Paint()
+            ..color = (isLightFg ? Colors.black : Colors.white)
+                .withOpacity(0.11),
+        );
+
+        // 3. Crisp floating luminous contour ribbon lines
+        final ribbonPaint = Paint()
+          ..color = highlightBase.withOpacity(isLightFg ? 0.17 : 0.13)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.1;
+        for (int k = 0; k < 3; k++) {
+          final dy = k * 9.5;
+          final ribbon = Path()
+            ..moveTo(-10, h * 0.72 + dy)
+            ..cubicTo(
+              w * 0.32,
+              h * 0.38 + dy,
+              w * 0.62,
+              h * 0.86 + dy,
+              w + 10,
+              h * 0.32 + dy,
+            );
+          canvas.drawPath(ribbon, ribbonPaint);
         }
         break;
+
+      case CardFinish.topographic:
+        // Organic luxury fintech topographic elevation contours
+        final topoPaint = Paint()
+          ..color = highlightBase.withOpacity(isLightFg ? 0.11 : 0.09)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.05;
+        final cx = w * (0.80 + phaseShift * 0.4);
+        final cy = h * 0.30;
+        for (int ring = 1; ring <= 8; ring++) {
+          final rx = ring * 26.0;
+          final ry = ring * 18.0;
+          final path = Path()
+            ..moveTo(cx - rx, cy)
+            ..cubicTo(
+              cx - rx * 0.9,
+              cy - ry * 1.18,
+              cx + rx * 0.6,
+              cy - ry * 0.92,
+              cx + rx,
+              cy - ry * 0.12,
+            )
+            ..cubicTo(
+              cx + rx * 1.12,
+              cy + ry * 0.85,
+              cx - rx * 0.35,
+              cy + ry * 1.16,
+              cx - rx,
+              cy,
+            );
+          canvas.drawPath(path, topoPaint);
+        }
+
+        // Secondary contour cluster on bottom-left
+        final cx2 = w * 0.14;
+        final cy2 = h * 0.92;
+        for (int ring = 1; ring <= 5; ring++) {
+          final r = ring * 22.0;
+          canvas.drawOval(
+            Rect.fromCenter(
+              center: Offset(cx2, cy2),
+              width: r * 2.1,
+              height: r * 1.35,
+            ),
+            topoPaint..color = highlightBase.withOpacity(isLightFg ? 0.08 : 0.06),
+          );
+        }
+
+        // Subtle satin horizontal grain overlay
+        final grain = Paint()
+          ..color = highlightBase.withOpacity(0.025)
+          ..strokeWidth = 0.7;
+        for (double y = 3; y < h; y += 5.0) {
+          canvas.drawLine(Offset(0, y), Offset(w, y), grain);
+        }
+        break;
+
+      case CardFinish.auroraMesh:
+        // Multi-point futuristic glowing abstract mesh blobs
+        final blob1 = Paint()
+          ..shader = RadialGradient(
+            center: Alignment(-0.55 + tilt.dx * 0.25, -0.65 + tilt.dy * 0.2),
+            radius: 0.95,
+            colors: [
+              const Color(0xFF56E0FF).withOpacity(isLightFg ? 0.28 : 0.18),
+              Colors.transparent,
+            ],
+          ).createShader(Offset.zero & size);
+        canvas.drawRect(Offset.zero & size, blob1);
+
+        final blob2 = Paint()
+          ..shader = RadialGradient(
+            center: Alignment(0.75 - tilt.dx * 0.22, 0.55 - tilt.dy * 0.2),
+            radius: 0.95,
+            colors: [
+              const Color(0xFFFF6EC7).withOpacity(isLightFg ? 0.24 : 0.15),
+              Colors.transparent,
+            ],
+          ).createShader(Offset.zero & size);
+        canvas.drawRect(Offset.zero & size, blob2);
+
+        final blob3 = Paint()
+          ..shader = RadialGradient(
+            center: Alignment(0.10 + tilt.dx * 0.15, 0.85),
+            radius: 0.8,
+            colors: [
+              const Color(0xFFFFD166).withOpacity(isLightFg ? 0.18 : 0.12),
+              Colors.transparent,
+            ],
+          ).createShader(Offset.zero & size);
+        canvas.drawRect(Offset.zero & size, blob3);
+
+        // Subtle geometric prism mesh lines
+        final meshLine = Paint()
+          ..color = highlightBase.withOpacity(0.09)
+          ..strokeWidth = 0.85
+          ..style = PaintingStyle.stroke;
+        for (int i = -2; i <= 6; i++) {
+          canvas.drawLine(
+            Offset(i * 58.0, 0),
+            Offset(i * 58.0 + 78.0, h),
+            meshLine,
+          );
+        }
+        break;
+
+      case CardFinish.brushedMetal:
+        final linePaint = Paint()
+          ..color = highlightBase.withOpacity(0.045)
+          ..strokeWidth = 0.85;
+        for (double y = 2; y < h; y += 3.2) {
+          canvas.drawLine(Offset(0, y), Offset(w, y), linePaint);
+        }
+        // Subtle metallic satin reflection band
+        final satin = Paint()
+          ..shader = LinearGradient(
+            begin: const Alignment(-0.8, -1.0),
+            end: const Alignment(0.8, 1.0),
+            colors: [
+              Colors.transparent,
+              highlightBase.withOpacity(0.09),
+              Colors.transparent,
+            ],
+          ).createShader(Offset.zero & size);
+        canvas.drawRect(Offset.zero & size, satin);
+        break;
+
       case CardFinish.carbon:
-        final weavePaint = Paint()
-          ..color = highlightBase.withOpacity(0.055)
+        final weaveLight = Paint()
+          ..color = highlightBase.withOpacity(0.075)
+          ..style = PaintingStyle.fill;
+        final weaveDark = Paint()
+          ..color = Colors.black.withOpacity(0.14)
           ..style = PaintingStyle.fill;
         const step = 10.0;
-        for (double y = 0; y < size.height; y += step) {
-          for (double x = 0; x < size.width; x += step) {
+        for (double y = 0; y < h; y += step) {
+          for (double x = 0; x < w; x += step) {
             final shift = ((y ~/ step) % 2 == 0) ? 0.0 : step / 2;
-            canvas.drawRect(Rect.fromLTWH(x + shift, y, 4.5, 4.5), weavePaint);
+            canvas.drawRect(Rect.fromLTWH(x + shift, y, 4.6, 4.6), weaveLight);
+            canvas.drawRect(
+              Rect.fromLTWH(x + shift + 4.8, y + 4.8, 4.2, 4.2),
+              weaveDark,
+            );
           }
         }
         break;
+
       case CardFinish.holographic:
-        final shift = (shimmerPhase * 2 - 1) + tilt.dx * 0.4;
+        final shift = (shimmerPhase * 2 - 1) + tilt.dx * 0.45;
         final holoPaint = Paint()
           ..shader = LinearGradient(
             begin: Alignment(-1.2 + shift, -1.0),
             end: Alignment(1.2 + shift, 1.0),
             colors: const [
               Color(0x00FF7CE5),
-              Color(0x28FF7CE5),
-              Color(0x2848E5FF),
-              Color(0x2867FFA8),
-              Color(0x28FFE066),
+              Color(0x34FF7CE5),
+              Color(0x3448E5FF),
+              Color(0x3467FFA8),
+              Color(0x34FFE066),
               Color(0x00FFE066),
             ],
           ).createShader(Offset.zero & size);
         canvas.drawRect(Offset.zero & size, holoPaint);
+        // Subtle iridescent prism triangle facets
+        final facet = Path()
+          ..moveTo(w * 0.55, 0)
+          ..lineTo(w, h * 0.52)
+          ..lineTo(w * 0.72, h)
+          ..close();
+        canvas.drawPath(
+          facet,
+          Paint()..color = Colors.white.withOpacity(0.07),
+        );
         break;
+
       case CardFinish.frostedGlass:
         final arcPaint = Paint()
           ..shader = RadialGradient(
             center: Alignment(0.75 + tilt.dx * 0.25, -0.75 + tilt.dy * 0.2),
             radius: 1.15,
             colors: [
-              Colors.white.withOpacity(isLightFg ? 0.22 : 0.34),
+              Colors.white.withOpacity(isLightFg ? 0.24 : 0.36),
               Colors.white.withOpacity(0.0),
             ],
           ).createShader(Offset.zero & size);
         canvas.drawRect(Offset.zero & size, arcPaint);
+        final glassBand = Path()
+          ..moveTo(w * 0.15, 0)
+          ..lineTo(w * 0.52, 0)
+          ..lineTo(w * 0.22, h)
+          ..lineTo(-w * 0.10, h)
+          ..close();
+        canvas.drawPath(
+          glassBand,
+          Paint()..color = Colors.white.withOpacity(0.06),
+        );
         break;
+
       case CardFinish.matte:
       case CardFinish.brand:
-        // Subtle bank-grade guilloché concentric arcs on right edge
+        // Soft velvet matte sheen + refined curved guilloché arcs
         final arcPaint = Paint()
-          ..color = highlightBase.withOpacity(0.055)
+          ..color = highlightBase.withOpacity(0.07)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.0;
-        final center = Offset(size.width * 0.92, size.height * 0.90);
-        for (double r = 46; r <= 190; r += 22) {
+          ..strokeWidth = 1.05;
+        final center = Offset(w * 0.90, h * 0.88);
+        for (double r = 42; r <= 210; r += 20) {
           canvas.drawCircle(center, r, arcPaint);
         }
+        // Subtle soft diagonal paper/silk shading
+        final silk = Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-0.7, -0.8),
+            radius: 1.3,
+            colors: [
+              highlightBase.withOpacity(0.08),
+              Colors.transparent,
+            ],
+          ).createShader(Offset.zero & size);
+        canvas.drawRect(Offset.zero & size, silk);
         break;
     }
 
@@ -859,7 +1134,7 @@ class _CardSurfaceTexturePainter extends CustomPainter {
         end: Alignment(sweep + 0.55, 1.0),
         colors: [
           Colors.white.withOpacity(0.0),
-          Colors.white.withOpacity(isLightFg ? 0.11 : 0.22),
+          Colors.white.withOpacity(isLightFg ? 0.12 : 0.22),
           Colors.white.withOpacity(0.0),
         ],
       ).createShader(Offset.zero & size);
@@ -878,13 +1153,27 @@ class _CardSurfaceTexturePainter extends CustomPainter {
         ).createShader(Offset.zero & size);
       canvas.drawRect(Offset.zero & size, frostPaint);
     }
+
+    // Crisp inner metallic edge rim
+    final rimPaint = Paint()
+      ..color = highlightBase.withOpacity(isLightFg ? 0.14 : 0.08)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        (Offset.zero & size).deflate(0.8),
+        const Radius.circular(22.5),
+      ),
+      rimPaint,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _CardSurfaceTexturePainter old) =>
+  bool shouldRepaint(covariant CardSurfaceTexturePainter old) =>
       old.finish != finish ||
       old.isLightFg != isLightFg ||
       old.shimmerPhase != shimmerPhase ||
       old.tilt != tilt ||
-      old.isFrozen != isFrozen;
+      old.isFrozen != isFrozen ||
+      old.seed != seed;
 }

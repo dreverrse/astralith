@@ -429,12 +429,12 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
       queryEn: 'Build a realistic savings plan to reach my next savings goal',
     ),
     _PromptSuggestion(
-      icon: AwesomeIcon.sparkle,
+      icon: AwesomeIcon.shieldTick,
       color: AstralithColors.astralViolet,
-      labelId: 'Cek Cosmic Rank, streak & misi',
-      labelEn: 'Check Cosmic Rank & streak',
-      queryId: 'Cek Cosmic Rank, streak harian, dan misi mingguan saya',
-      queryEn: 'Check my Cosmic Rank, daily streak, and weekly missions',
+      labelId: 'Cek batas pengeluaran harian',
+      labelEn: 'Check daily spending limit',
+      queryId: 'Berapa pengeluaran saya hari ini dan sisa batas amannya?',
+      queryEn: 'How much did I spend today and what is my safe daily limit?',
     ),
     _PromptSuggestion(
       icon: AwesomeIcon.coffee,
@@ -638,8 +638,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                 : 'Saved! **${log.merchantName}** (${CurrencyFormatter.formatInline(log.amount, currency: appState.displayCurrency, languageCode: appState.user.languageCode)}) has been recorded to **${effectiveCard.label}**.',
             timestamp: DateTime.now(),
             followUpPrompts: isId
-                ? const ['Ringkasan bulan ini', 'Cek rank & streak saya']
-                : const ['Monthly summary', 'My cosmic rank & streak'],
+                ? const ['Ringkasan bulan ini', 'Batas harian saya']
+                : const ['Monthly summary', 'My daily limit'],
           ),
         );
     _scrollToBottom();
@@ -680,10 +680,10 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
               query: 'Dengan keuangan saya sekarang, aman beli barang 500rb gak?',
             ),
             (
-              icon: AwesomeIcon.sparkle,
+              icon: AwesomeIcon.shieldTick,
               color: AstralithColors.mintEmerald,
-              label: 'Cek Cosmic Rank & Streak saya',
-              query: 'Cek rank kosmik, streak, dan misi saya sekarang',
+              label: 'Cek batas harian & tips hemat',
+              query: 'Berapa sisa batas pengeluaran harian aman saya bulan ini?',
             ),
           ]
         : const [
@@ -718,10 +718,10 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
               query: 'Based on my finances, can I safely afford 500 right now?',
             ),
             (
-              icon: AwesomeIcon.sparkle,
+              icon: AwesomeIcon.shieldTick,
               color: AstralithColors.mintEmerald,
-              label: 'Check Cosmic Rank & Streak',
-              query: 'Check my cosmic rank, streak and weekly missions',
+              label: 'Check safe daily spending limit',
+              query: 'What is my safe daily spending limit for this month?',
             ),
           ];
 

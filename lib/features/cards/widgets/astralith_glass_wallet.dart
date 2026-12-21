@@ -756,8 +756,20 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                     ),
                   ],
                 ),
-                padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
-                child: Column(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(19),
+                  child: CustomPaint(
+                    painter: CardSurfaceTexturePainter(
+                      finish: customStyle.resolveEffectiveFinish(brand),
+                      isLightFg: foreground.computeLuminance() > 0.5,
+                      shimmerPhase: 0.35,
+                      tilt: Offset.zero,
+                      isFrozen: card.isFrozen,
+                      seed: card.id.hashCode,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
+                      child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Top row: Bare Brand Logo (top-left) + Balance neatly at Top-Right corner!
@@ -826,33 +838,49 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                           ),
                         const SizedBox(width: 8),
                         Flexible(
-                          flex: 2,
+                          flex: 3,
                           child: Align(
                             alignment: Alignment.centerRight,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerRight,
-                              child: Text(
-                                widget.hideAmounts
-                                    ? PrivacyModeService.maskedAmount(
-                                        widget.displayCurrency,
-                                      )
-                                    : CurrencyFormatter.formatInline(
-                                        CurrencyFormatter.convert(
-                                          amount: card.balance,
-                                          fromCurrency: card.currency,
-                                          toCurrency: widget.displayCurrency,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: foreground.computeLuminance() > 0.5
+                                    ? Colors.black.withOpacity(0.24)
+                                    : Colors.white.withOpacity(0.36),
+                                borderRadius: BorderRadius.circular(11),
+                                border: Border.all(
+                                  color: foreground.withOpacity(0.40),
+                                  width: 1.05,
+                                ),
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  widget.hideAmounts
+                                      ? PrivacyModeService.maskedAmount(
+                                          widget.displayCurrency,
+                                        )
+                                      : CurrencyFormatter.formatInline(
+                                          CurrencyFormatter.convert(
+                                            amount: card.balance,
+                                            fromCurrency: card.currency,
+                                            toCurrency: widget.displayCurrency,
+                                          ),
+                                          currency: widget.displayCurrency,
+                                          languageCode: widget.languageCode,
+                                          compact: true,
                                         ),
-                                        currency: widget.displayCurrency,
-                                        languageCode: widget.languageCode,
-                                        compact: true,
-                                      ),
-                                maxLines: 1,
-                                textAlign: TextAlign.right,
-                                style: AstralithTheme.numericStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                  color: foreground,
+                                  maxLines: 1,
+                                  textAlign: TextAlign.right,
+                                  style: AstralithTheme.numericStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: foreground,
+                                  ),
                                 ),
                               ),
                             ),
@@ -891,6 +919,9 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                       ],
                     ),
                   ],
+                ),
+                    ),
+                  ),
                 ),
               ),
             ),

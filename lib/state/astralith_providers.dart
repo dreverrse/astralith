@@ -22,7 +22,6 @@ import '../services/auth_service.dart';
 import '../services/auto_track_notification_service.dart';
 import '../services/card_design_service.dart';
 import '../services/cloud_sync_service.dart';
-import '../services/cosmic_rank_service.dart';
 import '../services/daily_limit_service.dart';
 import '../services/market_ticker_service.dart';
 import '../services/notification_transaction_parser.dart';
@@ -2150,17 +2149,6 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
 
     final updatedState = state.valueOrNull;
     if (updatedState == null) return null;
-
-    // Smart native notification: celebrate Cosmic Rank-Up when unlocked!
-    final rankProgress = CosmicRankService.evaluate(updatedState.transactions);
-    unawaited(
-      ref.read(reminderServiceProvider).notifyCosmicRankUpIfNew(
-            rankTitle: rankProgress.tier.title,
-            rankIndex: rankProgress.tier.index,
-            streakDays: rankProgress.currentStreakDays,
-            languageCode: updatedState.user.languageCode,
-          ),
-    );
 
     // Smart native notification: push real heads-up Budget Alert (80% warning / 100% exceeded)
     for (final alert in updatedState.budgetAlerts) {

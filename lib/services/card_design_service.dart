@@ -7,6 +7,9 @@ import '../data/models/wallet_card.dart';
 /// Surface material / texture finish for a realistic physical card.
 enum CardFinish {
   brand('brand', 'Brand Asli', 'Signature'),
+  abstractWaves('waves', 'Abstrak', 'Abstract'),
+  topographic('topo', 'Topografi', 'Topo'),
+  auroraMesh('aurora', 'Aurora', 'Aurora'),
   matte('matte', 'Matte', 'Matte'),
   brushedMetal('metal', 'Metal', 'Metal'),
   frostedGlass('glass', 'Kaca', 'Glass'),
@@ -165,6 +168,20 @@ class CardPalettePreset {
       gradient: [Color(0xFF00A8E8), Color(0xFF0077B6), Color(0xFF023E8A)],
       foreground: Color(0xFFFFFFFF),
     ),
+    CardPalettePreset(
+      id: 'aurora_midnight',
+      labelId: 'Nebula',
+      labelEn: 'Nebula',
+      gradient: [Color(0xFF141B3A), Color(0xFF34226E), Color(0xFF0D4E6B)],
+      foreground: Color(0xFFFFFFFF),
+    ),
+    CardPalettePreset(
+      id: 'sunset_copper',
+      labelId: 'Sunset',
+      labelEn: 'Sunset',
+      gradient: [Color(0xFFE86A58), Color(0xFFA83268), Color(0xFF3E184A)],
+      foreground: Color(0xFFFFFFFF),
+    ),
   ];
 
   static CardPalettePreset? byId(String? id) {
@@ -236,11 +253,11 @@ class CardVisualStyle {
   /// Resolves the best default finish when user has kept `CardFinish.brand`.
   CardFinish resolveEffectiveFinish(WalletBrand? brand) {
     if (finish != CardFinish.brand) return finish;
-    if (brand == null) return CardFinish.brushedMetal;
+    if (brand == null) return CardFinish.abstractWaves;
     return switch (brand.category) {
-      WalletBrandCategory.bank => CardFinish.brushedMetal,
-      WalletBrandCategory.eWallet => CardFinish.frostedGlass,
-      WalletBrandCategory.crypto => CardFinish.carbon,
+      WalletBrandCategory.bank => CardFinish.topographic,
+      WalletBrandCategory.eWallet => CardFinish.abstractWaves,
+      WalletBrandCategory.crypto => CardFinish.auroraMesh,
       WalletBrandCategory.cash => CardFinish.matte,
     };
   }

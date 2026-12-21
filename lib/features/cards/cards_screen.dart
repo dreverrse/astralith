@@ -190,7 +190,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    // Icon-only animated Stack <-> Pocket mode toggle (NO text label!)
+                    // 1) Icon-only animated Stack <-> Pocket mode toggle
                     _AnimatedViewModeIconButton(
                       isPocketMode: _viewMode == 1,
                       palette: p,
@@ -199,70 +199,26 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                           : (isId ? 'Ubah ke Stack' : 'Switch to Stack'),
                       onTap: _toggleViewMode,
                     ),
-                    const SizedBox(width: 6),
-                    // Auto-Catat Notification Listener button with live status dot / pending count
-                    _AutoTrackHeaderBtn(
-                      isActive: autoTrack.isFullyActive,
+                    const SizedBox(width: 8),
+                    // 2) Unified Tools Menu (Auto-Catat, NFC, QR Vault) — keeps header minimal!
+                    _CardToolsMenuButton(
+                      key: widget.nfcVaultKey,
+                      isAutoTrackActive: autoTrack.isFullyActive,
                       pendingCount: autoTrack.pendingInbox.length,
                       palette: p,
-                      tooltip: isId
-                          ? 'Auto-Catat Notifikasi'
-                          : 'Auto-Track Notifications',
+                      tooltip: isId ? 'Fitur Kartu' : 'Card Tools',
                       onTap: () {
                         AstralithHaptics.light();
-                        showModalBottomSheet<void>(
+                        _showCardToolsMenuSheet(
                           context: context,
-                          isScrollControlled: true,
-                          useSafeArea: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (_) => const AutoTrackSheet(),
+                          isId: isId,
+                          autoTrackActive: autoTrack.isFullyActive,
+                          pendingCount: autoTrack.pendingInbox.length,
                         );
                       },
                     ),
-                    const SizedBox(width: 6),
-                    // Compact NFC & QR Vault icon buttons (preserve nfcVaultKey for tutorial)
-                    Row(
-                      key: widget.nfcVaultKey,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _WalletHeaderCircleBtn(
-                          icon: AwesomeIcon.wifi,
-                          accent: _nfcEnabled
-                              ? p.positiveGreen
-                              : AstralithColors.skyCyan,
-                          palette: p,
-                          tooltip: isId ? 'NFC e-Money' : 'NFC Tap',
-                          onTap: () {
-                            AstralithHaptics.light();
-                            showModalBottomSheet<void>(
-                              context: context,
-                              isScrollControlled: true,
-                              backgroundColor: Colors.transparent,
-                              builder: (_) => NfcScannerHubSheet(
-                                onSimulatedTap: (card) => _onNfcScanned(card),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(width: 6),
-                        _WalletHeaderCircleBtn(
-                          icon: AwesomeIcon.receipt,
-                          accent: AstralithColors.solarYellowDeep,
-                          palette: p,
-                          tooltip: isId ? 'QRIS & Vault' : 'QR & Vault',
-                          onTap: () {
-                            AstralithHaptics.light();
-                            Navigator.of(context).push(
-                              AstralithPageRoute(
-                                builder: (_) => const QrVaultScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 6),
-                    // Sleek circular Add Card button (keeps header uncluttered & responsive)
+                    const SizedBox(width: 8),
+                    // 3) Sleek circular Add Card button
                     Tooltip(
                       message: s.addWallet,
                       child: Material(
@@ -685,6 +641,140 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
     );
   }
 
+  void _showCardToolsMenuSheet({
+    required BuildContext context,
+    required bool isId,
+    required bool autoTrackActive,
+    required int pendingCount,
+  }) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      builder: (sheetCtx) {
+        final sp = AstralithPalette.of(sheetCtx);
+        return Container(
+          decoration: BoxDecoration(
+            color: sp.surface,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AstralithTheme.sheetRadius),
+            ),
+            border: Border(top: BorderSide(color: sp.borderStrong)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: sp.borderStrong,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                isId ? 'Fitur Kartu' : 'Card Tools',
+                style: TextStyle(
+                  color: sp.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _CardToolTile(
+                icon: AwesomeIcon.notificationBing,
+                accent: autoTrackActive
+                    ? sp.positiveGreen
+                    : AstralithColors.astralViolet,
+                title: isId
+                    ? 'Auto-Catat Notifikasi'
+                    : 'Auto-Track Notifications',
+                subtitle: autoTrackActive
+                    ? (pendingCount > 0
+                        ? (isId
+                            ? 'Aktif · $pendingCount transaksi menunggu'
+                            : 'Active · $pendingCount pending')
+                        : (isId
+                            ? 'Aktif · Bank, E-Wallet & Investasi'
+                            : 'Active · Bank, E-Wallet & Invest'))
+                    : (isId
+                        ? 'Catat otomatis transaksi dari notifikasi'
+                        : 'Auto-log transactions from notifications'),
+                badgeText: pendingCount > 0
+                    ? '$pendingCount'
+                    : (autoTrackActive ? (isId ? 'AKTIF' : 'ON') : null),
+                badgeColor: pendingCount > 0
+                    ? AstralithColors.novaCoral
+                    : sp.positiveGreen,
+                palette: sp,
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    useSafeArea: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (_) => const AutoTrackSheet(),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              _CardToolTile(
+                icon: AwesomeIcon.wifi,
+                accent:
+                    _nfcEnabled ? sp.positiveGreen : AstralithColors.skyCyan,
+                title: isId ? 'NFC e-Money Tap' : 'NFC Tap Scanner',
+                subtitle: _nfcEnabled
+                    ? (isId
+                        ? 'NFC siap · Tempel kartu e-Money/Flazz'
+                        : 'NFC ready · Tap contactless card')
+                    : (isId
+                        ? 'Baca & kelola kartu e-Money via NFC'
+                        : 'Scan & manage contactless cards'),
+                palette: sp,
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (_) => NfcScannerHubSheet(
+                      onSimulatedTap: (card) => _onNfcScanned(card),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              _CardToolTile(
+                icon: AwesomeIcon.receipt,
+                accent: AstralithColors.solarYellowDeep,
+                title: isId ? 'QRIS & Vault' : 'QRIS & Code Vault',
+                subtitle: isId
+                    ? 'Simpan QRIS, rekening & kode pembayaran'
+                    : 'Store QRIS & quick payment codes',
+                palette: sp,
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  Navigator.of(context).push(
+                    AstralithPageRoute(
+                      builder: (_) => const QrVaultScreen(),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   void _showAddCardSheet(BuildContext context, WidgetRef ref) {
     showModalBottomSheet(
       context: context,
@@ -1020,16 +1110,17 @@ class _AnimatedViewModeIconButton extends StatelessWidget {
   }
 }
 
-class _AutoTrackHeaderBtn extends StatelessWidget {
-  const _AutoTrackHeaderBtn({
-    required this.isActive,
+class _CardToolsMenuButton extends StatelessWidget {
+  const _CardToolsMenuButton({
+    super.key,
+    required this.isAutoTrackActive,
     required this.pendingCount,
     required this.palette,
     required this.tooltip,
     required this.onTap,
   });
 
-  final bool isActive;
+  final bool isAutoTrackActive;
   final int pendingCount;
   final AstralithPalette palette;
   final String tooltip;
@@ -1054,16 +1145,16 @@ class _AutoTrackHeaderBtn extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: isActive
+                    color: isAutoTrackActive
                         ? palette.positiveGreen.withOpacity(0.55)
                         : palette.border,
                   ),
                 ),
                 alignment: Alignment.center,
-                child: AstralithIcon(
-                  AwesomeIcon.notificationBing,
-                  size: 17,
-                  color: isActive ? palette.positiveGreen : palette.ink,
+                child: Icon(
+                  Icons.more_horiz_rounded,
+                  size: 20,
+                  color: palette.ink,
                 ),
               ),
             ),
@@ -1091,7 +1182,7 @@ class _AutoTrackHeaderBtn extends StatelessWidget {
                 ),
               ),
             )
-          else if (isActive)
+          else if (isAutoTrackActive)
             Positioned(
               right: 2,
               top: 2,
@@ -1111,40 +1202,104 @@ class _AutoTrackHeaderBtn extends StatelessWidget {
   }
 }
 
-class _WalletHeaderCircleBtn extends StatelessWidget {
-  const _WalletHeaderCircleBtn({
+class _CardToolTile extends StatelessWidget {
+  const _CardToolTile({
     required this.icon,
     required this.accent,
+    required this.title,
+    required this.subtitle,
     required this.palette,
-    required this.tooltip,
     required this.onTap,
+    this.badgeText,
+    this.badgeColor,
   });
 
   final AwesomeIcon icon;
   final Color accent;
+  final String title;
+  final String subtitle;
   final AstralithPalette palette;
-  final String tooltip;
   final VoidCallback onTap;
+  final String? badgeText;
+  final Color? badgeColor;
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: palette.surface,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: palette.border),
-            ),
-            alignment: Alignment.center,
-            child: AstralithIcon(icon, size: 17, color: accent),
+    return Material(
+      color: palette.surfaceElevated,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                alignment: Alignment.center,
+                child: AstralithIcon(icon, size: 19, color: accent),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: palette.ink,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.inkSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (badgeText != null) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: (badgeColor ?? accent).withOpacity(0.18),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    badgeText!,
+                    style: TextStyle(
+                      color: badgeColor ?? accent,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ] else ...[
+                const SizedBox(width: 6),
+                AstralithIcon(
+                  AwesomeIcon.arrowRight,
+                  size: 14,
+                  color: palette.inkTertiary,
+                ),
+              ],
+            ],
           ),
         ),
       ),

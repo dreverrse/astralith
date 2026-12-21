@@ -15,7 +15,6 @@ import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../../data/models/transaction_record.dart';
 import '../../services/cloud_sync_service.dart';
-import '../../services/cosmic_rank_service.dart';
 import '../../services/daily_limit_service.dart';
 import '../../services/privacy_mode_service.dart';
 import '../../state/astralith_providers.dart';
@@ -33,7 +32,6 @@ import '../security/pin_lock_screen.dart';
 import '../sync/cloud_sync_sheet.dart';
 import '../transfer/send_request_sheet.dart';
 import '../update/app_update_sheet.dart';
-import 'widgets/cosmic_rank_sheet.dart';
 import 'widgets/transaction_detail_sheet.dart';
 import 'widgets/transactions_bottom_sheet.dart';
 
@@ -64,6 +62,262 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _overviewFilter = 0; // 0 = All, 1 = Assets, 2 = Bills & Debts
+  late DateTime _selectedMonth;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _selectedMonth = DateTime(now.year, now.month);
+  }
+
+  String _timeOfDayGreeting(DateTime now, bool isId) {
+    final h = now.hour;
+    if (h >= 4 && h < 11) {
+      return isId ? 'Selamat pagi,' : 'Good morning,';
+    }
+    if (h >= 11 && h < 15) {
+      return isId ? 'Selamat siang,' : 'Good afternoon,';
+    }
+    if (h >= 15 && h < 18) {
+      return isId ? 'Selamat sore,' : 'Good evening,';
+    }
+    return isId ? 'Selamat malam,' : 'Good night,';
+  }
+
+  void _showMonthPickerSheet(
+    BuildContext context,
+    AstralithState state,
+    bool isId,
+    bool privacyMode,
+  ) {
+    final now = DateTime.now();
+    final monthSet = <String, DateTime>{};
+    for (int i = 0; i < 12; i++) {
+      final dt = DateTime(now.year, now.month - i, 1);
+      monthSet['${dt.year}_${dt.month}'] = dt;
+    }
+    for (final tx in state.transactions) {
+      final dt = DateTime(tx.createdAt.year, tx.createdAt.month, 1);
+      monthSet['${dt.year}_${dt.month}'] = dt;
+    }
+    final months = monthSet.values.toList()..sort((a, b) => b.compareTo(a));
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetCtx) {
+        final sp = AstralithPalette.of(sheetCtx);
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetCtx).size.height * 0.68,
+          ),
+          decoration: BoxDecoration(
+            color: sp.surface,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AstralithTheme.sheetRadius),
+            ),
+            border: Border(top: BorderSide(color: sp.borderStrong)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: sp.borderStrong,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      isId ? 'Pilih Bulan' : 'Select Month',
+                      style: TextStyle(
+                        color: sp.ink,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                  ),
+                  if (_selectedMonth.year != now.year ||
+                      _selectedMonth.month != now.month)
+                    TextButton(
+                      onPressed: () {
+                        AstralithHaptics.light();
+                        setState(() {
+                          _selectedMonth = DateTime(now.year, now.month);
+                        });
+                        Navigator.of(sheetCtx).pop();
+                      },
+                      child: Text(
+                        isId ? 'Bulan Ini' : 'This Month',
+                        style: const TextStyle(
+                          color: AstralithColors.skyCyan,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: months.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 6),
+                  itemBuilder: (_, idx) {
+                    final m = months[idx];
+                    final isSelected = m.year == _selectedMonth.year &&
+                        m.month == _selectedMonth.month;
+                    final isNowMonth =
+                        m.year == now.year && m.month == now.month;
+                    double spent = 0;
+                    int txCount = 0;
+                    for (final tx in state.transactions) {
+                      if (tx.createdAt.year == m.year &&
+                          tx.createdAt.month == m.month) {
+                        txCount++;
+                        if (tx.type == TransactionType.expense) {
+                          spent += CurrencyFormatter.convert(
+                            amount: tx.amount,
+                            fromCurrency: tx.currency,
+                            toCurrency: state.displayCurrency,
+                          );
+                        }
+                      }
+                    }
+                    final spentText = privacyMode
+                        ? PrivacyModeService.maskedAmount(state.displayCurrency)
+                        : CurrencyFormatter.formatInline(
+                            spent,
+                            currency: state.displayCurrency,
+                            languageCode: state.user.languageCode,
+                            compact: true,
+                          );
+
+                    return Material(
+                      color: isSelected
+                          ? sp.pillActiveBg.withOpacity(sp.isDark ? 0.18 : 0.10)
+                          : sp.surfaceElevated,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          AstralithHaptics.light();
+                          setState(() => _selectedMonth = m);
+                          Navigator.of(sheetCtx).pop();
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: isSelected
+                                  ? sp.ink.withOpacity(0.35)
+                                  : Colors.transparent,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Text(
+                                          DateFormat('MMMM yyyy').format(m),
+                                          style: TextStyle(
+                                            color: sp.ink,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        if (isNowMonth) ...[
+                                          const SizedBox(width: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: sp.positiveGreen
+                                                  .withOpacity(0.16),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              isId ? 'Sekarang' : 'Current',
+                                              style: TextStyle(
+                                                color: sp.positiveGreen,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      isId
+                                          ? '$txCount transaksi'
+                                          : '$txCount transactions',
+                                      style: TextStyle(
+                                        color: sp.inkSecondary,
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                spent > 0 ? '-$spentText' : spentText,
+                                style: AstralithTheme.numericStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: spent > 0
+                                      ? AstralithColors.novaCoral
+                                      : sp.inkSecondary,
+                                ),
+                              ),
+                              if (isSelected) ...[
+                                const SizedBox(width: 8),
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 18,
+                                  color: sp.positiveGreen,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +331,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final p = AstralithPalette.of(context);
     final s = state.strings;
     final isId = state.user.languageCode == 'id';
-    final cosmicRank = CosmicRankService.evaluate(state.transactions);
     final privacyMode = ref.watch(privacyModeProvider);
     final dailyLimitCfg = ref.watch(dailyLimitProvider);
     final dailyLimitStatus = DailyLimitStatus(
@@ -238,7 +491,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _ => allOverviewTiles,
     };
 
-    final recentTxs = state.transactions.take(5).toList();
+    final isCurrentMonth =
+        _selectedMonth.year == now.year && _selectedMonth.month == now.month;
+    final selectedMonthTxs = state.transactions
+        .where(
+          (tx) =>
+              tx.createdAt.year == _selectedMonth.year &&
+              tx.createdAt.month == _selectedMonth.month,
+        )
+        .toList();
+    double selectedMonthSpending = 0;
+    for (final tx in selectedMonthTxs) {
+      if (tx.type == TransactionType.expense) {
+        selectedMonthSpending += CurrencyFormatter.convert(
+          amount: tx.amount,
+          fromCurrency: tx.currency,
+          toCurrency: state.displayCurrency,
+        );
+      }
+    }
+    final recentTxs = selectedMonthTxs.take(5).toList();
 
     return Stack(
       children: [
@@ -262,7 +534,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 1. Minimal Top Bar: Profile + Cosmic Rank (left) | Astra AI + Notifications (right)
+                    // 1. Minimal Top Bar: Profile + Time-of-Day Greeting (left) | Astra AI + Notifications (right)
                     Row(
                       children: [
                         Expanded(
@@ -286,6 +558,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
+                                      Text(
+                                        _timeOfDayGreeting(now, isId),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: p.inkSecondary,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 1),
                                       Row(
                                         children: [
                                           Flexible(
@@ -295,8 +578,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
                                                 color: p.ink,
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w700,
+                                                fontSize: 15.5,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: -0.2,
                                               ),
                                             ),
                                           ),
@@ -305,29 +589,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                             const AstralithIcon(
                                               AwesomeIcon.verify,
                                               color: AstralithColors.skyCyan,
-                                              size: 13.5,
+                                              size: 14,
                                             ),
                                           ],
                                         ],
-                                      ),
-                                      CosmicRankMiniPill(
-                                        progress: cosmicRank,
-                                        languageCode: state.user.languageCode,
-                                        onTap: () {
-                                          AstralithHaptics.light();
-                                          showModalBottomSheet<void>(
-                                            context: context,
-                                            isScrollControlled: true,
-                                            useSafeArea: true,
-                                            backgroundColor: Colors.transparent,
-                                            builder: (_) => CosmicRankSheet(
-                                              progress: cosmicRank,
-                                              languageCode:
-                                                  state.user.languageCode,
-                                              userName: state.user.name,
-                                            ),
-                                          );
-                                        },
                                       ),
                                     ],
                                   ),
@@ -526,7 +791,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
 
-                    // 2. Editorial Header Row ("Overview" + current month chip)
+                    // 2. Editorial Header Row ("Overview" + in-place Month Filter Picker)
                     Row(
                       children: [
                         Expanded(
@@ -543,33 +808,47 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         GestureDetector(
                           onTap: () {
                             AstralithHaptics.light();
-                            widget.onNavigateToInsights();
+                            _showMonthPickerSheet(
+                              context,
+                              state,
+                              isId,
+                              privacyMode,
+                            );
                           },
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: p.surface,
+                              color: isCurrentMonth
+                                  ? p.surface
+                                  : p.pillActiveBg.withOpacity(
+                                      p.isDark ? 0.16 : 0.10,
+                                    ),
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: p.border),
+                              border: Border.all(
+                                color: isCurrentMonth
+                                    ? p.border
+                                    : p.ink.withOpacity(0.35),
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  DateFormat('MMM yyyy').format(now),
+                                  DateFormat('MMM yyyy').format(_selectedMonth),
                                   style: TextStyle(
                                     color: p.ink,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                const SizedBox(width: 4),
-                                AstralithIcon(
-                                  AwesomeIcon.arrowRight,
-                                  size: 12,
+                                const SizedBox(width: 3),
+                                Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 16,
                                   color: p.inkSecondary,
                                 ),
                               ],
@@ -736,9 +1015,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                           const SizedBox(height: 7),
                           _HeroSummaryLine(
-                            label: isId ? 'Pengeluaran Bulan Ini' : 'Spent This Month',
-                            value: fmt(state.currentMonthSpending),
-                            valueColor: state.currentMonthSpending > 0
+                            label: isCurrentMonth
+                                ? (isId
+                                    ? 'Pengeluaran Bulan Ini'
+                                    : 'Spent This Month')
+                                : (isId
+                                    ? 'Pengeluaran ${DateFormat('MMM yyyy').format(_selectedMonth)}'
+                                    : 'Spent ${DateFormat('MMM yyyy').format(_selectedMonth)}'),
+                            value: fmt(selectedMonthSpending),
+                            valueColor: selectedMonthSpending > 0
                                 ? AstralithColors.novaCoral
                                 : p.ink,
                             palette: p,
@@ -770,14 +1055,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             },
                           ),
                           const SizedBox(height: 14),
-                          // Quick Action Pill Bar (Catat + Transfer)
+                          // 3-Pill Quick Action Bar (Keluar · Masuk · Pindah)
                           Row(
                             key: widget.quickActionsKey,
                             children: [
                               Expanded(
                                 child: _QuickActionPill(
-                                  label: s.recordAction,
-                                  icon: AwesomeIcon.edit,
+                                  label: isId ? 'Keluar' : 'Expense',
+                                  icon: AwesomeIcon.minusCircle,
                                   isPrimary: true,
                                   onTap: () {
                                     AstralithHaptics.light();
@@ -802,7 +1087,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: _QuickActionPill(
-                                  label: s.transferAction,
+                                  label: isId ? 'Masuk' : 'Income',
+                                  icon: AwesomeIcon.addCircle,
+                                  isPrimary: false,
+                                  accentColor: p.positiveGreen,
+                                  onTap: () {
+                                    AstralithHaptics.light();
+                                    if (state.cards.isEmpty) {
+                                      widget.onNavigateToCards();
+                                      return;
+                                    }
+                                    showModalBottomSheet(
+                                      context: context,
+                                      isScrollControlled: true,
+                                      useSafeArea: true,
+                                      backgroundColor: Colors.transparent,
+                                      barrierColor:
+                                          Colors.black.withOpacity(0.55),
+                                      builder: (_) => const SendRequestSheet(
+                                        initialMode: TransferMode.cashIncome,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _QuickActionPill(
+                                  label: isId ? 'Pindah' : 'Transfer',
                                   icon: AwesomeIcon.swap,
                                   isPrimary: false,
                                   onTap: () {
@@ -890,16 +1202,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               padding: const EdgeInsets.fromLTRB(16, 15, 14, 12),
                               child: Row(
                                 children: [
-                                  Text(
-                                    s.transactions,
-                                    style: TextStyle(
-                                      color: p.ink,
-                                      fontSize: 15.5,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -0.2,
+                                  Expanded(
+                                    child: Text(
+                                      isCurrentMonth
+                                          ? s.transactions
+                                          : '${s.transactions} · ${DateFormat('MMM yyyy').format(_selectedMonth)}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: p.ink,
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.2,
+                                      ),
                                     ),
                                   ),
-                                  const Spacer(),
+                                  const SizedBox(width: 8),
                                   Text(
                                     isId ? 'Lihat semua' : 'See all',
                                     style: TextStyle(
@@ -1465,27 +1783,40 @@ class _QuickActionPill extends StatelessWidget {
     required this.icon,
     required this.isPrimary,
     required this.onTap,
+    this.accentColor,
   });
 
   final String label;
   final AwesomeIcon icon;
   final bool isPrimary;
   final VoidCallback onTap;
+  final Color? accentColor;
 
   @override
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
+    final bgColor = isPrimary
+        ? p.pillActiveBg
+        : (accentColor != null
+            ? accentColor!.withOpacity(p.isDark ? 0.16 : 0.12)
+            : p.surfaceElevated);
+    final fgColor = isPrimary ? p.pillActiveInk : (accentColor ?? p.ink);
+    final borderColor = isPrimary
+        ? null
+        : (accentColor != null ? accentColor!.withOpacity(0.32) : p.border);
     return Material(
-      color: isPrimary ? p.pillActiveBg : p.surfaceElevated,
-      borderRadius: BorderRadius.circular(24),
+      color: bgColor,
+      borderRadius: BorderRadius.circular(22),
       child: InkWell(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            border: isPrimary ? null : Border.all(color: p.border, width: 1),
+            borderRadius: BorderRadius.circular(22),
+            border: borderColor != null
+                ? Border.all(color: borderColor, width: 1)
+                : null,
           ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
@@ -1495,15 +1826,15 @@ class _QuickActionPill extends StatelessWidget {
                 AstralithIcon(
                   icon,
                   size: 15,
-                  color: isPrimary ? p.pillActiveInk : p.ink,
+                  color: fgColor,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 5),
                 Text(
                   label,
                   maxLines: 1,
                   style: TextStyle(
-                    color: isPrimary ? p.pillActiveInk : p.ink,
-                    fontSize: 13.5,
+                    color: fgColor,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

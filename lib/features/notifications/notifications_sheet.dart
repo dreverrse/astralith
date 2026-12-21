@@ -9,7 +9,6 @@ import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_page_route.dart';
 import '../../data/models/debt_record.dart';
 import '../../data/models/transaction_record.dart';
-import '../../services/cosmic_rank_service.dart';
 import '../../services/daily_limit_service.dart';
 import '../../state/astralith_providers.dart';
 import '../debts/debts_screen.dart';
@@ -94,18 +93,6 @@ class NotificationsSheet extends ConsumerWidget {
         )
         .toList();
 
-    final hasLoggedToday = state.transactions.any(
-      (tx) =>
-          tx.createdAt.year == now.year &&
-          tx.createdAt.month == now.month &&
-          tx.createdAt.day == now.day,
-    );
-    final rankProgress = CosmicRankService.evaluate(state.transactions);
-    final showStreakNudge = !hasLoggedToday &&
-        !state.dismissedNotificationIds.contains(
-          'streak_${now.year}_${now.month}_${now.day}',
-        );
-
     final dailyCfg = ref.watch(dailyLimitProvider);
     final dailyStatus = DailyLimitStatus(
       isActive: dailyCfg.isActive,
@@ -124,7 +111,6 @@ class NotificationsSheet extends ConsumerWidget {
         visibleBills.isNotEmpty ||
         dueDebts.isNotEmpty ||
         nearGoals.isNotEmpty ||
-        showStreakNudge ||
         visibleTxs.isNotEmpty;
 
     final p = AstralithPalette.of(context);
@@ -533,45 +519,11 @@ class NotificationsSheet extends ConsumerWidget {
                       const SizedBox(height: 12),
                     ],
 
-                    // 1.5 Smart Personal Alerts (Cosmic Streak, Due Debts, Savings Milestones)
-                    if (showStreakNudge ||
-                        dueDebts.isNotEmpty ||
-                        nearGoals.isNotEmpty) ...[
+                    // 1.5 Smart Personal Alerts (Due Debts, Savings Milestones)
+                    if (dueDebts.isNotEmpty || nearGoals.isNotEmpty) ...[
                       _SectionLabel(
                         title: isId ? 'PENGINGAT CERDAS' : 'SMART ALERTS',
                       ),
-                      if (showStreakNudge) ...[
-                        Dismissible(
-                          key: ValueKey(
-                            'streak_${now.year}_${now.month}_${now.day}',
-                          ),
-                          direction: DismissDirection.endToStart,
-                          onDismissed: (_) => notifier.dismissNotification(
-                            'streak_${now.year}_${now.month}_${now.day}',
-                          ),
-                          background: _dismissBg(),
-                          child: _NotificationTile(
-                            isUnread: !state.readNotificationIds.contains(
-                              'streak_${now.year}_${now.month}_${now.day}',
-                            ),
-                            icon: AwesomeIcon.sparkle,
-                            iconColor: AstralithColors.solarYellow,
-                            title: isId
-                                ? 'Jaga Streak ${rankProgress.currentStreakDays} Hari (${rankProgress.tier.title})'
-                                : 'Keep Your ${rankProgress.currentStreakDays}-Day Streak (${rankProgress.tier.title})',
-                            subtitle: isId
-                                ? 'Belum ada transaksi hari ini. Catat 1 transaksi atau tanya Astra AI agar streak tetap menyala!'
-                                : 'No transactions logged today yet. Record one now to protect your streak!',
-                            onTap: () {
-                              AstralithHaptics.light();
-                              notifier.markNotificationRead(
-                                'streak_${now.year}_${now.month}_${now.day}',
-                              );
-                              Navigator.of(context).pop();
-                            },
-                          ),
-                        ),
-                      ],
                       ...dueDebts.map((debt) {
                         final id = 'debt_${debt.id}';
                         final isUnread = !state.readNotificationIds.contains(id);
