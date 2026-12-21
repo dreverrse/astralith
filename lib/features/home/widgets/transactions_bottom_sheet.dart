@@ -41,9 +41,9 @@ class TransactionsBottomSheet extends StatefulWidget {
 }
 
 class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
-  static const double _minSize = 0.39;
-  static const double _midSize = 0.43;
-  static const double _maxSize = 0.92;
+  static const double _minSize = 0.45;
+  static const double _midSize = 0.62;
+  static const double _maxSize = 0.94;
 
   final _sheetController = DraggableScrollableController();
   bool _showSearch = false;
@@ -104,10 +104,20 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
   void _toggleSheetSnap() {
     if (!_sheetController.isAttached) return;
     AstralithHaptics.light();
-    final target = _sheetController.size > 0.70 ? _midSize : _maxSize;
+    final target = _sheetController.size > 0.75 ? _midSize : _maxSize;
     _sheetController.animateTo(
       target,
       duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _expandToMax() {
+    if (!_sheetController.isAttached) return;
+    if (_sheetController.size >= _maxSize - 0.02) return;
+    _sheetController.animateTo(
+      _maxSize,
+      duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
     );
   }
@@ -209,6 +219,12 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
     final entries = _buildGroupedEntries(items);
     final isId = widget.languageCode == 'id';
     final p = AstralithPalette.of(context);
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    if (_showSearch && keyboardInset > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _expandToMax();
+      });
+    }
 
     return DraggableScrollableSheet(
       controller: _sheetController,
@@ -291,13 +307,18 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                             active: _showSearch || _searchQuery.isNotEmpty,
                             onTap: () {
                               AstralithHaptics.light();
+                              final opening = !_showSearch;
                               setState(() {
-                                _showSearch = !_showSearch;
-                                if (!_showSearch) {
+                                _showSearch = opening;
+                                if (!opening) {
                                   _searchQuery = '';
                                   _searchController.clear();
+                                  FocusScope.of(context).unfocus();
                                 }
                               });
+                              if (opening) {
+                                _expandToMax();
+                              }
                             },
                           ),
                         ],
@@ -312,9 +333,12 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                   child: TextField(
                     controller: _searchController,
                     autofocus: true,
+                    onTap: _expandToMax,
+                    textInputAction: TextInputAction.search,
                     style: TextStyle(
                       color: p.ink,
                       fontSize: 14,
+                      fontWeight: FontWeight.w500,
                     ),
                     onChanged: (v) => setState(() => _searchQuery = v),
                     decoration: InputDecoration(
@@ -331,12 +355,33 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                           size: 18,
                         ),
                       ),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                              icon: AstralithIcon(
+                                AwesomeIcon.closeCircle,
+                                color: p.inkSecondary,
+                                size: 17,
+                              ),
+                            )
+                          : null,
                       filled: true,
                       fillColor: p.pillBg,
                       contentPadding: const EdgeInsets.symmetric(vertical: 10),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
+                        borderSide: BorderSide(color: p.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: p.border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: p.ink, width: 1.4),
                       ),
                     ),
                   ),
@@ -393,8 +438,15 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                     // can be dragged back down smoothly even when all transactions are deleted!
                     ? ListView(
                         controller: scrollController,
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 48, 20, 120),
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          48,
+                          20,
+                          keyboardInset + 120,
+                        ),
                         children: [
                           Center(
                             child: Column(
@@ -422,8 +474,15 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
                       )
                     : ListView.builder(
                         controller: scrollController,
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 110),
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          4,
+                          20,
+                          keyboardInset + 110,
+                        ),
                         itemCount: entries.length,
                         itemBuilder: (context, index) {
                           final entry = entries[index];
