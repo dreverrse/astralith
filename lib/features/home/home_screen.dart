@@ -18,7 +18,6 @@ import '../../services/cloud_sync_service.dart';
 import '../../services/daily_limit_service.dart';
 import '../../services/privacy_mode_service.dart';
 import '../../state/astralith_providers.dart';
-import '../astra_ai/astra_ai_screen.dart';
 import '../debts/debts_screen.dart';
 import '../goals/savings_goals_screen.dart';
 import '../insights/widgets/daily_limit_sheet.dart';
@@ -598,50 +597,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   ),
                                 ),
                               ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        // Astra AI icon
-                        Tooltip(
-                          message: 'Astra AI',
-                          child: Material(
-                            key: widget.scanKey,
-                            color: Colors.black,
-                            shape: const CircleBorder(),
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () {
-                                AstralithHaptics.light();
-                                Navigator.of(context).push(
-                                  AstralithPageRoute(
-                                    builder: (_) => const AstraAiScreen(),
-                                  ),
-                                );
-                              },
-                              child: Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.black,
-                                  border: Border.all(
-                                    color: p.borderStrong,
-                                    width: 1.1,
-                                  ),
-                                ),
-                                child: ClipOval(
-                                  child: Transform.scale(
-                                    scale: 1.45,
-                                    child: Image.asset(
-                                      'assets/images/astra_ai_icon.jpg',
-                                      fit: BoxFit.cover,
-                                      filterQuality: FilterQuality.high,
-                                    ),
-                                  ),
-                                ),
-                              ),
                             ),
                           ),
                         ),

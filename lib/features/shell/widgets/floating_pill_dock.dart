@@ -6,7 +6,7 @@ import '../../../core/widgets/spring_pressable.dart';
 
 /// Ultra-fast 120 FPS Split Glass Bottom Dock (Opsi A):
 /// - Left: Symmetric 3-tab frosted pill (Insights · Home · Wallet) with continuous sliding pill
-/// - Right: Dedicated circular `+` quick action button in thumb reach (Gen-Z / iOS modern style)
+/// - Right: Dedicated circular Astra AI logo button in thumb reach (tap = Astra AI, long-press = Quick Hub)
 /// Adapts seamlessly to True OLED Dark & crisp Light Mode.
 class FloatingPillDock extends StatelessWidget {
   const FloatingPillDock({
@@ -16,6 +16,7 @@ class FloatingPillDock extends StatelessWidget {
     this.pagePosition,
     this.insightsTabKey,
     this.cardsTabKey,
+    this.quickActionKey,
     this.onQuickAction,
     this.onQuickActionLongPress,
   });
@@ -25,6 +26,7 @@ class FloatingPillDock extends StatelessWidget {
   final double? pagePosition;
   final Key? insightsTabKey;
   final Key? cardsTabKey;
+  final Key? quickActionKey;
   final VoidCallback? onQuickAction;
   final VoidCallback? onQuickActionLongPress;
 
@@ -130,49 +132,54 @@ class FloatingPillDock extends StatelessWidget {
                 ),
               ),
 
-              // 2. Dedicated Split Quick-Add Button (+)
+              // 2. Dedicated Split Astra AI Logo Button (tap = Astra AI, long-press = Quick Actions)
               if (onQuickAction != null) ...[
                 const SizedBox(width: 12),
-                GestureDetector(
-                  onLongPress: onQuickActionLongPress != null
-                      ? () {
-                          AstralithHaptics.medium();
-                          onQuickActionLongPress!();
-                        }
-                      : null,
-                  child: SpringPressable(
-                    pressedScale: 0.90,
-                    onTap: () {
-                      AstralithHaptics.light();
-                      onQuickAction!();
-                    },
-                    child: Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        color: p.pillActiveBg,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: p.isDark
-                              ? Colors.white.withOpacity(0.18)
-                              : Colors.black.withOpacity(0.06),
-                          width: 1,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
+                Tooltip(
+                  message: 'Astra AI',
+                  child: GestureDetector(
+                    onLongPress: onQuickActionLongPress != null
+                        ? () {
+                            AstralithHaptics.medium();
+                            onQuickActionLongPress!();
+                          }
+                        : null,
+                    child: SpringPressable(
+                      pressedScale: 0.90,
+                      onTap: () {
+                        AstralithHaptics.light();
+                        onQuickAction!();
+                      },
+                      child: Container(
+                        key: quickActionKey,
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          color: Colors.black,
+                          shape: BoxShape.circle,
+                          border: Border.all(
                             color: p.isDark
-                                ? const Color(0x88000000)
-                                : const Color(0x22000000),
-                            blurRadius: 20,
-                            offset: const Offset(0, 8),
+                                ? Colors.white.withOpacity(0.24)
+                                : Colors.black.withOpacity(0.16),
+                            width: 1.2,
                           ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.add_rounded,
-                        size: 28,
-                        color: p.pillActiveInk,
+                          boxShadow: [
+                            BoxShadow(
+                              color: p.isDark
+                                  ? const Color(0x99000000)
+                                  : const Color(0x28000000),
+                              blurRadius: 20,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: ClipOval(
+                          child: Image.asset(
+                            'assets/images/astra_ai_icon.jpg',
+                            fit: BoxFit.cover,
+                            filterQuality: FilterQuality.high,
+                          ),
+                        ),
                       ),
                     ),
                   ),

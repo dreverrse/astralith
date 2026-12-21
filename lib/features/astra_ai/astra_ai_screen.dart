@@ -311,13 +311,10 @@ class _AstraLogoMark extends StatelessWidget {
             : null,
       ),
       child: ClipOval(
-        child: Transform.scale(
-          scale: 1.45,
-          child: Image.asset(
-            'assets/images/astra_ai_icon.jpg',
-            fit: BoxFit.cover,
-            filterQuality: FilterQuality.high,
-          ),
+        child: Image.asset(
+          'assets/images/astra_ai_icon.jpg',
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.high,
         ),
       ),
     );

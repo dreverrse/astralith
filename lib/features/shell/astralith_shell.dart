@@ -376,7 +376,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                   subtitle: isId
                       ? 'Bagi tagihan bareng teman & share WA'
                       : 'Split expenses & share summary',
-                  icon: AwesomeIcon.people,
+                  icon: AwesomeIcon.splitBill,
                   color: const Color(0xFFEC4899),
                   palette: p,
                   onTap: () {
@@ -498,7 +498,6 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                           onNavigateToInsights: () => _animateToPage(0),
                           onReplayTutorial: _replayTutorial,
                           profileKey: _tutorialTargets.homeProfileKey,
-                          scanKey: _tutorialTargets.homeScanKey,
                           quickActionsKey:
                               _tutorialTargets.homeQuickActionsKey,
                           transactionsHeaderKey:
@@ -526,9 +525,16 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                         onSelect: _animateToPage,
                         insightsTabKey: _tutorialTargets.dockInsightsKey,
                         cardsTabKey: _tutorialTargets.dockCardsKey,
-                        onQuickAction: () => _showQuickActionHub(state),
+                        quickActionKey: _tutorialTargets.homeScanKey,
+                        onQuickAction: () {
+                          Navigator.of(context).push(
+                            AstralithPageRoute(
+                              builder: (_) => const AstraAiScreen(),
+                            ),
+                          );
+                        },
                         onQuickActionLongPress: () =>
-                            _openQuickRecordDirectly(state),
+                            _showQuickActionHub(state),
                       ),
                     ),
                   ),
