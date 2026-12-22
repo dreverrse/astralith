@@ -189,7 +189,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       if (tx.createdAt.year == m.year &&
                           tx.createdAt.month == m.month) {
                         txCount++;
-                        if (tx.type == TransactionType.expense) {
+                        if (tx.isConsumptionExpense) {
                           spent += CurrencyFormatter.convert(
                             amount: tx.amount,
                             fromCurrency: tx.currency,
@@ -371,8 +371,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
 
     final emergencyCfg = ref.watch(emergencyFundProvider);
-    final standaloneEmergencyDisplay =
-        emergencyCfg.standaloneBalanceInCurrency(state.displayCurrency);
+    final hasActiveLinkedEmergencyCard = emergencyCfg.isLinkedToWallet &&
+        state.cardsById.containsKey(emergencyCfg.linkedCardId);
+    final standaloneEmergencyDisplay = emergencyCfg.standaloneBalanceInCurrency(
+      state.displayCurrency,
+      hasActiveLinkedCard: hasActiveLinkedEmergencyCard,
+    );
     final totalSavingsWithEmergency =
         state.totalSavingsSavedDisplay + standaloneEmergencyDisplay;
 
@@ -512,7 +516,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .toList();
     double selectedMonthSpending = 0;
     for (final tx in selectedMonthTxs) {
-      if (tx.type == TransactionType.expense) {
+      if (tx.isConsumptionExpense) {
         selectedMonthSpending += CurrencyFormatter.convert(
           amount: tx.amount,
           fromCurrency: tx.currency,

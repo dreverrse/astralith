@@ -101,8 +101,8 @@ class ExportService {
         fromCurrency: tx.currency,
         toCurrency: displayCurrency,
       );
-      if (tx.type == TransactionType.expense) totalExpense += converted;
-      if (tx.type == TransactionType.income) totalIncome += converted;
+      if (tx.isConsumptionExpense) totalExpense += converted;
+      if (tx.isRealIncome) totalIncome += converted;
     }
 
     pdf.addPage(

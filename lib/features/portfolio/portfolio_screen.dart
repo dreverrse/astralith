@@ -62,9 +62,17 @@ class PortfolioScreen extends ConsumerWidget {
       toCurrency: displayCurrency,
     );
 
-    // 2. Net Worth = Wallets + Savings + Investments - Unpaid Payables
+    // 2. Net Worth = Wallets + Savings (+ standalone Emergency Fund) + Investments - Unpaid Payables
+    final emergencyCfg = ref.watch(emergencyFundProvider);
+    final hasActiveLinkedEmergencyCard = emergencyCfg.isLinkedToWallet &&
+        state.cardsById.containsKey(emergencyCfg.linkedCardId);
+    final standaloneEmergencyDisplay = emergencyCfg.standaloneBalanceInCurrency(
+      displayCurrency,
+      hasActiveLinkedCard: hasActiveLinkedEmergencyCard,
+    );
     final walletTotal = state.totalActiveBalance;
-    final savingsTotal = state.totalSavingsSavedDisplay;
+    final savingsTotal =
+        state.totalSavingsSavedDisplay + standaloneEmergencyDisplay;
     double payableTotal = 0;
     for (final d in state.debtRecords) {
       if (!d.isSettled && d.type == DebtType.payable) {

@@ -40,8 +40,8 @@ class EmergencyFundPinnedCard extends ConsumerWidget {
         cfg.isLinkedToWallet ? appState.cardsById[cfg.linkedCardId!] : null;
 
     final observedMonthly =
-        appState.currentMonthSpending >= appState.monthlyRecurringCommitment
-            ? appState.currentMonthSpending
+        appState.currentMonthLivingSpending >= appState.monthlyRecurringCommitment
+            ? appState.currentMonthLivingSpending
             : appState.monthlyRecurringCommitment;
     final snap = EmergencyFundSnapshot.compute(
       config: cfg,

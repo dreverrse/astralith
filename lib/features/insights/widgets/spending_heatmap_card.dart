@@ -82,7 +82,7 @@ class _SpendingHeatmapCardState extends State<SpendingHeatmapCard> {
     double maxDaySpend = 0;
 
     for (final tx in widget.transactions) {
-      if (tx.type != TransactionType.expense) continue;
+      if (!tx.isConsumptionExpense) continue;
       final d = _dayKey(tx.createdAt);
       if (d.isBefore(startMonday) || d.isAfter(today)) continue;
       final amt = CurrencyFormatter.convert(

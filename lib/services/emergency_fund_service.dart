@@ -99,8 +99,12 @@ class EmergencyFundConfig {
   bool get isLinkedToWallet =>
       linkedCardId != null && linkedCardId!.trim().isNotEmpty;
 
-  double standaloneBalanceInCurrency(String targetCurrency) {
-    if (isLinkedToWallet || balance <= 0) return 0.0;
+  double standaloneBalanceInCurrency(
+    String targetCurrency, {
+    bool? hasActiveLinkedCard,
+  }) {
+    final linked = hasActiveLinkedCard ?? isLinkedToWallet;
+    if (linked || balance <= 0) return 0.0;
     return CurrencyFormatter.convert(
       amount: balance,
       fromCurrency: currency,
@@ -234,11 +238,11 @@ class EmergencyFundSnapshot {
         : 0.0;
 
     final EmergencyFundTier tier;
-    if (monthsCovered >= safeMonths) {
+    if (progress >= 1.0) {
       tier = EmergencyFundTier.safe;
-    } else if (monthsCovered >= 3.0) {
+    } else if (progress >= 0.55) {
       tier = EmergencyFundTier.almostSafe;
-    } else if (monthsCovered >= 1.0) {
+    } else if (progress >= 0.20) {
       tier = EmergencyFundTier.building;
     } else {
       tier = EmergencyFundTier.critical;

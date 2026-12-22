@@ -177,24 +177,24 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                             compact: compact,
                           ),
 
-                          const SizedBox(height: 14),
-
-                          // Regular Savings Goals Summary Dashboard
-                          _SavingsHeroCard(
-                            isId: isId,
-                            compact: compact,
-                            savedDisplay: state.totalSavingsSavedDisplay,
-                            targetDisplay: totalTargetDisplay,
-                            currency: state.displayCurrency,
-                            languageCode: state.user.languageCode,
-                            overallProgress: overallProgress,
-                            activeCount: activeCount,
-                            completedCount: completedCount,
-                          ),
-
                           const SizedBox(height: 16),
 
                           if (goals.isNotEmpty) ...[
+                            // Regular Savings Goals Summary Dashboard
+                            _SavingsHeroCard(
+                              isId: isId,
+                              compact: compact,
+                              savedDisplay: state.totalSavingsSavedDisplay,
+                              targetDisplay: totalTargetDisplay,
+                              currency: state.displayCurrency,
+                              languageCode: state.user.languageCode,
+                              overallProgress: overallProgress,
+                              activeCount: activeCount,
+                              completedCount: completedCount,
+                            ),
+
+                            const SizedBox(height: 14),
+
                             // Responsive Filter Pills
                             SingleChildScrollView(
                               scrollDirection: Axis.horizontal,

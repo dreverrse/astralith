@@ -59,6 +59,19 @@ class TransactionRecord {
   final TransactionStatus status;
   final DateTime createdAt;
 
+  /// True for real spending (excludes internal savings/emergency allocations).
+  bool get isConsumptionExpense =>
+      type == TransactionType.expense && category.toLowerCase() != 'savings';
+
+  /// True for recurring everyday spending (excludes one-off emergency crisis payouts
+  /// so Emergency Fund's auto 3x/6x/12x target doesn't spike when the fund is used).
+  bool get isRecurringLivingExpense =>
+      isConsumptionExpense && category.toLowerCase() != 'emergency';
+
+  /// True for real earned income (excludes internal vault-to-wallet returns).
+  bool get isRealIncome =>
+      type == TransactionType.income && category.toLowerCase() != 'transfer';
+
   TransactionRecord copyWith({
     String? cardId,
     String? recipientId,

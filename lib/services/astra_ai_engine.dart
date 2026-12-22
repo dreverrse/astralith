@@ -112,6 +112,8 @@ abstract final class AstraAiEngine {
     required AstralithState state,
     required List<InvestmentHolding> holdings,
     required MarketSnapshot? marketSnapshot,
+    double standaloneEmergencyDisplay = 0.0,
+    double totalEmergencyDisplay = 0.0,
     bool privacyMode = false,
     DateTime? now,
   }) async {
@@ -157,6 +159,8 @@ abstract final class AstraAiEngine {
         state: state,
         holdings: holdings,
         marketSnapshot: marketSnapshot,
+        standaloneEmergencyDisplay: standaloneEmergencyDisplay,
+        totalEmergencyDisplay: totalEmergencyDisplay,
         privacyMode: privacyMode,
         now: refNow,
       );
@@ -166,6 +170,8 @@ abstract final class AstraAiEngine {
       state: state,
       holdings: holdings,
       marketSnapshot: marketSnapshot,
+      standaloneEmergencyDisplay: standaloneEmergencyDisplay,
+      totalEmergencyDisplay: totalEmergencyDisplay,
       privacyMode: privacyMode,
       pendingLog: pendingLog,
       now: refNow,
@@ -220,6 +226,8 @@ abstract final class AstraAiEngine {
       state: state,
       holdings: holdings,
       marketSnapshot: marketSnapshot,
+      standaloneEmergencyDisplay: standaloneEmergencyDisplay,
+      totalEmergencyDisplay: totalEmergencyDisplay,
       privacyMode: privacyMode,
       now: refNow,
     );
@@ -273,6 +281,8 @@ abstract final class AstraAiEngine {
     required AstralithState state,
     required List<InvestmentHolding> holdings,
     required MarketSnapshot? marketSnapshot,
+    double standaloneEmergencyDisplay = 0.0,
+    double totalEmergencyDisplay = 0.0,
     required bool privacyMode,
     required ParsedQuickLog? pendingLog,
     required DateTime now,
@@ -300,9 +310,9 @@ abstract final class AstraAiEngine {
         fromCurrency: tx.currency,
         toCurrency: displayCurrency,
       );
-      if (tx.type == TransactionType.income) {
+      if (tx.isRealIncome) {
         monthIncome += amt;
-      } else if (tx.type == TransactionType.expense) {
+      } else if (tx.isConsumptionExpense) {
         monthSpend += amt;
         spendByCat[tx.category] = (spendByCat[tx.category] ?? 0) + amt;
       }
@@ -349,13 +359,15 @@ abstract final class AstraAiEngine {
       }
     }
 
+    final totalSavingsWithEmergency =
+        state.totalSavingsSavedDisplay + standaloneEmergencyDisplay;
     final health = FinancialHealthCalculator.compute(
       monthlyIncome: monthIncome,
       monthlySpending: monthSpend,
       totalActiveBalance: state.totalActiveBalance,
       totalMonthlyBudget: totalBudget,
       totalPayableRemaining: openPayables,
-      totalSavingsSaved: state.totalSavingsSavedDisplay,
+      totalSavingsSaved: totalSavingsWithEmergency,
       unpaidBillsThisMonth: unpaidBills,
       now: now,
     );
@@ -370,7 +382,7 @@ abstract final class AstraAiEngine {
       toCurrency: displayCurrency,
     );
     final netWorth = state.totalActiveBalance +
-        state.totalSavingsSavedDisplay +
+        totalSavingsWithEmergency +
         portfolioDisp -
         openPayables;
     final rank = CosmicRankService.evaluate(state.transactions, now: now);
@@ -420,7 +432,7 @@ ${privacyMode ? '- Mode Privasi AKTIF: semua angka sudah disamarkan; hormati pri
 DATA KEUANGAN NYATA PENGGUNA (${DateFormat('dd MMM yyyy, HH:mm').format(now)}):
 - Nama: ${state.user.name} | Mata Uang: $displayCurrency
 - Dompet: ${walletsSummary.isEmpty ? 'Belum ada dompet' : walletsSummary}
-- Total Saldo Aktif: ${fmt(state.totalActiveBalance)} | Tabungan: ${fmt(state.totalSavingsSavedDisplay)} | Portofolio Investasi (${holdings.length} aset): ${fmt(portfolioDisp)} | Total Kekayaan Bersih (Net Worth): ${fmt(netWorth)}
+- Total Saldo Aktif: ${fmt(state.totalActiveBalance)} | Target Tabungan: ${fmt(state.totalSavingsSavedDisplay)} | Dana Darurat: ${fmt(totalEmergencyDisplay)} | Portofolio Investasi (${holdings.length} aset): ${fmt(portfolioDisp)} | Total Kekayaan Bersih (Net Worth): ${fmt(netWorth)}
 - Bulan Ini -> Pemasukan: ${fmt(monthIncome)}, Pengeluaran: ${fmt(monthSpend)}, Kategori Terbesar: ${catsSummary.isEmpty ? 'Belum ada' : catsSummary}
 - Skor Kesehatan Keuangan: ${health.score}/100 (${health.gradeLabel(isId: isId)}), Batas Aman Harian: ${fmt(health.safeToSpendPerDay)}/hari (${health.daysRemaining} hari tersisa)
 - Tagihan Rutin Belum Dibayar (${unpaidList.length}): ${fmt(unpaidBills)} | Hutang: ${fmt(openPayables)} | Piutang: ${fmt(openReceivables)}
@@ -472,6 +484,8 @@ DATA KEUANGAN NYATA PENGGUNA (${DateFormat('dd MMM yyyy, HH:mm').format(now)}):
     required AstralithState state,
     required List<InvestmentHolding> holdings,
     required MarketSnapshot? marketSnapshot,
+    double standaloneEmergencyDisplay = 0.0,
+    double totalEmergencyDisplay = 0.0,
     bool privacyMode = false,
     DateTime? now,
   }) {
@@ -509,9 +523,9 @@ DATA KEUANGAN NYATA PENGGUNA (${DateFormat('dd MMM yyyy, HH:mm').format(now)}):
         fromCurrency: tx.currency,
         toCurrency: displayCurrency,
       );
-      if (tx.type == TransactionType.income) {
+      if (tx.isRealIncome) {
         monthIncome += amt;
-      } else if (tx.type == TransactionType.expense) {
+      } else if (tx.isConsumptionExpense) {
         monthSpend += amt;
         spendByCategory[tx.category] =
             (spendByCategory[tx.category] ?? 0) + amt;
@@ -561,13 +575,15 @@ DATA KEUANGAN NYATA PENGGUNA (${DateFormat('dd MMM yyyy, HH:mm').format(now)}):
       }
     }
 
+    final totalSavingsWithEmergency =
+        state.totalSavingsSavedDisplay + standaloneEmergencyDisplay;
     final health = FinancialHealthCalculator.compute(
       monthlyIncome: monthIncome,
       monthlySpending: monthSpend,
       totalActiveBalance: state.totalActiveBalance,
       totalMonthlyBudget: totalBudget,
       totalPayableRemaining: openPayables,
-      totalSavingsSaved: state.totalSavingsSavedDisplay,
+      totalSavingsSaved: totalSavingsWithEmergency,
       unpaidBillsThisMonth: unpaidBills,
       now: refNow,
     );
@@ -584,7 +600,7 @@ DATA KEUANGAN NYATA PENGGUNA (${DateFormat('dd MMM yyyy, HH:mm').format(now)}):
       toCurrency: displayCurrency,
     );
     final netWorth = state.totalActiveBalance +
-        state.totalSavingsSavedDisplay +
+        totalSavingsWithEmergency +
         portfolioDisplay -
         openPayables;
 
@@ -904,10 +920,12 @@ DATA KEUANGAN NYATA PENGGUNA (${DateFormat('dd MMM yyyy, HH:mm').format(now)}):
       buf.writeln(
         isId
             ? '💰 Total Saldo Aktif: **${fmt(state.totalActiveBalance)}**\n'
+                '🛡️ Dana Darurat: **${fmt(totalEmergencyDisplay)}**\n'
                 '🏦 Target Tabungan: **${fmt(state.totalSavingsSavedDisplay)}**\n'
                 '📈 Portofolio Investasi: **${fmt(portfolioDisplay)}**\n'
                 '🌟 **Total Kekayaan Bersih: ${fmt(netWorth)}**'
             : '💰 Active Balance: **${fmt(state.totalActiveBalance)}**\n'
+                '🛡️ Emergency Fund: **${fmt(totalEmergencyDisplay)}**\n'
                 '🏦 Savings Goals: **${fmt(state.totalSavingsSavedDisplay)}**\n'
                 '📈 Investments: **${fmt(portfolioDisplay)}**\n'
                 '🌟 **Total Net Worth: ${fmt(netWorth)}**',

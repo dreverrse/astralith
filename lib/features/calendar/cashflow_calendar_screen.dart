@@ -120,11 +120,11 @@ class _CashflowCalendarScreenState
           fromCurrency: tx.currency,
           toCurrency: displayCurrency,
         );
-        if (tx.type == TransactionType.expense) {
+        if (tx.isConsumptionExpense) {
           spendByDay[d] = (spendByDay[d] ?? 0) + amt;
           monthSpend += amt;
           if (spendByDay[d]! > maxDaySpend) maxDaySpend = spendByDay[d]!;
-        } else if (tx.type == TransactionType.income) {
+        } else if (tx.isRealIncome) {
           incomeByDay[d] = (incomeByDay[d] ?? 0) + amt;
           monthIncome += amt;
         }

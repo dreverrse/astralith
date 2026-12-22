@@ -409,6 +409,7 @@ class AppStrings {
       'income' => 'Pemasukan',
       'salary' => 'Gaji',
       'savings' => 'Tabungan',
+      'emergency' => 'Dana Darurat',
       'debt & loan' => 'Utang & Piutang',
       'entertainment' => 'Hiburan',
       'education' => 'Pendidikan',

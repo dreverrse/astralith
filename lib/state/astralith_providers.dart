@@ -134,12 +134,12 @@ class AstralithState {
     return sum;
   }
 
-  /// Current calendar day spending converted to displayCurrency.
+  /// Current calendar day consumption spending converted to displayCurrency.
   double get todaySpending {
     final now = DateTime.now();
     double sum = 0;
     for (final tx in transactions) {
-      if (tx.type != TransactionType.expense) continue;
+      if (!tx.isConsumptionExpense) continue;
       if (tx.createdAt.year == now.year &&
           tx.createdAt.month == now.month &&
           tx.createdAt.day == now.day) {
@@ -153,12 +153,30 @@ class AstralithState {
     return sum;
   }
 
-  /// Current calendar month spending converted to displayCurrency.
+  /// Current calendar month consumption spending converted to displayCurrency.
   double get currentMonthSpending {
     final now = DateTime.now();
     double sum = 0;
     for (final tx in transactions) {
-      if (tx.type != TransactionType.expense) continue;
+      if (!tx.isConsumptionExpense) continue;
+      if (tx.createdAt.year == now.year && tx.createdAt.month == now.month) {
+        sum += CurrencyFormatter.convert(
+          amount: tx.amount,
+          fromCurrency: tx.currency,
+          toCurrency: displayCurrency,
+        );
+      }
+    }
+    return sum;
+  }
+
+  /// Current calendar month recurring living expenses (excludes one-off Emergency payouts)
+  /// used as the auto baseline for Emergency Fund 3x/6x/12x runway targets.
+  double get currentMonthLivingSpending {
+    final now = DateTime.now();
+    double sum = 0;
+    for (final tx in transactions) {
+      if (!tx.isRecurringLivingExpense) continue;
       if (tx.createdAt.year == now.year && tx.createdAt.month == now.month) {
         sum += CurrencyFormatter.convert(
           amount: tx.amount,
@@ -195,12 +213,12 @@ class AstralithState {
     return sum;
   }
 
-  /// Monthly spending per card in card's own currency.
+  /// Monthly consumption spending per card in card's own currency.
   double monthlySpendingForCard(WalletCard card) {
     final now = DateTime.now();
     double sum = 0;
     for (final tx in transactions) {
-      if (tx.cardId != card.id || tx.type != TransactionType.expense) continue;
+      if (tx.cardId != card.id || !tx.isConsumptionExpense) continue;
       if (tx.createdAt.year == now.year && tx.createdAt.month == now.month) {
         sum += CurrencyFormatter.convert(
           amount: tx.amount,
@@ -242,7 +260,7 @@ class AstralithState {
     final expenses = transactions
         .where(
           (tx) =>
-              tx.type == TransactionType.expense &&
+              tx.isConsumptionExpense &&
               tx.createdAt.year == now.year &&
               tx.createdAt.month == now.month,
         )
@@ -737,7 +755,7 @@ class EmergencyFundNotifier extends Notifier<EmergencyFundConfig> {
       await ref.read(astralithProvider.notifier).commitTransaction(
             sourceCardId: src.id,
             amountInDisplayCurrency: amountDisplayCurrency,
-            type: TransactionType.expense,
+            type: TransactionType.transfer,
             merchantName: isId ? 'Setor Dana Darurat' : 'Emergency Fund Deposit',
             category: 'Savings',
             note: cleanReason.isNotEmpty
@@ -868,11 +886,13 @@ class EmergencyFundNotifier extends Notifier<EmergencyFundConfig> {
         walletLabel: dest.label,
         reason: cleanReason,
       );
+      final remBal = (availableDisp - amountDisplayCurrency) < 0.01
+          ? 0.0
+          : (availableDisp - amountDisplayCurrency);
       final next = linkedCard != null
           ? state.copyWith(history: [entry, ...state.history].take(50).toList())
           : state.copyWith(
-              balance: (availableDisp - amountDisplayCurrency)
-                  .clamp(0.0, double.infinity),
+              balance: remBal,
               currency: appState.displayCurrency,
               history: [entry, ...state.history].take(50).toList(),
             );
@@ -895,7 +915,7 @@ class EmergencyFundNotifier extends Notifier<EmergencyFundConfig> {
             merchantName: cleanReason.isNotEmpty
                 ? '${isId ? 'Darurat' : 'Emergency'}: $cleanReason'
                 : (isId ? 'Pengeluaran Darurat' : 'Emergency Expense'),
-            category: 'General',
+            category: 'Emergency',
             note: isId ? 'Pemakaian Dana Darurat' : 'Emergency Fund usage',
           );
     }
@@ -910,17 +930,26 @@ class EmergencyFundNotifier extends Notifier<EmergencyFundConfig> {
       walletLabel: linkedCard?.label,
       reason: cleanReason,
     );
+    final remBal = (availableDisp - amountDisplayCurrency) < 0.01
+        ? 0.0
+        : (availableDisp - amountDisplayCurrency);
     final next = linkedCard != null
         ? state.copyWith(history: [entry, ...state.history].take(50).toList())
         : state.copyWith(
-            balance: (availableDisp - amountDisplayCurrency)
-                .clamp(0.0, double.infinity),
+            balance: remBal,
             currency: appState.displayCurrency,
             history: [entry, ...state.history].take(50).toList(),
           );
     state = next;
     await _service.save(next);
     return null;
+  }
+
+  Future<void> clearLinkedCardIfMatches(String cardId) async {
+    if (state.linkedCardId != cardId) return;
+    final next = state.copyWith(clearLinkedCard: true);
+    state = next;
+    await _service.save(next);
   }
 
   Future<void> clearHistory() async {
@@ -2411,6 +2440,9 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final current = state.valueOrNull;
     if (current == null || current.cards.length <= 1) return;
     await _repo.deleteCard(cardId);
+    await ref
+        .read(emergencyFundProvider.notifier)
+        .clearLinkedCardIfMatches(cardId);
     await _reload();
     _scheduleBackgroundCloudSync();
   }
@@ -2798,7 +2830,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
         id: _uuid.v4(),
         userId: current.user.id,
         cardId: card.id,
-        type: TransactionType.expense,
+        type: TransactionType.transfer,
         amount: cardAmt,
         currency: card.currency,
         merchantName: 'Savings: ${goal.title}',

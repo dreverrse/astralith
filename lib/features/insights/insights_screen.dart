@@ -9,7 +9,6 @@ import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_page_route.dart';
 import '../../core/widgets/merchant_avatar.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
-import '../../data/models/transaction_record.dart';
 import '../../services/daily_limit_service.dart';
 import '../../services/export_service.dart';
 import '../../services/privacy_mode_service.dart';
@@ -127,11 +126,11 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         fromCurrency: tx.currency,
         toCurrency: state.displayCurrency,
       );
-      if (tx.type == TransactionType.expense) {
+      if (tx.isConsumptionExpense) {
         totalPeriodSpend += amt;
         categoryTotals.update(tx.category, (v) => v + amt, ifAbsent: () => amt);
         cardTotals.update(tx.cardId, (v) => v + amt, ifAbsent: () => amt);
-      } else if (tx.type == TransactionType.income) {
+      } else if (tx.isRealIncome) {
         totalPeriodIncome += amt;
       }
     }
@@ -173,9 +172,9 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           fromCurrency: tx.currency,
           toCurrency: state.displayCurrency,
         );
-        if (tx.type == TransactionType.income) {
+        if (tx.isRealIncome) {
           currentMonthIncome += amt;
-        } else if (tx.type == TransactionType.expense) {
+        } else if (tx.isConsumptionExpense) {
           currentMonthSpend += amt;
         }
       }
@@ -200,13 +199,23 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         toCurrency: state.displayCurrency,
       );
     }
+    final emergencyCfg = ref.watch(emergencyFundProvider);
+    final hasActiveLinkedEmergencyCard = emergencyCfg.isLinkedToWallet &&
+        state.cardsById.containsKey(emergencyCfg.linkedCardId);
+    final standaloneEmergencyDisplay = emergencyCfg.standaloneBalanceInCurrency(
+      state.displayCurrency,
+      hasActiveLinkedCard: hasActiveLinkedEmergencyCard,
+    );
+    final totalSavingsWithEmergency =
+        state.totalSavingsSavedDisplay + standaloneEmergencyDisplay;
+
     final healthMetrics = FinancialHealthCalculator.compute(
       monthlyIncome: currentMonthIncome,
       monthlySpending: currentMonthSpend,
       totalActiveBalance: state.totalActiveBalance,
       totalMonthlyBudget: totalMonthlyBudget,
       totalPayableRemaining: state.totalPayableRemainingDisplay,
-      totalSavingsSaved: state.totalSavingsSavedDisplay,
+      totalSavingsSaved: totalSavingsWithEmergency,
       unpaidBillsThisMonth: unpaidBillsThisMonth,
       now: now,
     );
@@ -229,7 +238,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     double todaySpend = 0;
     int todayTxCount = 0;
     for (final tx in state.transactions) {
-      if (tx.type != TransactionType.expense) continue;
+      if (!tx.isConsumptionExpense) continue;
       if (tx.createdAt.year == now.year &&
           tx.createdAt.month == now.month &&
           tx.createdAt.day == now.day) {
@@ -671,7 +680,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                     Expanded(
                       child: _FinancialToolCard(
                         title: s.savingsGoals,
-                        amountText: fmtAmt(state.totalSavingsSavedDisplay),
+                        amountText: fmtAmt(totalSavingsWithEmergency),
                         subtitle: s.activeGoalsCount(state.savingsGoals.length),
                         icon: AwesomeIcon.piggyBank,
                         accentColor: p.positiveGreen,

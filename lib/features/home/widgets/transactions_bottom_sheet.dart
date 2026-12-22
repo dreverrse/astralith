@@ -175,14 +175,13 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
           break;
         }
         final tx = items[j];
-        if (tx.type == TransactionType.income ||
-            tx.type == TransactionType.expense) {
+        if (tx.isRealIncome || tx.isConsumptionExpense) {
           final disp = CurrencyFormatter.convert(
             amount: tx.amount,
             fromCurrency: tx.currency,
             toCurrency: widget.displayCurrency,
           );
-          netDisplay += tx.type == TransactionType.income ? disp : -disp;
+          netDisplay += tx.isRealIncome ? disp : -disp;
           hasFlow = true;
         }
         j++;

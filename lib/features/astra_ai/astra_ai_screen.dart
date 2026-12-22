@@ -554,6 +554,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     final holdings = ref.read(portfolioProvider);
     final marketSnap = ref.read(marketTickerProvider).snapshot;
     final privacy = ref.read(privacyModeProvider);
+    final (standaloneEmergency, totalEmergency) = _emergencyTotals(appState);
 
     final reply = await AstraAiEngine.respondWithOpenRouter(
       userMessage: lastUserText,
@@ -561,6 +562,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
       state: appState,
       holdings: holdings,
       marketSnapshot: marketSnap,
+      standaloneEmergencyDisplay: standaloneEmergency,
+      totalEmergencyDisplay: totalEmergency,
       privacyMode: privacy,
     );
 
@@ -620,6 +623,26 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     }
   }
 
+  (double standaloneDisplay, double totalDisplay) _emergencyTotals(
+    AstralithState appState,
+  ) {
+    final cfg = ref.read(emergencyFundProvider);
+    final linkedCard =
+        cfg.isLinkedToWallet ? appState.cardsById[cfg.linkedCardId!] : null;
+    final standalone = cfg.standaloneBalanceInCurrency(
+      appState.displayCurrency,
+      hasActiveLinkedCard: linkedCard != null,
+    );
+    final total = linkedCard != null
+        ? CurrencyFormatter.convert(
+            amount: linkedCard.balance,
+            fromCurrency: linkedCard.currency,
+            toCurrency: appState.displayCurrency,
+          )
+        : standalone;
+    return (standalone, total);
+  }
+
   Future<void> _send([String? preset]) async {
     final text = (preset ?? _inputCtrl.text).trim();
     if (text.isEmpty || _isThinking) return;
@@ -656,6 +679,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     final holdings = ref.read(portfolioProvider);
     final marketSnap = ref.read(marketTickerProvider).snapshot;
     final privacy = ref.read(privacyModeProvider);
+    final (standaloneEmergency, totalEmergency) = _emergencyTotals(appState);
 
     final reply = await AstraAiEngine.respondWithOpenRouter(
       userMessage: text,
@@ -663,6 +687,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
       state: appState,
       holdings: holdings,
       marketSnapshot: marketSnap,
+      standaloneEmergencyDisplay: standaloneEmergency,
+      totalEmergencyDisplay: totalEmergency,
       privacyMode: privacy,
     );
 

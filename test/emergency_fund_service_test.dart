@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:astralith/core/theme/astralith_colors.dart';
+import 'package:astralith/data/models/transaction_record.dart';
 import 'package:astralith/data/models/wallet_card.dart';
 import 'package:astralith/services/emergency_fund_service.dart';
 
@@ -49,14 +50,44 @@ void main() {
       expect(snap.tier, EmergencyFundTier.building);
     });
 
-    test('uses linked wallet balance and excludes standalone double-counting', () {
+    test('scales tiers proportionally across 3x, 6x, and 12x targets', () {
+      const cfg3x = EmergencyFundConfig(
+        balance: 6000000, // 66.7% of 9M -> almostSafe
+        currency: 'IDR',
+        targetMonths: 3,
+        monthlyExpenseOverride: 3000000,
+        monthlyExpenseOverrideCurrency: 'IDR',
+      );
+      final snap3x = EmergencyFundSnapshot.compute(
+        config: cfg3x,
+        displayCurrency: 'IDR',
+        observedMonthlyExpenseDisplay: 3000000,
+      );
+      expect(snap3x.tier, EmergencyFundTier.almostSafe);
+
+      const cfg12xLow = EmergencyFundConfig(
+        balance: 6000000, // 16.7% of 36M -> critical
+        currency: 'IDR',
+        targetMonths: 12,
+        monthlyExpenseOverride: 3000000,
+        monthlyExpenseOverrideCurrency: 'IDR',
+      );
+      final snap12xLow = EmergencyFundSnapshot.compute(
+        config: cfg12xLow,
+        displayCurrency: 'IDR',
+        observedMonthlyExpenseDisplay: 3000000,
+      );
+      expect(snap12xLow.tier, EmergencyFundTier.critical);
+    });
+
+    test('uses linked wallet balance and avoids double-counting, with deleted-card fallback', () {
       final card = WalletCard(
         id: 'card_seabank',
         userId: 'u1',
         label: 'SeaBank Darurat',
         lastFour: '9912',
         colorTheme: CardColorTheme.blue,
-        balance: 9000000,
+        balance: 12000000,
         currency: 'IDR',
         isFrozen: false,
         isActive: true,
@@ -78,10 +109,18 @@ void main() {
         linkedCard: card,
       );
 
-      expect(snap.balanceDisplay, closeTo(9000000, 1));
-      expect(snap.monthsCovered, closeTo(3.0, 0.01));
+      expect(snap.balanceDisplay, closeTo(12000000, 1));
+      expect(snap.monthsCovered, closeTo(4.0, 0.01));
       expect(snap.tier, EmergencyFundTier.almostSafe);
-      expect(cfg.standaloneBalanceInCurrency('IDR'), 0.0);
+      expect(
+        cfg.standaloneBalanceInCurrency('IDR', hasActiveLinkedCard: true),
+        0.0,
+      );
+      // If linked wallet was deleted, standalone balance must NOT silently vanish!
+      expect(
+        cfg.standaloneBalanceInCurrency('IDR', hasActiveLinkedCard: false),
+        closeTo(5000000, 1),
+      );
     });
 
     test('serializes and deserializes config and history entries cleanly', () {
@@ -115,6 +154,52 @@ void main() {
         EmergencyFundActionMode.directEmergencyExpense,
       );
       expect(restored.history.first.reason, 'Servis motor mendadak');
+    });
+  });
+
+  group('TransactionRecord accounting classification', () {
+    TransactionRecord makeTx({
+      required TransactionType type,
+      required String category,
+    }) =>
+        TransactionRecord(
+          id: 'tx_1',
+          userId: 'u1',
+          cardId: 'c1',
+          type: type,
+          amount: 100000,
+          currency: 'IDR',
+          merchantName: 'Test',
+          category: category,
+          status: TransactionStatus.completed,
+          createdAt: DateTime(2026, 12, 22),
+        );
+
+    test('classifies everyday food spending as consumption and living expense', () {
+      final tx = makeTx(type: TransactionType.expense, category: 'Food & Dining');
+      expect(tx.isConsumptionExpense, isTrue);
+      expect(tx.isRecurringLivingExpense, isTrue);
+      expect(tx.isRealIncome, isFalse);
+    });
+
+    test('excludes legacy Savings expense and Savings transfer from consumption', () {
+      final legacySave = makeTx(type: TransactionType.expense, category: 'Savings');
+      final transferSave = makeTx(type: TransactionType.transfer, category: 'Savings');
+      expect(legacySave.isConsumptionExpense, isFalse);
+      expect(transferSave.isConsumptionExpense, isFalse);
+    });
+
+    test('counts Emergency payout as consumption but excludes from recurring living baseline', () {
+      final emergency = makeTx(type: TransactionType.expense, category: 'Emergency');
+      expect(emergency.isConsumptionExpense, isTrue);
+      expect(emergency.isRecurringLivingExpense, isFalse);
+    });
+
+    test('excludes vault-to-wallet Transfer returns from real income', () {
+      final vaultReturn = makeTx(type: TransactionType.income, category: 'Transfer');
+      final salary = makeTx(type: TransactionType.income, category: 'Salary');
+      expect(vaultReturn.isRealIncome, isFalse);
+      expect(salary.isRealIncome, isTrue);
     });
   });
 }
