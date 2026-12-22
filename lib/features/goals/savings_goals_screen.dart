@@ -452,8 +452,8 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                       ctx,
                       titleCtrl,
                       isId
-                          ? 'Nama Target (mis. Dana Darurat, Laptop)'
-                          : 'Goal Name (e.g. Emergency Fund)',
+                          ? 'Nama Target (mis. Self-Reward, Laptop)'
+                          : 'Goal Name (e.g. Self-Reward, Laptop)',
                     ),
                     const SizedBox(height: 10),
                     _darkField(
@@ -1259,10 +1259,12 @@ class _EmptyGoalsStarter extends StatelessWidget {
     final p = AstralithPalette.of(context);
     final templates = [
       (
-        title: isId ? 'Dana Darurat' : 'Emergency Fund',
-        sub: isId ? '6x pengeluaran bulanan' : '6 months runway',
-        iconId: 'shield',
-        icon: AwesomeIcon.shieldTick,
+        title: 'Self-Reward',
+        sub: isId
+            ? 'Konser, hobi, atau wishlist'
+            : 'Concerts, hobbies, wishlist',
+        iconId: 'bag',
+        icon: AwesomeIcon.bag,
         theme: CardColorTheme.green,
       ),
       (
