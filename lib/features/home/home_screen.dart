@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/astralith_colors.dart';
@@ -2340,10 +2341,12 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                   SmoothSegmentedControl(
                                     height: 42,
                                     labels: const ['English', 'Indonesia'],
-                                    awesomeIcons: const [
-                                      AwesomeIcon.global,
-                                      AwesomeIcon.translate,
-                                    ],
+                                    leadingBuilder: (i, selected, _) =>
+                                        _FlagIconBadge(
+                                      assetPath: i == 0
+                                          ? 'assets/awesome_icons/flag_uk.svg'
+                                          : 'assets/awesome_icons/flag_id.svg',
+                                    ),
                                     selectedIndex:
                                         state.user.languageCode == 'id' ? 1 : 0,
                                     onChanged: (i) => notifier
@@ -2412,11 +2415,12 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                   const SizedBox(height: 8),
                                   SmoothSegmentedControl(
                                     height: 42,
-                                    labels: const ['USD (\$)', 'IDR (Rp)'],
-                                    awesomeIcons: const [
-                                      AwesomeIcon.dollar,
-                                      AwesomeIcon.money,
-                                    ],
+                                    labels: const ['USD', 'IDR'],
+                                    leadingBuilder: (i, _, fgColor) =>
+                                        _CurrencySymbolBadge(
+                                      symbol: i == 0 ? '\$' : 'Rp',
+                                      color: fgColor,
+                                    ),
                                     selectedIndex:
                                         state.user.primaryCurrency == 'IDR'
                                             ? 1
@@ -3064,6 +3068,79 @@ class _ProfileSettingsSheet extends ConsumerWidget {
       if (context.mounted) Navigator.of(context).pop();
       await ref.read(astralithProvider.notifier).deleteAccountPermanently();
     }
+  }
+}
+
+class _FlagIconBadge extends StatelessWidget {
+  const _FlagIconBadge({required this.assetPath});
+
+  final String assetPath;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 20,
+      height: 15,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(3.5),
+        border: Border.all(
+          color: Colors.black.withOpacity(0.18),
+          width: 0.6,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.12),
+            blurRadius: 2,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SvgPicture.asset(
+        assetPath,
+        width: 20,
+        height: 15,
+        fit: BoxFit.cover,
+      ),
+    );
+  }
+}
+
+class _CurrencySymbolBadge extends StatelessWidget {
+  const _CurrencySymbolBadge({
+    required this.symbol,
+    required this.color,
+  });
+
+  final String symbol;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 21,
+      height: 21,
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.13),
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: color.withOpacity(0.28),
+          width: 0.9,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        symbol,
+        maxLines: 1,
+        softWrap: false,
+        style: AstralithTheme.numericStyle(
+          fontSize: symbol.length > 1 ? 9.5 : 12,
+          fontWeight: FontWeight.w800,
+          color: color,
+          letterSpacing: -0.3,
+        ),
+      ),
+    );
   }
 }
 

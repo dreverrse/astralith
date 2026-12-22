@@ -14,6 +14,7 @@ class SmoothSegmentedControl extends StatelessWidget {
     required this.onChanged,
     this.icons,
     this.awesomeIcons,
+    this.leadingBuilder,
     this.isLightSurface = false,
     this.height = 44,
     this.padding = 4,
@@ -24,6 +25,8 @@ class SmoothSegmentedControl extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final List<IconData>? icons;
   final List<AwesomeIcon>? awesomeIcons;
+  final Widget Function(int index, bool selected, Color foregroundColor)?
+      leadingBuilder;
   final bool isLightSurface;
   final double height;
   final double padding;
@@ -104,7 +107,16 @@ class SmoothSegmentedControl extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                if (awesomeIcons != null &&
+                                if (leadingBuilder != null) ...[
+                                  leadingBuilder!(
+                                    i,
+                                    selected,
+                                    selected
+                                        ? selectedTextColor
+                                        : unselectedTextColor,
+                                  ),
+                                  const SizedBox(width: 6),
+                                ] else if (awesomeIcons != null &&
                                     i < awesomeIcons!.length) ...[
                                   AstralithIcon(
                                     awesomeIcons![i],
