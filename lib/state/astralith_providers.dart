@@ -23,6 +23,7 @@ import '../services/auto_track_notification_service.dart';
 import '../services/card_design_service.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/daily_limit_service.dart';
+import '../services/emergency_fund_service.dart';
 import '../services/market_ticker_service.dart';
 import '../services/notification_transaction_parser.dart';
 import '../services/portfolio_service.dart';
@@ -586,6 +587,344 @@ class DailyLimitNotifier extends Notifier<DailyLimitConfig> {
 
   Future<void> clear() async {
     const next = DailyLimitConfig();
+    state = next;
+    await _service.save(next);
+  }
+}
+
+final emergencyFundProvider =
+    NotifierProvider<EmergencyFundNotifier, EmergencyFundConfig>(
+  EmergencyFundNotifier.new,
+);
+
+class EmergencyFundNotifier extends Notifier<EmergencyFundConfig> {
+  final _service = EmergencyFundService();
+  final _uuid = const Uuid();
+
+  @override
+  EmergencyFundConfig build() {
+    Future<void>.microtask(_load);
+    return const EmergencyFundConfig();
+  }
+
+  Future<void> _load() async {
+    state = await _service.load();
+  }
+
+  Future<void> updateSettings({
+    int? targetMonths,
+    double? monthlyExpenseOverride,
+    String? monthlyExpenseOverrideCurrency,
+    String? linkedCardId,
+    bool clearLinkedCard = false,
+  }) async {
+    final next = state.copyWith(
+      targetMonths: targetMonths?.clamp(1, 24),
+      monthlyExpenseOverride: monthlyExpenseOverride?.clamp(0.0, 1e12),
+      monthlyExpenseOverrideCurrency: monthlyExpenseOverrideCurrency,
+      linkedCardId: linkedCardId,
+      clearLinkedCard: clearLinkedCard,
+    );
+    state = next;
+    await _service.save(next);
+  }
+
+  /// Deposits into the Emergency Fund. Returns null on success, or localized error text.
+  Future<String?> deposit({
+    required double amountDisplayCurrency,
+    String? sourceCardId,
+    String reason = '',
+  }) async {
+    final appState = ref.read(astralithProvider).valueOrNull;
+    if (appState == null) return 'State unavailable';
+    final isId = appState.user.languageCode == 'id';
+    if (amountDisplayCurrency <= 0) {
+      return isId ? 'Nominal harus lebih dari 0.' : 'Amount must be greater than 0.';
+    }
+
+    final linkedCard = state.isLinkedToWallet
+        ? appState.cardsById[state.linkedCardId!]
+        : null;
+    final cleanReason = reason.trim();
+
+    if (linkedCard != null) {
+      if (linkedCard.isFrozen) {
+        return isId
+            ? 'Dompet dana darurat sedang dibekukan.'
+            : 'Linked emergency wallet is frozen.';
+      }
+      if (sourceCardId != null && sourceCardId != linkedCard.id) {
+        final src = appState.cardsById[sourceCardId];
+        if (src == null || src.isFrozen) {
+          return isId
+              ? 'Dompet sumber tidak tersedia atau dibekukan.'
+              : 'Source wallet is unavailable or frozen.';
+        }
+        final srcBalDisp = CurrencyFormatter.convert(
+          amount: src.balance,
+          fromCurrency: src.currency,
+          toCurrency: appState.displayCurrency,
+        );
+        if (srcBalDisp + 0.01 < amountDisplayCurrency) {
+          return isId
+              ? 'Saldo ${src.label} tidak mencukupi.'
+              : 'Insufficient balance in ${src.label}.';
+        }
+        await ref.read(astralithProvider.notifier).commitTransaction(
+              sourceCardId: src.id,
+              destinationCardId: linkedCard.id,
+              amountInDisplayCurrency: amountDisplayCurrency,
+              type: TransactionType.transfer,
+              merchantName: isId ? 'Setor Dana Darurat' : 'Emergency Fund Top-Up',
+              category: 'Savings',
+              note: cleanReason.isNotEmpty
+                  ? cleanReason
+                  : (isId ? 'Transfer ke Dana Darurat' : 'Transfer to Emergency Fund'),
+            );
+      } else {
+        await ref.read(astralithProvider.notifier).commitTransaction(
+              sourceCardId: linkedCard.id,
+              amountInDisplayCurrency: amountDisplayCurrency,
+              type: TransactionType.income,
+              merchantName: isId ? 'Setor Dana Darurat' : 'Emergency Fund Top-Up',
+              category: 'Savings',
+              note: cleanReason.isNotEmpty
+                  ? cleanReason
+                  : (isId ? 'Top-up Dana Darurat' : 'Emergency Fund deposit'),
+            );
+      }
+
+      final entry = EmergencyFundEntry(
+        id: _uuid.v4(),
+        amount: amountDisplayCurrency,
+        currency: appState.displayCurrency,
+        isDeposit: true,
+        mode: EmergencyFundActionMode.linkedWalletDeposit,
+        createdAt: DateTime.now(),
+        walletLabel: sourceCardId != null
+            ? appState.cardsById[sourceCardId]?.label
+            : linkedCard.label,
+        reason: cleanReason,
+      );
+      final next = state.copyWith(
+        history: [entry, ...state.history].take(50).toList(),
+      );
+      state = next;
+      await _service.save(next);
+      return null;
+    }
+
+    // Standalone Emergency Vault mode
+    String? sourceLabel;
+    if (sourceCardId != null) {
+      final src = appState.cardsById[sourceCardId];
+      if (src == null || src.isFrozen) {
+        return isId
+            ? 'Dompet sumber tidak tersedia atau dibekukan.'
+            : 'Source wallet is unavailable or frozen.';
+      }
+      final srcBalDisp = CurrencyFormatter.convert(
+        amount: src.balance,
+        fromCurrency: src.currency,
+        toCurrency: appState.displayCurrency,
+      );
+      if (srcBalDisp + 0.01 < amountDisplayCurrency) {
+        return isId
+            ? 'Saldo ${src.label} tidak mencukupi.'
+            : 'Insufficient balance in ${src.label}.';
+      }
+      sourceLabel = src.label;
+      await ref.read(astralithProvider.notifier).commitTransaction(
+            sourceCardId: src.id,
+            amountInDisplayCurrency: amountDisplayCurrency,
+            type: TransactionType.expense,
+            merchantName: isId ? 'Setor Dana Darurat' : 'Emergency Fund Deposit',
+            category: 'Savings',
+            note: cleanReason.isNotEmpty
+                ? cleanReason
+                : (isId ? 'Sisihkan ke Brankas Dana Darurat' : 'Allocated to Emergency Vault'),
+          );
+    }
+
+    final currentInDisp = CurrencyFormatter.convert(
+      amount: state.balance,
+      fromCurrency: state.currency,
+      toCurrency: appState.displayCurrency,
+    );
+    final entry = EmergencyFundEntry(
+      id: _uuid.v4(),
+      amount: amountDisplayCurrency,
+      currency: appState.displayCurrency,
+      isDeposit: true,
+      mode: EmergencyFundActionMode.vaultDeposit,
+      createdAt: DateTime.now(),
+      walletLabel: sourceLabel,
+      reason: cleanReason,
+    );
+    final next = state.copyWith(
+      balance: currentInDisp + amountDisplayCurrency,
+      currency: appState.displayCurrency,
+      history: [entry, ...state.history].take(50).toList(),
+    );
+    state = next;
+    await _service.save(next);
+    return null;
+  }
+
+  /// Withdraws or spends from the Emergency Fund cleanly in 2 modes:
+  /// - [EmergencyFundActionMode.withdrawToWallet]: moves funds into a chosen wallet
+  /// - [EmergencyFundActionMode.directEmergencyExpense]: logs direct urgent usage
+  Future<String?> withdraw({
+    required double amountDisplayCurrency,
+    required EmergencyFundActionMode mode,
+    String? destinationCardId,
+    String reason = '',
+  }) async {
+    final appState = ref.read(astralithProvider).valueOrNull;
+    if (appState == null) return 'State unavailable';
+    final isId = appState.user.languageCode == 'id';
+    if (amountDisplayCurrency <= 0) {
+      return isId ? 'Nominal harus lebih dari 0.' : 'Amount must be greater than 0.';
+    }
+
+    final linkedCard = state.isLinkedToWallet
+        ? appState.cardsById[state.linkedCardId!]
+        : null;
+    final availableDisp = linkedCard != null
+        ? CurrencyFormatter.convert(
+            amount: linkedCard.balance,
+            fromCurrency: linkedCard.currency,
+            toCurrency: appState.displayCurrency,
+          )
+        : CurrencyFormatter.convert(
+            amount: state.balance,
+            fromCurrency: state.currency,
+            toCurrency: appState.displayCurrency,
+          );
+
+    if (amountDisplayCurrency > availableDisp + 0.01) {
+      return isId
+          ? 'Saldo Dana Darurat tidak mencukupi.'
+          : 'Insufficient Emergency Fund balance.';
+    }
+
+    final cleanReason = reason.trim();
+
+    if (mode == EmergencyFundActionMode.withdrawToWallet) {
+      final dest = destinationCardId != null
+          ? appState.cardsById[destinationCardId]
+          : null;
+      if (dest == null || dest.isFrozen) {
+        return isId
+            ? 'Pilih dompet tujuan yang aktif.'
+            : 'Choose an active destination wallet.';
+      }
+      if (linkedCard != null) {
+        if (linkedCard.id == dest.id) {
+          return isId
+              ? 'Pilih dompet tujuan yang berbeda dari dompet darurat.'
+              : 'Pick a different destination wallet than the linked emergency wallet.';
+        }
+        if (linkedCard.isFrozen) {
+          return isId
+              ? 'Dompet dana darurat sedang dibekukan.'
+              : 'Linked emergency wallet is frozen.';
+        }
+        await ref.read(astralithProvider.notifier).commitTransaction(
+              sourceCardId: linkedCard.id,
+              destinationCardId: dest.id,
+              amountInDisplayCurrency: amountDisplayCurrency,
+              type: TransactionType.transfer,
+              merchantName: isId
+                  ? 'Cairkan Dana Darurat'
+                  : 'Emergency Fund Withdrawal',
+              category: 'Transfer',
+              note: cleanReason.isNotEmpty
+                  ? cleanReason
+                  : (isId ? 'Pencairan Dana Darurat' : 'Emergency Fund withdrawal'),
+            );
+      } else {
+        await ref.read(astralithProvider.notifier).commitTransaction(
+              sourceCardId: dest.id,
+              amountInDisplayCurrency: amountDisplayCurrency,
+              type: TransactionType.income,
+              merchantName: isId
+                  ? 'Cairkan Dana Darurat'
+                  : 'Emergency Fund Withdrawal',
+              category: 'Transfer',
+              note: cleanReason.isNotEmpty
+                  ? cleanReason
+                  : (isId ? 'Cairkan dari Brankas Darurat' : 'Withdrawn from Emergency Vault'),
+            );
+      }
+
+      final entry = EmergencyFundEntry(
+        id: _uuid.v4(),
+        amount: amountDisplayCurrency,
+        currency: appState.displayCurrency,
+        isDeposit: false,
+        mode: EmergencyFundActionMode.withdrawToWallet,
+        createdAt: DateTime.now(),
+        walletLabel: dest.label,
+        reason: cleanReason,
+      );
+      final next = linkedCard != null
+          ? state.copyWith(history: [entry, ...state.history].take(50).toList())
+          : state.copyWith(
+              balance: (availableDisp - amountDisplayCurrency)
+                  .clamp(0.0, double.infinity),
+              currency: appState.displayCurrency,
+              history: [entry, ...state.history].take(50).toList(),
+            );
+      state = next;
+      await _service.save(next);
+      return null;
+    }
+
+    // Mode 2: Direct Emergency Expense
+    if (linkedCard != null) {
+      if (linkedCard.isFrozen) {
+        return isId
+            ? 'Dompet dana darurat sedang dibekukan.'
+            : 'Linked emergency wallet is frozen.';
+      }
+      await ref.read(astralithProvider.notifier).commitTransaction(
+            sourceCardId: linkedCard.id,
+            amountInDisplayCurrency: amountDisplayCurrency,
+            type: TransactionType.expense,
+            merchantName: cleanReason.isNotEmpty
+                ? '${isId ? 'Darurat' : 'Emergency'}: $cleanReason'
+                : (isId ? 'Pengeluaran Darurat' : 'Emergency Expense'),
+            category: 'General',
+            note: isId ? 'Pemakaian Dana Darurat' : 'Emergency Fund usage',
+          );
+    }
+
+    final entry = EmergencyFundEntry(
+      id: _uuid.v4(),
+      amount: amountDisplayCurrency,
+      currency: appState.displayCurrency,
+      isDeposit: false,
+      mode: EmergencyFundActionMode.directEmergencyExpense,
+      createdAt: DateTime.now(),
+      walletLabel: linkedCard?.label,
+      reason: cleanReason,
+    );
+    final next = linkedCard != null
+        ? state.copyWith(history: [entry, ...state.history].take(50).toList())
+        : state.copyWith(
+            balance: (availableDisp - amountDisplayCurrency)
+                .clamp(0.0, double.infinity),
+            currency: appState.displayCurrency,
+            history: [entry, ...state.history].take(50).toList(),
+          );
+    state = next;
+    await _service.save(next);
+    return null;
+  }
+
+  Future<void> clearHistory() async {
+    final next = state.copyWith(history: const []);
     state = next;
     await _service.save(next);
   }

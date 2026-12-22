@@ -12,6 +12,7 @@ import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_money_text.dart';
 import '../../data/models/savings_goal.dart';
 import '../../state/astralith_providers.dart';
+import 'widgets/emergency_fund_card.dart';
 
 /// Savings Goals ("Target Tabungan / Kantong Impian", v2.1.2)
 class SavingsGoalsScreen extends ConsumerStatefulWidget {
@@ -115,11 +116,11 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                               child: Text(
                                 s.savingsGoals,
                                 maxLines: 1,
-                                style: TextStyle(
+                                style: AstralithTheme.displayStyle(
                                   color: p.ink,
                                   fontSize: 21,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.3,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.4,
                                 ),
                               ),
                             ),
@@ -165,12 +166,20 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                       ),
                     ),
 
-                    // 2. Scrollable Body (Hero + Filters + Goal Cards or Interactive Starter Templates)
+                    // 2. Scrollable Body (Pinned Emergency Fund + Hero + Filters + Goal Cards)
                     Expanded(
                       child: ListView(
                         padding: EdgeInsets.fromLTRB(hPad, 4, hPad, 32),
                         children: [
-                          // Hero Progress Dashboard
+                          // Pinned Special Card: Dana Darurat (Opsi A)
+                          EmergencyFundPinnedCard(
+                            appState: state,
+                            compact: compact,
+                          ),
+
+                          const SizedBox(height: 14),
+
+                          // Regular Savings Goals Summary Dashboard
                           _SavingsHeroCard(
                             isId: isId,
                             compact: compact,

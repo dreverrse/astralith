@@ -370,8 +370,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       toCurrency: state.displayCurrency,
     );
 
+    final emergencyCfg = ref.watch(emergencyFundProvider);
+    final standaloneEmergencyDisplay =
+        emergencyCfg.standaloneBalanceInCurrency(state.displayCurrency);
+    final totalSavingsWithEmergency =
+        state.totalSavingsSavedDisplay + standaloneEmergencyDisplay;
+
     final netWorth = state.totalActiveBalance +
-        state.totalSavingsSavedDisplay +
+        totalSavingsWithEmergency +
         portfolioDisplay -
         state.totalPayableRemainingDisplay;
 
@@ -433,8 +439,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _OverviewStackTileData(
         isAsset: true,
         title: s.savingsGoals,
-        subtitle: s.activeGoalsCount(state.savingsGoals.length),
-        amountText: fmt(state.totalSavingsSavedDisplay),
+        subtitle: standaloneEmergencyDisplay > 0
+            ? (isId
+                ? '${s.activeGoalsCount(state.savingsGoals.length)} · Dana Darurat'
+                : '${s.activeGoalsCount(state.savingsGoals.length)} · Emergency')
+            : s.activeGoalsCount(state.savingsGoals.length),
+        amountText: fmt(totalSavingsWithEmergency),
         badgeText: isId ? 'Target' : 'Goals',
         icon: AwesomeIcon.piggyBank,
         gradient: const [Color(0xFFC28612), Color(0xFF966309)],
