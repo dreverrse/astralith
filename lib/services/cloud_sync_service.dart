@@ -388,7 +388,7 @@ class CloudSyncService {
       bills: bills,
       savingsGoals: goals,
       debtRecords: debts,
-      profileName: profileName,
+      profileName: profileMap?['name'] as String?,
       primaryCurrency: primaryCurrency,
       languageCode: languageCode,
     );
