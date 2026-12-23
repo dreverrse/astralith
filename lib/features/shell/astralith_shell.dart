@@ -9,6 +9,7 @@ import '../../services/telemetry_service.dart';
 import '../../state/astralith_providers.dart';
 import '../astra_ai/astra_ai_screen.dart';
 import '../auth/login_screen.dart';
+import '../auth/reset_password_screen.dart';
 import '../cards/cards_screen.dart';
 import '../home/home_screen.dart';
 import '../insights/insights_screen.dart';
@@ -407,8 +408,13 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
               );
           }
         });
+        final syncSnap = ref.watch(cloudSyncProvider);
         final Widget activeScreen;
-        if (!state.user.isAuthenticated) {
+        if (syncSnap.isPasswordRecoveryPending) {
+          activeScreen = const ResetPasswordScreen(
+            key: ValueKey('reset_password_screen'),
+          );
+        } else if (!state.user.isAuthenticated) {
           activeScreen = const LoginScreen(key: ValueKey('login_screen'));
         } else if (state.isLocked && state.user.hasPin) {
           activeScreen = const PinLockScreen(

@@ -1,8 +1,10 @@
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:astralith/services/app_update_service.dart';
 import 'package:astralith/services/cloud_sync_service.dart';
 
 void main() {
-  group('AccountDeletionResult & CloudSyncSnapshot', () {
+  group('AccountDeletionResult, Recovery & Password Policy', () {
     test('preserves failure reason honestly when cloud deletion fails', () {
       const snap = CloudSyncSnapshot(
         status: SyncStatus.offline,
@@ -33,6 +35,52 @@ void main() {
       expect(res.success, isTrue);
       expect(res.snapshot.isSignedIn, isFalse);
       expect(res.errorMessage, isNull);
+    });
+
+    test('tracks password recovery deep link state cleanly', () {
+      const base = CloudSyncSnapshot(
+        status: SyncStatus.idle,
+        isConfigured: true,
+        isSignedIn: false,
+      );
+      final recovering = base.copyWith(
+        isPasswordRecoveryPending: true,
+        isSignedIn: true,
+        userEmail: 'andre@example.com',
+      );
+      expect(recovering.isPasswordRecoveryPending, isTrue);
+      expect(recovering.copyWith(isPasswordRecoveryPending: false).isPasswordRecoveryPending, isFalse);
+    });
+
+    test('enforces strong password policy (min 8 chars + letters + digits)', () {
+      expect(CloudSyncService.isStrongPassword('123456'), isFalse);
+      expect(CloudSyncService.isStrongPassword('abcdefgh'), isFalse);
+      expect(CloudSyncService.isStrongPassword('12345678'), isFalse);
+      expect(CloudSyncService.isStrongPassword('abc1234'), isFalse);
+      expect(CloudSyncService.isStrongPassword('Astralith2026'), isTrue);
+      expect(CloudSyncService.isStrongPassword('aman9876'), isTrue);
+    });
+  });
+
+  group('AppUpdateService APK integrity validation', () {
+    test('rejects corrupted HTML or tiny files and accepts valid APK header', () async {
+      final dir = await Directory.systemTemp.createTemp('astralith_apk_test_');
+      try {
+        final htmlErr = File('${dir.path}/bad.apk');
+        await htmlErr.writeAsString('<html>502 Bad Gateway</html>');
+        expect(await AppUpdateService.isValidApkFile(htmlErr.path), isFalse);
+
+        final validApk = File('${dir.path}/good.apk');
+        final bytes = List<int>.filled(1024 * 1024 + 16, 0);
+        bytes[0] = 0x50; // P
+        bytes[1] = 0x4B; // K
+        bytes[2] = 0x03;
+        bytes[3] = 0x04;
+        await validApk.writeAsBytes(bytes);
+        expect(await AppUpdateService.isValidApkFile(validApk.path), isTrue);
+      } finally {
+        await dir.delete(recursive: true);
+      }
     });
   });
 }

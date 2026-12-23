@@ -1409,46 +1409,60 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
     _service.startAutoSyncListener(() async {
       await syncNow(pushLocalAsSourceOfTruth: true, pullRemote: false);
     });
-    _service.startAuthStateListener((supaUser) async {
-      final email = supaUser.email ?? '';
-      if (email.isEmpty) return;
+    _service.startAuthStateListener(
+      (supaUser) async {
+        // Do not hijack active password recovery screen with normal sign-in
+        if (state.isPasswordRecoveryPending) return;
+        final email = supaUser.email ?? '';
+        if (email.isEmpty) return;
 
-      // Avoid duplicate handling for token refreshes of the same already-synced user
-      final currentApp = ref.read(astralithProvider).valueOrNull;
-      if (_lastAuthHandledUid == supaUser.id &&
-          currentApp?.user.isAuthenticated == true &&
-          currentApp?.user.email?.toLowerCase() == email.toLowerCase()) {
-        return;
-      }
-      _lastAuthHandledUid = supaUser.id;
+        // Avoid duplicate handling for token refreshes of the same already-synced user
+        final currentApp = ref.read(astralithProvider).valueOrNull;
+        if (_lastAuthHandledUid == supaUser.id &&
+            currentApp?.user.isAuthenticated == true &&
+            currentApp?.user.email?.toLowerCase() == email.toLowerCase()) {
+          return;
+        }
+        _lastAuthHandledUid = supaUser.id;
 
-      final meta = supaUser.userMetadata ?? const <String, dynamic>{};
-      final metaName = (meta['full_name'] as String?) ??
-          (meta['name'] as String?) ??
-          AuthService.nameFromEmail(email);
-      final metaAvatar =
-          (meta['avatar_url'] as String?) ?? (meta['picture'] as String?);
-      final appProvider =
-          (supaUser.appMetadata['provider'] as String?) == 'google'
-              ? 'google'
-              : 'email';
+        final meta = supaUser.userMetadata ?? const <String, dynamic>{};
+        final metaName = (meta['full_name'] as String?) ??
+            (meta['name'] as String?) ??
+            AuthService.nameFromEmail(email);
+        final metaAvatar =
+            (meta['avatar_url'] as String?) ?? (meta['picture'] as String?);
+        final appProvider =
+            (supaUser.appMetadata['provider'] as String?) == 'google'
+                ? 'google'
+                : 'email';
 
-      state = CloudSyncSnapshot(
-        status: SyncStatus.syncing,
-        isConfigured: true,
-        isSignedIn: true,
-        userEmail: email,
-      );
+        state = CloudSyncSnapshot(
+          status: SyncStatus.syncing,
+          isConfigured: true,
+          isSignedIn: true,
+          userEmail: email,
+        );
 
-      // Update local Astralith session & run smart sign-in sync (restore cloud if existing, else push clean)
-      await ref.read(astralithProvider.notifier).completeAuthSession(
-            name: metaName,
-            email: email,
-            avatarUrl: metaAvatar,
-            provider: appProvider,
-            triggerSync: true,
-          );
-    });
+        // Update local Astralith session & run smart sign-in sync (restore cloud if existing, else push clean)
+        await ref.read(astralithProvider.notifier).completeAuthSession(
+              name: metaName,
+              email: email,
+              avatarUrl: metaAvatar,
+              provider: appProvider,
+              triggerSync: true,
+            );
+      },
+      onPasswordRecovery: (supaUser) async {
+        state = state.copyWith(
+          status: SyncStatus.idle,
+          isConfigured: true,
+          isSignedIn: true,
+          userEmail: supaUser.email,
+          isPasswordRecoveryPending: true,
+          clearError: true,
+        );
+      },
+    );
   }
 
   Future<void> configure({
@@ -1507,6 +1521,54 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
     String email,
   ) {
     return _service.resetPasswordForEmail(email);
+  }
+
+  Future<({bool success, String? errorMessage})> completePasswordRecovery(
+    String newPassword,
+  ) async {
+    final res = await _service.updatePassword(newPassword: newPassword);
+    if (!res.success) return res;
+
+    final user = _service.currentAuthUser;
+    state = state.copyWith(
+      isPasswordRecoveryPending: false,
+      isSignedIn: user != null,
+      userEmail: user?.email,
+      clearError: true,
+    );
+
+    if (user != null && (user.email ?? '').isNotEmpty) {
+      final meta = user.userMetadata ?? const <String, dynamic>{};
+      final metaName = (meta['full_name'] as String?) ??
+          (meta['name'] as String?) ??
+          AuthService.nameFromEmail(user.email!);
+      _lastAuthHandledUid = user.id;
+      await ref.read(astralithProvider.notifier).completeAuthSession(
+            name: metaName,
+            email: user.email!,
+            provider: 'email',
+            triggerSync: true,
+          );
+    }
+    return res;
+  }
+
+  Future<void> cancelPasswordRecovery() async {
+    state = state.copyWith(isPasswordRecoveryPending: false);
+    final appState = ref.read(astralithProvider).valueOrNull;
+    if (appState == null || !appState.user.isAuthenticated) {
+      await signOut();
+    }
+  }
+
+  Future<({bool success, String? errorMessage})> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) {
+    return _service.updatePassword(
+      newPassword: newPassword,
+      currentPasswordForReauth: currentPassword,
+    );
   }
 
   Future<void> signOut() async {

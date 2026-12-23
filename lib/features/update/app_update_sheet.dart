@@ -15,8 +15,11 @@ class AppUpdateSheet extends ConsumerStatefulWidget {
   ConsumerState<AppUpdateSheet> createState() => _AppUpdateSheetState();
 }
 
-class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
+class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet>
+    with WidgetsBindingObserver {
   bool _isDownloading = false;
+  bool _cancelled = false;
+  bool _awaitingInstallPermission = false;
   int _receivedBytes = 0;
   int _totalBytes = -1;
   String? _statusMessage;
@@ -25,7 +28,29 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _attachActiveDownload());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Auto-resume install cleanly after user enables "Install unknown apps" in Android Settings
+    if (state == AppLifecycleState.resumed &&
+        _awaitingInstallPermission &&
+        !_isDownloading) {
+      _awaitingInstallPermission = false;
+      final release = ref.read(appUpdateProvider).lastResult?.release;
+      final s = ref.read(astralithProvider).valueOrNull?.strings;
+      if (release != null && s != null) {
+        _startDownload(release, s);
+      }
+    }
   }
 
   Future<void> _attachActiveDownload() async {
@@ -44,12 +69,14 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
         active.status == 'paused') {
       setState(() {
         _isDownloading = true;
+        _cancelled = false;
         _receivedBytes = active.downloadedBytes;
         _totalBytes = active.totalBytes;
       });
       final res = await service.waitAndInstallBackgroundDownload(
         downloadId: active.downloadId,
         fallbackFilePath: active.filePath,
+        isCancelled: () => _cancelled || !mounted,
         onProgress: (received, total) {
           if (!mounted) return;
           setState(() {
@@ -69,12 +96,15 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
       _isDownloading = false;
       if (result.status == 'launched') {
         _isError = false;
+        _awaitingInstallPermission = false;
         _statusMessage = s.installerLaunched;
         AstralithHaptics.success();
       } else if (result.status == 'permission_required') {
         _isError = false;
+        _awaitingInstallPermission = true;
         _statusMessage = s.installPermissionNeeded;
-      } else if (result.status == 'browser_opened') {
+      } else if (result.status == 'browser_opened' ||
+          result.status == 'cancelled') {
         _isError = false;
         _statusMessage = null;
       } else {
@@ -82,6 +112,20 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
         _statusMessage = result.message ?? 'Update failed.';
         AstralithHaptics.error();
       }
+    });
+  }
+
+  Future<void> _cancelDownload() async {
+    AstralithHaptics.light();
+    _cancelled = true;
+    await ref.read(appUpdateServiceProvider).cancelActiveDownload();
+    if (!mounted) return;
+    setState(() {
+      _isDownloading = false;
+      _receivedBytes = 0;
+      _totalBytes = -1;
+      _statusMessage = null;
+      _isError = false;
     });
   }
 
@@ -95,6 +139,7 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
     AstralithHaptics.medium();
     setState(() {
       _isDownloading = true;
+      _cancelled = false;
       _receivedBytes = 0;
       _totalBytes = -1;
       _statusMessage = null;
@@ -106,6 +151,7 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
     final result = await ref.read(appUpdateServiceProvider).downloadAndInstall(
           release: release,
           languageCode: lang,
+          isCancelled: () => _cancelled || !mounted,
           onProgress: (received, total) {
             if (!mounted) return;
             setState(() {
@@ -352,20 +398,33 @@ class _AppUpdateSheetState extends ConsumerState<AppUpdateSheet> {
                     color: Colors.white,
                   ),
                   label: Text(
-                    _isDownloading ? s.downloadingUpdate : s.downloadAndInstall,
+                    _isDownloading
+                        ? s.downloadingUpdate
+                        : (_isError ? s.retryDownload : s.downloadAndInstall),
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
+                if (_isDownloading) ...[
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _cancelDownload,
+                    child: Text(
+                      s.cancelDownload,
+                      style: const TextStyle(
+                        color: AstralithColors.novaCoral,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 OutlinedButton(
-                  onPressed: _isDownloading
-                      ? null
-                      : () {
-                          AstralithHaptics.light();
-                          ref
-                              .read(appUpdateServiceProvider)
-                              .openReleaseUrl(release.downloadUrl);
-                        },
+                  onPressed: () {
+                    AstralithHaptics.light();
+                    ref
+                        .read(appUpdateServiceProvider)
+                        .openReleaseUrl(release.downloadUrl);
+                  },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: p.ink,
                     side: BorderSide(color: p.borderStrong),

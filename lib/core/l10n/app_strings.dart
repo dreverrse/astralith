@@ -361,6 +361,30 @@ class AppStrings {
   String get resetLinkSent => isId
       ? 'Tautan reset kata sandi sudah dikirim ke emailmu. Cek inbox atau folder spam.'
       : 'Password reset link sent to your email. Check your inbox or spam folder.';
+  String get createNewPasswordTitle =>
+      isId ? 'Buat Kata Sandi Baru' : 'Create New Password';
+  String get createNewPasswordSubtitle => isId
+      ? 'Masukkan kata sandi baru minimal 8 karakter dengan kombinasi huruf dan angka.'
+      : 'Enter a new password with at least 8 characters including letters and numbers.';
+  String get changePassword => isId ? 'Ubah Kata Sandi' : 'Change Password';
+  String get currentPassword =>
+      isId ? 'Kata sandi saat ini' : 'Current password';
+  String get newPassword => isId ? 'Kata sandi baru' : 'New password';
+  String get confirmNewPassword =>
+      isId ? 'Ulangi kata sandi baru' : 'Confirm new password';
+  String get saveNewPassword =>
+      isId ? 'Simpan Kata Sandi Baru' : 'Save New Password';
+  String get passwordUpdatedSuccess => isId
+      ? 'Kata sandi berhasil diperbarui!'
+      : 'Password updated successfully!';
+  String get passwordMismatch => isId
+      ? 'Konfirmasi kata sandi tidak cocok.'
+      : 'Password confirmation does not match.';
+  String get passwordWeakRule => isId
+      ? 'Kata sandi baru minimal 8 karakter dan wajib mengandung huruf & angka.'
+      : 'New password must be at least 8 characters and include letters & numbers.';
+  String get cancelDownload => isId ? 'Batalkan Unduhan' : 'Cancel Download';
+  String get retryDownload => isId ? 'Coba Unduh Ulang' : 'Retry Download';
   String get scanReceipt => isId ? 'Scan Struk Otomatis' : 'Scan Receipt (OCR)';
   String get scanReceiptShort => isId ? 'Scan Struk' : 'Scan';
   String get scanReceiptSubtitle => isId

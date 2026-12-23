@@ -30,36 +30,25 @@ class UserAvatar extends StatelessWidget {
     return (parts.first.substring(0, 1) + parts.last.substring(0, 1)).toUpperCase();
   }
 
-  Widget _buildInitials() {
+  Widget _buildDefaultAvatar() {
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AstralithColors.solarYellow,
-            AstralithColors.mintEmerald,
-          ],
-        ),
-      ),
+      color: Colors.black,
       alignment: Alignment.center,
-      child: Text(
-        safeInitials(name),
-        style: TextStyle(
-          color: AstralithColors.obsidianBg,
-          fontWeight: FontWeight.w800,
-          fontSize: size * 0.36,
-        ),
+      child: Image.asset(
+        'assets/images/astralith_logo.jpg',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.high,
       ),
     );
   }
 
   Widget _buildImageContent() {
     final src = avatarUrl?.trim();
-    if (src == null || src.isEmpty) return _buildInitials();
+    if (src == null || src.isEmpty) return _buildDefaultAvatar();
 
     if (src.startsWith('http://') || src.startsWith('https://')) {
       return Image.network(
@@ -67,7 +56,7 @@ class UserAvatar extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _buildInitials(),
+        errorBuilder: (_, __, ___) => _buildDefaultAvatar(),
       );
     }
 
@@ -78,11 +67,11 @@ class UserAvatar extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _buildInitials(),
+        errorBuilder: (_, __, ___) => _buildDefaultAvatar(),
       );
     }
 
-    return _buildInitials();
+    return _buildDefaultAvatar();
   }
 
   @override

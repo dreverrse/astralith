@@ -30,6 +30,7 @@ class CloudSyncSnapshot {
     this.lastSyncedAt,
     this.errorMessage,
     this.needsEmailConfirmation = false,
+    this.isPasswordRecoveryPending = false,
   });
 
   final SyncStatus status;
@@ -39,6 +40,7 @@ class CloudSyncSnapshot {
   final DateTime? lastSyncedAt;
   final String? errorMessage;
   final bool needsEmailConfirmation;
+  final bool isPasswordRecoveryPending;
 
   CloudSyncSnapshot copyWith({
     SyncStatus? status,
@@ -50,6 +52,7 @@ class CloudSyncSnapshot {
     String? errorMessage,
     bool clearError = false,
     bool? needsEmailConfirmation,
+    bool? isPasswordRecoveryPending,
   }) {
     return CloudSyncSnapshot(
       status: status ?? this.status,
@@ -60,6 +63,8 @@ class CloudSyncSnapshot {
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       needsEmailConfirmation:
           needsEmailConfirmation ?? this.needsEmailConfirmation,
+      isPasswordRecoveryPending:
+          isPasswordRecoveryPending ?? this.isPasswordRecoveryPending,
     );
   }
 }
@@ -579,6 +584,67 @@ class CloudSyncService {
     }
   }
 
+  /// Validates new password strength (min 8 chars + at least 1 letter and 1 digit).
+  static bool isStrongPassword(String password) {
+    if (password.length < 8) return false;
+    final hasLetter = RegExp(r'[A-Za-z]').hasMatch(password);
+    final hasDigit = RegExp(r'[0-9]').hasMatch(password);
+    return hasLetter && hasDigit;
+  }
+
+  /// Updates the currently authenticated / recovering Supabase user's password.
+  Future<({bool success, String? errorMessage})> updatePassword({
+    required String newPassword,
+    String? currentPasswordForReauth,
+  }) async {
+    if (!isStrongPassword(newPassword)) {
+      return (
+        success: false,
+        errorMessage:
+            'Password must be at least 8 characters with letters & numbers / Kata sandi minimal 8 karakter dengan kombinasi huruf & angka.',
+      );
+    }
+    final client = _client;
+    final user = currentAuthUser;
+    if (client == null || user == null) {
+      return (
+        success: false,
+        errorMessage:
+            'Active cloud session required / Sesi akun aktif diperlukan untuk mengubah kata sandi.',
+      );
+    }
+    final online = await hasInternetConnection();
+    if (!online) {
+      return (
+        success: false,
+        errorMessage:
+            'No internet connection / Tidak ada koneksi internet.',
+      );
+    }
+    try {
+      // Cyber-security: verify current password via fresh re-authentication when changing from Settings
+      if (currentPasswordForReauth != null) {
+        final email = user.email?.trim() ?? '';
+        if (email.isEmpty || currentPasswordForReauth.isEmpty) {
+          return (
+            success: false,
+            errorMessage:
+                'Enter your current password / Masukkan kata sandi saat ini.',
+          );
+        }
+        await client.auth.signInWithPassword(
+          email: email,
+          password: currentPasswordForReauth,
+        );
+      }
+
+      await client.auth.updateUser(UserAttributes(password: newPassword));
+      return (success: true, errorMessage: null);
+    } catch (e) {
+      return (success: false, errorMessage: _friendlyAuthError(e));
+    }
+  }
+
   Future<CloudSyncSnapshot> signOut() async {
     await _client?.auth.signOut();
     return CloudSyncSnapshot(
@@ -600,17 +666,26 @@ class CloudSyncService {
     });
   }
 
-  /// Listens to Supabase Auth state changes (e.g., returning from real Google OAuth
-  /// deep link com.astralith.app://login-callback) and invokes [onSignedIn].
-  void startAuthStateListener(Future<void> Function(User user) onSignedIn) {
+  /// Listens to Supabase Auth state changes (Google OAuth deep link AND
+  /// password recovery deep link com.astralith.app://login-callback).
+  void startAuthStateListener(
+    Future<void> Function(User user) onSignedIn, {
+    Future<void> Function(User user)? onPasswordRecovery,
+  }) {
     final client = _client;
     if (client == null) return;
     _authSub?.cancel();
     _authSub = client.auth.onAuthStateChange.listen((data) {
       final user = data.session?.user;
-      if (user != null &&
-          (data.event == AuthChangeEvent.signedIn ||
-              data.event == AuthChangeEvent.tokenRefreshed)) {
+      if (user == null) return;
+      if (data.event == AuthChangeEvent.passwordRecovery) {
+        if (onPasswordRecovery != null) {
+          onPasswordRecovery(user);
+        }
+        return;
+      }
+      if (data.event == AuthChangeEvent.signedIn ||
+          data.event == AuthChangeEvent.tokenRefreshed) {
         onSignedIn(user);
       }
     });

@@ -1,0 +1,27 @@
+# Astralith Supabase Auth & Custom Branded Email Templates Configuration
+# Deploy via `supabase config push` or paste templates in:
+# Supabase Dashboard -> Authentication -> Email Templates
+
+[auth]
+site_url = "com.astralith.app://login-callback"
+additional_redirect_urls = [
+  "com.astralith.app://login-callback",
+  "https://astralith-web-theta.vercel.app/"
+]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+secure_password_change = true
+
+[auth.email.template.confirmation]
+subject = "Selamat Datang di Astralith — Konfirmasi Email Akunmu"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset Kata Sandi Akun Astralith"
+content_path = "./supabase/templates/recovery.html"

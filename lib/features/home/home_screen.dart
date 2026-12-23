@@ -20,6 +20,7 @@ import '../../services/daily_limit_service.dart';
 import '../../services/privacy_mode_service.dart';
 import '../../state/astralith_providers.dart';
 import '../astra_ai/astra_ai_screen.dart';
+import '../auth/reset_password_screen.dart';
 import '../debts/debts_screen.dart';
 import '../goals/savings_goals_screen.dart';
 import '../insights/widgets/daily_limit_sheet.dart';
@@ -2926,6 +2927,45 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                               ),
                               child: Column(
                                 children: [
+                                  if (!state.user.isDemoMode &&
+                                      !state.user.isGoogleUser &&
+                                      (state.user.email ?? '').isNotEmpty) ...[
+                                    _SettingsActionRow(
+                                      icon: AwesomeIcon.lock,
+                                      iconColor: AstralithColors.skyCyan,
+                                      title: s.changePassword,
+                                      compact: compact,
+                                      onTap: () async {
+                                        AstralithHaptics.light();
+                                        final messenger =
+                                            ScaffoldMessenger.of(context);
+                                        final changed =
+                                            await showModalBottomSheet<bool>(
+                                          context: context,
+                                          isScrollControlled: true,
+                                          backgroundColor: Colors.transparent,
+                                          builder: (_) =>
+                                              const ChangePasswordSheet(),
+                                        );
+                                        if (changed == true) {
+                                          messenger.showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                s.passwordUpdatedSuccess,
+                                              ),
+                                              behavior:
+                                                  SnackBarBehavior.floating,
+                                            ),
+                                          );
+                                        }
+                                      },
+                                    ),
+                                    Divider(
+                                      height: 1,
+                                      indent: 58,
+                                      color: p.divider,
+                                    ),
+                                  ],
                                   _SettingsActionRow(
                                     icon: AwesomeIcon.logout,
                                     iconColor: state.user.isDemoMode

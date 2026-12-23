@@ -61,8 +61,8 @@ class ApkInstallResult {
 /// 3. Falls back to public GitHub Releases API (`dreverrse/astralith-web`).
 /// 4. Sends a native Android status-bar notification once per new release & installs APK via FileProvider.
 class AppUpdateService {
-  static const String fallbackAppVersion = '2.22.0';
-  static const int fallbackBuildNumber = 76;
+  static const String fallbackAppVersion = '2.23.0';
+  static const int fallbackBuildNumber = 77;
 
   static const String _vercelFeedUrl = String.fromEnvironment(
     'UPDATE_FEED_URL',
@@ -400,12 +400,47 @@ class AppUpdateService {
     }
   }
 
+  /// Verifies a downloaded APK file on disk is non-empty (>= 1 MB) and starts
+  /// with the standard ZIP/APK magic header (`PK\x03\x04`) so corrupted/HTML error
+  /// responses never crash Android PackageInstaller.
+  static Future<bool> isValidApkFile(String filePath) async {
+    if (filePath.trim().isEmpty) return true; // Defer to native DownloadManager URI if path hidden
+    try {
+      final f = File(filePath);
+      if (!await f.exists()) return true; // Scoped-storage path may only be accessible via content:// ID
+      final len = await f.length();
+      if (len < 1024 * 1024) return false;
+      final raf = await f.open();
+      try {
+        final header = await raf.read(4);
+        if (header.length < 4) return false;
+        return header[0] == 0x50 &&
+            header[1] == 0x4B &&
+            header[2] == 0x03 &&
+            header[3] == 0x04;
+      } finally {
+        await raf.close();
+      }
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Cancels and cleans up any stuck/active background DownloadManager update.
+  Future<void> cancelActiveDownload() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod<bool>('clearActiveDownload');
+    } catch (_) {}
+  }
+
   /// Downloads the APK via Android's system DownloadManager so it NEVER fails
   /// when the screen turns off or the app goes into the background!
   /// Polls live progress while the sheet is visible, and falls back to browser for web links.
   Future<ApkInstallResult> downloadAndInstall({
     required AppReleaseInfo release,
     required void Function(int receivedBytes, int totalBytes) onProgress,
+    bool Function()? isCancelled,
     String languageCode = 'id',
   }) async {
     if (!Platform.isAndroid || !release.isDirectApk) {
@@ -492,6 +527,7 @@ class AppUpdateService {
       downloadId: downloadId,
       fallbackFilePath: filePath ?? '',
       onProgress: onProgress,
+      isCancelled: isCancelled,
     );
   }
 
@@ -529,10 +565,26 @@ class AppUpdateService {
     required int downloadId,
     required String fallbackFilePath,
     required void Function(int receivedBytes, int totalBytes) onProgress,
+    bool Function()? isCancelled,
   }) async {
-    // Allow up to 25 minutes for slow mobile networks; sleep/Doze won't kill DownloadManager!
+    int lastBytes = -1;
+    int stalledTicks = 0;
+
+    // Allow up to 25 minutes for slow mobile networks; stall guard prevents infinite hang!
     for (int i = 0; i < 3000; i++) {
+      if (isCancelled != null && isCancelled()) {
+        return const ApkInstallResult(
+          status: 'cancelled',
+          message: null,
+        );
+      }
       await Future<void>.delayed(const Duration(milliseconds: 500));
+      if (isCancelled != null && isCancelled()) {
+        return const ApkInstallResult(
+          status: 'cancelled',
+          message: null,
+        );
+      }
       try {
         final q = await _channel.invokeMapMethod<String, dynamic>(
           'queryBackgroundDownload',
@@ -548,9 +600,34 @@ class AppUpdateService {
 
         onProgress(dl, tot);
 
+        if (dl > lastBytes) {
+          lastBytes = dl;
+          stalledTicks = 0;
+        } else if (st == 'paused' || st == 'pending' || st == 'running') {
+          stalledTicks++;
+          // If 0 progress for 45 seconds straight, avoid eternal freeze -> reset cleanly
+          if (stalledTicks >= 90) {
+            await cancelActiveDownload();
+            return const ApkInstallResult(
+              status: 'error',
+              message:
+                  'Download stalled on slow/paused network. Tap Retry or Open in Browser / Unduhan terhenti karena koneksi. Ketuk Coba Ulang atau Buka di Browser.',
+            );
+          }
+        }
+
         if (st == 'successful') {
           // Give Android DownloadManager a brief moment to finalize file flush/rename
           await Future<void>.delayed(const Duration(milliseconds: 350));
+          final validApk = await isValidApkFile(fp);
+          if (!validApk) {
+            await cancelActiveDownload();
+            return const ApkInstallResult(
+              status: 'error',
+              message:
+                  'Downloaded APK file appears corrupted. Tap Retry to download fresh / File APK tidak lengkap. Ketuk Coba Unduh Ulang.',
+            );
+          }
           final res = await installDownloadedApkById(
             downloadId: downloadId,
             fallbackFilePath: fp,
@@ -564,9 +641,7 @@ class AppUpdateService {
         }
         if (st == 'failed') {
           final reason = (q['reason'] as num?)?.toInt() ?? 0;
-          try {
-            await _channel.invokeMethod<bool>('clearActiveDownload');
-          } catch (_) {}
+          await cancelActiveDownload();
           return ApkInstallResult(
             status: 'error',
             message: 'Background download failed (code $reason).',
@@ -582,9 +657,10 @@ class AppUpdateService {
         // Keep waiting gracefully if channel briefly pauses during screen sleep
       }
     }
+    await cancelActiveDownload();
     return const ApkInstallResult(
       status: 'error',
-      message: 'Download timed out.',
+      message: 'Download timed out. Tap Retry or Open in Browser.',
     );
   }
 
