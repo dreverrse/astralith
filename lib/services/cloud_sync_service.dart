@@ -64,6 +64,18 @@ class CloudSyncSnapshot {
   }
 }
 
+class AccountDeletionResult {
+  const AccountDeletionResult({
+    required this.success,
+    required this.snapshot,
+    this.errorMessage,
+  });
+
+  final bool success;
+  final CloudSyncSnapshot snapshot;
+  final String? errorMessage;
+}
+
 /// Offline-First Supabase Cloud Sync & Backup Service (PRD Phase 3 & Section 8.1)
 class CloudSyncService {
   CloudSyncService({required AstralithRepository repository})
@@ -491,6 +503,7 @@ class CloudSyncService {
   Future<CloudSyncSnapshot> signUp({
     required String email,
     required String password,
+    String? fullName,
   }) async {
     final client = _client;
     if (client == null) {
@@ -501,10 +514,12 @@ class CloudSyncService {
       );
     }
     try {
+      final cleanName = fullName?.trim() ?? '';
       final res = await client.auth.signUp(
         email: email.trim(),
         password: password,
         emailRedirectTo: _oauthRedirectUrl,
+        data: cleanName.isNotEmpty ? {'full_name': cleanName} : null,
       );
       final hasSession = res.session != null && res.user != null;
       final needsConfirm = res.user != null && res.session == null;
@@ -522,6 +537,45 @@ class CloudSyncService {
         isSignedIn: false,
         errorMessage: _friendlyAuthError(e),
       );
+    }
+  }
+
+  /// Sends a password reset email via Supabase Auth.
+  Future<({bool success, String? errorMessage})> resetPasswordForEmail(
+    String email,
+  ) async {
+    final cleanEmail = email.trim();
+    if (!cleanEmail.contains('@') || !cleanEmail.contains('.')) {
+      return (
+        success: false,
+        errorMessage:
+            'Please enter a valid email address / Masukkan alamat email yang valid.',
+      );
+    }
+    final client = _client;
+    if (client == null) {
+      return (
+        success: false,
+        errorMessage:
+            'Cloud authentication is not configured / Layanan akun cloud belum aktif.',
+      );
+    }
+    final online = await hasInternetConnection();
+    if (!online) {
+      return (
+        success: false,
+        errorMessage:
+            'No internet connection / Tidak ada koneksi internet. Cek koneksimu lalu coba lagi.',
+      );
+    }
+    try {
+      await client.auth.resetPasswordForEmail(
+        cleanEmail,
+        redirectTo: _oauthRedirectUrl,
+      );
+      return (success: true, errorMessage: null);
+    } catch (e) {
+      return (success: false, errorMessage: _friendlyAuthError(e));
     }
   }
 
@@ -716,14 +770,51 @@ class CloudSyncService {
     }
   }
 
+  static String _friendlyDeleteError(Object e) {
+    final msg = e.toString();
+    final lower = msg.toLowerCase();
+    if (lower.contains('delete_my_account') &&
+        (lower.contains('not found') ||
+            lower.contains('could not find') ||
+            lower.contains('does not exist'))) {
+      return 'Server deletion function (delete_my_account) is not deployed yet on Supabase. '
+          'Run the latest SQL migration first so your cloud account can be deleted safely.';
+    }
+    if (lower.contains('socketexception') ||
+        lower.contains('failed host lookup') ||
+        lower.contains('network')) {
+      return 'Network error while deleting cloud account / Koneksi terputus saat menghapus akun cloud. Coba lagi saat online.';
+    }
+    return _friendlyAuthError(e);
+  }
+
   /// Permanently deletes the user's Supabase Auth account (via `delete_my_account` RPC)
   /// along with ALL cloud tables and local encrypted SQLite data.
-  Future<CloudSyncSnapshot> deleteAccountPermanently() async {
+  /// Returns an honest [AccountDeletionResult] — NEVER silently swallows server failures!
+  Future<AccountDeletionResult> deleteAccountPermanently() async {
     final client = _client;
     final authUser = currentAuthUser;
     if (client != null && authUser != null) {
+      final online = await hasInternetConnection();
+      if (!online) {
+        final offlineSnap = CloudSyncSnapshot(
+          status: SyncStatus.offline,
+          isConfigured: _initialized,
+          isSignedIn: true,
+          userEmail: authUser.email,
+          errorMessage:
+              'No internet connection / Tidak ada koneksi internet. Hubungkan internet agar akun cloud dapat dihapus permanen.',
+        );
+        return AccountDeletionResult(
+          success: false,
+          snapshot: offlineSnap,
+          errorMessage: offlineSnap.errorMessage,
+        );
+      }
+
       final uid = authUser.id;
       try {
+        // 1. Delete user's financial rows (FK-safe order)
         await client.from('transactions').delete().eq('user_id', uid);
         await client.from('recurring_bills').delete().eq('user_id', uid);
         try {
@@ -735,10 +826,25 @@ class CloudSyncService {
         await client.from('recipients').delete().eq('user_id', uid);
         await client.from('cards').delete().eq('user_id', uid);
         await client.from('profiles').delete().eq('id', uid);
-      } catch (_) {}
-      try {
+
+        // 2. Permanently delete auth.users row via hardened SECURITY DEFINER RPC
         await client.rpc('delete_my_account');
-      } catch (_) {}
+      } catch (e) {
+        final friendly = _friendlyDeleteError(e);
+        final errSnap = CloudSyncSnapshot(
+          status: SyncStatus.error,
+          isConfigured: _initialized,
+          isSignedIn: true,
+          userEmail: authUser.email,
+          errorMessage: friendly,
+        );
+        return AccountDeletionResult(
+          success: false,
+          snapshot: errSnap,
+          errorMessage: friendly,
+        );
+      }
+
       try {
         await client.auth.signOut();
       } catch (_) {}
@@ -751,11 +857,12 @@ class CloudSyncService {
     } catch (_) {}
 
     await _repository.resetVaultToClean(includeStarterWallet: true);
-    return CloudSyncSnapshot(
+    final doneSnap = CloudSyncSnapshot(
       status: SyncStatus.idle,
       isConfigured: _initialized,
       isSignedIn: false,
     );
+    return AccountDeletionResult(success: true, snapshot: doneSnap);
   }
 
   /// Synchronizes local SQLCipher vault with Supabase:

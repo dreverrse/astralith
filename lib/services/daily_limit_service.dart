@@ -107,4 +107,10 @@ class DailyLimitService {
       // Ignore storage failure on restricted environments
     }
   }
+
+  Future<void> clear() async {
+    try {
+      await _storage.delete(key: _key);
+    } catch (_) {}
+  }
 }

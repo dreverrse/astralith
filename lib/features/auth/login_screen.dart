@@ -325,9 +325,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final syncState = ref.read(cloudSyncProvider);
     if (syncState.isConfigured) {
       final result = _isSignUp
-          ? await ref
-              .read(cloudSyncProvider.notifier)
-              .signUp(email: email, password: pass)
+          ? await ref.read(cloudSyncProvider.notifier).signUp(
+                email: email,
+                password: pass,
+                fullName: _nameCtrl.text.trim(),
+              )
           : await ref
               .read(cloudSyncProvider.notifier)
               .signIn(email: email, password: pass);
@@ -354,15 +356,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       }
     }
 
+    final cloudMetaName = (ref
+                .read(cloudSyncServiceProvider)
+                .currentAuthUser
+                ?.userMetadata?['full_name'] as String?)
+            ?.trim() ??
+        '';
     final displayName = _nameCtrl.text.trim().isNotEmpty
         ? _nameCtrl.text.trim()
-        : email
-            .split('@')
-            .first
-            .split(RegExp(r'[._-]+'))
-            .where((p) => p.isNotEmpty)
-            .map((p) => p[0].toUpperCase() + p.substring(1))
-            .join(' ');
+        : (cloudMetaName.isNotEmpty
+            ? cloudMetaName
+            : email
+                .split('@')
+                .first
+                .split(RegExp(r'[._-]+'))
+                .where((p) => p.isNotEmpty)
+                .map((p) => p[0].toUpperCase() + p.substring(1))
+                .join(' '));
 
     if (!mounted) return;
 
@@ -376,6 +386,165 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         );
     if (mounted) {
       setState(() => _isLoadingEmail = false);
+    }
+  }
+
+  Future<void> _showForgotPasswordSheet() async {
+    final state = ref.read(astralithProvider).valueOrNull;
+    if (state == null) return;
+    final s = state.strings;
+    final resetCtrl = TextEditingController(text: _emailCtrl.text.trim());
+    bool sending = false;
+    String? sheetError;
+
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          top: false,
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AstralithTheme.sheetRadius),
+            ),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xE010121A),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AstralithTheme.sheetRadius),
+                  ),
+                  border: Border(
+                    top: BorderSide(color: Colors.white.withOpacity(0.14)),
+                  ),
+                ),
+                padding: EdgeInsets.fromLTRB(
+                  22,
+                  14,
+                  22,
+                  MediaQuery.viewInsetsOf(ctx).bottom + 26,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 38,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.white24,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        s.forgotPasswordTitle,
+                        style: AstralithTheme.displayStyle(
+                          color: AstralithColors.pureWhite,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        s.forgotPasswordSubtitle,
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.6),
+                          fontSize: 13,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _MinimalGlassField(
+                        controller: resetCtrl,
+                        hint: s.emailAddress,
+                        icon: AwesomeIcon.mail,
+                        keyboardType: TextInputType.emailAddress,
+                        autofocus: true,
+                      ),
+                      if (sheetError != null) ...[
+                        const SizedBox(height: 10),
+                        _AuthNoticePill(
+                          text: sheetError!,
+                          color: AstralithColors.novaCoral,
+                          icon: AwesomeIcon.warning,
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                      SpringPressable(
+                        enableHaptic: true,
+                        onTap: sending
+                            ? null
+                            : () async {
+                                setSheetState(() {
+                                  sending = true;
+                                  sheetError = null;
+                                });
+                                await ref
+                                    .read(cloudSyncProvider.notifier)
+                                    .ensureInitialized();
+                                final res = await ref
+                                    .read(cloudSyncProvider.notifier)
+                                    .resetPasswordForEmail(resetCtrl.text);
+                                if (!ctx.mounted) return;
+                                if (res.success) {
+                                  AstralithHaptics.success();
+                                  Navigator.of(ctx).pop(true);
+                                } else {
+                                  AstralithHaptics.error();
+                                  setSheetState(() {
+                                    sending = false;
+                                    sheetError = res.errorMessage;
+                                  });
+                                }
+                              },
+                        child: Container(
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: AstralithColors.pureWhite,
+                            borderRadius: BorderRadius.circular(26),
+                          ),
+                          alignment: Alignment.center,
+                          child: sending
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: AstralithColors.obsidianBg,
+                                  ),
+                                )
+                              : Text(
+                                  s.sendResetLink,
+                                  style: AstralithTheme.displayStyle(
+                                    color: AstralithColors.obsidianBg,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    resetCtrl.dispose();
+
+    if (sent == true && mounted) {
+      setState(() {
+        _errorText = null;
+        _infoText = s.resetLinkSent;
+      });
     }
   }
 
@@ -630,6 +799,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                         ),
                                       ),
                                     ),
+
+                                    if (!_isSignUp)
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: TextButton(
+                                          onPressed: () {
+                                            AstralithHaptics.light();
+                                            _showForgotPasswordSheet();
+                                          },
+                                          style: TextButton.styleFrom(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 4,
+                                            ),
+                                            minimumSize: Size.zero,
+                                            tapTargetSize:
+                                                MaterialTapTargetSize.shrinkWrap,
+                                          ),
+                                          child: Text(
+                                            s.forgotPassword,
+                                            style: TextStyle(
+                                              color:
+                                                  Colors.white.withOpacity(0.62),
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
 
                                     if (_errorText != null) ...[
                                       const SizedBox(height: 10),

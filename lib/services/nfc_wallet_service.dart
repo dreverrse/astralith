@@ -191,6 +191,12 @@ class NfcWalletService {
     } catch (_) {}
   }
 
+  Future<void> clearAll() async {
+    try {
+      await _storage.delete(key: _storageKey);
+    } catch (_) {}
+  }
+
   Future<NfcCardLink?> findByUid(String uid) async {
     final all = await loadLinks();
     for (final item in all) {

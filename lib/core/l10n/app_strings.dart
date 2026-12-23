@@ -129,6 +129,7 @@ class AppStrings {
   String get category => isId ? 'Kategori' : 'Category';
   String get note => isId ? 'Catatan' : 'Note';
   String get cancel => isId ? 'Batal' : 'Cancel';
+  String get close => isId ? 'Tutup' : 'Close';
   String get delete => isId ? 'Hapus' : 'Delete';
   String get save => isId ? 'Simpan' : 'Save';
 
@@ -344,6 +345,22 @@ class AppStrings {
   String get deleteConfirmKeyword => isId ? 'HAPUS' : 'DELETE';
   String get accountDeletedSuccess =>
       isId ? 'Akun berhasil dihapus secara permanen.' : 'Account permanently deleted.';
+  String get deletingAccountProgress =>
+      isId ? 'Menghapus akun & seluruh data...' : 'Deleting account & all data...';
+  String get deleteAccountFailedTitle =>
+      isId ? 'Gagal Menghapus Akun' : 'Account Deletion Failed';
+  String get forgotPassword =>
+      isId ? 'Lupa kata sandi?' : 'Forgot password?';
+  String get forgotPasswordTitle =>
+      isId ? 'Reset Kata Sandi' : 'Reset Password';
+  String get forgotPasswordSubtitle => isId
+      ? 'Masukkan email akunmu. Kami akan mengirim tautan reset kata sandi langsung ke inbox-mu.'
+      : 'Enter your account email and we will send a password reset link to your inbox.';
+  String get sendResetLink =>
+      isId ? 'Kirim Tautan Reset' : 'Send Reset Link';
+  String get resetLinkSent => isId
+      ? 'Tautan reset kata sandi sudah dikirim ke emailmu. Cek inbox atau folder spam.'
+      : 'Password reset link sent to your email. Check your inbox or spam folder.';
   String get scanReceipt => isId ? 'Scan Struk Otomatis' : 'Scan Receipt (OCR)';
   String get scanReceiptShort => isId ? 'Scan Struk' : 'Scan';
   String get scanReceiptSubtitle => isId

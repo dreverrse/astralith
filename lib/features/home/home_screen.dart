@@ -19,6 +19,7 @@ import '../../services/cloud_sync_service.dart';
 import '../../services/daily_limit_service.dart';
 import '../../services/privacy_mode_service.dart';
 import '../../state/astralith_providers.dart';
+import '../astra_ai/astra_ai_screen.dart';
 import '../debts/debts_screen.dart';
 import '../goals/savings_goals_screen.dart';
 import '../insights/widgets/daily_limit_sheet.dart';
@@ -733,6 +734,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               GestureDetector(
                                 onTap: () async {
                                   AstralithHaptics.medium();
+                                  await ref
+                                      .read(astraAiChatProvider.notifier)
+                                      .resetAll();
                                   await ref
                                       .read(astralithProvider.notifier)
                                       .signOutAccount();
@@ -2944,6 +2948,9 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                     onTap: () async {
                                       AstralithHaptics.medium();
                                       Navigator.of(context).pop();
+                                      await ref
+                                          .read(astraAiChatProvider.notifier)
+                                          .resetAll();
                                       await notifier.signOutAccount();
                                     },
                                   ),
@@ -3079,8 +3086,113 @@ class _ProfileSettingsSheet extends ConsumerWidget {
 
     if (confirmed == true) {
       AstralithHaptics.medium();
-      if (context.mounted) Navigator.of(context).pop();
-      await ref.read(astralithProvider.notifier).deleteAccountPermanently();
+      if (!context.mounted) return;
+      final rootNav = Navigator.of(context, rootNavigator: true);
+      final messenger = ScaffoldMessenger.of(context);
+
+      // Show non-dismissible progress dialog while verifying cloud & local deletion
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        useRootNavigator: true,
+        builder: (_) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            backgroundColor: p.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+            ),
+            content: Row(
+              children: [
+                const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: AstralithColors.errorRed,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    s.deletingAccountProgress,
+                    style: TextStyle(
+                      color: p.ink,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final result = await ref
+          .read(astralithProvider.notifier)
+          .deleteAccountPermanently();
+      if (result.success) {
+        await ref.read(astraAiChatProvider.notifier).resetAll();
+      }
+
+      if (rootNav.canPop()) {
+        rootNav.pop();
+      }
+      if (!context.mounted) return;
+
+      if (!result.success) {
+        AstralithHaptics.error();
+        await showDialog<void>(
+          context: context,
+          builder: (errCtx) => AlertDialog(
+            backgroundColor: p.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+            ),
+            title: Text(
+              s.deleteAccountFailedTitle,
+              style: const TextStyle(
+                color: AstralithColors.errorRed,
+                fontSize: 16.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            content: Text(
+              result.errorMessage ?? 'Unable to delete account.',
+              style: TextStyle(
+                color: p.inkSecondary,
+                fontSize: 13,
+                height: 1.45,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(errCtx).pop(),
+                child: Text(
+                  s.close,
+                  style: TextStyle(
+                    color: p.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+
+      AstralithHaptics.success();
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(s.accountDeletedSuccess),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 }

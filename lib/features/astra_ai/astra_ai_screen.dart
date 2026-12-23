@@ -276,6 +276,13 @@ class AstraAiChatNotifier extends Notifier<AstraAiChatState> {
     state = state.copyWith(history: const []);
     await _persistHistory(const []);
   }
+
+  Future<void> resetAll() async {
+    state = const AstraAiChatState();
+    try {
+      await _storage.delete(key: _storageKey);
+    } catch (_) {}
+  }
 }
 
 /// Reusable cleanly-framed Astra AI emblem (ultra-minimal pure black circle).

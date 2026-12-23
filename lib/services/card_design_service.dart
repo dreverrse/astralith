@@ -345,4 +345,10 @@ class CardDesignService {
       // Ignore storage error gracefully
     }
   }
+
+  Future<void> clearAll() async {
+    try {
+      await _storage.delete(key: _storageKey);
+    } catch (_) {}
+  }
 }

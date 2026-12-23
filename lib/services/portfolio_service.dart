@@ -35,4 +35,10 @@ class PortfolioService {
       // Ignore storage failures gracefully
     }
   }
+
+  Future<void> clearHoldings() async {
+    try {
+      await _storage.delete(key: _storageKey);
+    } catch (_) {}
+  }
 }

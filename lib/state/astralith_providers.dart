@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -25,9 +26,11 @@ import '../services/cloud_sync_service.dart';
 import '../services/daily_limit_service.dart';
 import '../services/emergency_fund_service.dart';
 import '../services/market_ticker_service.dart';
+import '../services/nfc_wallet_service.dart';
 import '../services/notification_transaction_parser.dart';
 import '../services/portfolio_service.dart';
 import '../services/privacy_mode_service.dart';
+import '../services/qr_vault_service.dart';
 import '../services/reminder_service.dart';
 import '../services/security_service.dart';
 import '../services/telemetry_service.dart';
@@ -606,7 +609,7 @@ class DailyLimitNotifier extends Notifier<DailyLimitConfig> {
   Future<void> clear() async {
     const next = DailyLimitConfig();
     state = next;
-    await _service.save(next);
+    await _service.clear();
   }
 }
 
@@ -957,6 +960,11 @@ class EmergencyFundNotifier extends Notifier<EmergencyFundConfig> {
     state = next;
     await _service.save(next);
   }
+
+  Future<void> reset() async {
+    state = const EmergencyFundConfig();
+    await _service.clear();
+  }
 }
 
 final cardDesignProvider =
@@ -992,6 +1000,11 @@ class CardDesignNotifier extends Notifier<Map<String, CardVisualStyle>> {
     final next = {...state}..remove(cardId);
     state = next;
     await _service.saveAll(next);
+  }
+
+  Future<void> clearAll() async {
+    state = const {};
+    await _service.clearAll();
   }
 }
 
@@ -1214,6 +1227,11 @@ class AutoTrackNotifier extends Notifier<AutoTrackState> {
     );
     return _handleRawEvent(raw, forceProcess: true);
   }
+
+  Future<void> resetAll() async {
+    state = AutoTrackState(permissionGranted: state.permissionGranted);
+    await _service.clearAll();
+  }
 }
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
@@ -1250,10 +1268,13 @@ class PrivacyModeNotifier extends Notifier<bool> {
   }
 
   Future<void> toggle() async {
-    final next = !state;
-    state = next;
-    await _service.save(next);
-    unawaited(ref.read(securityServiceProvider).setScreenSecure(next));
+    await setEnabled(!state);
+  }
+
+  Future<void> setEnabled(bool enabled) async {
+    state = enabled;
+    await _service.save(enabled);
+    unawaited(ref.read(securityServiceProvider).setScreenSecure(enabled));
   }
 }
 
@@ -1319,6 +1340,11 @@ class PortfolioNotifier extends Notifier<List<InvestmentHolding>> {
     final updated = state.where((h) => h.id != id).toList();
     state = updated;
     await _service.saveHoldings(updated);
+  }
+
+  Future<void> clearAll() async {
+    state = const [];
+    await _service.clearHoldings();
   }
 }
 
@@ -1457,6 +1483,7 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
   Future<CloudSyncSnapshot> signUp({
     required String email,
     required String password,
+    String? fullName,
     bool autoSync = false,
   }) async {
     state = state.copyWith(
@@ -1464,12 +1491,22 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
       clearError: true,
       needsEmailConfirmation: false,
     );
-    final result = await _service.signUp(email: email, password: password);
+    final result = await _service.signUp(
+      email: email,
+      password: password,
+      fullName: fullName,
+    );
     state = result;
     if (result.isSignedIn && autoSync) {
       await syncAfterSignIn(isNewAccount: true, switchedAccount: true);
     }
     return result;
+  }
+
+  Future<({bool success, String? errorMessage})> resetPasswordForEmail(
+    String email,
+  ) {
+    return _service.resetPasswordForEmail(email);
   }
 
   Future<void> signOut() async {
@@ -1537,12 +1574,16 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
     await ref.read(astralithProvider.notifier).refreshFromLocalDb();
   }
 
-  Future<void> deleteAccountPermanently() async {
+  Future<AccountDeletionResult> deleteAccountPermanently() async {
     _debounceTimer?.cancel();
     _syncQueued = false;
-    _lastAuthHandledUid = null;
     state = state.copyWith(status: SyncStatus.syncing, clearError: true);
-    state = await _service.deleteAccountPermanently();
+    final result = await _service.deleteAccountPermanently();
+    state = result.snapshot;
+    if (result.success) {
+      _lastAuthHandledUid = null;
+    }
+    return result;
   }
 
   Future<void> syncGoogleAccount(String email) async {
@@ -1866,6 +1907,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
 
     if (wasDemo) {
       await _repo.resetVaultToClean(includeStarterWallet: true);
+      await _wipeAllLocalAuxiliaryData();
     }
 
     final resolvedAvatar = (avatarUrl != null && avatarUrl.trim().isNotEmpty)
@@ -2165,19 +2207,58 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     await _reload(preserveTab: 1, preserveLocked: false);
   }
 
+  /// Wipes ALL auxiliary encrypted local vaults (Emergency Fund, Portfolio, Daily Limit,
+  /// Card Designs, Auto-Track Inbox, QRIS/Loyalty Vault, NFC Links, Astra AI history,
+  /// PIN lockout counters, Privacy Mode, and cached local avatar files) so ZERO user data
+  /// leaks across accounts or remains after permanent account deletion.
+  Future<void> _wipeAllLocalAuxiliaryData() async {
+    await ref.read(emergencyFundProvider.notifier).reset();
+    await ref.read(portfolioProvider.notifier).clearAll();
+    await ref.read(dailyLimitProvider.notifier).clear();
+    await ref.read(cardDesignProvider.notifier).clearAll();
+    await ref.read(autoTrackProvider.notifier).resetAll();
+    await ref.read(privacyModeProvider.notifier).setEnabled(false);
+    await QrVaultService.instance.clearAll();
+    await NfcWalletService.instance.clearAll();
+    await ref.read(securityServiceProvider).clearFailedPinAttempts();
+
+    // Clear persisted Astra AI chat history directly from secure storage
+    try {
+      const astraStorage = FlutterSecureStorage(
+        aOptions: AndroidOptions(
+          encryptedSharedPreferences: true,
+          resetOnError: true,
+        ),
+      );
+      await astraStorage.delete(key: 'astralith_astra_ai_history_v1');
+    } catch (_) {}
+
+    // Delete locally cached profile avatar images
+    try {
+      final docsDir = await getApplicationDocumentsDirectory();
+      final avatarDir = Directory(p.join(docsDir.path, 'avatars'));
+      if (await avatarDir.exists()) {
+        await avatarDir.delete(recursive: true);
+      }
+    } catch (_) {}
+  }
+
   Future<void> signOutAccount() async {
     final current = state.valueOrNull;
     if (current == null) return;
     await ref.read(authServiceProvider).signOutGoogle();
     await ref.read(authServiceProvider).clearAllCachedProfileSnapshots();
     await ref.read(cloudSyncProvider.notifier).signOut();
-    // Wipe local vault cleanly on sign-out so the next email/account starts 100% clean!
+    // Wipe local vault + all auxiliary vaults cleanly on sign-out so the next account starts 100% clean!
     await _repo.resetVaultToClean(includeStarterWallet: true);
+    await _wipeAllLocalAuxiliaryData();
     final updated = current.user.copyWith(
       name: 'Astralith User',
       handle: '@astralith',
       clearEmail: true,
       clearAvatarUrl: true,
+      clearPinHash: true,
+      biometricEnabled: false,
       isAuthenticated: false,
       authProvider: 'guest',
     );
@@ -2737,13 +2818,34 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     return true;
   }
 
-  // -------------------- PERMANENT ACCOUNT DELETION (v2.0.0) --------------------
-  Future<void> deleteAccountPermanently() async {
+  // -------------------- PERMANENT ACCOUNT DELETION (v2.22.0) --------------------
+  Future<AccountDeletionResult> deleteAccountPermanently() async {
     final current = state.valueOrNull;
-    if (current == null) return;
+    if (current == null) {
+      return const AccountDeletionResult(
+        success: false,
+        snapshot: CloudSyncSnapshot(
+          status: SyncStatus.error,
+          isConfigured: false,
+          isSignedIn: false,
+          errorMessage: 'App state unavailable.',
+        ),
+        errorMessage: 'App state unavailable.',
+      );
+    }
+
+    // 1. Delete cloud account & records FIRST while session is still active!
+    // If offline or server RPC fails, abort honestly without faking logout or wiping local data.
+    final cloudResult =
+        await ref.read(cloudSyncProvider.notifier).deleteAccountPermanently();
+    if (!cloudResult.success) {
+      return cloudResult;
+    }
+
+    // 2. Cloud deletion verified -> now sign out Google & wipe ALL local vaults cleanly
     await ref.read(authServiceProvider).signOutGoogle();
     await ref.read(authServiceProvider).clearAllCachedProfileSnapshots();
-    await ref.read(cloudSyncProvider.notifier).deleteAccountPermanently();
+    await _wipeAllLocalAuxiliaryData();
 
     final updated = current.user.copyWith(
       name: 'Astralith User',
@@ -2757,6 +2859,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     );
     await _repo.updateUserProfile(updated);
     await _reload(preserveTab: 1, preserveLocked: false);
+    return cloudResult;
   }
 
   // -------------------- SAVINGS GOALS (v2.0.0) --------------------

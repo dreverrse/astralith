@@ -241,4 +241,11 @@ class QrVaultService {
       );
     } catch (_) {}
   }
+
+  Future<void> clearAll() async {
+    try {
+      await _storage.delete(key: _kQrisKey);
+      await _storage.delete(key: _kLoyaltyKey);
+    } catch (_) {}
+  }
 }

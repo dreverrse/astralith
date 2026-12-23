@@ -193,4 +193,12 @@ class AutoTrackNotificationService {
       await _storage.write(key: _pendingKey, value: jsonEncode(trimmed));
     } catch (_) {}
   }
+
+  Future<void> clearAll() async {
+    try {
+      await _storage.delete(key: _settingsKey);
+      await _storage.delete(key: _pendingKey);
+    } catch (_) {}
+    await syncNativeConfig(const AutoTrackSettings());
+  }
 }
