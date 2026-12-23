@@ -715,6 +715,7 @@ class AstralithRepository {
     required List<RecurringBill> bills,
     List<SavingsGoal> savingsGoals = const [],
     List<DebtRecord> debtRecords = const [],
+    String? profileName,
     String? primaryCurrency,
     String? languageCode,
   }) async {
@@ -730,8 +731,12 @@ class AstralithRepository {
       await txn.delete('cards');
       await txn.delete('deleted_records');
 
-      if (primaryCurrency != null || languageCode != null) {
+      final validRemoteName = profileName != null &&
+          profileName.trim().isNotEmpty &&
+          profileName.trim() != 'Astralith User';
+      if (validRemoteName || primaryCurrency != null || languageCode != null) {
         final updatedUser = user.copyWith(
+          name: validRemoteName ? profileName.trim() : user.name,
           primaryCurrency: primaryCurrency ?? user.primaryCurrency,
           languageCode: languageCode ?? user.languageCode,
         );

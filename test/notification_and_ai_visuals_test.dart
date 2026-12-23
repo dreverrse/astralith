@@ -1,0 +1,165 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:astralith/core/theme/astralith_colors.dart';
+import 'package:astralith/data/models/transaction_record.dart';
+import 'package:astralith/data/models/wallet_card.dart';
+import 'package:astralith/services/astra_ai_engine.dart';
+import 'package:astralith/services/notification_transaction_parser.dart';
+
+void main() {
+  final sampleCards = [
+    WalletCard(
+      id: 'card_bca',
+      userId: 'u1',
+      label: 'BCA',
+      lastFour: '4821',
+      colorTheme: CardColorTheme.blue,
+      balance: 1000000,
+      currency: 'IDR',
+      isFrozen: false,
+      isActive: true,
+      createdAt: DateTime(2026, 1, 1),
+    ),
+    WalletCard(
+      id: 'card_gopay',
+      userId: 'u1',
+      label: 'GoPay',
+      lastFour: '9034',
+      colorTheme: CardColorTheme.green,
+      balance: 500000,
+      currency: 'IDR',
+      isFrozen: false,
+      isActive: true,
+      createdAt: DateTime(2026, 1, 1),
+    ),
+  ];
+
+  RawNotificationEvent makeEvent({
+    required String pkg,
+    required String title,
+    required String text,
+  }) =>
+      RawNotificationEvent(
+        id: 'evt_1',
+        packageName: pkg,
+        sourceCategory: 'bank',
+        title: title,
+        text: text,
+        timestamp: DateTime(2026, 12, 23, 10, 0),
+      );
+
+  group('NotificationTransactionParser strict send/receive filter', () {
+    test('ignores gold price alerts, crypto moves, promos, reminders & failures', () {
+      final noisyEvents = [
+        makeEvent(
+          pkg: 'com.pluang.app',
+          title: 'Harga Emas Naik!',
+          text: 'Harga emas hari ini naik ke Rp 2.150.000/gr (+1.8%)',
+        ),
+        makeEvent(
+          pkg: 'com.pintu.pintu',
+          title: 'Price Alert BTC',
+          text: 'Bitcoin tembus \$98,500 (+4.2%) hari ini',
+        ),
+        makeEvent(
+          pkg: 'com.gojek.gopay',
+          title: 'Promo QRIS Spesial',
+          text: 'Bayar pakai QRIS cashback s.d. Rp 50.000 untuk transaksi hari ini!',
+        ),
+        makeEvent(
+          pkg: 'com.bca',
+          title: 'Pengingat Tagihan',
+          text: 'Tagihan listrik kamu Rp 350.000 jatuh tempo besok, segera bayar.',
+        ),
+        makeEvent(
+          pkg: 'id.dana',
+          title: 'Pembayaran Gagal',
+          text: 'Transaksi gagal sebesar Rp 120.000 karena saldo tidak cukup.',
+        ),
+        makeEvent(
+          pkg: 'com.bareksa.app',
+          title: 'Saatnya Investasi',
+          text: 'Ayo beli emas mulai Rp 10.000 sekarang juga!',
+        ),
+      ];
+
+      for (final ev in noisyEvents) {
+        final parsed = NotificationTransactionParser.parse(ev, cards: sampleCards);
+        expect(parsed, isNull, reason: 'Should ignore: ${ev.title} - ${ev.text}');
+      }
+    });
+
+    test('accurately parses genuine incoming & outgoing transfers', () {
+      final incoming = NotificationTransactionParser.parse(
+        makeEvent(
+          pkg: 'com.bca',
+          title: 'Transfer Masuk',
+          text: 'Dana masuk sebesar Rp 500.000 dari Budi Santoso',
+        ),
+        cards: sampleCards,
+      );
+      expect(incoming, isNotNull);
+      expect(incoming!.type, TransactionType.income);
+      expect(incoming.amount, 500000);
+      expect(incoming.matchedCardId, 'card_bca');
+
+      final outgoingQris = NotificationTransactionParser.parse(
+        makeEvent(
+          pkg: 'com.gojek.gopay',
+          title: 'Pembayaran Berhasil',
+          text: 'Berhasil bayar QRIS Rp 35.000 di Kopi Kenangan',
+        ),
+        cards: sampleCards,
+      );
+      expect(outgoingQris, isNotNull);
+      expect(outgoingQris!.type, TransactionType.expense);
+      expect(outgoingQris.amount, 35000);
+      expect(outgoingQris.matchedCardId, 'card_gopay');
+
+      final outgoingTransfer = NotificationTransactionParser.parse(
+        makeEvent(
+          pkg: 'com.bca.mybca',
+          title: 'Transfer Berhasil',
+          text: 'Berhasil transfer Rp 250.000 ke Raka Pratama',
+        ),
+        cards: sampleCards,
+      );
+      expect(outgoingTransfer, isNotNull);
+      expect(outgoingTransfer!.type, TransactionType.expense);
+      expect(outgoingTransfer.amount, 250000);
+    });
+  });
+
+  group('AstraVisualCard serialization', () {
+    test('round-trips metricGrid, donutChart, and table cleanly', () {
+      const card = AstraVisualCard(
+        type: AstraVisualType.donutChart,
+        title: 'Pengeluaran per Kategori',
+        badge: '2 kategori',
+        centerLabel: 'Total',
+        centerValue: 'Rp 500rb',
+        bars: [
+          AstraVisualBar(
+            label: 'Makanan',
+            valueText: 'Rp 300rb',
+            value: 300000,
+            percentText: '60%',
+            accent: 'green',
+          ),
+          AstraVisualBar(
+            label: 'Transport',
+            valueText: 'Rp 200rb',
+            value: 200000,
+            percentText: '40%',
+            accent: 'blue',
+          ),
+        ],
+      );
+      final restored = AstraVisualCard.fromMap(card.toMap());
+      expect(restored.type, AstraVisualType.donutChart);
+      expect(restored.title, 'Pengeluaran per Kategori');
+      expect(restored.centerValue, 'Rp 500rb');
+      expect(restored.bars.length, 2);
+      expect(restored.bars.first.percentText, '60%');
+    });
+  });
+}

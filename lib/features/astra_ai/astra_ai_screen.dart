@@ -21,6 +21,7 @@ import '../../services/smart_quick_log_parser.dart';
 import '../../state/astralith_providers.dart';
 import '../scanner/in_app_receipt_camera_screen.dart';
 import '../scanner/receipt_scanner_sheet.dart';
+import 'widgets/astra_visual_cards.dart';
 
 class AstraChatMessage {
   const AstraChatMessage({
@@ -29,6 +30,7 @@ class AstraChatMessage {
     required this.text,
     required this.timestamp,
     this.pendingLog,
+    this.visuals = const [],
     this.logSaved = false,
     this.overrideCardId,
     this.overrideType,
@@ -40,6 +42,7 @@ class AstraChatMessage {
   final String text;
   final DateTime timestamp;
   final ParsedQuickLog? pendingLog;
+  final List<AstraVisualCard> visuals;
   final bool logSaved;
   final String? overrideCardId;
   final TransactionType? overrideType;
@@ -56,6 +59,7 @@ class AstraChatMessage {
       text: text,
       timestamp: timestamp,
       pendingLog: pendingLog,
+      visuals: visuals,
       logSaved: logSaved ?? this.logSaved,
       overrideCardId: overrideCardId ?? this.overrideCardId,
       overrideType: overrideType ?? this.overrideType,
@@ -69,6 +73,7 @@ class AstraChatMessage {
         'text': text,
         'timestamp': timestamp.toIso8601String(),
         'logSaved': logSaved,
+        'visuals': visuals.map((v) => v.toMap()).toList(),
       };
 
   factory AstraChatMessage.fromMap(Map<String, dynamic> map) =>
@@ -79,6 +84,10 @@ class AstraChatMessage {
         timestamp: DateTime.tryParse((map['timestamp'] as String?) ?? '') ??
             DateTime.now(),
         logSaved: (map['logSaved'] as bool?) ?? false,
+        visuals: ((map['visuals'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(AstraVisualCard.fromMap)
+            .toList(),
       );
 }
 
@@ -582,6 +591,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
         text: reply.text,
         timestamp: DateTime.now(),
         pendingLog: reply.pendingLog,
+        visuals: reply.visuals,
         followUpPrompts: reply.followUpPrompts,
       ),
     );
@@ -707,6 +717,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
         text: reply.text,
         timestamp: DateTime.now(),
         pendingLog: reply.pendingLog,
+        visuals: reply.visuals,
         followUpPrompts: reply.followUpPrompts,
       ),
     );
@@ -1958,6 +1969,10 @@ class _DarkChatMessageRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _RichDarkChatText(text: message.text),
+                    if (message.visuals.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      AstraVisualCardList(visuals: message.visuals),
+                    ],
                     if (message.pendingLog != null) ...[
                       const SizedBox(height: 12),
                       _InlineDarkQuickLogCard(

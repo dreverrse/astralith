@@ -2321,9 +2321,12 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
 
   /// Wipes ALL auxiliary encrypted local vaults (Emergency Fund, Portfolio, Daily Limit,
   /// Card Designs, Auto-Track Inbox, QRIS/Loyalty Vault, NFC Links, Astra AI history,
-  /// PIN lockout counters, Privacy Mode, and cached local avatar files) so ZERO user data
-  /// leaks across accounts or remains after permanent account deletion.
-  Future<void> _wipeAllLocalAuxiliaryData() async {
+  /// PIN lockout counters, Privacy Mode).
+  /// Local avatar files are ONLY deleted on permanent account deletion (`deleteAvatarFiles: true`)
+  /// so regular Sign Out -> Re-Login seamlessly restores the user's per-email custom photo!
+  Future<void> _wipeAllLocalAuxiliaryData({
+    bool deleteAvatarFiles = false,
+  }) async {
     await ref.read(emergencyFundProvider.notifier).reset();
     await ref.read(portfolioProvider.notifier).clearAll();
     await ref.read(dailyLimitProvider.notifier).clear();
@@ -2345,25 +2348,38 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       await astraStorage.delete(key: 'astralith_astra_ai_history_v1');
     } catch (_) {}
 
-    // Delete locally cached profile avatar images
-    try {
-      final docsDir = await getApplicationDocumentsDirectory();
-      final avatarDir = Directory(p.join(docsDir.path, 'avatars'));
-      if (await avatarDir.exists()) {
-        await avatarDir.delete(recursive: true);
-      }
-    } catch (_) {}
+    if (deleteAvatarFiles) {
+      try {
+        final docsDir = await getApplicationDocumentsDirectory();
+        final avatarDir = Directory(p.join(docsDir.path, 'avatars'));
+        if (await avatarDir.exists()) {
+          await avatarDir.delete(recursive: true);
+        }
+      } catch (_) {}
+    }
   }
 
   Future<void> signOutAccount() async {
     final current = state.valueOrNull;
     if (current == null) return;
+
+    // Preserve this email's custom display name & avatar snapshot (scoped per-email!)
+    // so signing back into the same account immediately restores their custom profile.
+    if (!current.user.isDemoMode &&
+        current.user.email != null &&
+        current.user.email!.trim().isNotEmpty) {
+      await ref.read(authServiceProvider).saveSyncedProfileSnapshot(
+            email: current.user.email!,
+            name: current.user.name,
+            avatarUrl: current.user.avatarUrl,
+          );
+    }
+
     await ref.read(authServiceProvider).signOutGoogle();
-    await ref.read(authServiceProvider).clearAllCachedProfileSnapshots();
     await ref.read(cloudSyncProvider.notifier).signOut();
-    // Wipe local vault + all auxiliary vaults cleanly on sign-out so the next account starts 100% clean!
+    // Wipe local vault + auxiliary vaults cleanly on sign-out (keeping per-email avatar files intact!)
     await _repo.resetVaultToClean(includeStarterWallet: true);
-    await _wipeAllLocalAuxiliaryData();
+    await _wipeAllLocalAuxiliaryData(deleteAvatarFiles: false);
     final updated = current.user.copyWith(
       name: 'Astralith User',
       handle: '@astralith',
@@ -2602,6 +2618,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     required String cardId,
     required String label,
     required CardColorTheme colorTheme,
+    double? balanceDisplayCurrency,
     double? monthlyLimitDisplayCurrency,
   }) async {
     final current = state.valueOrNull;
@@ -2609,12 +2626,21 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final card = current.cardsById[cardId];
     if (card == null) return;
 
+    final updatedBalance =
+        (balanceDisplayCurrency != null && balanceDisplayCurrency >= 0)
+            ? CurrencyFormatter.convert(
+                amount: balanceDisplayCurrency,
+                fromCurrency: current.displayCurrency,
+                toCurrency: card.currency,
+              )
+            : card.balance;
+
     final limitUsd = monthlyLimitDisplayCurrency != null &&
             monthlyLimitDisplayCurrency > 0
         ? CurrencyFormatter.convert(
             amount: monthlyLimitDisplayCurrency,
             fromCurrency: current.displayCurrency,
-            toCurrency: 'USD',
+            toCurrency: card.currency,
           )
         : null;
 
@@ -2622,6 +2648,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       card.copyWith(
         label: label.trim(),
         colorTheme: colorTheme,
+        balance: updatedBalance,
         monthlyLimit: limitUsd,
         clearMonthlyLimit: limitUsd == null,
       ),
@@ -2955,10 +2982,10 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       return cloudResult;
     }
 
-    // 2. Cloud deletion verified -> now sign out Google & wipe ALL local vaults cleanly
+    // 2. Cloud deletion verified -> now sign out Google & wipe ALL local vaults + avatar files cleanly
     await ref.read(authServiceProvider).signOutGoogle();
     await ref.read(authServiceProvider).clearAllCachedProfileSnapshots();
-    await _wipeAllLocalAuxiliaryData();
+    await _wipeAllLocalAuxiliaryData(deleteAvatarFiles: true);
 
     final updated = current.user.copyWith(
       name: 'Astralith User',

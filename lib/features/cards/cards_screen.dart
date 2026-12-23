@@ -2256,6 +2256,7 @@ class _EditCardSheet extends ConsumerStatefulWidget {
 
 class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
   late TextEditingController _labelCtrl;
+  late TextEditingController _balanceCtrl;
   late TextEditingController _limitCtrl;
   late CardColorTheme _theme;
   late CardVisualStyle _style;
@@ -2267,6 +2268,17 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
     final displayCurrency = state?.displayCurrency ?? 'IDR';
     _labelCtrl = TextEditingController(text: widget.card.label)
       ..addListener(() => setState(() {}));
+    final balanceDisplay = CurrencyFormatter.convert(
+      amount: widget.card.balance,
+      fromCurrency: widget.card.currency,
+      toCurrency: displayCurrency,
+    );
+    _balanceCtrl = TextEditingController(
+      text: ThousandsSeparatorInputFormatter.formatInitial(
+        balanceDisplay,
+        isIdr: displayCurrency == 'IDR',
+      ),
+    )..addListener(() => setState(() {}));
     final limitDisplay = widget.card.monthlyLimit != null
         ? CurrencyFormatter.convert(
             amount: widget.card.monthlyLimit!,
@@ -2290,6 +2302,7 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
   @override
   void dispose() {
     _labelCtrl.dispose();
+    _balanceCtrl.dispose();
     _limitCtrl.dispose();
     super.dispose();
   }
@@ -2304,10 +2317,21 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
     final media = MediaQuery.of(context);
     final keyboardOpen = media.viewInsets.bottom > 0;
 
+    final parsedBalanceDisp =
+        ThousandsSeparatorInputFormatter.parse(_balanceCtrl.text);
+    final liveBalanceCardCurrency = parsedBalanceDisp != null && parsedBalanceDisp >= 0
+        ? CurrencyFormatter.convert(
+            amount: parsedBalanceDisp,
+            fromCurrency: state.displayCurrency,
+            toCurrency: widget.card.currency,
+          )
+        : widget.card.balance;
+
     final previewCard = widget.card.copyWith(
       label: _labelCtrl.text.trim().isEmpty
           ? widget.card.label
           : _labelCtrl.text.trim(),
+      balance: liveBalanceCardCurrency,
       colorTheme: _theme,
     );
 
@@ -2401,8 +2425,8 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
                         label: previewCard.label,
                         balanceText: CurrencyFormatter.formatInline(
                           CurrencyFormatter.convert(
-                            amount: widget.card.balance,
-                            fromCurrency: widget.card.currency,
+                            amount: previewCard.balance,
+                            fromCurrency: previewCard.currency,
                             toCurrency: state.displayCurrency,
                           ),
                           currency: state.displayCurrency,
@@ -2422,6 +2446,28 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
                   ),
                   const SizedBox(height: 10),
                   _SheetTextField(
+                    controller: _balanceCtrl,
+                    label:
+                        '${isId ? 'Saldo Kartu' : 'Card Balance'} (${state.displayCurrency})',
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    textInputAction: TextInputAction.next,
+                    inputFormatters: const [ThousandsSeparatorInputFormatter()],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 5, 4, 10),
+                    child: Text(
+                      isId
+                          ? 'Penyesuaian saldo langsung — tidak memengaruhi catatan pengeluaran/pemasukan bulan ini.'
+                          : 'Direct balance adjustment — does not affect monthly income or spending stats.',
+                      style: TextStyle(
+                        color: p.inkTertiary,
+                        fontSize: 11,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                  _SheetTextField(
                     controller: _limitCtrl,
                     label: '${s.monthlyBudget} (${state.displayCurrency})',
                     keyboardType:
@@ -2433,6 +2479,9 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
 
                   ElevatedButton(
                     onPressed: () async {
+                      final newBalance = ThousandsSeparatorInputFormatter.parse(
+                        _balanceCtrl.text,
+                      );
                       final limit = ThousandsSeparatorInputFormatter.parse(
                         _limitCtrl.text,
                       );
@@ -2445,6 +2494,7 @@ class _EditCardSheetState extends ConsumerState<_EditCardSheet> {
                                 ? widget.card.label
                                 : _labelCtrl.text.trim(),
                             colorTheme: _theme,
+                            balanceDisplayCurrency: newBalance,
                             monthlyLimitDisplayCurrency: limit,
                           );
                       await ref

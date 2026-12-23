@@ -191,8 +191,18 @@ abstract final class NotificationTransactionParser {
     'com.gotrade.android': (name: 'Gotrade', cardKeywords: ['gotrade'], cat: 'investment'),
   };
 
-  static final RegExp _otpOrPromoRegex = RegExp(
-    r'(\botp\b|kode\s+verifikasi|verification\s+code|kode\s+rahasia|jangan\s+berikan|promo\s+spesial|diskon\s+hingga|voucher\s+gratis|flash\s+sale|klaim\s+sekarang|cashback\s+s\.?d|hemat\s+hingga)',
+  /// Strictly blocks OTPs, promos, market/gold/crypto price alerts, unpaid bill reminders,
+  /// and failed/cancelled notifications so ONLY genuine completed send/receive transfers pass.
+  static final RegExp _nonTransactionNoiseRegex = RegExp(
+    r'(\botp\b|kode\s+verifikasi|verification\s+code|kode\s+rahasia|jangan\s+berikan|login\s+baru|perangkat\s+baru|'
+    r'promo|diskon|voucher|flash\s+sale|klaim\s+sekarang|cashback\s+(?:s\.?d|hingga|sampai)|hemat\s+hingga|gratis\s+ongkir|ajak\s+teman|undang\s+teman|bonus\s+referral|penawaran\s+spesial|menangkan|undian|limit\s+pinjaman|pinjaman\s+hingga|ajukan\s+sekarang|bunga\s+mulai|'
+    r'harga\s+(?:emas|saham|btc|bitcoin|eth|crypto|kripto|perak|usd)|'
+    r'(?:emas|saham|btc|bitcoin|eth|crypto|kripto|ihsg|perak|logam\s+mulia)\s+(?:naik|turun|menguat|melemah|melonjak|anjlok|tembus|melesat|koreksi|stabil|rekor)|'
+    r'(?:naik|turun|melonjak|anjlok|tembus)\s+(?:ke|hingga|jadi|menjadi|di\s+level)|'
+    r'price\s+alert|target\s+harga|market\s+update|berita\s+pasar|all[\s-]time\s+high|watchlist|potensi\s+cuan|saatnya\s+beli|waktunya\s+beli|rekomendasi\s+saham|pergerakan\s+harga|grafik\s+harga|update\s+harga|'
+    r'[+-]\s*\d+(?:[.,]\d+)?\s*%|'
+    r'jatuh\s+tempo|jangan\s+lupa\s+bayar|segera\s+bayar|menunggu\s+pembayaran|belum\s+dibayar|selesaikan\s+pembayaran|bayar\s+sebelum|tagihan\s+tersedia|tagihan\s+bulan\s+ini|'
+    r'transaksi\s+gagal|pembayaran\s+gagal|transfer\s+gagal|gagal\s+diproses|dibatalkan|ditolak|kadaluarsa|\bexpired\b|\bfailed\b|\bdeclined\b|\bcancelled\b|\binsufficient\b)',
     caseSensitive: false,
   );
 
@@ -206,25 +216,31 @@ abstract final class NotificationTransactionParser {
     caseSensitive: false,
   );
 
+  /// Only genuine COMPLETED money-received / incoming transfer phrases.
   static final RegExp _incomeKeywords = RegExp(
-    r'(uang\s+masuk|dana\s+masuk|saldo\s+masuk|berhasil\s+diterima|telah\s+diterima|kamu\s+menerima|anda\s+menerima|transfer\s+masuk|transfer\s+dari|kiriman\s+dari|cashback\s+masuk|cashback\s+diterima|dividen|kupon\s+cair|penjualan\s+berhasil|jual\s+berhasil|sell\s+order|received|credited|incoming\s+transfer|top\s*up\s+berhasil|isi\s+saldo\s+berhasil)',
+    r'(uang\s+masuk|dana\s+masuk|saldo\s+masuk|berhasil\s+diterima|telah\s+diterima|kamu\s+menerima|anda\s+menerima|menerima\s+transfer|menerima\s+dana|menerima\s+uang|transfer\s+masuk|transfer\s+dari|kiriman\s+dari|dikirim\s+oleh|kredit\s+rekening|cashback\s+masuk|cashback\s+diterima|dividen\s+masuk|dividen\s+diterima|kupon\s+cair|penjualan\s+berhasil|jual\s+berhasil|pencairan\s+berhasil|top\s*up\s+berhasil|isi\s+saldo\s+berhasil|berhasil\s+top\s*up|received\s+(?:from|a\s+payment|money|transfer)|you\s+received|credited|incoming\s+transfer)',
     caseSensitive: false,
   );
 
+  /// Only genuine COMPLETED money-sent / payment / debit phrases.
   static final RegExp _expenseKeywords = RegExp(
-    r'(pembayaran|bayar|dibayar|berhasil\s+bayar|transaksi\s+qris|qris|transfer\s+ke|kirim\s+ke|berhasil\s+transfer|berhasil\s+kirim|debit|pembelian|beli\s+|buy\s+order|order\s+beli|tarik\s+tunai|potongan|paid|payment|spent|purchase|sent\s+to|debited)',
+    r'(berhasil\s+transfer|transfer\s+berhasil|transfer\s+ke|berhasil\s+kirim|kirim\s+ke|dikirim\s+ke|kamu\s+mengirim|anda\s+mengirim|'
+    r'berhasil\s+bayar|pembayaran\s+(?:berhasil|sukses|selesai|sebesar|di|ke|qris)|pembayaran\b.*\b(?:berhasil|sukses|selesai)|'
+    r'dibayar\s+ke|telah\s+dibayar|transaksi\s+qris\s+berhasil|berhasil\s+bayar\s+qris|bayar\s+qris|'
+    r'debit\s+rekening|terdebit|pembelian\b.*\b(?:berhasil|sukses|selesai)|beli\s+berhasil|order\s+beli\s+selesai|'
+    r'tarik\s+tunai\s+berhasil|potongan\s+saldo|paid\s+to|you\s+paid|you\s+sent|payment\s+successful|payment\s+of|sent\s+to|debited|spent\s+at)',
     caseSensitive: false,
   );
 
   /// Parses a raw Android notification into a [DetectedNotificationTx],
-  /// or returns null if it is not a genuine financial transaction.
+  /// or returns null if it is not a genuine completed receive/send transaction.
   static DetectedNotificationTx? parse(
     RawNotificationEvent event, {
     required List<WalletCard> cards,
   }) {
     final combined = '${event.title} ${event.text}'.trim();
     if (combined.length < 8) return null;
-    if (_otpOrPromoRegex.hasMatch(combined)) return null;
+    if (_nonTransactionNoiseRegex.hasMatch(combined)) return null;
 
     // 1. Extract amount & currency
     double? amount;
@@ -253,8 +269,9 @@ abstract final class NotificationTransactionParser {
     final hasIncome = _incomeKeywords.hasMatch(combined);
     final hasExpense = _expenseKeywords.hasMatch(combined);
 
-    // For unknown apps, require at least one transaction keyword
-    if (known == null && !hasIncome && !hasExpense) {
+    // STRICT: Require genuine receive or send/payment evidence for EVERY app (no bypass!)
+    // Prevents gold/stock/crypto price alerts, news, & promos from ever being auto-logged.
+    if (!hasIncome && !hasExpense) {
       return null;
     }
 

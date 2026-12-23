@@ -13,16 +13,179 @@ import 'market_ticker_service.dart';
 import 'privacy_mode_service.dart';
 import 'smart_quick_log_parser.dart';
 
+enum AstraVisualType { metricGrid, barChart, donutChart, table }
+
+class AstraVisualMetric {
+  const AstraVisualMetric({
+    required this.label,
+    required this.value,
+    this.subtitle,
+    this.accent,
+  });
+
+  final String label;
+  final String value;
+  final String? subtitle;
+  final String? accent;
+
+  Map<String, dynamic> toMap() => {
+        'label': label,
+        'value': value,
+        'subtitle': subtitle,
+        'accent': accent,
+      };
+
+  factory AstraVisualMetric.fromMap(Map<String, dynamic> m) =>
+      AstraVisualMetric(
+        label: (m['label'] as String?) ?? '',
+        value: (m['value'] as String?) ?? '',
+        subtitle: m['subtitle'] as String?,
+        accent: m['accent'] as String?,
+      );
+}
+
+class AstraVisualBar {
+  const AstraVisualBar({
+    required this.label,
+    required this.valueText,
+    required this.value,
+    this.percentText,
+    this.accent,
+  });
+
+  final String label;
+  final String valueText;
+  final double value;
+  final String? percentText;
+  final String? accent;
+
+  Map<String, dynamic> toMap() => {
+        'label': label,
+        'valueText': valueText,
+        'value': value,
+        'percentText': percentText,
+        'accent': accent,
+      };
+
+  factory AstraVisualBar.fromMap(Map<String, dynamic> m) => AstraVisualBar(
+        label: (m['label'] as String?) ?? '',
+        valueText: (m['valueText'] as String?) ?? '',
+        value: ((m['value'] as num?) ?? 0).toDouble(),
+        percentText: m['percentText'] as String?,
+        accent: m['accent'] as String?,
+      );
+}
+
+class AstraVisualRow {
+  const AstraVisualRow({
+    required this.col1,
+    required this.col2,
+    required this.col3,
+    this.accent,
+  });
+
+  final String col1;
+  final String col2;
+  final String col3;
+  final String? accent;
+
+  Map<String, dynamic> toMap() => {
+        'col1': col1,
+        'col2': col2,
+        'col3': col3,
+        'accent': accent,
+      };
+
+  factory AstraVisualRow.fromMap(Map<String, dynamic> m) => AstraVisualRow(
+        col1: (m['col1'] as String?) ?? '',
+        col2: (m['col2'] as String?) ?? '',
+        col3: (m['col3'] as String?) ?? '',
+        accent: m['accent'] as String?,
+      );
+}
+
+class AstraVisualCard {
+  const AstraVisualCard({
+    required this.type,
+    required this.title,
+    this.subtitle,
+    this.badge,
+    this.centerLabel,
+    this.centerValue,
+    this.metrics = const [],
+    this.bars = const [],
+    this.headers = const [],
+    this.rows = const [],
+  });
+
+  final AstraVisualType type;
+  final String title;
+  final String? subtitle;
+  final String? badge;
+  final String? centerLabel;
+  final String? centerValue;
+  final List<AstraVisualMetric> metrics;
+  final List<AstraVisualBar> bars;
+  final List<String> headers;
+  final List<AstraVisualRow> rows;
+
+  Map<String, dynamic> toMap() => {
+        'type': type.name,
+        'title': title,
+        'subtitle': subtitle,
+        'badge': badge,
+        'centerLabel': centerLabel,
+        'centerValue': centerValue,
+        'metrics': metrics.map((e) => e.toMap()).toList(),
+        'bars': bars.map((e) => e.toMap()).toList(),
+        'headers': headers,
+        'rows': rows.map((e) => e.toMap()).toList(),
+      };
+
+  factory AstraVisualCard.fromMap(Map<String, dynamic> m) {
+    final rawType = (m['type'] as String?) ?? 'metricGrid';
+    final type = AstraVisualType.values.firstWhere(
+      (t) => t.name == rawType,
+      orElse: () => AstraVisualType.metricGrid,
+    );
+    return AstraVisualCard(
+      type: type,
+      title: (m['title'] as String?) ?? '',
+      subtitle: m['subtitle'] as String?,
+      badge: m['badge'] as String?,
+      centerLabel: m['centerLabel'] as String?,
+      centerValue: m['centerValue'] as String?,
+      metrics: ((m['metrics'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(AstraVisualMetric.fromMap)
+          .toList(),
+      bars: ((m['bars'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(AstraVisualBar.fromMap)
+          .toList(),
+      headers: ((m['headers'] as List?) ?? const [])
+          .whereType<String>()
+          .toList(),
+      rows: ((m['rows'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(AstraVisualRow.fromMap)
+          .toList(),
+    );
+  }
+}
+
 class AstraAiReply {
   const AstraAiReply({
     required this.text,
     this.pendingLog,
+    this.visuals = const [],
     this.followUpPrompts = const [],
     this.poweredByCloud = false,
   });
 
   final String text;
   final ParsedQuickLog? pendingLog;
+  final List<AstraVisualCard> visuals;
   final List<String> followUpPrompts;
   final bool poweredByCloud;
 }
@@ -191,6 +354,17 @@ abstract final class AstraAiEngine {
       {'role': 'user', 'content': userMessage.trim()},
     ];
 
+    final visuals = buildContextualVisuals(
+      userMessage: userMessage,
+      state: state,
+      holdings: holdings,
+      marketSnapshot: marketSnapshot,
+      standaloneEmergencyDisplay: standaloneEmergencyDisplay,
+      totalEmergencyDisplay: totalEmergencyDisplay,
+      privacyMode: privacyMode,
+      now: refNow,
+    );
+
     for (final model in _openRouterModels) {
       final text = await _callOpenRouterModel(
         model: model,
@@ -200,6 +374,7 @@ abstract final class AstraAiEngine {
         return AstraAiReply(
           text: text.trim(),
           pendingLog: pendingLog,
+          visuals: pendingLog != null ? const [] : visuals,
           poweredByCloud: true,
           followUpPrompts: pendingLog != null
               ? (isId
@@ -231,6 +406,431 @@ abstract final class AstraAiEngine {
       privacyMode: privacyMode,
       now: refNow,
     );
+  }
+
+  /// Generates clean, 100% real-data visual cards (KPI metric columns, animated bar charts,
+  /// mini donut charts, and structured tables) matched to the user's question.
+  static List<AstraVisualCard> buildContextualVisuals({
+    required String userMessage,
+    required AstralithState state,
+    required List<InvestmentHolding> holdings,
+    required MarketSnapshot? marketSnapshot,
+    double standaloneEmergencyDisplay = 0.0,
+    double totalEmergencyDisplay = 0.0,
+    bool privacyMode = false,
+    DateTime? now,
+  }) {
+    final refNow = now ?? DateTime.now();
+    final isId = state.user.languageCode == 'id';
+    final displayCurrency = state.displayCurrency;
+    final lower = userMessage.trim().toLowerCase();
+    if (lower.isEmpty) return const [];
+
+    String fmt(double amount, {bool compact = true}) {
+      if (privacyMode) return PrivacyModeService.maskedAmount(displayCurrency);
+      return CurrencyFormatter.formatInline(
+        amount,
+        currency: displayCurrency,
+        languageCode: state.user.languageCode,
+        compact: compact,
+      );
+    }
+
+    double monthIncome = 0;
+    double monthSpend = 0;
+    final spendByCat = <String, double>{};
+    for (final tx in state.transactions) {
+      if (tx.createdAt.year != refNow.year || tx.createdAt.month != refNow.month) {
+        continue;
+      }
+      final amt = CurrencyFormatter.convert(
+        amount: tx.amount,
+        fromCurrency: tx.currency,
+        toCurrency: displayCurrency,
+      );
+      if (tx.isRealIncome) {
+        monthIncome += amt;
+      } else if (tx.isConsumptionExpense) {
+        monthSpend += amt;
+        spendByCat[tx.category] = (spendByCat[tx.category] ?? 0) + amt;
+      }
+    }
+
+    double totalBudget = 0;
+    for (final c in state.cards) {
+      if (c.isActive && c.monthlyLimit != null && c.monthlyLimit! > 0) {
+        totalBudget += CurrencyFormatter.convert(
+          amount: c.monthlyLimit!,
+          fromCurrency: c.currency,
+          toCurrency: displayCurrency,
+        );
+      }
+    }
+
+    double unpaidBills = 0;
+    final unpaidBillItems = state.recurringBills
+        .where((b) => b.isActive && !b.isPaidForDate(refNow))
+        .toList();
+    for (final b in unpaidBillItems) {
+      unpaidBills += CurrencyFormatter.convert(
+        amount: b.amount,
+        fromCurrency: b.currency,
+        toCurrency: displayCurrency,
+      );
+    }
+
+    double openPayables = 0;
+    double openReceivables = 0;
+    final openDebts = state.debtRecords.where((d) => !d.isSettled).toList();
+    for (final d in openDebts) {
+      final rem = CurrencyFormatter.convert(
+        amount: d.remainingAmount,
+        fromCurrency: d.currency,
+        toCurrency: displayCurrency,
+      );
+      if (d.type == DebtType.payable) {
+        openPayables += rem;
+      } else {
+        openReceivables += rem;
+      }
+    }
+
+    final totalSavingsWithEmergency =
+        state.totalSavingsSavedDisplay + standaloneEmergencyDisplay;
+    final health = FinancialHealthCalculator.compute(
+      monthlyIncome: monthIncome,
+      monthlySpending: monthSpend,
+      totalActiveBalance: state.totalActiveBalance,
+      totalMonthlyBudget: totalBudget,
+      totalPayableRemaining: openPayables,
+      totalSavingsSaved: totalSavingsWithEmergency,
+      unpaidBillsThisMonth: unpaidBills,
+      now: refNow,
+    );
+
+    double portfolioIdr = 0;
+    for (final h in holdings) {
+      portfolioIdr += h.currentValueIdr(marketSnapshot);
+    }
+    final portfolioDisplay = CurrencyFormatter.convert(
+      amount: portfolioIdr,
+      fromCurrency: 'IDR',
+      toCurrency: displayCurrency,
+    );
+    final netWorth = state.totalActiveBalance +
+        totalSavingsWithEmergency +
+        portfolioDisplay -
+        openPayables;
+
+    const paletteTokens = ['blue', 'green', 'amber', 'purple', 'coral'];
+
+    // 1. Live Market / Gold / Crypto / Stocks Table
+    if (_hasAny(lower, [
+      'emas',
+      'gold',
+      'btc',
+      'bitcoin',
+      'eth',
+      'crypto',
+      'saham',
+      'ihsg',
+      'bbca',
+      'nvda',
+      'pasar',
+      'market',
+      'portofolio',
+      'portfolio',
+      'investasi',
+    ])) {
+      final cards = <AstraVisualCard>[];
+      if (marketSnapshot != null && marketSnapshot.quotes.isNotEmpty) {
+        final featured = marketSnapshot.quotes
+            .where((q) => const ['EMAS', 'PERAK', 'BTC', 'ETH', 'IHSG', 'BBCA', 'NVDA']
+                .contains(q.symbol))
+            .take(6)
+            .toList();
+        if (featured.isNotEmpty) {
+          cards.add(
+            AstraVisualCard(
+              type: AstraVisualType.table,
+              title: isId ? 'Pasar Live' : 'Live Market Quotes',
+              subtitle: isId ? 'Update real-time' : 'Real-time quotes',
+              badge: 'LIVE',
+              headers: isId
+                  ? const ['Aset', 'Harga', '24j']
+                  : const ['Asset', 'Price', '24h'],
+              rows: [
+                for (final q in featured)
+                  AstraVisualRow(
+                    col1: q.symbol,
+                    col2: q.symbol == 'EMAS'
+                        ? 'Rp ${NumberFormat('#,##0', 'id_ID').format(MarketTickerService.goldIdrPerGram(q.price, marketSnapshot.usdIdrRate).round())}/g'
+                        : '${q.currency == 'IDR' ? 'Rp ' : '\$'}${NumberFormat(q.price >= 100 ? '#,##0' : '#,##0.00', 'en_US').format(q.price)}',
+                    col3:
+                        '${q.changePercent >= 0 ? '+' : ''}${q.changePercent.toStringAsFixed(1)}%',
+                    accent: q.changePercent >= 0 ? 'green' : 'red',
+                  ),
+              ],
+            ),
+          );
+        }
+      }
+      if (holdings.isNotEmpty) {
+        final hBars = <AstraVisualBar>[];
+        for (int i = 0; i < holdings.take(5).length; i++) {
+          final h = holdings[i];
+          final vDisp = CurrencyFormatter.convert(
+            amount: h.currentValueIdr(marketSnapshot),
+            fromCurrency: 'IDR',
+            toCurrency: displayCurrency,
+          );
+          final pct = portfolioDisplay > 0
+              ? '${((vDisp / portfolioDisplay) * 100).round()}%'
+              : '0%';
+          hBars.add(
+            AstraVisualBar(
+              label: h.symbol,
+              valueText: fmt(vDisp),
+              value: vDisp,
+              percentText: pct,
+              accent: paletteTokens[i % paletteTokens.length],
+            ),
+          );
+        }
+        cards.add(
+          AstraVisualCard(
+            type: AstraVisualType.barChart,
+            title: isId ? 'Alokasi Portofolio' : 'Portfolio Allocation',
+            badge: fmt(portfolioDisplay),
+            bars: hBars,
+          ),
+        );
+      }
+      return cards;
+    }
+
+    // 2. Wallets, Net Worth & Emergency Fund
+    if (_hasAny(lower, [
+      'saldo',
+      'dompet',
+      'kartu',
+      'net worth',
+      'kekayaan',
+      'balance',
+      'wallet',
+      'darurat',
+      'emergency',
+    ])) {
+      final cards = <AstraVisualCard>[
+        AstraVisualCard(
+          type: AstraVisualType.metricGrid,
+          title: isId ? 'Ringkasan Aset & Kekayaan' : 'Assets & Net Worth',
+          badge: displayCurrency,
+          metrics: [
+            AstraVisualMetric(
+              label: isId ? 'Kekayaan Bersih' : 'Net Worth',
+              value: fmt(netWorth),
+              accent: 'blue',
+            ),
+            AstraVisualMetric(
+              label: isId ? 'Dompet Aktif' : 'Active Wallets',
+              value: fmt(state.totalActiveBalance),
+              accent: 'green',
+            ),
+            AstraVisualMetric(
+              label: isId ? 'Dana Darurat' : 'Emergency Fund',
+              value: fmt(totalEmergencyDisplay),
+              accent: 'amber',
+            ),
+            AstraVisualMetric(
+              label: isId ? 'Tabungan & Invest' : 'Savings & Invest',
+              value: fmt(state.totalSavingsSavedDisplay + portfolioDisplay),
+              accent: 'purple',
+            ),
+          ],
+        ),
+      ];
+      if (state.cards.isNotEmpty) {
+        final activeBal = state.totalActiveBalance;
+        final walletBars = <AstraVisualBar>[];
+        for (int i = 0; i < state.cards.take(5).length; i++) {
+          final c = state.cards[i];
+          final bal = CurrencyFormatter.convert(
+            amount: c.balance,
+            fromCurrency: c.currency,
+            toCurrency: displayCurrency,
+          );
+          final pct = activeBal > 0 ? '${((bal / activeBal) * 100).round()}%' : '0%';
+          walletBars.add(
+            AstraVisualBar(
+              label: c.label,
+              valueText: fmt(bal),
+              value: bal,
+              percentText: pct,
+              accent: paletteTokens[i % paletteTokens.length],
+            ),
+          );
+        }
+        cards.add(
+          AstraVisualCard(
+            type: AstraVisualType.barChart,
+            title: isId ? 'Distribusi Saldo Dompet' : 'Wallet Distribution',
+            badge: '${state.cards.length} ${isId ? 'dompet' : 'wallets'}',
+            bars: walletBars,
+          ),
+        );
+      }
+      return cards;
+    }
+
+    // 3. Bills, Debts & Receivables
+    if (_hasAny(lower, ['tagihan', 'hutang', 'utang', 'piutang', 'bill', 'debt'])) {
+      final cards = <AstraVisualCard>[
+        AstraVisualCard(
+          type: AstraVisualType.metricGrid,
+          title: isId ? 'Status Kewajiban & Piutang' : 'Bills & Debts Overview',
+          metrics: [
+            AstraVisualMetric(
+              label: isId ? 'Tagihan Rutin' : 'Unpaid Bills',
+              value: fmt(unpaidBills),
+              subtitle: '${unpaidBillItems.length} ${isId ? 'belum bayar' : 'unpaid'}',
+              accent: 'amber',
+            ),
+            AstraVisualMetric(
+              label: isId ? 'Utang Aktif' : 'Payables',
+              value: fmt(openPayables),
+              accent: 'red',
+            ),
+            AstraVisualMetric(
+              label: isId ? 'Piutang' : 'Receivables',
+              value: fmt(openReceivables),
+              accent: 'green',
+            ),
+            AstraVisualMetric(
+              label: isId ? 'Posisi Bersih' : 'Net Position',
+              value: fmt(openReceivables - openPayables),
+              accent: (openReceivables - openPayables) >= 0 ? 'green' : 'red',
+            ),
+          ],
+        ),
+      ];
+      if (openDebts.isNotEmpty) {
+        cards.add(
+          AstraVisualCard(
+            type: AstraVisualType.table,
+            title: isId ? 'Daftar Utang & Piutang Aktif' : 'Active Debts & Loans',
+            headers: isId
+                ? const ['Nama', 'Tipe', 'Sisa']
+                : const ['Person', 'Type', 'Remaining'],
+            rows: [
+              for (final d in openDebts.take(5))
+                AstraVisualRow(
+                  col1: d.personName,
+                  col2: d.type == DebtType.payable
+                      ? (isId ? 'Utang' : 'Payable')
+                      : (isId ? 'Piutang' : 'Receivable'),
+                  col3: fmt(
+                    CurrencyFormatter.convert(
+                      amount: d.remainingAmount,
+                      fromCurrency: d.currency,
+                      toCurrency: displayCurrency,
+                    ),
+                  ),
+                  accent: d.type == DebtType.payable ? 'red' : 'green',
+                ),
+            ],
+          ),
+        );
+      }
+      return cards;
+    }
+
+    // 4. Monthly Summary, Spending Breakdown, Daily Limit, Health Score & Saving Tips
+    if (_hasAny(lower, [
+      'ringkasan',
+      'laporan',
+      'bulan ini',
+      'pengeluaran',
+      'pemasukan',
+      'batas',
+      'harian',
+      'hemat',
+      'boros',
+      'tips',
+      'terbesar',
+      'skor',
+      'summary',
+      'spend',
+      'budget',
+      'health',
+      'chart',
+      'grafik',
+      'tabel',
+      'data',
+      'bisa beli',
+      'aman beli',
+      'nabung',
+    ])) {
+      final cards = <AstraVisualCard>[
+        AstraVisualCard(
+          type: AstraVisualType.metricGrid,
+          title: isId ? 'Ringkasan Keuangan Bulan Ini' : 'Monthly Snapshot',
+          subtitle: DateFormat('MMMM yyyy', isId ? 'id_ID' : 'en_US').format(refNow),
+          badge: '${health.score}/100',
+          metrics: [
+            AstraVisualMetric(
+              label: isId ? 'Pemasukan' : 'Income',
+              value: fmt(monthIncome),
+              accent: 'green',
+            ),
+            AstraVisualMetric(
+              label: isId ? 'Pengeluaran' : 'Spending',
+              value: fmt(monthSpend),
+              accent: 'red',
+            ),
+            AstraVisualMetric(
+              label: isId ? 'Aman / Hari' : 'Safe / Day',
+              value: fmt(health.safeToSpendPerDay),
+              subtitle: '${health.daysRemaining} ${isId ? 'hari tersisa' : 'days left'}',
+              accent: 'blue',
+            ),
+            AstraVisualMetric(
+              label: isId ? 'Hari Ini' : 'Today',
+              value: fmt(state.todaySpending),
+              accent: 'amber',
+            ),
+          ],
+        ),
+      ];
+
+      final sortedCats = spendByCat.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      if (sortedCats.isNotEmpty && monthSpend > 0) {
+        final top = sortedCats.take(5).toList();
+        cards.add(
+          AstraVisualCard(
+            type: AstraVisualType.donutChart,
+            title: isId ? 'Grafik Pengeluaran per Kategori' : 'Spending by Category',
+            badge: '${top.length} ${isId ? 'kategori' : 'categories'}',
+            centerLabel: 'Total',
+            centerValue: fmt(monthSpend),
+            bars: [
+              for (int i = 0; i < top.length; i++)
+                AstraVisualBar(
+                  label: state.strings.categoryLabel(top[i].key),
+                  valueText: fmt(top[i].value),
+                  value: top[i].value,
+                  percentText: '${((top[i].value / monthSpend) * 100).round()}%',
+                  accent: paletteTokens[i % paletteTokens.length],
+                ),
+            ],
+          ),
+        );
+      }
+      return cards;
+    }
+
+    return const [];
   }
 
   static Future<String?> _callOpenRouterModel({
@@ -480,6 +1080,47 @@ DATA KEUANGAN NYATA PENGGUNA (${DateFormat('dd MMM yyyy, HH:mm').format(now)}):
   }
 
   static AstraAiReply respond({
+    required String userMessage,
+    required AstralithState state,
+    required List<InvestmentHolding> holdings,
+    required MarketSnapshot? marketSnapshot,
+    double standaloneEmergencyDisplay = 0.0,
+    double totalEmergencyDisplay = 0.0,
+    bool privacyMode = false,
+    DateTime? now,
+  }) {
+    final base = _respondCore(
+      userMessage: userMessage,
+      state: state,
+      holdings: holdings,
+      marketSnapshot: marketSnapshot,
+      standaloneEmergencyDisplay: standaloneEmergencyDisplay,
+      totalEmergencyDisplay: totalEmergencyDisplay,
+      privacyMode: privacyMode,
+      now: now,
+    );
+    if (base.pendingLog != null || base.visuals.isNotEmpty) return base;
+    final visuals = buildContextualVisuals(
+      userMessage: userMessage,
+      state: state,
+      holdings: holdings,
+      marketSnapshot: marketSnapshot,
+      standaloneEmergencyDisplay: standaloneEmergencyDisplay,
+      totalEmergencyDisplay: totalEmergencyDisplay,
+      privacyMode: privacyMode,
+      now: now,
+    );
+    if (visuals.isEmpty) return base;
+    return AstraAiReply(
+      text: base.text,
+      pendingLog: base.pendingLog,
+      visuals: visuals,
+      followUpPrompts: base.followUpPrompts,
+      poweredByCloud: base.poweredByCloud,
+    );
+  }
+
+  static AstraAiReply _respondCore({
     required String userMessage,
     required AstralithState state,
     required List<InvestmentHolding> holdings,

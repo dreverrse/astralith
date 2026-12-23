@@ -388,6 +388,7 @@ class CloudSyncService {
       bills: bills,
       savingsGoals: goals,
       debtRecords: debts,
+      profileName: profileName,
       primaryCurrency: primaryCurrency,
       languageCode: languageCode,
     );
@@ -1326,14 +1327,16 @@ class CloudSyncService {
     final demoTxSet = AstralithDatabase.legacySeededTxIds.toSet();
     final demoBillSet = AstralithDatabase.legacySeededBillIds.toSet();
 
+    String? profileName;
     String? primaryCurrency;
     String? languageCode;
     final profileRows = await client
         .from('profiles')
-        .select('primary_currency, language_code')
+        .select('name, primary_currency, language_code')
         .eq('id', cloudUid)
         .limit(1);
     if (profileRows.isNotEmpty) {
+      profileName = profileRows.first['name'] as String?;
       primaryCurrency = profileRows.first['primary_currency'] as String?;
       languageCode = profileRows.first['language_code'] as String?;
     }
@@ -1492,6 +1495,7 @@ class CloudSyncService {
       bills: bills,
       savingsGoals: goals,
       debtRecords: debts,
+      profileName: profileName,
       primaryCurrency: primaryCurrency,
       languageCode: languageCode,
     );
