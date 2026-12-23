@@ -1416,21 +1416,54 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
         final email = supaUser.email ?? '';
         if (email.isEmpty) return;
 
-        // Avoid duplicate handling for token refreshes of the same already-synced user
+        // If the app is ALREADY authenticated as this exact email (e.g. cold start,
+        // Android Gallery/Camera resume, or hourly Supabase token refresh), NEVER
+        // re-run completeAuthSession — doing so would overwrite custom profile photo/name
+        // with Google's remote metadata!
         final currentApp = ref.read(astralithProvider).valueOrNull;
-        if (_lastAuthHandledUid == supaUser.id &&
+        final alreadySignedInSameEmail =
             currentApp?.user.isAuthenticated == true &&
-            currentApp?.user.email?.toLowerCase() == email.toLowerCase()) {
+                currentApp?.user.email?.trim().toLowerCase() ==
+                    email.trim().toLowerCase();
+        if (alreadySignedInSameEmail) {
+          _lastAuthHandledUid = supaUser.id;
+          if (!state.isSignedIn || state.userEmail != email) {
+            state = state.copyWith(
+              isConfigured: true,
+              isSignedIn: true,
+              userEmail: email,
+              status: state.status == SyncStatus.unconfigured
+                  ? SyncStatus.idle
+                  : state.status,
+            );
+          }
+          return;
+        }
+
+        if (_lastAuthHandledUid == supaUser.id &&
+            currentApp?.user.isAuthenticated == true) {
           return;
         }
         _lastAuthHandledUid = supaUser.id;
 
+        final cached =
+            await ref.read(authServiceProvider).loadSyncedProfileSnapshot(email);
         final meta = supaUser.userMetadata ?? const <String, dynamic>{};
-        final metaName = (meta['full_name'] as String?) ??
-            (meta['name'] as String?) ??
-            AuthService.nameFromEmail(email);
-        final metaAvatar =
+        final cachedName = (cached?['name'] as String?)?.trim() ?? '';
+        final metaName = cachedName.isNotEmpty
+            ? cachedName
+            : ((meta['full_name'] as String?) ??
+                (meta['name'] as String?) ??
+                AuthService.nameFromEmail(email));
+        final providerAvatar =
             (meta['avatar_url'] as String?) ?? (meta['picture'] as String?);
+        final resolvedAvatar = AuthService.resolvePreferredAvatar(
+          currentLocalAvatar: currentApp?.user.avatarUrl,
+          cachedAvatar: cached?['avatarUrl'] as String?,
+          cachedCustomAvatar: (cached?['customAvatar'] as bool?) == true,
+          providerPhotoUrl: providerAvatar,
+          switchedAccount: true,
+        );
         final appProvider =
             (supaUser.appMetadata['provider'] as String?) == 'google'
                 ? 'google'
@@ -1447,7 +1480,7 @@ class CloudSyncNotifier extends Notifier<CloudSyncSnapshot> {
         await ref.read(astralithProvider.notifier).completeAuthSession(
               name: metaName,
               email: email,
-              avatarUrl: metaAvatar,
+              avatarUrl: resolvedAvatar,
               provider: appProvider,
               triggerSync: true,
             );
@@ -1972,12 +2005,28 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       await _wipeAllLocalAuxiliaryData();
     }
 
-    final resolvedAvatar = (avatarUrl != null && avatarUrl.trim().isNotEmpty)
-        ? avatarUrl.trim()
-        : (switchedAccount ? null : current.user.avatarUrl);
+    final cachedSnapshot =
+        await ref.read(authServiceProvider).loadSyncedProfileSnapshot(cleanEmail);
+    final cachedCustomAvatar =
+        (cachedSnapshot?['customAvatar'] as bool?) == true;
+    final resolvedAvatar = AuthService.resolvePreferredAvatar(
+      currentLocalAvatar: current.user.avatarUrl,
+      cachedAvatar: cachedSnapshot?['avatarUrl'] as String?,
+      cachedCustomAvatar: cachedCustomAvatar,
+      providerPhotoUrl: avatarUrl,
+      switchedAccount: switchedAccount,
+    );
+
+    final cachedName = (cachedSnapshot?['name'] as String?)?.trim() ?? '';
+    final resolvedName = (!switchedAccount &&
+            current.user.isAuthenticated &&
+            current.user.name.trim().isNotEmpty &&
+            current.user.name != 'Astralith User')
+        ? current.user.name
+        : (cachedName.isNotEmpty ? cachedName : cleanName);
 
     final updated = current.user.copyWith(
-      name: cleanName,
+      name: resolvedName,
       handle: AuthService.handleFromEmail(cleanEmail),
       email: cleanEmail,
       avatarUrl: resolvedAvatar,
@@ -1991,8 +2040,9 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     if (provider == 'google') {
       await ref.read(authServiceProvider).saveSyncedProfileSnapshot(
             email: cleanEmail,
-            name: cleanName,
+            name: resolvedName,
             avatarUrl: resolvedAvatar,
+            customAvatar: cachedCustomAvatar,
           );
     }
 
@@ -2405,11 +2455,12 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     await _repo.updateUserProfile(updated);
     state = AsyncData(current.copyWith(user: updated));
 
-    if (updated.isGoogleUser && updated.email != null) {
+    if (updated.email != null && updated.email!.trim().isNotEmpty) {
       await ref.read(authServiceProvider).saveSyncedProfileSnapshot(
             email: updated.email!,
             name: updated.name,
             avatarUrl: updated.avatarUrl,
+            customAvatar: true,
           );
     }
     _scheduleBackgroundCloudSync();
@@ -2429,7 +2480,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     await _repo.updateUserProfile(updated);
     state = AsyncData(current.copyWith(user: updated));
 
-    if (updated.isGoogleUser && updated.email != null) {
+    if (updated.email != null && updated.email!.trim().isNotEmpty) {
       await ref.read(authServiceProvider).saveSyncedProfileSnapshot(
             email: updated.email!,
             name: updated.name,

@@ -53,17 +53,70 @@ class AuthService {
     );
   }
 
-  /// Persists synced profile metadata per Google account so re-login restores
-  /// display name and custom/Google profile photo immediately.
+  /// Resolves which avatar should win between the user's custom local choice
+  /// (saved snapshot / existing local file) and the OAuth provider's remote photoUrl.
+  /// - Custom local file or explicit "use default logo" (`customAvatar == true`) ALWAYS wins!
+  /// - Remote provider photo is only used when the user hasn't customized their avatar yet.
+  static String? resolvePreferredAvatar({
+    String? currentLocalAvatar,
+    String? cachedAvatar,
+    bool cachedCustomAvatar = false,
+    String? providerPhotoUrl,
+    bool switchedAccount = false,
+    bool Function(String path)? fileExistsCheck,
+  }) {
+    final checkExists = fileExistsCheck ?? (p) => File(p).existsSync();
+
+    bool isValidLocalFile(String? p) {
+      if (p == null) return false;
+      final t = p.trim();
+      if (t.isEmpty || t.startsWith('http://') || t.startsWith('https://')) {
+        return false;
+      }
+      return checkExists(t);
+    }
+
+    // 1. Same active session with an existing custom local photo -> NEVER overwrite!
+    if (!switchedAccount && isValidLocalFile(currentLocalAvatar)) {
+      return currentLocalAvatar!.trim();
+    }
+
+    // 2. Explicit custom avatar preference stored for this email -> ALWAYS respect it!
+    if (cachedCustomAvatar) {
+      if (cachedAvatar == null || cachedAvatar.trim().isEmpty) {
+        return null; // User explicitly removed photo -> use default Astralith logo
+      }
+      final t = cachedAvatar.trim();
+      if (t.startsWith('http://') || t.startsWith('https://') || checkExists(t)) {
+        return t;
+      }
+    } else if (isValidLocalFile(cachedAvatar)) {
+      return cachedAvatar!.trim();
+    }
+
+    // 3. Otherwise fall back to provider photo (first-time Google login) or current non-switched avatar
+    if (providerPhotoUrl != null && providerPhotoUrl.trim().isNotEmpty) {
+      return providerPhotoUrl.trim();
+    }
+    return switchedAccount ? null : currentLocalAvatar;
+  }
+
+  /// Persists synced profile metadata per account so re-login & token refreshes
+  /// NEVER overwrite custom display name or custom/default profile photo.
   Future<void> saveSyncedProfileSnapshot({
     required String email,
     required String name,
     String? avatarUrl,
+    bool customAvatar = false,
   }) async {
     try {
+      final existing = await loadSyncedProfileSnapshot(email);
+      final isCustom =
+          customAvatar || (existing?['customAvatar'] as bool?) == true;
       final payload = jsonEncode({
         'name': name,
         'avatarUrl': avatarUrl,
+        'customAvatar': isCustom,
         'syncedAt': DateTime.now().millisecondsSinceEpoch,
       });
       await _storage.write(key: _profileCacheKey(email), value: payload);
@@ -167,9 +220,12 @@ class AuthService {
       final resolvedName = (cached?['name'] as String?)?.trim().isNotEmpty == true
           ? cached!['name'] as String
           : (account.displayName ?? nameFromEmail(account.email));
-      final resolvedAvatar = (cached?['avatarUrl'] as String?)?.isNotEmpty == true
-          ? cached!['avatarUrl'] as String
-          : account.photoUrl;
+      final resolvedAvatar = resolvePreferredAvatar(
+        cachedAvatar: cached?['avatarUrl'] as String?,
+        cachedCustomAvatar: (cached?['customAvatar'] as bool?) == true,
+        providerPhotoUrl: account.photoUrl,
+        switchedAccount: true,
+      );
 
       return GoogleAuthResult(
         status: GoogleAuthStatus.success,

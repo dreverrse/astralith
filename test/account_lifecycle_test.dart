@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:astralith/services/app_update_service.dart';
+import 'package:astralith/services/auth_service.dart';
 import 'package:astralith/services/cloud_sync_service.dart';
 
 void main() {
@@ -81,6 +82,40 @@ void main() {
       } finally {
         await dir.delete(recursive: true);
       }
+    });
+  });
+
+  group('AuthService.resolvePreferredAvatar (Google avatar revert fix)', () {
+    test('keeps custom local photo even when Google metadata provides photoUrl', () {
+      final resolved = AuthService.resolvePreferredAvatar(
+        currentLocalAvatar: '/app/avatars/profile_custom.jpg',
+        providerPhotoUrl: 'https://lh3.googleusercontent.com/google-avatar',
+        switchedAccount: false,
+        fileExistsCheck: (_) => true,
+      );
+      expect(resolved, '/app/avatars/profile_custom.jpg');
+    });
+
+    test('keeps explicit default Astralith logo when user removed Google photo', () {
+      final resolved = AuthService.resolvePreferredAvatar(
+        currentLocalAvatar: null,
+        cachedAvatar: null,
+        cachedCustomAvatar: true,
+        providerPhotoUrl: 'https://lh3.googleusercontent.com/google-avatar',
+        switchedAccount: true,
+      );
+      expect(resolved, isNull);
+    });
+
+    test('uses Google photo on first-time login when no custom avatar is set', () {
+      final resolved = AuthService.resolvePreferredAvatar(
+        currentLocalAvatar: null,
+        cachedAvatar: null,
+        cachedCustomAvatar: false,
+        providerPhotoUrl: 'https://lh3.googleusercontent.com/google-avatar',
+        switchedAccount: true,
+      );
+      expect(resolved, 'https://lh3.googleusercontent.com/google-avatar');
     });
   });
 }
