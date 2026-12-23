@@ -775,7 +775,7 @@ abstract final class AstraAiEngine {
         AstraVisualCard(
           type: AstraVisualType.metricGrid,
           title: isId ? 'Ringkasan Keuangan Bulan Ini' : 'Monthly Snapshot',
-          subtitle: DateFormat('MMMM yyyy', isId ? 'id_ID' : 'en_US').format(refNow),
+          subtitle: _formatMonthYear(refNow, isId: isId),
           badge: '${health.score}/100',
           metrics: [
             AstraVisualMetric(
@@ -1744,6 +1744,39 @@ DATA KEUANGAN NYATA PENGGUNA (${DateFormat('dd MMM yyyy, HH:mm').format(now)}):
               'Gold & BTC prices',
             ],
     );
+  }
+
+  static String _formatMonthYear(DateTime dt, {required bool isId}) {
+    const idMonths = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    const enMonths = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    final list = isId ? idMonths : enMonths;
+    return '${list[(dt.month - 1).clamp(0, 11)]} ${dt.year}';
   }
 
   static bool _hasAny(String text, List<String> keywords) =>
