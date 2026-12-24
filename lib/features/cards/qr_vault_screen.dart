@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme/astralith_colors.dart';
@@ -12,15 +13,23 @@ import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/utils/thousands_input_formatter.dart';
+import '../../core/utils/wallet_brand_registry.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
+import '../../core/widgets/wallet_brand_badge.dart';
+import '../../services/qr_image_decoder_service.dart';
 import '../../services/qr_vault_service.dart';
 import '../../state/astralith_providers.dart';
+import 'widgets/loyalty_pass_widgets.dart';
+import 'widgets/qris_poster_card.dart';
 
-/// Glass Wallet QR/Barcode Vault:
-/// - Tab 0: Static-to-Dynamic QRIS Converter for Freelancers & Instant Billing (with PNG Invoice Share)
-/// - Tab 1: Encrypted Loyalty & Membership Card Barcode/QR Vault (QR, Code128, EAN13)
+/// Glass Wallet QR & Barcode Vault:
+/// - Tab 0: QRIS Studio — Upload QRIS image from gallery, parse & validate EMVCo CRC-16,
+///   convert 2-way (Static <-> Dynamic with amount & optional fixed/percentage service fee),
+///   display Light/Dark adaptive standee poster with official QRIS + issuer logos, share PNG.
+/// - Tab 1: Kartu Member (Loyalty Pass Vault) — Apple Wallet-style digital membership passes
+///   with gallery barcode/QR import, custom colors, ticket-notch checkout scanner, & editing.
 class QrVaultScreen extends ConsumerStatefulWidget {
   const QrVaultScreen({super.key});
 
@@ -29,15 +38,37 @@ class QrVaultScreen extends ConsumerStatefulWidget {
 }
 
 class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
-  int _tabIndex = 0; // 0 = QRIS Dinamis, 1 = Loyalty Vault
+  int _tabIndex = 0; // 0 = QRIS, 1 = Kartu Member
+  int _qrisModeIndex = 0; // 0 = Dinamis, 1 = Statis
+  QrisFeeType _feeType = QrisFeeType.none;
+
   List<SavedQrisProfile> _qrisProfiles = const [];
   List<VaultLoyaltyCard> _loyaltyCards = const [];
   String? _selectedQrisId;
+
   final _amountCtrl = TextEditingController();
+  final _feeCtrl = TextEditingController();
   final _invoiceNoteCtrl = TextEditingController();
   final GlobalKey _qrisPosterKey = GlobalKey();
+
   bool _loading = true;
   bool _sharingPoster = false;
+  bool _showEmvDetails = false;
+
+  static const _quickAmounts = [10000, 25000, 50000, 100000, 250000];
+
+  static const _passColorSwatches = <Color>[
+    Color(0xFF00704A), // Starbucks Forest
+    Color(0xFF1565C0), // Cobalt Royal
+    Color(0xFFE53935), // Crimson Red
+    Color(0xFF7C3AED), // Electric Violet
+    Color(0xFF0F766E), // Deep Emerald Teal
+    Color(0xFFD97706), // Amber Gold
+    Color(0xFFEC4899), // Neon Rose
+    Color(0xFF0284C7), // Ocean Sky
+    Color(0xFF1E293B), // Obsidian Slate
+    Color(0xFF4F46E5), // Indigo Spark
+  ];
 
   @override
   void initState() {
@@ -53,6 +84,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
       ref.read(securityServiceProvider).setScreenSecure(false);
     }
     _amountCtrl.dispose();
+    _feeCtrl.dispose();
     _invoiceNoteCtrl.dispose();
     super.dispose();
   }
@@ -77,16 +109,28 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
     return _qrisProfiles.first;
   }
 
+  double _parseFeeValue() {
+    if (_feeType == QrisFeeType.none) return 0;
+    final raw = _feeCtrl.text.trim();
+    if (raw.isEmpty) return 0;
+    if (_feeType == QrisFeeType.fixed) {
+      return (ThousandsSeparatorInputFormatter.parse(raw) ?? 0).toDouble();
+    }
+    final normalized = raw.replaceAll(',', '.');
+    return (double.tryParse(normalized) ?? 0).clamp(0.0, 99.9);
+  }
+
   Future<void> _shareQrisInvoicePng(
     SavedQrisProfile profile,
     int amountIdr,
+    bool isDynamicMode,
     bool isId,
   ) async {
     if (_sharingPoster) return;
     AstralithHaptics.medium();
     setState(() => _sharingPoster = true);
     try {
-      await Future<void>.delayed(const Duration(milliseconds: 40));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
       final boundary = _qrisPosterKey.currentContext?.findRenderObject()
           as RenderRepaintBoundary?;
       if (boundary == null) return;
@@ -99,18 +143,19 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
       );
       await file.writeAsBytes(byteData.buffer.asUint8List(), flush: true);
 
-      final amtText = amountIdr > 0
+      final hasAmt = isDynamicMode && amountIdr > 0;
+      final amtText = hasAmt
           ? CurrencyFormatter.formatInline(
               amountIdr.toDouble(),
               currency: 'IDR',
               languageCode: isId ? 'id' : 'en',
             )
           : '';
-      final caption = amountIdr > 0
+      final caption = hasAmt
           ? (isId
               ? 'QRIS Pembayaran untuk ${profile.merchantName} · Nominal $amtText'
               : 'Dynamic QRIS Invoice for ${profile.merchantName} · Amount $amtText')
-          : 'QRIS ${profile.merchantName}';
+          : 'QRIS Statis ${profile.merchantName}';
 
       await Share.shareXFiles(
         [XFile(file.path, mimeType: 'image/png')],
@@ -123,10 +168,96 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
     }
   }
 
-  Future<void> _openAddQrisSheet(bool isId) async {
+  void _openFullscreenQrisScanModal({
+    required SavedQrisProfile profile,
+    required QrisParsedInfo parsedInfo,
+    required String payload,
+    required bool isDynamicMode,
+    required int amountIdr,
+    required double feeValue,
+    required bool isId,
+  }) {
+    AstralithHaptics.light();
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withOpacity(0.84),
+      builder: (dialogCtx) {
+        final media = MediaQuery.of(dialogCtx);
+        final qrSize = (media.size.width * 0.66).clamp(210.0, 290.0);
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                QrisPosterCard(
+                  profile: profile,
+                  parsedInfo: parsedInfo,
+                  payload: payload,
+                  isDynamicMode: isDynamicMode,
+                  amountIdr: amountIdr,
+                  feeType: _feeType,
+                  feeValue: feeValue,
+                  invoiceNote: _invoiceNoteCtrl.text,
+                  isId: isId,
+                  qrSize: qrSize,
+                ),
+                const SizedBox(height: 16),
+                Material(
+                  color: Colors.white.withOpacity(0.16),
+                  borderRadius: BorderRadius.circular(24),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(24),
+                    onTap: () => Navigator.of(dialogCtx).pop(),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 11,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.close_rounded,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            isId ? 'Tutup Layar Scan' : 'Close Scan View',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _openAddQrisSheet(
+    bool isId, {
+    bool triggerGalleryImmediately = false,
+  }) async {
     final labelCtrl = TextEditingController();
     final payloadCtrl = TextEditingController();
     String? errorMsg;
+    bool decodingImage = false;
+    bool convertToStaticOnSave = true;
+    bool autoTriggered = false;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -139,8 +270,12 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
           final isCompact = media.size.width < 365;
           final rawPayload = payloadCtrl.text.trim();
           final isValidLive = QrisDynamicConverter.isValidQrisPayload(rawPayload);
-          final detectedInfo = isValidLive
-              ? QrisDynamicConverter.extractMerchantInfo(rawPayload)
+          final parsedLive = isValidLive
+              ? QrisDynamicConverter.parseQrisInfo(rawPayload)
+              : null;
+          final issuerBrand = parsedLive != null &&
+                  parsedLive.brandKeyword != 'qris'
+              ? WalletBrandRegistry.match(parsedLive.brandKeyword)
               : null;
 
           void applyPayload(String raw) {
@@ -150,13 +285,63 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
               offset: clean.length,
             );
             if (QrisDynamicConverter.isValidQrisPayload(clean)) {
-              final info = QrisDynamicConverter.extractMerchantInfo(clean);
+              final info = QrisDynamicConverter.parseQrisInfo(clean);
               if (labelCtrl.text.trim().isEmpty) {
                 labelCtrl.text = info.merchantName;
               }
               errorMsg = null;
+            } else if (clean.isNotEmpty) {
+              errorMsg = isId
+                  ? 'Kode terbaca, tetapi bukan format QRIS EMVCo (harus diawali 000201).'
+                  : 'Code detected, but not a valid EMVCo QRIS string (must start with 000201).';
             }
             setSheetState(() {});
+          }
+
+          Future<void> handleGalleryUpload() async {
+            if (decodingImage) return;
+            AstralithHaptics.light();
+            setSheetState(() {
+              decodingImage = true;
+              errorMsg = null;
+            });
+            try {
+              final res = await QrImageDecoderService.instance
+                  .pickAndDecodeFromGallery(qrisOnly: true);
+              if (!ctx.mounted) return;
+              if (res.cancelled) {
+                setSheetState(() => decodingImage = false);
+                return;
+              }
+              if (res.result == null || res.result!.rawValue.isEmpty) {
+                AstralithHaptics.error();
+                setSheetState(() {
+                  decodingImage = false;
+                  errorMsg = isId
+                      ? 'Tidak ditemukan kode QRIS pada gambar. Pastikan gambar jelas & tidak terpotong.'
+                      : 'No QRIS code found in image. Make sure the QR code is sharp and uncropped.';
+                });
+                return;
+              }
+              AstralithHaptics.success();
+              decodingImage = false;
+              applyPayload(res.result!.rawValue);
+            } catch (_) {
+              if (!ctx.mounted) return;
+              setSheetState(() {
+                decodingImage = false;
+                errorMsg = isId
+                    ? 'Gagal membaca gambar QRIS. Coba pilih foto lain.'
+                    : 'Failed to decode QRIS image. Try another photo.';
+              });
+            }
+          }
+
+          if (triggerGalleryImmediately && !autoTriggered) {
+            autoTriggered = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (ctx.mounted) handleGalleryUpload();
+            });
           }
 
           return Align(
@@ -164,16 +349,14 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: 520,
-                maxHeight: media.size.height * 0.90,
+                maxHeight: media.size.height * 0.92,
               ),
               child: Container(
                 decoration: BoxDecoration(
                   color: p.surface,
                   borderRadius:
                       const BorderRadius.vertical(top: Radius.circular(28)),
-                  border: Border(
-                    top: BorderSide(color: p.border),
-                  ),
+                  border: Border(top: BorderSide(color: p.borderStrong)),
                 ),
                 child: SafeArea(
                   top: false,
@@ -201,7 +384,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                         ),
                         const SizedBox(height: 14),
 
-                        // Header with Close Button
+                        // Header
                         Row(
                           children: [
                             Expanded(
@@ -209,24 +392,18 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    isId
-                                        ? 'Tambah QRIS Statis'
-                                        : 'Add Static QRIS',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
+                                    isId ? 'Tambah QRIS' : 'Add QRIS',
+                                    style: AstralithTheme.displayStyle(
                                       color: p.ink,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w800,
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     isId
-                                        ? 'Tempel kode QRIS untuk ubah ke nominal dinamis.'
-                                        : 'Paste static QRIS string for dynamic invoices.',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
+                                        ? 'Upload foto/screenshot QRIS atau tempel string EMVCo.'
+                                        : 'Upload a QRIS photo/screenshot or paste EMVCo string.',
                                     style: TextStyle(
                                       color: p.inkSecondary,
                                       fontSize: 12,
@@ -262,14 +439,109 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                         ),
                         const SizedBox(height: 16),
 
-                        // Inline Label + Paste Action Pill above QRIS Text Box
+                        // HERO UPLOAD QRIS IMAGE DROPZONE
+                        Material(
+                          color: p.isDark
+                              ? AstralithColors.skyCyan.withOpacity(0.10)
+                              : const Color(0xFFF0F6FF),
+                          borderRadius: BorderRadius.circular(20),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: decodingImage ? null : handleGalleryUpload,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 16,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: AstralithColors.skyCyan
+                                      .withOpacity(p.isDark ? 0.40 : 0.35),
+                                  width: 1.2,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 46,
+                                    height: 46,
+                                    decoration: BoxDecoration(
+                                      color: AstralithColors.skyCyan
+                                          .withOpacity(0.16),
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: decodingImage
+                                        ? const SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.3,
+                                              color: AstralithColors.skyCyan,
+                                            ),
+                                          )
+                                        : const AstralithIcon(
+                                            AwesomeIcon.gallery,
+                                            size: 22,
+                                            color: AstralithColors.skyCyan,
+                                          ),
+                                  ),
+                                  const SizedBox(width: 13),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          decodingImage
+                                              ? (isId
+                                                  ? 'Membaca kode QRIS...'
+                                                  : 'Decoding QRIS image...')
+                                              : (isId
+                                                  ? 'Upload Gambar QRIS dari Galeri'
+                                                  : 'Upload QRIS Image from Gallery'),
+                                          style: TextStyle(
+                                            color: p.ink,
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          isId
+                                              ? 'Otomatis decode merchant, logo bank/e-wallet & ubah Statis/Dinamis'
+                                              : 'Auto-decodes merchant, issuer logo & converts Static/Dynamic',
+                                          style: TextStyle(
+                                            color: p.inkSecondary,
+                                            fontSize: 11.2,
+                                            height: 1.3,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Icon(
+                                    Icons.upload_rounded,
+                                    size: 20,
+                                    color: AstralithColors.skyCyan,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Inline Label + Paste Action
                         Row(
                           children: [
                             Expanded(
                               child: Text(
                                 isId
-                                    ? 'Kode String QRIS (000201...)'
-                                    : 'QRIS Payload String (000201...)',
+                                    ? 'Atau Tempel Kode String QRIS'
+                                    : 'Or Paste QRIS String',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -310,7 +582,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                               const SizedBox(width: 6),
                             ],
                             Material(
-                              color: AstralithColors.skyCyan.withOpacity(0.18),
+                              color: p.surfaceElevated,
                               borderRadius: BorderRadius.circular(12),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(12),
@@ -330,26 +602,23 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: AstralithColors.skyCyan
-                                          .withOpacity(0.40),
-                                    ),
+                                    border: Border.all(color: p.borderStrong),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const AstralithIcon(
-                                        AwesomeIcon.note,
+                                      AstralithIcon(
+                                        AwesomeIcon.copyText,
                                         size: 13,
-                                        color: AstralithColors.skyCyan,
+                                        color: p.ink,
                                       ),
                                       const SizedBox(width: 5),
                                       Text(
                                         isId ? 'Tempel' : 'Paste',
-                                        style: const TextStyle(
-                                          color: AstralithColors.skyCyan,
+                                        style: TextStyle(
+                                          color: p.ink,
                                           fontSize: 11.5,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                     ],
@@ -364,13 +633,12 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                         TextField(
                           controller: payloadCtrl,
                           maxLines: 3,
-                          minLines: 3,
+                          minLines: 2,
                           onChanged: (_) {
                             if (QrisDynamicConverter.isValidQrisPayload(
                               payloadCtrl.text.trim(),
                             )) {
-                              final info =
-                                  QrisDynamicConverter.extractMerchantInfo(
+                              final info = QrisDynamicConverter.parseQrisInfo(
                                 payloadCtrl.text.trim(),
                               );
                               if (labelCtrl.text.trim().isEmpty) {
@@ -382,7 +650,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                           },
                           style: TextStyle(
                             color: p.ink,
-                            fontSize: 12.5,
+                            fontSize: 12,
                             height: 1.4,
                           ),
                           decoration: InputDecoration(
@@ -395,8 +663,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                               borderRadius: BorderRadius.circular(16),
                               borderSide: BorderSide(
                                 color: isValidLive
-                                    ? AstralithColors.vibrantGreen
-                                        .withOpacity(0.55)
+                                    ? p.positiveGreen.withOpacity(0.55)
                                     : p.border,
                               ),
                             ),
@@ -404,8 +671,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                               borderRadius: BorderRadius.circular(16),
                               borderSide: BorderSide(
                                 color: isValidLive
-                                    ? AstralithColors.vibrantGreen
-                                    : AstralithColors.solarYellowDeep,
+                                    ? p.positiveGreen
+                                    : AstralithColors.skyCyan,
                                 width: 1.3,
                               ),
                             ),
@@ -413,69 +680,133 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                         ),
                         const SizedBox(height: 10),
 
-                        // Live Detection Status Banner
-                        if (detectedInfo != null)
+                        // LIVE PARSED MERCHANT + PROVIDER + STATIC/DYNAMIC BANNER
+                        if (parsedLive != null) ...[
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: p.positiveGreen.withOpacity(0.10),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: p.positiveGreen.withOpacity(0.32),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    if (issuerBrand != null) ...[
+                                      WalletBrandBadge(
+                                        brand: issuerBrand,
+                                        size: 26,
+                                        onColoredSurface: false,
+                                      ),
+                                      const SizedBox(width: 9),
+                                    ] else ...[
+                                      AstralithIcon(
+                                        AwesomeIcon.tickCircle,
+                                        size: 18,
+                                        color: p.positiveGreen,
+                                      ),
+                                      const SizedBox(width: 8),
+                                    ],
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            parsedLive.merchantName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: p.ink,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${parsedLive.providerLabel} · ${parsedLive.city} · ${parsedLive.isDynamic ? (isId ? "Asal: Dinamis" : "Source: Dynamic") : (isId ? "Asal: Statis" : "Source: Static")}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: p.inkSecondary,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (parsedLive.isDynamic) ...[
+                                  const SizedBox(height: 8),
+                                  GestureDetector(
+                                    onTap: () => setSheetState(
+                                      () => convertToStaticOnSave =
+                                          !convertToStaticOnSave,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          convertToStaticOnSave
+                                              ? Icons.check_box_rounded
+                                              : Icons
+                                                  .check_box_outline_blank_rounded,
+                                          size: 18,
+                                          color: p.positiveGreen,
+                                        ),
+                                        const SizedBox(width: 7),
+                                        Expanded(
+                                          child: Text(
+                                            isId
+                                                ? 'Otomatis bersihkan nominal & ubah ke QRIS Statis (Tag 01 → 11)'
+                                                : 'Auto-strip amount & convert to Static QRIS (Tag 01 → 11)',
+                                            style: TextStyle(
+                                              color: p.ink,
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ] else if (errorMsg != null) ...[
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 9,
                             ),
                             decoration: BoxDecoration(
-                              color: AstralithColors.vibrantGreen
-                                  .withOpacity(0.12),
+                              color:
+                                  AstralithColors.novaCoral.withOpacity(0.10),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: AstralithColors.vibrantGreen
-                                    .withOpacity(0.35),
+                                color:
+                                    AstralithColors.novaCoral.withOpacity(0.32),
                               ),
                             ),
-                            child: Row(
-                              children: [
-                                AstralithIcon(
-                                  AwesomeIcon.tickCircle,
-                                  size: 16,
-                                  color: p.positiveGreen,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    '${detectedInfo.merchantName} · ${detectedInfo.city}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: p.positiveGreen,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else if (errorMsg != null)
-                          Text(
-                            errorMsg!,
-                            style: const TextStyle(
-                              color: AstralithColors.novaCoral,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          )
-                        else
-                          Text(
-                            isId
-                                ? 'Tip: Salin teks QRIS statis dari GoPay Merchant, DANA Bisnis, atau m-Banking lalu ketuk Tempel.'
-                                : 'Tip: Copy your static EMVCo QRIS text from your merchant app and tap Paste.',
-                            style: TextStyle(
-                              color: p.inkSecondary,
-                              fontSize: 11.5,
-                              height: 1.35,
+                            child: Text(
+                              errorMsg!,
+                              style: const TextStyle(
+                                color: AstralithColors.novaCoral,
+                                fontSize: 11.8,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
+                        ],
 
                         const SizedBox(height: 12),
 
-                        // Optional Custom Label Field
+                        // Optional Custom Label
                         Text(
                           isId ? 'Nama / Label QRIS' : 'QRIS Profile Label',
                           style: TextStyle(
@@ -494,8 +825,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                           ),
                           decoration: InputDecoration(
                             hintText: isId
-                                ? 'Mis. QRIS Freelance / Toko Saya'
-                                : 'e.g. Freelance QRIS / My Shop',
+                                ? 'Mis. QRIS Toko / Freelance'
+                                : 'e.g. Shop / Freelance QRIS',
                             hintStyle: TextStyle(color: p.inkTertiary),
                             filled: true,
                             fillColor: p.surfaceElevated,
@@ -522,13 +853,15 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                               AstralithHaptics.error();
                               setSheetState(() {
                                 errorMsg = isId
-                                    ? 'Format QRIS tidak valid. Pastikan dimulai dengan 000201.'
-                                    : 'Invalid EMVCo QRIS string. Must start with 000201.';
+                                    ? 'Format QRIS tidak valid. Upload gambar QRIS atau tempel kode 000201...'
+                                    : 'Invalid EMVCo QRIS. Upload a QRIS image or paste a 000201... string.';
                               });
                               return;
                             }
-                            final info =
-                                QrisDynamicConverter.extractMerchantInfo(raw);
+                            final info = QrisDynamicConverter.parseQrisInfo(raw);
+                            final storedPayload = convertToStaticOnSave
+                                ? QrisDynamicConverter.toStaticQris(raw)
+                                : raw;
                             final item = SavedQrisProfile(
                               id: 'qris_${DateTime.now().millisecondsSinceEpoch}',
                               label: labelCtrl.text.trim().isEmpty
@@ -536,7 +869,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                                   : labelCtrl.text.trim(),
                               merchantName: info.merchantName,
                               city: info.city,
-                              rawStaticPayload: raw,
+                              rawStaticPayload: storedPayload,
                             );
                             final updated = [item, ..._qrisProfiles];
                             await QrVaultService.instance
@@ -545,13 +878,19 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                             setState(() {
                               _qrisProfiles = updated;
                               _selectedQrisId = item.id;
+                              // If user uploaded a dynamic QRIS and converted it to Static,
+                              // show Static tab right away so they immediately see the converted static QR!
+                              if (info.isDynamic && convertToStaticOnSave) {
+                                _qrisModeIndex = 1;
+                              }
                             });
                             AstralithHaptics.success();
                             if (ctx.mounted) Navigator.of(ctx).pop();
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AstralithColors.solarYellow,
-                            foregroundColor: AstralithColors.obsidianBg,
+                            backgroundColor: p.pillActiveBg,
+                            foregroundColor: p.pillActiveInk,
+                            elevation: 0,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(18),
@@ -600,19 +939,30 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
     payloadCtrl.dispose();
   }
 
-  Future<void> _openAddLoyaltySheet(bool isId) async {
-    final nameCtrl = TextEditingController();
-    final codeCtrl = TextEditingController();
-    final noteCtrl = TextEditingController();
-    String selectedFormat = 'code128';
-    Color selectedAccent = AstralithColors.solarYellow;
+  Future<void> _openAddOrEditLoyaltySheet(
+    bool isId, {
+    VaultLoyaltyCard? existing,
+  }) async {
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final codeCtrl = TextEditingController(text: existing?.memberCode ?? '');
+    final noteCtrl = TextEditingController(text: existing?.note ?? '');
+    String selectedFormat = existing?.format ?? 'code128';
+    Color selectedAccent = existing != null
+        ? Color(existing.accentColorValue)
+        : _passColorSwatches.first;
+    bool decodingImage = false;
+    String? scanHint;
 
     const presets = [
       (name: 'Starbucks Rewards', color: Color(0xFF00704A), fmt: 'qr'),
       (name: 'Alfagift Member', color: Color(0xFFE53935), fmt: 'code128'),
       (name: 'Indomaret Poinku', color: Color(0xFF1565C0), fmt: 'code128'),
-      (name: 'Shell Go+', color: Color(0xFFFFB300), fmt: 'qr'),
-      (name: 'MyPertamina', color: Color(0xFF00897B), fmt: 'qr'),
+      (name: 'Fore Coffee', color: Color(0xFF0F766E), fmt: 'qr'),
+      (name: 'Kopi Kenangan', color: Color(0xFF1E293B), fmt: 'qr'),
+      (name: 'Shell Go+', color: Color(0xFFD97706), fmt: 'qr'),
+      (name: 'MyPertamina', color: Color(0xFF0284C7), fmt: 'qr'),
+      (name: 'MAPClub', color: Color(0xFF7C3AED), fmt: 'code128'),
+      (name: 'XXI M-Tix', color: Color(0xFF4F46E5), fmt: 'qr'),
     ];
 
     await showModalBottomSheet<void>(
@@ -622,12 +972,68 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
           final p = AstralithPalette.of(ctx);
+          final previewCard = VaultLoyaltyCard(
+            id: existing?.id ?? 'preview',
+            name: nameCtrl.text.trim().isEmpty
+                ? (isId ? 'Nama Kartu Member' : 'Member Pass Name')
+                : nameCtrl.text.trim(),
+            memberCode: codeCtrl.text.trim(),
+            format: selectedFormat,
+            accentColorValue: selectedAccent.value,
+            note: noteCtrl.text.trim(),
+          );
+
+          Future<void> handleScanLoyaltyFromGallery() async {
+            if (decodingImage) return;
+            AstralithHaptics.light();
+            setSheetState(() {
+              decodingImage = true;
+              scanHint = null;
+            });
+            try {
+              final res = await QrImageDecoderService.instance
+                  .pickAndDecodeFromGallery(qrisOnly: false);
+              if (!ctx.mounted) return;
+              if (res.cancelled) {
+                setSheetState(() => decodingImage = false);
+                return;
+              }
+              if (res.result == null || res.result!.rawValue.isEmpty) {
+                AstralithHaptics.error();
+                setSheetState(() {
+                  decodingImage = false;
+                  scanHint = isId
+                      ? 'Barcode/QR tidak terdeteksi di gambar. Pastikan foto tajam.'
+                      : 'No barcode/QR detected in image.';
+                });
+                return;
+              }
+              AstralithHaptics.success();
+              setSheetState(() {
+                decodingImage = false;
+                codeCtrl.text = res.result!.rawValue;
+                selectedFormat = res.result!.detectedFormat;
+                scanHint = isId
+                    ? 'Berhasil membaca kode (${selectedFormat.toUpperCase()})!'
+                    : 'Decoded (${selectedFormat.toUpperCase()})!';
+              });
+            } catch (_) {
+              if (!ctx.mounted) return;
+              setSheetState(() {
+                decodingImage = false;
+                scanHint = isId
+                    ? 'Gagal membaca gambar barcode.'
+                    : 'Failed to decode barcode image.';
+              });
+            }
+          }
+
           return Container(
             decoration: BoxDecoration(
               color: p.surface,
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(28)),
-              border: Border(top: BorderSide(color: p.border)),
+              border: Border(top: BorderSide(color: p.borderStrong)),
             ),
             padding: EdgeInsets.fromLTRB(
               20,
@@ -638,6 +1044,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
             child: SafeArea(
               top: false,
               child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -652,58 +1059,241 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      isId
-                          ? 'Tambah Kartu Member / Loyalty'
-                          : 'Add Loyalty Card',
-                      style: TextStyle(
-                        color: p.ink,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 7,
-                      runSpacing: 7,
-                      children: presets.map((preset) {
-                        return GestureDetector(
-                          onTap: () {
-                            AstralithHaptics.light();
-                            setSheetState(() {
-                              nameCtrl.text = preset.name;
-                              selectedAccent = preset.color;
-                              selectedFormat = preset.fmt;
-                            });
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            existing != null
+                                ? (isId
+                                    ? 'Edit Kartu Member'
+                                    : 'Edit Member Pass')
+                                : (isId
+                                    ? 'Tambah Kartu Member'
+                                    : 'Add Member Pass'),
+                            style: AstralithTheme.displayStyle(
+                              color: p.ink,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
                             ),
-                            decoration: BoxDecoration(
-                              color: preset.color.withOpacity(0.16),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: preset.color.withOpacity(0.45),
-                              ),
-                            ),
-                            child: Text(
-                              preset.name,
-                              style: TextStyle(
-                                color: p.ink,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Material(
+                          color: p.surfaceElevated,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => Navigator.of(ctx).pop(),
+                            child: SizedBox(
+                              width: 34,
+                              height: 34,
+                              child: Center(
+                                child: AstralithIcon(
+                                  AwesomeIcon.closeCircle,
+                                  size: 18,
+                                  color: p.inkSecondary,
+                                ),
                               ),
                             ),
                           ),
-                        );
-                      }).toList(),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 14),
+
+                    // LIVE MINI PASS PREVIEW
+                    LoyaltyPassCard(
+                      card: previewCard,
+                      isId: isId,
+                      compactPreview: true,
+                      onTap: null,
+                    ),
+                    const SizedBox(height: 14),
+
+                    // UPLOAD BARCODE/QR IMAGE BUTTON
+                    Material(
+                      color: p.surfaceElevated,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: decodingImage
+                            ? null
+                            : handleScanLoyaltyFromGallery,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 11,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: p.borderStrong),
+                          ),
+                          child: Row(
+                            children: [
+                              if (decodingImage)
+                                const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              else
+                                AstralithIcon(
+                                  AwesomeIcon.gallery,
+                                  size: 18,
+                                  color: AstralithColors.skyCyan,
+                                ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  decodingImage
+                                      ? (isId
+                                          ? 'Membaca barcode/QR...'
+                                          : 'Scanning image...')
+                                      : (isId
+                                          ? 'Upload Gambar Barcode / QR dari Galeri'
+                                          : 'Upload Barcode / QR Image from Gallery'),
+                                  style: TextStyle(
+                                    color: p.ink,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 18,
+                                color: p.inkSecondary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (scanHint != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        scanHint!,
+                        style: TextStyle(
+                          color: codeCtrl.text.isNotEmpty
+                              ? p.positiveGreen
+                              : AstralithColors.novaCoral,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+
+                    // Brand Presets
+                    SizedBox(
+                      height: 34,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: presets.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 7),
+                        itemBuilder: (_, idx) {
+                          final preset = presets[idx];
+                          return GestureDetector(
+                            onTap: () {
+                              AstralithHaptics.light();
+                              setSheetState(() {
+                                nameCtrl.text = preset.name;
+                                selectedAccent = preset.color;
+                                selectedFormat = preset.fmt;
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                              ),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: preset.color.withOpacity(
+                                  p.isDark ? 0.22 : 0.12,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: preset.color.withOpacity(0.45),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(
+                                      color: preset.color,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    preset.name,
+                                    style: TextStyle(
+                                      color: p.ink,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Color Swatch Picker
+                    SizedBox(
+                      height: 34,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _passColorSwatches.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 9),
+                        itemBuilder: (_, idx) {
+                          final swatch = _passColorSwatches[idx];
+                          final isSelected =
+                              selectedAccent.value == swatch.value;
+                          return GestureDetector(
+                            onTap: () {
+                              AstralithHaptics.light();
+                              setSheetState(() => selectedAccent = swatch);
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 160),
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: swatch,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isSelected
+                                      ? p.ink
+                                      : Colors.transparent,
+                                  width: 2.2,
+                                ),
+                              ),
+                              child: isSelected
+                                  ? const Icon(
+                                      Icons.check_rounded,
+                                      size: 16,
+                                      color: Colors.white,
+                                    )
+                                  : null,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
                     TextField(
                       controller: nameCtrl,
+                      onChanged: (_) => setSheetState(() {}),
                       style: TextStyle(
                         color: p.ink,
                         fontWeight: FontWeight.w600,
@@ -726,6 +1316,7 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                     const SizedBox(height: 10),
                     TextField(
                       controller: codeCtrl,
+                      onChanged: (_) => setSheetState(() {}),
                       style: AstralithTheme.numericStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -761,9 +1352,10 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 3),
                               child: GestureDetector(
-                                onTap: () => setSheetState(
-                                  () => selectedFormat = fmt.$1,
-                                ),
+                                onTap: () {
+                                  AstralithHaptics.light();
+                                  setSheetState(() => selectedFormat = fmt.$1);
+                                },
                                 child: Container(
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 9),
@@ -798,14 +1390,15 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                     const SizedBox(height: 10),
                     TextField(
                       controller: noteCtrl,
+                      onChanged: (_) => setSheetState(() {}),
                       style: TextStyle(
                         color: p.ink,
                         fontSize: 13,
                       ),
                       decoration: InputDecoration(
                         hintText: isId
-                            ? 'Catatan opsional (mis. Gold Tier)'
-                            : 'Optional note (e.g. Gold Tier)',
+                            ? 'Tier / Catatan opsional (mis. Gold Member)'
+                            : 'Optional tier / note (e.g. Gold Member)',
                         hintStyle: TextStyle(color: p.inkTertiary),
                         filled: true,
                         fillColor: p.surfaceElevated,
@@ -824,16 +1417,27 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                       onPressed: () async {
                         final name = nameCtrl.text.trim();
                         final code = codeCtrl.text.trim();
-                        if (name.isEmpty || code.isEmpty) return;
+                        if (name.isEmpty || code.isEmpty) {
+                          AstralithHaptics.error();
+                          return;
+                        }
                         final card = VaultLoyaltyCard(
-                          id: 'loy_${DateTime.now().millisecondsSinceEpoch}',
+                          id: existing?.id ??
+                              'loy_${DateTime.now().millisecondsSinceEpoch}',
                           name: name,
                           memberCode: code,
                           format: selectedFormat,
                           accentColorValue: selectedAccent.value,
                           note: noteCtrl.text.trim(),
                         );
-                        final updated = [card, ..._loyaltyCards];
+                        final List<VaultLoyaltyCard> updated;
+                        if (existing != null) {
+                          updated = _loyaltyCards
+                              .map((e) => e.id == existing.id ? card : e)
+                              .toList();
+                        } else {
+                          updated = [card, ..._loyaltyCards];
+                        }
                         await QrVaultService.instance.saveLoyaltyCards(updated);
                         if (!mounted) return;
                         setState(() => _loyaltyCards = updated);
@@ -841,15 +1445,20 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                         if (ctx.mounted) Navigator.of(ctx).pop();
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AstralithColors.solarYellow,
-                        foregroundColor: AstralithColors.obsidianBg,
+                        backgroundColor: p.pillActiveBg,
+                        foregroundColor: p.pillActiveInk,
+                        elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
                         ),
                       ),
                       child: Text(
-                        isId ? 'Simpan Kartu Member' : 'Save Loyalty Card',
+                        existing != null
+                            ? (isId ? 'Simpan Perubahan' : 'Save Changes')
+                            : (isId
+                                ? 'Simpan Kartu Member'
+                                : 'Save Member Pass'),
                         style: const TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w800,
@@ -882,165 +1491,82 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
 
   void _openLoyaltyScannerModal(VaultLoyaltyCard card, bool isId) {
     AstralithHaptics.light();
-    final accent = Color(card.accentColorValue);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        final p = AstralithPalette.of(ctx);
-        return Container(
-          decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border(
-              top: BorderSide(
-                color: p.isDark ? accent.withOpacity(0.55) : p.border,
+      builder: (ctx) => LoyaltyPassTicketSheet(
+        card: card,
+        isId: isId,
+        barcode: _barcodeForFormat(card.format, card.memberCode),
+        onEdit: () {
+          Navigator.of(ctx).pop();
+          _openAddOrEditLoyaltySheet(isId, existing: card);
+        },
+        onDelete: () async {
+          final updated =
+              _loyaltyCards.where((e) => e.id != card.id).toList();
+          await QrVaultService.instance.saveLoyaltyCards(updated);
+          if (!mounted) return;
+          setState(() => _loyaltyCards = updated);
+          AstralithHaptics.medium();
+          if (ctx.mounted) Navigator.of(ctx).pop();
+        },
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteQris(SavedQrisProfile target, bool isId) async {
+    final p = AstralithPalette.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: p.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: p.borderStrong),
+        ),
+        title: Text(
+          isId ? 'Hapus QRIS?' : 'Delete QRIS?',
+          style: TextStyle(color: p.ink, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          isId
+              ? 'QRIS "${target.label}" akan dihapus dari Vault lokal kamu.'
+              : '"${target.label}" will be removed from your local vault.',
+          style: TextStyle(color: p.inkSecondary, fontSize: 13.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: Text(
+              isId ? 'Batal' : 'Cancel',
+              style: TextStyle(color: p.inkSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: Text(
+              isId ? 'Hapus' : 'Delete',
+              style: const TextStyle(
+                color: AstralithColors.novaCoral,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: p.borderStrong,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  card.name,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: p.ink,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                if (card.note.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    card.note,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: p.inkSecondary,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 18),
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: p.border),
-                  ),
-                  child: Column(
-                    children: [
-                      BarcodeWidget(
-                        barcode: _barcodeForFormat(card.format, card.memberCode),
-                        data: card.memberCode,
-                        width: card.format == 'qr' ? 200 : double.infinity,
-                        height: card.format == 'qr' ? 200 : 96,
-                        drawText: card.format != 'qr',
-                        errorBuilder: (context, error) => Center(
-                          child: Text(
-                            card.memberCode,
-                            style: const TextStyle(
-                              color: Colors.black87,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        style: const TextStyle(
-                          color: Colors.black87,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                      if (card.format == 'qr') ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          card.memberCode,
-                          style: const TextStyle(
-                            color: Colors.black87,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.0,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () {
-                          Clipboard.setData(
-                            ClipboardData(text: card.memberCode),
-                          );
-                          AstralithHaptics.light();
-                          Navigator.of(ctx).pop();
-                        },
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: p.ink,
-                          side: BorderSide(color: p.borderStrong),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: Text(isId ? 'Salin Kode' : 'Copy Code'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () async {
-                          final updated = _loyaltyCards
-                              .where((e) => e.id != card.id)
-                              .toList();
-                          await QrVaultService.instance
-                              .saveLoyaltyCards(updated);
-                          if (!mounted) return;
-                          setState(() => _loyaltyCards = updated);
-                          if (ctx.mounted) Navigator.of(ctx).pop();
-                        },
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AstralithColors.novaCoral,
-                          side: BorderSide(
-                            color: AstralithColors.novaCoral.withOpacity(0.45),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: Text(isId ? 'Hapus' : 'Delete'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+        ],
+      ),
     );
+    if (confirmed != true) return;
+    final updated =
+        _qrisProfiles.where((e) => e.id != target.id).toList();
+    await QrVaultService.instance.saveQrisProfiles(updated);
+    if (!mounted) return;
+    AstralithHaptics.medium();
+    setState(() {
+      _qrisProfiles = updated;
+      _selectedQrisId = updated.isNotEmpty ? updated.first.id : null;
+    });
   }
 
   @override
@@ -1049,14 +1575,26 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
     final appState = ref.watch(astralithProvider).valueOrNull;
     final isId = appState?.user.languageCode == 'id';
     final activeQris = _activeQris;
+    final isDynamicMode = _qrisModeIndex == 0;
     final amountIdr =
         (ThousandsSeparatorInputFormatter.parse(_amountCtrl.text) ?? 0).round();
-    final dynamicPayload = activeQris != null
-        ? QrisDynamicConverter.toDynamicQris(
-            staticPayload: activeQris.rawStaticPayload,
-            amountIdr: amountIdr,
-          )
-        : '';
+    final feeValue = _parseFeeValue();
+
+    final String activePayload;
+    if (activeQris == null) {
+      activePayload = '';
+    } else if (!isDynamicMode) {
+      activePayload = QrisDynamicConverter.toStaticQris(
+        activeQris.rawStaticPayload,
+      );
+    } else {
+      activePayload = QrisDynamicConverter.toDynamicQris(
+        staticPayload: activeQris.rawStaticPayload,
+        amountIdr: amountIdr,
+        feeType: _feeType,
+        feeValue: feeValue,
+      );
+    }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: p.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -1067,8 +1605,8 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
             if (p.isDark)
               const Positioned.fill(
                 child: AmbientAuroraBackdrop(
-                  primaryGlow: AstralithColors.mintEmerald,
-                  secondaryGlow: AstralithColors.solarYellow,
+                  primaryGlow: AstralithColors.skyCyan,
+                  secondaryGlow: AstralithColors.mintEmerald,
                   intensity: 0.08,
                 ),
               ),
@@ -1112,19 +1650,19 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'QR & Barcode Vault',
+                                'QRIS & Vault',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
+                                style: AstralithTheme.displayStyle(
                                   color: p.ink,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                               Text(
                                 isId
-                                    ? 'QRIS Dinamis Freelancer & Kartu Member Terenkripsi'
-                                    : 'Dynamic QRIS Billing & Encrypted Loyalty Vault',
+                                    ? 'Konverter QRIS & Kartu Member Digital'
+                                    : 'QRIS Studio & Digital Member Passes',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -1142,10 +1680,10 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                             borderRadius: BorderRadius.circular(20),
                             onTap: () => _tabIndex == 0
                                 ? _openAddQrisSheet(isId)
-                                : _openAddLoyaltySheet(isId),
+                                : _openAddOrEditLoyaltySheet(isId),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
+                                horizontal: 13,
                                 vertical: 8,
                               ),
                               child: Text(
@@ -1163,14 +1701,14 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
                     ),
                   ),
 
-                  // Mode Switcher
+                  // Main Tab Switcher (QRIS | Kartu Member)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: SmoothSegmentedControl(
                       isLightSurface: !p.isDark,
                       labels: [
-                        isId ? 'QRIS Dinamis' : 'Dynamic QRIS',
-                        isId ? 'Kartu Member' : 'Loyalty Cards',
+                        isId ? 'QRIS Studio' : 'QRIS Studio',
+                        isId ? 'Kartu Member' : 'Member Passes',
                       ],
                       selectedIndex: _tabIndex,
                       onChanged: (idx) {
@@ -1183,19 +1721,32 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
 
                   Expanded(
                     child: _loading
-                        ? const Center(
+                        ? Center(
                             child: CircularProgressIndicator(
-                              color: AstralithColors.solarYellow,
+                              color: p.pillActiveBg,
                             ),
                           )
-                        : _tabIndex == 0
-                            ? _buildQrisTab(
-                                isId: isId,
-                                activeQris: activeQris,
-                                amountIdr: amountIdr,
-                                dynamicPayload: dynamicPayload,
-                              )
-                            : _buildLoyaltyTab(isId: isId),
+                        : AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 240),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            child: _tabIndex == 0
+                                ? KeyedSubtree(
+                                    key: const ValueKey('qris_tab'),
+                                    child: _buildQrisTab(
+                                      isId: isId,
+                                      activeQris: activeQris,
+                                      isDynamicMode: isDynamicMode,
+                                      amountIdr: amountIdr,
+                                      feeValue: feeValue,
+                                      activePayload: activePayload,
+                                    ),
+                                  )
+                                : KeyedSubtree(
+                                    key: const ValueKey('loyalty_tab'),
+                                    child: _buildLoyaltyTab(isId: isId),
+                                  ),
+                          ),
                   ),
                 ],
               ),
@@ -1209,87 +1760,138 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
   Widget _buildQrisTab({
     required bool isId,
     required SavedQrisProfile? activeQris,
+    required bool isDynamicMode,
     required int amountIdr,
-    required String dynamicPayload,
+    required double feeValue,
+    required String activePayload,
   }) {
     final p = AstralithPalette.of(context);
     if (activeQris == null) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 68,
-                height: 68,
-                decoration: BoxDecoration(
-                  color: AstralithColors.solarYellow.withOpacity(0.16),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: const AstralithIcon(
-                  AwesomeIcon.qrCode,
-                  size: 30,
-                  color: AstralithColors.solarYellowDeep,
-                ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: p.border),
+                boxShadow: p.cardShadow,
               ),
-              const SizedBox(height: 16),
-              Text(
-                isId
-                    ? 'Ubah QRIS Statis Jadi Dinamis'
-                    : 'Static-to-Dynamic QRIS Converter',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: p.ink,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                isId
-                    ? 'Simpan QRIS statismu sekali, lalu ketik nominal tagihan klien — Astralith otomatis membentuk QRIS Dinamis valid ber-CRC16 siap dibayar.'
-                    : 'Save your static QRIS once, enter any invoice amount, and generate a valid CRC-16 dynamic QRIS instantly.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: p.inkSecondary,
-                  fontSize: 13,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: () => _openAddQrisSheet(isId),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: p.pillActiveBg,
-                  foregroundColor: p.pillActiveInk,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 13,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: p.surfaceElevated,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: p.border),
+                    ),
+                    child: SvgPicture.asset(
+                      'assets/wallet_logos/qris.svg',
+                      height: 28,
+                      colorFilter: ColorFilter.mode(
+                        p.ink,
+                        BlendMode.srcIn,
+                      ),
+                    ),
                   ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+                  const SizedBox(height: 18),
+                  Text(
+                    isId
+                        ? 'Upload QRIS & Ubah Statis ↔ Dinamis'
+                        : 'Upload QRIS · Convert Static ↔ Dynamic',
+                    textAlign: TextAlign.center,
+                    style: AstralithTheme.displayStyle(
+                      color: p.ink,
+                      fontSize: 18.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                child: Text(
-                  isId ? '+ Tambah QRIS Pertama' : '+ Add First QRIS',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
+                  const SizedBox(height: 8),
+                  Text(
+                    isId
+                        ? 'Upload foto/screenshot QRIS dari galeri HP — otomatis terdeteksi nama merchant, logo bank/e-wallet, dan langsung bisa dijadikan QRIS Statis maupun Dinamis lengkap dengan nominal & biaya layanan.'
+                        : 'Upload any QRIS image from your gallery — automatically extracts merchant, issuer logo, and converts seamlessly between Static and Dynamic QRIS with valid CRC-16.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: p.inkSecondary,
+                      fontSize: 12.8,
+                      height: 1.48,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _openAddQrisSheet(
+                        isId,
+                        triggerGalleryImmediately: true,
+                      ),
+                      icon: AstralithIcon(
+                        AwesomeIcon.gallery,
+                        size: 18,
+                        color: p.pillActiveInk,
+                      ),
+                      label: Text(
+                        isId
+                            ? 'Upload Gambar QRIS'
+                            : 'Upload QRIS Image',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: p.pillActiveBg,
+                        foregroundColor: p.pillActiveInk,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: () => _openAddQrisSheet(isId),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: p.ink,
+                        side: BorderSide(color: p.borderStrong),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      child: Text(
+                        isId
+                            ? 'Tempel Kode String QRIS'
+                            : 'Paste QRIS Payload String',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       );
     }
 
-    final amtFormatted = amountIdr > 0
-        ? CurrencyFormatter.formatInline(
-            amountIdr.toDouble(),
-            currency: 'IDR',
-            languageCode: isId ? 'id' : 'en',
-          )
-        : (isId ? 'QRIS Statis (Tanpa Nominal)' : 'Static QRIS (Open Amount)');
+    final parsedInfo = QrisDynamicConverter.parseQrisInfo(activePayload);
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -1299,384 +1901,678 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
           constraints: const BoxConstraints(maxWidth: 520),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final qrSize = (constraints.maxWidth * 0.56).clamp(164.0, 215.0);
+              final qrSize = (constraints.maxWidth * 0.54).clamp(168.0, 218.0);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-          if (_qrisProfiles.length > 1) ...[
-            SizedBox(
-              height: 36,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _qrisProfiles.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (_, idx) {
-                  final prof = _qrisProfiles[idx];
-                  final selected = prof.id == activeQris.id;
-                  return GestureDetector(
-                    onTap: () => setState(() => _selectedQrisId = prof.id),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: selected ? p.pillActiveBg : p.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: selected ? Colors.transparent : p.border,
-                        ),
-                      ),
-                      child: Text(
-                        prof.label,
-                        style: TextStyle(
-                          color: selected ? p.pillActiveInk : p.ink,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
+                  // Saved QRIS Profile Switcher
+                  if (_qrisProfiles.length > 1) ...[
+                    SizedBox(
+                      height: 36,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _qrisProfiles.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (_, idx) {
+                          final prof = _qrisProfiles[idx];
+                          final selected = prof.id == activeQris.id;
+                          return GestureDetector(
+                            onTap: () {
+                              AstralithHaptics.light();
+                              setState(() => _selectedQrisId = prof.id);
+                            },
+                            child: Container(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 13),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: selected ? p.pillActiveBg : p.surface,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: selected
+                                      ? Colors.transparent
+                                      : p.border,
+                                ),
+                              ),
+                              child: Text(
+                                prof.label,
+                                style: TextStyle(
+                                  color: selected ? p.pillActiveInk : p.ink,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-
-          // Nominal Input + Optional Note
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: p.border),
-              boxShadow: p.cardShadow,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isId ? 'Nominal Tagihan Dinamis (Rp)' : 'Invoice Amount (IDR)',
-                  style: TextStyle(
-                    color: p.inkSecondary,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: _amountCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: const [
-                    ThousandsSeparatorInputFormatter(allowDecimal: false),
+                    const SizedBox(height: 12),
                   ],
-                  onChanged: (_) => setState(() {}),
-                  style: AstralithTheme.numericStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: p.ink,
-                  ),
-                  decoration: InputDecoration(
-                    prefixText: 'Rp ',
-                    prefixStyle: TextStyle(
-                      color: p.inkSecondary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    hintText: '0',
-                    hintStyle: TextStyle(color: p.inkTertiary),
-                    filled: true,
-                    fillColor: p.surfaceElevated,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: p.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: p.border),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _invoiceNoteCtrl,
-                  onChanged: (_) => setState(() {}),
-                  style: TextStyle(
-                    color: p.ink,
-                    fontSize: 13,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: isId
-                        ? 'Keterangan tagihan (opsional, mis. Invoice Desain)'
-                        : 'Invoice note (optional)',
-                    hintStyle: TextStyle(
-                      color: p.inkTertiary,
-                      fontSize: 12.5,
-                    ),
-                    filled: true,
-                    fillColor: p.surfaceElevated,
-                    isDense: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: p.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: p.border),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
 
-          const SizedBox(height: 14),
-
-          // Shareable Dynamic QRIS Poster Card
-          RepaintBoundary(
-            key: _qrisPosterKey,
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF1D1F2E), Color(0xFF101119)],
-                ),
-                borderRadius: BorderRadius.circular(26),
-                border: Border.all(
-                  color: AstralithColors.solarYellow.withOpacity(0.35),
-                ),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      const Text(
-                        'QRIS DINAMIS',
-                        style: TextStyle(
-                          color: AstralithColors.solarYellow,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.6,
-                        ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: (amountIdr > 0
-                                  ? AstralithColors.vibrantGreen
-                                  : AstralithColors.skyCyan)
-                              .withOpacity(0.16),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          amountIdr > 0
-                              ? (isId ? 'NOMINAL OTOMATIS' : 'EXACT AMOUNT')
-                              : (isId ? 'STATIS' : 'STATIC'),
-                          style: TextStyle(
-                            color: amountIdr > 0
-                                ? AstralithColors.vibrantGreen
-                                : AstralithColors.skyCyan,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    activeQris.merchantName,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AstralithColors.pureWhite,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    activeQris.city,
-                    style: const TextStyle(
-                      color: AstralithColors.mutedDarkText,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
+                  // 2-WAY CONVERTER CONTROLS CARD (DINAMIS <-> STATIS)
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
+                      color: p.surface,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: p.border),
+                      boxShadow: p.cardShadow,
                     ),
-                    child: BarcodeWidget(
-                      barcode: Barcode.qrCode(
-                        errorCorrectLevel: BarcodeQRCorrectionLevel.medium,
-                      ),
-                      data: dynamicPayload,
-                      width: qrSize,
-                      height: qrSize,
-                      errorBuilder: (context, error) => SizedBox(
-                        width: qrSize,
-                        height: qrSize,
-                        child: const Center(
-                          child: Text(
-                            'Invalid QRIS',
-                            style: TextStyle(color: Colors.black87),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Mode Pills: Dinamis vs Statis
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _ModePillButton(
+                                label: isId
+                                    ? 'QRIS Dinamis (Isi Nominal)'
+                                    : 'Dynamic (Exact Amount)',
+                                selected: isDynamicMode,
+                                palette: p,
+                                onTap: () {
+                                  AstralithHaptics.light();
+                                  setState(() => _qrisModeIndex = 0);
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _ModePillButton(
+                                label: isId
+                                    ? 'QRIS Statis (Bebas)'
+                                    : 'Static (Open Amount)',
+                                selected: !isDynamicMode,
+                                palette: p,
+                                onTap: () {
+                                  AstralithHaptics.light();
+                                  setState(() => _qrisModeIndex = 1);
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        AnimatedCrossFade(
+                          duration: const Duration(milliseconds: 220),
+                          sizeCurve: Curves.easeOutCubic,
+                          crossFadeState: isDynamicMode
+                              ? CrossFadeState.showFirst
+                              : CrossFadeState.showSecond,
+                          firstChild: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 12),
+                              TextField(
+                                controller: _amountCtrl,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: const [
+                                  ThousandsSeparatorInputFormatter(
+                                    allowDecimal: false,
+                                  ),
+                                ],
+                                onChanged: (_) => setState(() {}),
+                                style: AstralithTheme.numericStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  color: p.ink,
+                                ),
+                                decoration: InputDecoration(
+                                  prefixText: 'Rp ',
+                                  prefixStyle: TextStyle(
+                                    color: p.inkSecondary,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  suffixIcon: _amountCtrl.text.isNotEmpty
+                                      ? IconButton(
+                                          onPressed: () {
+                                            AstralithHaptics.light();
+                                            _amountCtrl.clear();
+                                            setState(() {});
+                                          },
+                                          icon: Icon(
+                                            Icons.close_rounded,
+                                            size: 18,
+                                            color: p.inkSecondary,
+                                          ),
+                                        )
+                                      : null,
+                                  hintText: '0',
+                                  hintStyle: TextStyle(color: p.inkTertiary),
+                                  filled: true,
+                                  fillColor: p.surfaceElevated,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: BorderSide(color: p.border),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: BorderSide(color: p.border),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+
+                              // Quick Nominal Chips
+                              SizedBox(
+                                height: 30,
+                                child: ListView.separated(
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: _quickAmounts.length,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(width: 6),
+                                  itemBuilder: (_, idx) {
+                                    final val = _quickAmounts[idx];
+                                    final active = amountIdr == val;
+                                    final lbl = val >= 1000
+                                        ? '${val ~/ 1000}rb'
+                                        : '$val';
+                                    return GestureDetector(
+                                      onTap: () {
+                                        AstralithHaptics.light();
+                                        final formatted =
+                                            ThousandsSeparatorInputFormatter
+                                                .addDotsToInteger(
+                                          val.toString(),
+                                        );
+                                        _amountCtrl.text = formatted;
+                                        _amountCtrl.selection =
+                                            TextSelection.collapsed(
+                                          offset: formatted.length,
+                                        );
+                                        setState(() {});
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 11,
+                                        ),
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: active
+                                              ? p.pillActiveBg
+                                              : p.surfaceElevated,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: active
+                                                ? Colors.transparent
+                                                : p.border,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          lbl,
+                                          style: TextStyle(
+                                            color: active
+                                                ? p.pillActiveInk
+                                                : p.inkSecondary,
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+
+                              // Service Fee / Tip Selector (verssache/qris-dinamis Tag 55/56/57)
+                              Row(
+                                children: [
+                                  Text(
+                                    isId ? 'Biaya Layanan:' : 'Service Fee:',
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Row(
+                                      children: [
+                                        for (final opt in [
+                                          (
+                                            QrisFeeType.none,
+                                            isId ? 'Tanpa' : 'None'
+                                          ),
+                                          (
+                                            QrisFeeType.fixed,
+                                            isId ? 'Tetap Rp' : 'Fixed Rp'
+                                          ),
+                                          (
+                                            QrisFeeType.percentage,
+                                            isId ? 'Persen %' : 'Percent %'
+                                          ),
+                                        ])
+                                          Expanded(
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 2.5,
+                                              ),
+                                              child: GestureDetector(
+                                                onTap: () {
+                                                  AstralithHaptics.light();
+                                                  setState(() {
+                                                    _feeType = opt.$1;
+                                                    if (_feeType ==
+                                                        QrisFeeType.none) {
+                                                      _feeCtrl.clear();
+                                                    }
+                                                  });
+                                                },
+                                                child: Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    vertical: 6,
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  decoration: BoxDecoration(
+                                                    color: _feeType == opt.$1
+                                                        ? p.pillActiveBg
+                                                        : p.surfaceElevated,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      10,
+                                                    ),
+                                                    border: Border.all(
+                                                      color: _feeType == opt.$1
+                                                          ? Colors.transparent
+                                                          : p.border,
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    opt.$2,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      color: _feeType == opt.$1
+                                                          ? p.pillActiveInk
+                                                          : p.inkSecondary,
+                                                      fontSize: 10.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              if (_feeType != QrisFeeType.none) ...[
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: _feeCtrl,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                                  inputFormatters: _feeType == QrisFeeType.fixed
+                                      ? const [
+                                          ThousandsSeparatorInputFormatter(
+                                            allowDecimal: false,
+                                          ),
+                                        ]
+                                      : [
+                                          FilteringTextInputFormatter.allow(
+                                            RegExp(r'[0-9.,]'),
+                                          ),
+                                        ],
+                                  onChanged: (_) => setState(() {}),
+                                  style: AstralithTheme.numericStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: p.ink,
+                                  ),
+                                  decoration: InputDecoration(
+                                    prefixText: _feeType == QrisFeeType.fixed
+                                        ? 'Rp '
+                                        : null,
+                                    suffixText:
+                                        _feeType == QrisFeeType.percentage
+                                            ? '%'
+                                            : null,
+                                    hintText: _feeType == QrisFeeType.fixed
+                                        ? (isId
+                                            ? 'Mis. 1.000'
+                                            : 'e.g. 1,000')
+                                        : (isId ? 'Mis. 2.5' : 'e.g. 2.5'),
+                                    hintStyle: TextStyle(
+                                      color: p.inkTertiary,
+                                      fontSize: 12.5,
+                                    ),
+                                    filled: true,
+                                    fillColor: p.surfaceElevated,
+                                    isDense: true,
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: BorderSide(color: p.border),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: BorderSide(color: p.border),
+                                    ),
+                                  ),
+                                ),
+                              ],
+
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: _invoiceNoteCtrl,
+                                onChanged: (_) => setState(() {}),
+                                style: TextStyle(
+                                  color: p.ink,
+                                  fontSize: 13,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: isId
+                                      ? 'Catatan tagihan (opsional, mis. Invoice Desain)'
+                                      : 'Invoice note (optional)',
+                                  hintStyle: TextStyle(
+                                    color: p.inkTertiary,
+                                    fontSize: 12.5,
+                                  ),
+                                  filled: true,
+                                  fillColor: p.surfaceElevated,
+                                  isDense: true,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(color: p.border),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(color: p.border),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          secondChild: Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 9,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AstralithColors.skyCyan
+                                    .withOpacity(p.isDark ? 0.12 : 0.08),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color:
+                                      AstralithColors.skyCyan.withOpacity(0.28),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const AstralithIcon(
+                                    AwesomeIcon.shieldTick,
+                                    size: 16,
+                                    color: AstralithColors.skyCyan,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      isId
+                                          ? 'Mode Statis aktif — nominal & biaya layanan dihapus (Tag 01 = 11, CRC-16 baru). Pengirim bebas memasukkan nominal sendiri.'
+                                          : 'Static mode active — amount & fees stripped (Tag 01 = 11, fresh CRC-16). Payers enter any amount.',
+                                      style: TextStyle(
+                                        color: p.inkSecondary,
+                                        fontSize: 11.2,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
+
                   const SizedBox(height: 14),
-                  Text(
-                    amtFormatted,
-                    style: AstralithTheme.numericStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                      color: AstralithColors.solarYellow,
-                    ),
-                  ),
-                  if (_invoiceNoteCtrl.text.trim().isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      _invoiceNoteCtrl.text.trim(),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AstralithColors.mutedDarkText,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 10),
-                  Text(
-                    'ASTRALITH GLASS WALLET · EMVCO CRC-16',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.35),
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
 
-          const SizedBox(height: 14),
+                  // HERO LIGHT/DARK ADAPTIVE QRIS POSTER WITH LOGOS
+                  RepaintBoundary(
+                    key: _qrisPosterKey,
+                    child: QrisPosterCard(
+                      profile: activeQris,
+                      parsedInfo: parsedInfo,
+                      payload: activePayload,
+                      isDynamicMode: isDynamicMode,
+                      amountIdr: amountIdr,
+                      feeType: _feeType,
+                      feeValue: feeValue,
+                      invoiceNote: _invoiceNoteCtrl.text,
+                      isId: isId,
+                      qrSize: qrSize,
+                    ),
+                  ),
 
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: _sharingPoster
-                      ? null
-                      : () => _shareQrisInvoicePng(activeQris, amountIdr, isId),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AstralithColors.solarYellow,
-                    foregroundColor: AstralithColors.obsidianBg,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      _sharingPoster
-                          ? (isId ? 'Membuat PNG...' : 'Exporting...')
-                          : (isId ? 'Bagikan Gambar QRIS' : 'Share QRIS Image'),
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Tooltip(
-                message: isId ? 'Salin Payload QRIS' : 'Copy QRIS Payload',
-                child: Material(
-                  color: p.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () {
-                      Clipboard.setData(ClipboardData(text: dynamicPayload));
-                      AstralithHaptics.light();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          behavior: SnackBarBehavior.floating,
-                          duration: const Duration(seconds: 2),
-                          content: Text(
-                            isId
-                                ? 'Kode QRIS disalin ke clipboard'
-                                : 'QRIS payload copied',
+                  const SizedBox(height: 14),
+
+                  // PRIMARY & QUICK ACTION BAR
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: _sharingPoster
+                              ? null
+                              : () => _shareQrisInvoicePng(
+                                    activeQris,
+                                    amountIdr,
+                                    isDynamicMode,
+                                    isId,
+                                  ),
+                          icon: Icon(
+                            Icons.ios_share_rounded,
+                            size: 17,
+                            color: p.pillActiveInk,
+                          ),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              _sharingPoster
+                                  ? (isId ? 'Membuat PNG...' : 'Exporting...')
+                                  : (isId ? 'Bagikan Poster' : 'Share Poster'),
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: p.pillActiveBg,
+                            foregroundColor: p.pillActiveInk,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
                           ),
                         ),
-                      );
-                    },
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: p.border),
                       ),
-                      alignment: Alignment.center,
-                      child: AstralithIcon(
-                        AwesomeIcon.note,
-                        size: 18,
-                        color: p.ink,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Tooltip(
-                message: isId ? 'Hapus QRIS' : 'Delete QRIS',
-                child: Material(
-                  color: AstralithColors.novaCoral.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(16),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () async {
-                      final updated = _qrisProfiles
-                          .where((e) => e.id != activeQris.id)
-                          .toList();
-                      await QrVaultService.instance.saveQrisProfiles(updated);
-                      if (!mounted) return;
-                      setState(() {
-                        _qrisProfiles = updated;
-                        _selectedQrisId =
-                            updated.isNotEmpty ? updated.first.id : null;
-                      });
-                    },
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: AstralithColors.novaCoral.withOpacity(0.35),
+                      const SizedBox(width: 8),
+                      _SquareIconAction(
+                        tooltip: isId ? 'Layar Penuh Scan' : 'Fullscreen Scan',
+                        palette: p,
+                        icon: Icon(
+                          Icons.fullscreen_rounded,
+                          size: 20,
+                          color: p.ink,
+                        ),
+                        onTap: () => _openFullscreenQrisScanModal(
+                          profile: activeQris,
+                          parsedInfo: parsedInfo,
+                          payload: activePayload,
+                          isDynamicMode: isDynamicMode,
+                          amountIdr: amountIdr,
+                          feeValue: feeValue,
+                          isId: isId,
                         ),
                       ),
-                      alignment: Alignment.center,
-                      child: const AstralithIcon(
-                        AwesomeIcon.trash,
-                        size: 18,
-                        color: AstralithColors.novaCoral,
+                      const SizedBox(width: 8),
+                      _SquareIconAction(
+                        tooltip:
+                            isId ? 'Salin String QRIS' : 'Copy QRIS String',
+                        palette: p,
+                        icon: AstralithIcon(
+                          AwesomeIcon.copyText,
+                          size: 18,
+                          color: p.ink,
+                        ),
+                        onTap: () {
+                          Clipboard.setData(ClipboardData(text: activePayload));
+                          AstralithHaptics.light();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              behavior: SnackBarBehavior.floating,
+                              duration: const Duration(seconds: 2),
+                              content: Text(
+                                isId
+                                    ? 'Kode QRIS disalin ke clipboard'
+                                    : 'QRIS string copied',
+                              ),
+                            ),
+                          );
+                        },
                       ),
+                      const SizedBox(width: 8),
+                      _SquareIconAction(
+                        tooltip: isId ? 'Hapus QRIS' : 'Delete QRIS',
+                        palette: p,
+                        danger: true,
+                        icon: const AstralithIcon(
+                          AwesomeIcon.trash,
+                          size: 18,
+                          color: AstralithColors.novaCoral,
+                        ),
+                        onTap: () => _confirmDeleteQris(activeQris, isId),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // COLLAPSIBLE EMVCo PARSED INFO CARD
+                  Container(
+                    decoration: BoxDecoration(
+                      color: p.surface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: p.border),
+                    ),
+                    child: Column(
+                      children: [
+                        InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () {
+                            AstralithHaptics.light();
+                            setState(() => _showEmvDetails = !_showEmvDetails);
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 11,
+                            ),
+                            child: Row(
+                              children: [
+                                AstralithIcon(
+                                  AwesomeIcon.verify,
+                                  size: 16,
+                                  color: p.positiveGreen,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    isId
+                                        ? 'Detail EMVCo & Checksum CRC-16'
+                                        : 'EMVCo Details & CRC-16 Checksum',
+                                    style: TextStyle(
+                                      color: p.ink,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                AnimatedRotation(
+                                  turns: _showEmvDetails ? 0.5 : 0.0,
+                                  duration: const Duration(milliseconds: 200),
+                                  child: Icon(
+                                    Icons.keyboard_arrow_down_rounded,
+                                    size: 19,
+                                    color: p.inkSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (_showEmvDetails) ...[
+                          Divider(height: 1, color: p.divider),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                            child: Column(
+                              children: [
+                                _EmvRow(
+                                  label: isId ? 'Merchant' : 'Merchant',
+                                  value: parsedInfo.merchantName,
+                                  palette: p,
+                                ),
+                                _EmvRow(
+                                  label: isId ? 'Penerbit' : 'Issuer',
+                                  value: parsedInfo.providerLabel,
+                                  palette: p,
+                                ),
+                                _EmvRow(
+                                  label: isId ? 'Kota' : 'City',
+                                  value: parsedInfo.city,
+                                  palette: p,
+                                ),
+                                if (parsedInfo.nmid.isNotEmpty)
+                                  _EmvRow(
+                                    label: 'NMID',
+                                    value: parsedInfo.nmid,
+                                    palette: p,
+                                  ),
+                                _EmvRow(
+                                  label: isId ? 'Tipe Payload' : 'Method',
+                                  value: parsedInfo.isDynamic
+                                      ? '12 · ${isId ? "Dinamis" : "Dynamic"}'
+                                      : '11 · ${isId ? "Statis" : "Static"}',
+                                  palette: p,
+                                ),
+                                _EmvRow(
+                                  label: 'CRC-16',
+                                  value:
+                                      '${parsedInfo.crcDeclared} (${parsedInfo.isCrcValid ? "VALID" : "INVALID"})',
+                                  palette: p,
+                                  valueColor: parsedInfo.isCrcValid
+                                      ? p.positiveGreen
+                                      : AstralithColors.novaCoral,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                ),
-              ),
-            ],
-          ),
                 ],
               );
             },
@@ -1690,154 +2586,94 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
     final p = AstralithPalette.of(context);
     if (_loyaltyCards.isEmpty) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 68,
-                height: 68,
-                decoration: BoxDecoration(
-                  color: AstralithColors.skyCyan.withOpacity(0.14),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: const AstralithIcon(
-                  AwesomeIcon.cards,
-                  size: 30,
-                  color: AstralithColors.skyCyan,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                isId ? 'Vault Kartu Member & Loyalty' : 'Loyalty Card Vault',
-                style: TextStyle(
-                  color: p.ink,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                isId
-                    ? 'Simpan barcode & QR kartu Starbucks, Alfagift, Indomaret Poinku, Shell Go+, atau kartu gym agar siap scan di kasir dalam 1 ketukan.'
-                    : 'Store your Starbucks, supermarket, fuel, and gym membership barcodes & QR codes for instant checkout scanning.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: p.inkSecondary,
-                  fontSize: 13,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: () => _openAddLoyaltySheet(isId),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: p.pillActiveBg,
-                  foregroundColor: p.pillActiveInk,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 13,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                ),
-                child: Text(
-                  isId ? '+ Tambah Kartu Member' : '+ Add Loyalty Card',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return ListView.separated(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 30),
-      itemCount: _loyaltyCards.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (_, idx) {
-        final card = _loyaltyCards[idx];
-        final accent = Color(card.accentColorValue);
-        return Material(
-          color: p.surface,
-          borderRadius: BorderRadius.circular(22),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(22),
-            onTap: () => _openLoyaltyScannerModal(card, isId),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
             child: Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: p.isDark ? accent.withOpacity(0.35) : p.border,
-                ),
+                color: p.surface,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: p.border),
                 boxShadow: p.cardShadow,
               ),
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
+                  // Preview mini fanned card emblem
                   Container(
-                    width: 44,
-                    height: 44,
+                    width: 68,
+                    height: 68,
                     decoration: BoxDecoration(
-                      color: accent.withOpacity(0.18),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    alignment: Alignment.center,
-                    child: AstralithIcon(
-                      AwesomeIcon.cards,
-                      size: 21,
-                      color: accent,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          card.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: p.ink,
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          card.memberCode,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: p.inkSecondary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF00704A), Color(0xFF0F766E)],
+                      ),
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF00704A).withOpacity(0.28),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
                         ),
                       ],
                     ),
+                    alignment: Alignment.center,
+                    child: const AstralithIcon(
+                      AwesomeIcon.cards,
+                      size: 30,
+                      color: Colors.white,
+                    ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 5,
+                  const SizedBox(height: 18),
+                  Text(
+                    isId ? 'Kartu Member Digital' : 'Digital Member Passes',
+                    textAlign: TextAlign.center,
+                    style: AstralithTheme.displayStyle(
+                      color: p.ink,
+                      fontSize: 18.5,
+                      fontWeight: FontWeight.w700,
                     ),
-                    decoration: BoxDecoration(
-                      color: p.surfaceElevated,
-                      borderRadius: BorderRadius.circular(10),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    isId
+                        ? 'Simpan kartu member Starbucks, Alfagift, Indomaret Poinku, Fore, Shell Go+, atau kartu gym dalam tampilan digital pass siap scan di kasir.'
+                        : 'Keep your Starbucks, supermarket, coffee, fuel, and gym membership passes ready to scan at checkout.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: p.inkSecondary,
+                      fontSize: 12.8,
+                      height: 1.48,
                     ),
-                    child: Text(
-                      card.format.toUpperCase(),
-                      style: TextStyle(
-                        color: p.ink,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
+                  ),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _openAddOrEditLoyaltySheet(isId),
+                      icon: Icon(
+                        Icons.add_card_rounded,
+                        size: 18,
+                        color: p.pillActiveInk,
+                      ),
+                      label: Text(
+                        isId ? 'Tambah Kartu Member' : 'Add Member Pass',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: p.pillActiveBg,
+                        foregroundColor: p.pillActiveInk,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
                       ),
                     ),
                   ),
@@ -1845,8 +2681,183 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
               ),
             ),
           ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 30),
+      itemCount: _loyaltyCards.length + 1,
+      separatorBuilder: (_, __) => const SizedBox(height: 14),
+      itemBuilder: (_, idx) {
+        if (idx == _loyaltyCards.length) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                isId
+                    ? 'Ketuk kartu untuk membuka pass kasir & edit'
+                    : 'Tap any pass to scan at checkout or edit',
+                style: TextStyle(
+                  color: p.inkTertiary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          );
+        }
+        final card = _loyaltyCards[idx];
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: LoyaltyPassCard(
+              card: card,
+              isId: isId,
+              onTap: () => _openLoyaltyScannerModal(card, isId),
+            ),
+          ),
         );
       },
+    );
+  }
+}
+
+class _ModePillButton extends StatelessWidget {
+  const _ModePillButton({
+    required this.label,
+    required this.selected,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final AstralithPalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          color: selected ? palette.pillActiveBg : palette.surfaceElevated,
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(
+            color: selected ? Colors.transparent : palette.border,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: selected ? palette.pillActiveInk : palette.inkSecondary,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SquareIconAction extends StatelessWidget {
+  const _SquareIconAction({
+    required this.tooltip,
+    required this.palette,
+    required this.icon,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final String tooltip;
+  final AstralithPalette palette;
+  final Widget icon;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: danger
+            ? AstralithColors.novaCoral.withOpacity(0.12)
+            : palette.surface,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: danger
+                    ? AstralithColors.novaCoral.withOpacity(0.35)
+                    : palette.border,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: icon,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmvRow extends StatelessWidget {
+  const _EmvRow({
+    required this.label,
+    required this.value,
+    required this.palette,
+    this.valueColor,
+  });
+
+  final String label;
+  final String value;
+  final AstralithPalette palette;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3.5),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: palette.inkSecondary,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: valueColor ?? palette.ink,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
