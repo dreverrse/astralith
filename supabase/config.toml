@@ -18,15 +18,10 @@ double_confirm_changes = true
 enable_confirmations = true
 secure_password_change = true
 
-# Custom branded email templates are ready in ./supabase/templates/confirmation.html
-# and ./supabase/templates/recovery.html. Uncomment the blocks below after
-# configuring a free Custom SMTP provider (Resend / Brevo / Gmail) in:
-# Supabase Dashboard -> Authentication -> SMTP Settings
-#
-# [auth.email.template.confirmation]
-# subject = "Selamat Datang di Astralith — Konfirmasi Email Akunmu"
-# content_path = "./supabase/templates/confirmation.html"
-#
-# [auth.email.template.recovery]
-# subject = "Reset Kata Sandi Akun Astralith"
-# content_path = "./supabase/templates/recovery.html"
+[auth.email.template.confirmation]
+subject = "Selamat Datang di Astralith — Konfirmasi Email Akunmu"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset Kata Sandi Akun Astralith"
+content_path = "./supabase/templates/recovery.html"
