@@ -1052,13 +1052,37 @@ final autoTrackProvider = NotifierProvider<AutoTrackNotifier, AutoTrackState>(
 class AutoTrackNotifier extends Notifier<AutoTrackState> {
   final _service = AutoTrackNotificationService.instance;
   StreamSubscription<RawNotificationEvent>? _sub;
+  final List<RawNotificationEvent> _deferredEvents = <RawNotificationEvent>[];
   bool _initialized = false;
 
   @override
   AutoTrackState build() {
     ref.onDispose(() => _sub?.cancel());
+    // Wait until SQLCipher cards finish loading before draining queued notifications,
+    // preventing startup race conditions that previously dropped background alerts!
+    ref.listen<AsyncValue<AstralithState>>(astralithProvider, (prev, next) {
+      final loaded = next.valueOrNull;
+      if (loaded != null && loaded.cards.isNotEmpty && _initialized) {
+        Future<void>.microtask(_flushDeferredAndDrain);
+      }
+    });
     Future<void>.microtask(bootstrap);
     return const AutoTrackState();
+  }
+
+  Future<void> _flushDeferredAndDrain() async {
+    if (!state.settings.enabled) return;
+    final appState = ref.read(astralithProvider).valueOrNull;
+    if (appState == null || appState.cards.isEmpty) return;
+
+    if (_deferredEvents.isNotEmpty) {
+      final copy = List<RawNotificationEvent>.from(_deferredEvents);
+      _deferredEvents.clear();
+      for (final raw in copy) {
+        await _handleRawEvent(raw);
+      }
+    }
+    await drainNativeQueue();
   }
 
   Future<void> bootstrap() async {
@@ -1078,7 +1102,7 @@ class AutoTrackNotifier extends Notifier<AutoTrackState> {
       (raw) => _handleRawEvent(raw),
       onError: (_) {},
     );
-    await drainNativeQueue();
+    await _flushDeferredAndDrain();
   }
 
   Future<void> refreshPermissionAndDrain() async {
@@ -1086,7 +1110,7 @@ class AutoTrackNotifier extends Notifier<AutoTrackState> {
     state = state.copyWith(permissionGranted: granted);
     if (granted && state.settings.enabled) {
       await _service.syncNativeConfig(state.settings);
-      await drainNativeQueue();
+      await _flushDeferredAndDrain();
     }
   }
 
@@ -1103,6 +1127,11 @@ class AutoTrackNotifier extends Notifier<AutoTrackState> {
   }
 
   Future<void> drainNativeQueue() async {
+    if (!state.settings.enabled) return;
+    // Never drain Android SharedPreferences until cards are loaded into memory!
+    final appState = ref.read(astralithProvider).valueOrNull;
+    if (appState == null || appState.cards.isEmpty) return;
+
     final items = await _service.drainNativePendingQueue();
     for (final raw in items) {
       await _handleRawEvent(raw);
@@ -1116,7 +1145,13 @@ class AutoTrackNotifier extends Notifier<AutoTrackState> {
     if (!forceProcess && !state.settings.enabled) return null;
 
     final appState = ref.read(astralithProvider).valueOrNull;
-    if (appState == null || appState.cards.isEmpty) return null;
+    if (appState == null || appState.cards.isEmpty) {
+      // Hold live events briefly until SQLCipher finishes loading
+      if (!forceProcess && !_deferredEvents.any((e) => e.id == raw.id)) {
+        _deferredEvents.add(raw);
+      }
+      return null;
+    }
 
     final parsed = NotificationTransactionParser.parse(
       raw,
@@ -2331,7 +2366,14 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     await ref.read(portfolioProvider.notifier).clearAll();
     await ref.read(dailyLimitProvider.notifier).clear();
     await ref.read(cardDesignProvider.notifier).clearAll();
-    await ref.read(autoTrackProvider.notifier).resetAll();
+    // On permanent account deletion, wipe Auto-Track completely.
+    // On regular Sign-Out, only clear pending inbox items while preserving the
+    // user's Auto-Track opt-in toggle so re-logging in doesn't silently disable it!
+    if (deleteAvatarFiles) {
+      await ref.read(autoTrackProvider.notifier).resetAll();
+    } else {
+      await ref.read(autoTrackProvider.notifier).clearAllPending();
+    }
     await ref.read(privacyModeProvider.notifier).setEnabled(false);
     await QrVaultService.instance.clearAll();
     await NfcWalletService.instance.clearAll();

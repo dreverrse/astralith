@@ -4,6 +4,7 @@ import android.Manifest
 import android.accounts.AccountManager
 import android.app.Activity
 import android.app.DownloadManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,6 +16,7 @@ import android.os.Environment
 import android.provider.ContactsContract
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import android.view.WindowManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -587,7 +589,11 @@ class MainActivity : FlutterFragmentActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "isPermissionGranted" -> {
-                    result.success(isNotificationListenerEnabled())
+                    val granted = isNotificationListenerEnabled()
+                    if (granted) {
+                        requestNotificationListenerRebind()
+                    }
+                    result.success(granted)
                 }
                 "openPermissionSettings" -> {
                     try {
@@ -616,6 +622,9 @@ class MainActivity : FlutterFragmentActivity() {
                         .putBoolean(AstralithNotificationListener.KEY_TRACK_INVEST, trackInvestments)
                         .putBoolean(AstralithNotificationListener.KEY_TRACK_ALL, trackAllApps)
                         .apply()
+                    if (enabled) {
+                        requestNotificationListenerRebind()
+                    }
                     result.success(true)
                 }
                 "getPendingQueue" -> {
@@ -777,8 +786,21 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+    private fun requestNotificationListenerRebind() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isNotificationListenerEnabled()) {
+            try {
+                NotificationListenerService.requestRebind(
+                    ComponentName(this, AstralithNotificationListener::class.java)
+                )
+            } catch (_: Exception) {
+                // Non-fatal
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        requestNotificationListenerRebind()
         if (nfcListeningEnabled) {
             enableNfcReaderMode()
         }

@@ -80,11 +80,127 @@ void main() {
           title: 'Saatnya Investasi',
           text: 'Ayo beli emas mulai Rp 10.000 sekarang juga!',
         ),
+        makeEvent(
+          pkg: 'com.gojek.gopay',
+          title: 'Bayar Praktis',
+          text: 'Yuk bayar tagihan listrik Rp 200.000 pakai GoPay sekarang!',
+        ),
       ];
 
       for (final ev in noisyEvents) {
         final parsed = NotificationTransactionParser.parse(ev, cards: sampleCards);
         expect(parsed, isNull, reason: 'Should ignore: ${ev.title} - ${ev.text}');
+      }
+    });
+
+    test('parses real-world Indonesian bank & e-wallet notifications (DANA, GoPay, BCA, BRI, Mandiri)', () {
+      final cases = <(RawNotificationEvent, TransactionType, double)>[
+        (
+          makeEvent(
+            pkg: 'id.dana',
+            title: 'Transaksi Berhasil!',
+            text: 'Kamu baru saja bayar Rp25.000 ke Indomaret',
+          ),
+          TransactionType.expense,
+          25000,
+        ),
+        (
+          makeEvent(
+            pkg: 'id.dana',
+            title: 'Kirim Uang',
+            text: 'Kirim Uang Rp50.000 ke Budi berhasil',
+          ),
+          TransactionType.expense,
+          50000,
+        ),
+        (
+          makeEvent(
+            pkg: 'id.dana',
+            title: 'Top Up DANA',
+            text: 'Top Up Rp100.000 dari BCA berhasil',
+          ),
+          TransactionType.income,
+          100000,
+        ),
+        (
+          makeEvent(
+            pkg: 'id.dana',
+            title: 'Uang Diterima',
+            text: 'Kamu terima Rp75.000 dari Andi',
+          ),
+          TransactionType.income,
+          75000,
+        ),
+        (
+          makeEvent(
+            pkg: 'com.bca',
+            title: 'BCA Mobile',
+            text: 'Transaksi Debet Rp 150.000,00 di Alfamart',
+          ),
+          TransactionType.expense,
+          150000,
+        ),
+        (
+          makeEvent(
+            pkg: 'com.bca',
+            title: 'BCA Mobile',
+            text: 'Transaksi Kredit Rp 500.000,00 dari PT MAJU',
+          ),
+          TransactionType.income,
+          500000,
+        ),
+        (
+          makeEvent(
+            pkg: 'id.co.bri.brimo',
+            title: 'BRImo',
+            text: 'Transfer Rp 200.000 dari BUDI SANTOSO berhasil',
+          ),
+          TransactionType.income,
+          200000,
+        ),
+        (
+          makeEvent(
+            pkg: 'id.bmri.livin',
+            title: 'Livin Mandiri',
+            text: 'Transfer Rp 120.000 ke Raka berhasil',
+          ),
+          TransactionType.expense,
+          120000,
+        ),
+        (
+          makeEvent(
+            pkg: 'com.gojek.gopay',
+            title: 'GoPay',
+            text: 'Transaksi QRIS Rp 22.000 di Kopi Kenangan berhasil',
+          ),
+          TransactionType.expense,
+          22000,
+        ),
+        (
+          makeEvent(
+            pkg: 'id.co.bankbkemobile.digitalbank',
+            title: 'SeaBank',
+            text: 'Mutasi Rekening: +Rp 1.500.000',
+          ),
+          TransactionType.income,
+          1500000,
+        ),
+        (
+          makeEvent(
+            pkg: 'id.co.bankbkemobile.digitalbank',
+            title: 'SeaBank',
+            text: 'Mutasi Rekening: -Rp 85.000',
+          ),
+          TransactionType.expense,
+          85000,
+        ),
+      ];
+
+      for (final (ev, expectedType, expectedAmount) in cases) {
+        final parsed = NotificationTransactionParser.parse(ev, cards: sampleCards);
+        expect(parsed, isNotNull, reason: 'Failed to parse: ${ev.title} - ${ev.text}');
+        expect(parsed!.type, expectedType, reason: 'Wrong type for: ${ev.text}');
+        expect(parsed.amount, expectedAmount, reason: 'Wrong amount for: ${ev.text}');
       }
     });
 

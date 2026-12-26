@@ -1,7 +1,9 @@
 package com.astralith.astralith
 
 import android.app.Notification
+import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import org.json.JSONArray
@@ -107,12 +109,12 @@ class AstralithNotificationListener : NotificationListenerService() {
         )
 
         private val CURRENCY_HINT_REGEX = Regex(
-            pattern = """(rp\.?\s?\d|idr\s?\d|\$\s?\d|usdt\s?\d|usd\s?\d)""",
+            pattern = """(rp\.?\s*\d|idr\s*\d|\$\s*\d|usdt\s*\d|usd\s*\d)""",
             option = RegexOption.IGNORE_CASE
         )
 
         private val TX_KEYWORD_HINT_REGEX = Regex(
-            pattern = """(transaksi|pembayaran|bayar|qris|transfer|top\s?up|isi\s?saldo|diterima|masuk|berhasil|sukses|debit|kredit|beli|jual|dividen|investasi|saham|reksa|crypto|kripto|paid|payment|received|sent|purchase|order\s+filled)""",
+            pattern = """(transaksi|pembayaran|bayar|qris|transfer|kirim|terima|top\s*up|isi\s+saldo|diterima|menerima|masuk|keluar|berkurang|bertambah|berhasil|sukses|debet|debit|kredit|beli|jual|dividen|investasi|saham|reksa|crypto|kripto|paid|payment|received|sent|purchase|order\s+filled)""",
             option = RegexOption.IGNORE_CASE
         )
 
@@ -155,6 +157,17 @@ class AstralithNotificationListener : NotificationListenerService() {
         }
     }
 
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                requestRebind(ComponentName(this, AstralithNotificationListener::class.java))
+            } catch (_: Exception) {
+                // Non-fatal
+            }
+        }
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
         val pkg = sbn.packageName ?: return
@@ -180,7 +193,18 @@ class AstralithNotificationListener : NotificationListenerService() {
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim() ?: ""
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim()
         val bodyText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim() ?: ""
-        val text = if (!bigText.isNullOrBlank()) bigText else bodyText
+        val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim() ?: ""
+        val textLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.mapNotNull { it?.toString()?.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.joinToString(" ")
+            ?: ""
+        val text = when {
+            !bigText.isNullOrBlank() -> bigText
+            bodyText.isNotBlank() -> bodyText
+            textLines.isNotBlank() -> textLines
+            else -> subText
+        }
         val combined = "$title $text".trim()
 
         if (combined.length < 8) return

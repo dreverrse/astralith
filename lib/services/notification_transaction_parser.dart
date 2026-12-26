@@ -195,7 +195,7 @@ abstract final class NotificationTransactionParser {
   /// and failed/cancelled notifications so ONLY genuine completed send/receive transfers pass.
   static final RegExp _nonTransactionNoiseRegex = RegExp(
     r'(\botp\b|kode\s+verifikasi|verification\s+code|kode\s+rahasia|jangan\s+berikan|login\s+baru|perangkat\s+baru|'
-    r'promo|diskon|voucher|flash\s+sale|klaim\s+sekarang|cashback\s+(?:s\.?d|hingga|sampai)|hemat\s+hingga|gratis\s+ongkir|ajak\s+teman|undang\s+teman|bonus\s+referral|penawaran\s+spesial|menangkan|undian|limit\s+pinjaman|pinjaman\s+hingga|ajukan\s+sekarang|bunga\s+mulai|'
+    r'promo|diskon|voucher|flash\s+sale|klaim\s+sekarang|cashback\s+(?:s\.?d|hingga|sampai)|hemat\s+hingga|gratis\s+ongkir|ajak\s+teman|undang\s+teman|bonus\s+referral|penawaran\s+spesial|menangkan|undian|limit\s+pinjaman|pinjaman\s+hingga|ajukan\s+sekarang|bunga\s+mulai|(?:yuk|ayo)\s+(?:bayar|beli|top\s*up|transfer|investasi|nabung|transaksi)|mulai\s+(?:dari\s+)?(?:rp\.?|idr)|'
     r'harga\s+(?:emas|saham|btc|bitcoin|eth|crypto|kripto|perak|usd)|'
     r'(?:emas|saham|btc|bitcoin|eth|crypto|kripto|ihsg|perak|logam\s+mulia)\s+(?:naik|turun|menguat|melemah|melonjak|anjlok|tembus|melesat|koreksi|stabil|rekor)|'
     r'(?:naik|turun|melonjak|anjlok|tembus)\s+(?:ke|hingga|jadi|menjadi|di\s+level)|'
@@ -216,19 +216,39 @@ abstract final class NotificationTransactionParser {
     caseSensitive: false,
   );
 
-  /// Only genuine COMPLETED money-received / incoming transfer phrases.
+  /// Genuine COMPLETED money-received / incoming transfer phrases
+  /// (handles natural Indonesian & English word orders where Rp amount appears in the middle).
   static final RegExp _incomeKeywords = RegExp(
-    r'(uang\s+masuk|dana\s+masuk|saldo\s+masuk|berhasil\s+diterima|telah\s+diterima|kamu\s+menerima|anda\s+menerima|menerima\s+transfer|menerima\s+dana|menerima\s+uang|transfer\s+masuk|transfer\s+dari|kiriman\s+dari|dikirim\s+oleh|kredit\s+rekening|cashback\s+masuk|cashback\s+diterima|dividen\s+masuk|dividen\s+diterima|kupon\s+cair|penjualan\s+berhasil|jual\s+berhasil|pencairan\s+berhasil|top\s*up\s+berhasil|isi\s+saldo\s+berhasil|berhasil\s+top\s*up|received\s+(?:from|a\s+payment|money|transfer)|you\s+received|credited|incoming\s+transfer)',
+    r'(uang\s+masuk|dana\s+masuk|saldo\s+masuk|saldo\s+bertambah|pemasukan\b|'
+    r'(?:berhasil|telah|sudah|baru\s+saja)\s+(?:diterima|menerima|terima)|'
+    r'(?:kamu|anda)\s+(?:menerima|terima)|'
+    r'(?:menerima|terima)\s+(?:transfer|dana|uang|pembayaran|kiriman|rp\.?|idr|\$)|'
+    r'transfer\s+masuk|transfer\b.*\bdari\b|kiriman\b.*\bdari\b|dikirim\s+oleh|'
+    r'(?:transaksi\s+|mutasi\s+)?kredit(?:\s+rekening|\s+sebesar|\s+rp\.?|\s+idr|\b)|'
+    r'(?:top\s*up|isi\s+saldo)\b.*\b(?:berhasil|sukses|selesai|masuk)|(?:berhasil|sukses)\s+(?:top\s*up|isi\s+saldo)|'
+    r'cashback\s+(?:masuk|diterima)|dividen\s+(?:masuk|diterima|cair)|kupon\s+cair|'
+    r'(?:penjualan|jual|pencairan)\b.*\b(?:berhasil|sukses|selesai)|'
+    r'\+\s*(?:rp\.?|idr|\$)\s*[0-9]|'
+    r'received\s+(?:from|a\s+payment|money|transfer|rp\.?|idr|\$)|you\s+received|credited|incoming\s+transfer|deposit\s+(?:successful|completed|received))',
     caseSensitive: false,
   );
 
-  /// Only genuine COMPLETED money-sent / payment / debit phrases.
+  /// Genuine COMPLETED money-sent / payment / debit phrases
+  /// (handles natural Indonesian & English word orders including BCA/BRI/Mandiri "Debet").
   static final RegExp _expenseKeywords = RegExp(
-    r'(berhasil\s+transfer|transfer\s+berhasil|transfer\s+ke|berhasil\s+kirim|kirim\s+ke|dikirim\s+ke|kamu\s+mengirim|anda\s+mengirim|'
-    r'berhasil\s+bayar|pembayaran\s+(?:berhasil|sukses|selesai|sebesar|di|ke|qris)|pembayaran\b.*\b(?:berhasil|sukses|selesai)|'
-    r'dibayar\s+ke|telah\s+dibayar|transaksi\s+qris\s+berhasil|berhasil\s+bayar\s+qris|bayar\s+qris|'
-    r'debit\s+rekening|terdebit|pembelian\b.*\b(?:berhasil|sukses|selesai)|beli\s+berhasil|order\s+beli\s+selesai|'
-    r'tarik\s+tunai\s+berhasil|potongan\s+saldo|paid\s+to|you\s+paid|you\s+sent|payment\s+successful|payment\s+of|sent\s+to|debited|spent\s+at)',
+    r'((?:berhasil|sukses|telah|sudah|baru\s+saja)\s+(?:transfer|kirim|bayar|membayar|dibayar|beli|membeli|tarik\s+tunai)|'
+    r'(?:transfer|kirim(?:\s+uang|\s+dana)?)\b.*\b(?:ke|berhasil|sukses|selesai)\b|'
+    r'(?:kamu|anda)\s+(?:mengirim|kirim|membayar|bayar|membeli)|'
+    r'dikirim\s+ke|dibayar\s+ke|telah\s+dibayar|'
+    r'(?:pembayaran|bayar)\b.*\b(?:berhasil|sukses|selesai|sebesar|di|ke|qris|pakai|menggunakan|via)\b|'
+    r'(?:transaksi\s+)?qris\b.*\b(?:berhasil|sukses|selesai|di|sebesar|rp\.?|idr)|'
+    r'(?:transaksi\s+|mutasi\s+)?(?:debet|debit)(?:\s+rekening|\s+sebesar|\s+rp\.?|\s+idr|\b)|'
+    r'terdebet|terdebit|uang\s+keluar|dana\s+keluar|saldo\s+berkurang|potongan\s+saldo|pengeluaran\b|'
+    r'(?:pembelian|order\s+beli|beli)\b.*\b(?:berhasil|sukses|selesai)|'
+    r'tarik\s+tunai\b.*\b(?:berhasil|sukses|selesai)|'
+    r'transaksi\s+(?:berhasil|sukses|selesai)|'
+    r'-\s*(?:rp\.?|idr|\$)\s*[0-9]|'
+    r'paid\s+(?:to|at|for|rp\.?|idr|\$)|you\s+paid|you\s+sent|payment\s+(?:successful|completed|of|to)|sent\s+(?:to|rp\.?|idr|\$)|debited|spent\s+(?:at|on)|purchase\s+(?:successful|completed|at))',
     caseSensitive: false,
   );
 
@@ -279,15 +299,28 @@ abstract final class NotificationTransactionParser {
     if (hasIncome && !hasExpense) {
       txType = TransactionType.income;
     } else if (hasIncome && hasExpense) {
-      // Special case: "Top up berhasil" / "Transfer masuk" -> income; "Transfer ke X berhasil" -> expense
+      // Disambiguate phrases where both patterns overlap (e.g., "Transfer Rp50.000 dari Budi berhasil"
+      // or "Top Up Rp100.000 dari BCA berhasil" vs "Transfer Rp50.000 ke Budi berhasil").
       final low = combined.toLowerCase();
-      if (low.contains('diterima') ||
-          low.contains('masuk') ||
-          low.contains('menerima') ||
-          low.contains('received') ||
-          low.contains('top up berhasil') ||
-          low.contains('isi saldo berhasil') ||
-          low.contains('dividen')) {
+      final explicitExpense = RegExp(
+        r'(transfer\b.*\bke\b|kirim\b.*\bke\b|bayar|pembayaran|debet|debit|terdebet|terdebit|keluar|berkurang|potongan|paid\s+to|sent\s+to)',
+        caseSensitive: false,
+      ).hasMatch(low);
+      final explicitIncome = RegExp(
+        r'(diterima|menerima|\bterima\b|uang\s+masuk|dana\s+masuk|saldo\s+masuk|saldo\s+bertambah|transfer\s+masuk|transfer\b.*\bdari\b|kiriman\b.*\bdari\b|top\s*up|isi\s+saldo|kredit|dividen|received|credited)',
+        caseSensitive: false,
+      ).hasMatch(low);
+
+      if (explicitIncome && !explicitExpense) {
+        txType = TransactionType.income;
+      } else if (explicitIncome &&
+          (low.contains('top up') ||
+              low.contains('topup') ||
+              low.contains('isi saldo') ||
+              low.contains('diterima') ||
+              low.contains('menerima') ||
+              low.contains('masuk') ||
+              low.contains('bertambah'))) {
         txType = TransactionType.income;
       }
     }
