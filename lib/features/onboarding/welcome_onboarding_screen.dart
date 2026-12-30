@@ -393,16 +393,12 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen>
 class _FrostedGlassPlate extends StatelessWidget {
   const _FrostedGlassPlate({
     required this.child,
-    this.width,
-    this.height,
     this.borderRadius = 22,
     this.tint = Colors.white,
     this.padding = const EdgeInsets.all(14),
   });
 
   final Widget child;
-  final double? width;
-  final double? height;
   final double borderRadius;
   final Color tint;
   final EdgeInsetsGeometry padding;
@@ -414,8 +410,6 @@ class _FrostedGlassPlate extends StatelessWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: Container(
-          width: width,
-          height: height,
           padding: padding,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(borderRadius),
