@@ -702,7 +702,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           return WealthLineItem(
             id: b.id,
             title: b.title,
-            subtitle: isId ? 'Tgl ${b.dueDay}' : 'Day ${b.dueDay}',
+            subtitle: isId
+                ? 'Tgl ${b.dueDayOfMonth}'
+                : 'Day ${b.dueDayOfMonth}',
             valueDisplay: v,
             onTap: () {
               Navigator.of(context).push(
