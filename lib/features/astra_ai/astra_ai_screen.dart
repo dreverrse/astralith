@@ -366,6 +366,8 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
   final _focusNode = FocusNode();
   final _rng = math.Random();
   bool _isThinking = false;
+  bool _userScrolledUp = false;
+  String? _streamingMessageId;
   final Set<String> _savingMessageIds = {};
   late List<_PromptSuggestion> _activeSuggestions;
   late int _greetingIndex;
@@ -495,6 +497,19 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     super.initState();
     _activeSuggestions = _pickRandomSuggestions();
     _greetingIndex = _rng.nextInt(_greetingPoolId.length);
+    _scrollCtrl.addListener(_onScrollChanged);
+  }
+
+  void _onScrollChanged() {
+    if (!_scrollCtrl.hasClients) return;
+    final pos = _scrollCtrl.position;
+    // If user manually scrolls up > 110px from bottom, respect their scroll
+    // and pause auto-follow so the screen never fights them or jumps around!
+    final distFromBottom = pos.maxScrollExtent - pos.pixels;
+    final scrolledUp = distFromBottom > 110;
+    if (scrolledUp != _userScrolledUp) {
+      _userScrolledUp = scrolledUp;
+    }
   }
 
   int _pickNextGreetingIndex(int current) {
@@ -564,8 +579,11 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
       chatNotifier.removeLastAssistantMessage();
     }
 
-    setState(() => _isThinking = true);
-    _scrollToBottom();
+    setState(() {
+      _isThinking = true;
+      _userScrolledUp = false;
+    });
+    _scrollToBottom(force: true);
 
     final holdings = ref.read(portfolioProvider);
     final marketSnap = ref.read(marketTickerProvider).snapshot;
@@ -584,9 +602,10 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     );
 
     if (!mounted) return;
+    final aiMsgId = 'ai_${DateTime.now().microsecondsSinceEpoch}';
     chatNotifier.addMessage(
       AstraChatMessage(
-        id: 'ai_${DateTime.now().microsecondsSinceEpoch}',
+        id: aiMsgId,
         isUser: false,
         text: reply.text,
         timestamp: DateTime.now(),
@@ -595,26 +614,42 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
         followUpPrompts: reply.followUpPrompts,
       ),
     );
-    setState(() => _isThinking = false);
+    setState(() {
+      _isThinking = false;
+      _streamingMessageId = aiMsgId;
+    });
     _scrollToBottom();
   }
 
   @override
   void dispose() {
+    _scrollCtrl.removeListener(_onScrollChanged);
     _inputCtrl.dispose();
     _scrollCtrl.dispose();
     _focusNode.dispose();
     super.dispose();
   }
 
-  void _scrollToBottom() {
+  /// Rock-solid scroll-to-bottom without ANY overshoot (+160 bounce bug eliminated!).
+  /// Never scrolls past maxScrollExtent, never bounces short conversations, and
+  /// respects the user if they manually scrolled up to read earlier messages.
+  void _scrollToBottom({bool force = false, bool instant = false}) {
+    if (!force && _userScrolledUp) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scrollCtrl.hasClients) return;
-      _scrollCtrl.animateTo(
-        _scrollCtrl.position.maxScrollExtent + 160,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-      );
+      if (!mounted || !_scrollCtrl.hasClients) return;
+      final pos = _scrollCtrl.position;
+      final target = pos.maxScrollExtent;
+      if (target <= 0) return;
+      if ((target - pos.pixels).abs() < 2) return;
+      if (instant) {
+        _scrollCtrl.jumpTo(target);
+      } else {
+        _scrollCtrl.animateTo(
+          target,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+        );
+      }
     });
   }
 
@@ -690,8 +725,11 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
       ),
       derivedTitle: derivedTitle,
     );
-    setState(() => _isThinking = true);
-    _scrollToBottom();
+    setState(() {
+      _isThinking = true;
+      _userScrolledUp = false;
+    });
+    _scrollToBottom(force: true);
 
     final holdings = ref.read(portfolioProvider);
     final marketSnap = ref.read(marketTickerProvider).snapshot;
@@ -710,9 +748,10 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     );
 
     if (!mounted) return;
+    final aiMsgId = 'ai_${DateTime.now().microsecondsSinceEpoch}';
     chatNotifier.addMessage(
       AstraChatMessage(
-        id: 'ai_${DateTime.now().microsecondsSinceEpoch}',
+        id: aiMsgId,
         isUser: false,
         text: reply.text,
         timestamp: DateTime.now(),
@@ -722,7 +761,10 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
       ),
     );
 
-    setState(() => _isThinking = false);
+    setState(() {
+      _isThinking = false;
+      _streamingMessageId = aiMsgId;
+    });
     _scrollToBottom();
   }
 
@@ -765,9 +807,10 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
     AstralithHaptics.success();
 
     final isId = appState.user.languageCode == 'id';
+    final savedMsgId = 'ai_saved_${DateTime.now().microsecondsSinceEpoch}';
     ref.read(astraAiChatProvider.notifier).addMessage(
           AstraChatMessage(
-            id: 'ai_saved_${DateTime.now().microsecondsSinceEpoch}',
+            id: savedMsgId,
             isUser: false,
             text: isId
                 ? 'Tersimpan! **${log.merchantName}** (${CurrencyFormatter.formatInline(log.amount, currency: appState.displayCurrency, languageCode: appState.user.languageCode)}) sudah dicatat ke **${effectiveCard.label}**.'
@@ -778,6 +821,7 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                 : const ['Monthly summary', 'My daily limit'],
           ),
         );
+    setState(() => _streamingMessageId = savedMsgId);
     _scrollToBottom();
   }
 
@@ -1322,8 +1366,10 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                       )
                     : ListView.builder(
                         controller: _scrollCtrl,
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(18, 72, 18, 92),
+                        physics: const ClampingScrollPhysics(),
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: const EdgeInsets.fromLTRB(18, 72, 18, 96),
                         itemCount: messages.length + (_isThinking ? 1 : 0),
                         itemBuilder: (context, idx) {
                           if (_isThinking && idx == messages.length) {
@@ -1331,11 +1377,22 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                           }
                           final msg = messages[idx];
                           final isLast = idx == messages.length - 1;
+                          final shouldStream =
+                              !msg.isUser && msg.id == _streamingMessageId;
                           return _DarkChatMessageRow(
+                            key: ValueKey(msg.id),
                             message: msg,
                             appState: appState,
                             isLastMessage: isLast,
                             isSaving: _savingMessageIds.contains(msg.id),
+                            animateStream: shouldStream,
+                            onStreamTick: () => _scrollToBottom(instant: true),
+                            onStreamCompleted: () {
+                              if (mounted && _streamingMessageId == msg.id) {
+                                setState(() => _streamingMessageId = null);
+                                _scrollToBottom();
+                              }
+                            },
                             userBubbleColor: p.pillActiveBg,
                             onTapPrompt: (pr) => _send(pr),
                             onRegenerate: (isLast && !msg.isUser && !_isThinking)
@@ -1885,8 +1942,9 @@ class _AnimatedThinkingRowState extends State<_AnimatedThinkingRow>
   }
 }
 
-class _DarkChatMessageRow extends StatelessWidget {
+class _DarkChatMessageRow extends StatefulWidget {
   const _DarkChatMessageRow({
+    super.key,
     required this.message,
     required this.appState,
     required this.isLastMessage,
@@ -1896,6 +1954,9 @@ class _DarkChatMessageRow extends StatelessWidget {
     required this.onToggleLogType,
     required this.onCycleWallet,
     required this.onConfirmLog,
+    this.animateStream = false,
+    this.onStreamTick,
+    this.onStreamCompleted,
     this.onRegenerate,
     this.onCopy,
   });
@@ -1909,41 +1970,141 @@ class _DarkChatMessageRow extends StatelessWidget {
   final VoidCallback onToggleLogType;
   final VoidCallback onCycleWallet;
   final VoidCallback onConfirmLog;
+  final bool animateStream;
+  final VoidCallback? onStreamTick;
+  final VoidCallback? onStreamCompleted;
   final VoidCallback? onRegenerate;
   final VoidCallback? onCopy;
 
   @override
+  State<_DarkChatMessageRow> createState() => _DarkChatMessageRowState();
+}
+
+class _DarkChatMessageRowState extends State<_DarkChatMessageRow>
+    with SingleTickerProviderStateMixin {
+  Timer? _streamTimer;
+  late int _visibleChars;
+  late bool _streamDone;
+  late final AnimationController _enterCtrl;
+  late final Animation<double> _enterFade;
+  late final Animation<Offset> _enterSlide;
+
+  @override
+  void initState() {
+    super.initState();
+    _enterCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+    );
+    _enterFade = CurvedAnimation(parent: _enterCtrl, curve: Curves.easeOut);
+    _enterSlide = Tween<Offset>(
+      begin: const Offset(0, 0.04),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _enterCtrl, curve: Curves.easeOutCubic));
+    _enterCtrl.forward();
+
+    final fullLen = widget.message.text.length;
+    if (widget.animateStream && !widget.message.isUser && fullLen > 0) {
+      _visibleChars = 0;
+      _streamDone = false;
+      _startStreaming();
+    } else {
+      _visibleChars = fullLen;
+      _streamDone = true;
+    }
+  }
+
+  void _startStreaming() {
+    final text = widget.message.text;
+    final fullLen = text.length;
+    // Dynamic ChatGPT/Claude-like cadence: short replies ~0.6-1.2s, long replies ~2.2-2.8s
+    final step = math.max(3, (fullLen / 95).ceil());
+    _streamTimer = Timer.periodic(const Duration(milliseconds: 20), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      int next = math.min(fullLen, _visibleChars + step);
+      // Snap cleanly to word boundary when nearby so words glide smoothly without chopping
+      if (next < fullLen) {
+        final nextSpace = text.indexOf(' ', next);
+        if (nextSpace != -1 && nextSpace - next <= 5) {
+          next = nextSpace + 1;
+        }
+      }
+      setState(() {
+        _visibleChars = next;
+        if (_visibleChars >= fullLen) {
+          _streamDone = true;
+          timer.cancel();
+        }
+      });
+      widget.onStreamTick?.call();
+      if (_streamDone) {
+        widget.onStreamCompleted?.call();
+      }
+    });
+  }
+
+  void _finishStreamingNow() {
+    if (_streamDone) return;
+    _streamTimer?.cancel();
+    setState(() {
+      _visibleChars = widget.message.text.length;
+      _streamDone = true;
+    });
+    widget.onStreamCompleted?.call();
+  }
+
+  @override
+  void dispose() {
+    _streamTimer?.cancel();
+    _enterCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
-    final isId = appState.user.languageCode == 'id';
+    final message = widget.message;
+    final isId = widget.appState.user.languageCode == 'id';
     final isUser = message.isUser;
     final maxBubbleW = MediaQuery.sizeOf(context).width * 0.82;
 
     if (isUser) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Align(
-          alignment: Alignment.centerRight,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxBubbleW),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
-              decoration: BoxDecoration(
-                color: userBubbleColor,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(20),
-                  topRight: Radius.circular(20),
-                  bottomLeft: Radius.circular(20),
-                  bottomRight: Radius.circular(6),
-                ),
-              ),
-              child: Text(
-                message.text,
-                style: TextStyle(
-                  color: p.pillActiveInk,
-                  fontSize: 14.2,
-                  height: 1.42,
-                  fontWeight: FontWeight.w500,
+      return FadeTransition(
+        opacity: _enterFade,
+        child: SlideTransition(
+          position: _enterSlide,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxBubbleW),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    color: widget.userBubbleColor,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(20),
+                      topRight: Radius.circular(20),
+                      bottomLeft: Radius.circular(20),
+                      bottomRight: Radius.circular(6),
+                    ),
+                  ),
+                  child: Text(
+                    message.text,
+                    style: TextStyle(
+                      color: p.pillActiveInk,
+                      fontSize: 14.3,
+                      height: 1.44,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -1952,105 +2113,168 @@ class _DarkChatMessageRow extends StatelessWidget {
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    final displayText = _streamDone
+        ? message.text
+        : message.text.substring(
+            0,
+            _visibleChars.clamp(0, message.text.length),
+          );
+
+    return FadeTransition(
+      opacity: _enterFade,
+      child: SlideTransition(
+        position: _enterSlide,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 22),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 1, right: 10),
-                child: _AstraLogoMark(size: 26, borderOpacity: 0.16),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _RichDarkChatText(text: message.text),
-                    if (message.visuals.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      AstraVisualCardList(visuals: message.visuals),
-                    ],
-                    if (message.pendingLog != null) ...[
-                      const SizedBox(height: 12),
-                      _InlineDarkQuickLogCard(
-                        message: message,
-                        appState: appState,
-                        isSaving: isSaving,
-                        onToggleType: onToggleLogType,
-                        onCycleWallet: onCycleWallet,
-                        onConfirm: onConfirmLog,
-                      ),
-                    ],
-                    if (onCopy != null || onRegenerate != null) ...[
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          if (onRegenerate != null)
-                            _MessageActionPill(
-                              icon: AwesomeIcon.repeat,
-                              label: isId ? 'Ulangi' : 'Regenerate',
-                              palette: p,
-                              onTap: onRegenerate!,
-                            ),
-                          if (onRegenerate != null && onCopy != null)
-                            const SizedBox(width: 8),
-                          if (onCopy != null)
-                            _MessageActionPill(
-                              icon: AwesomeIcon.copyText,
-                              label: isId ? 'Salin' : 'Copy',
-                              palette: p,
-                              onTap: onCopy!,
-                            ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (isLastMessage && message.followUpPrompts.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.only(left: 36),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: message.followUpPrompts.map((prompt) {
-                  return Material(
-                    color: p.surface,
-                    borderRadius: BorderRadius.circular(18),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(18),
-                      onTap: () => onTapPrompt(prompt),
+              // Editorial ChatGPT/Claude-style assistant header (full width for body & charts!)
+              Row(
+                children: [
+                  const _AstraLogoMark(size: 22, borderOpacity: 0.16),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Astra AI',
+                    style: AstralithTheme.displayStyle(
+                      color: p.ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
+                  if (!_streamDone) ...[
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: _finishStreamingNow,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
+                          horizontal: 7,
+                          vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(18),
+                          color: p.surfaceElevated,
+                          borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: p.border),
                         ),
                         child: Text(
-                          prompt,
+                          isId ? 'Tampilkan semua' : 'Show all',
                           style: TextStyle(
-                            color: p.ink,
-                            fontSize: 12,
+                            color: p.inkSecondary,
+                            fontSize: 10,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                     ),
-                  );
-                }).toList(),
+                  ],
+                ],
               ),
-            ),
-          ],
-        ],
+              const SizedBox(height: 8),
+
+              // Editorial Markdown Answer Body
+              GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: _streamDone ? null : _finishStreamingNow,
+                child: _EditorialMarkdownBody(
+                  text: displayText,
+                  showCursor: !_streamDone,
+                ),
+              ),
+
+              // Smooth staggered reveal for Visual Charts, Quick Log, Actions & Follow-ups
+              AnimatedOpacity(
+                opacity: _streamDone ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
+                child: _streamDone
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (message.visuals.isNotEmpty) ...[
+                            const SizedBox(height: 14),
+                            AstraVisualCardList(visuals: message.visuals),
+                          ],
+                          if (message.pendingLog != null) ...[
+                            const SizedBox(height: 14),
+                            _InlineDarkQuickLogCard(
+                              message: message,
+                              appState: widget.appState,
+                              isSaving: widget.isSaving,
+                              onToggleType: widget.onToggleLogType,
+                              onCycleWallet: widget.onCycleWallet,
+                              onConfirm: widget.onConfirmLog,
+                            ),
+                          ],
+                          if (widget.onCopy != null ||
+                              widget.onRegenerate != null) ...[
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                if (widget.onRegenerate != null)
+                                  _MessageActionPill(
+                                    icon: AwesomeIcon.repeat,
+                                    label: isId ? 'Ulangi' : 'Regenerate',
+                                    palette: p,
+                                    onTap: widget.onRegenerate!,
+                                  ),
+                                if (widget.onRegenerate != null &&
+                                    widget.onCopy != null)
+                                  const SizedBox(width: 8),
+                                if (widget.onCopy != null)
+                                  _MessageActionPill(
+                                    icon: AwesomeIcon.copyText,
+                                    label: isId ? 'Salin' : 'Copy',
+                                    palette: p,
+                                    onTap: widget.onCopy!,
+                                  ),
+                              ],
+                            ),
+                          ],
+                          if (widget.isLastMessage &&
+                              message.followUpPrompts.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: message.followUpPrompts.map((prompt) {
+                                return Material(
+                                  color: p.surface,
+                                  borderRadius: BorderRadius.circular(18),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(18),
+                                    onTap: () => widget.onTapPrompt(prompt),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 7.5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(18),
+                                        border: Border.all(color: p.border),
+                                      ),
+                                      child: Text(
+                                        prompt,
+                                        style: TextStyle(
+                                          color: p.ink,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ],
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -2334,35 +2558,69 @@ class _InlineDarkQuickLogCard extends StatelessWidget {
   }
 }
 
-class _RichDarkChatText extends StatelessWidget {
-  const _RichDarkChatText({required this.text});
+/// Editorial Markdown Renderer inspired by ChatGPT & Claude:
+/// Supports headings (#/##/###), aligned bullet & numbered lists, dividers (---),
+/// inline **bold**, *italic*, `inline code/amount` pills, and a soft streaming cursor.
+class _EditorialMarkdownBody extends StatelessWidget {
+  const _EditorialMarkdownBody({
+    required this.text,
+    this.showCursor = false,
+  });
 
   final String text;
+  final bool showCursor;
 
-  @override
-  Widget build(BuildContext context) {
-    final p = AstralithPalette.of(context);
-    final spans = <TextSpan>[];
-    final pattern = RegExp(r'\*\*([^*]+)\*\*|\*([^*]+)\*');
+  List<InlineSpan> _parseInline(
+    String raw,
+    AstralithPalette p, {
+    bool isHeading = false,
+  }) {
+    final spans = <InlineSpan>[];
+    final pattern = RegExp(r'\*\*([^*]+)\*\*|`([^`]+)`|\*([^*]+)\*');
     int last = 0;
-    for (final m in pattern.allMatches(text)) {
+    for (final m in pattern.allMatches(raw)) {
       if (m.start > last) {
-        spans.add(TextSpan(text: text.substring(last, m.start)));
+        spans.add(TextSpan(text: raw.substring(last, m.start)));
       }
       if (m.group(1) != null) {
         spans.add(
           TextSpan(
             text: m.group(1),
             style: TextStyle(
-              color: p.isDark ? AstralithColors.solarYellow : p.ink,
+              color: isHeading
+                  ? p.ink
+                  : (p.isDark ? AstralithColors.solarYellow : p.ink),
               fontWeight: FontWeight.w700,
             ),
           ),
         );
       } else if (m.group(2) != null) {
         spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+              decoration: BoxDecoration(
+                color: p.surfaceElevated,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: p.border),
+              ),
+              child: Text(
+                m.group(2)!,
+                style: AstralithTheme.numericStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: p.ink,
+                ),
+              ),
+            ),
+          ),
+        );
+      } else if (m.group(3) != null) {
+        spans.add(
           TextSpan(
-            text: m.group(2),
+            text: m.group(3),
             style: TextStyle(
               color: p.inkSecondary,
               fontStyle: FontStyle.italic,
@@ -2372,20 +2630,192 @@ class _RichDarkChatText extends StatelessWidget {
       }
       last = m.end;
     }
-    if (last < text.length) {
-      spans.add(TextSpan(text: text.substring(last)));
+    if (last < raw.length) {
+      spans.add(TextSpan(text: raw.substring(last)));
+    }
+    return spans;
+  }
+
+  WidgetSpan _cursorSpan(AstralithPalette p) {
+    return WidgetSpan(
+      alignment: PlaceholderAlignment.middle,
+      child: Container(
+        width: 7,
+        height: 15,
+        margin: const EdgeInsets.only(left: 3),
+        decoration: BoxDecoration(
+          color: p.isDark ? AstralithColors.solarYellow : p.ink,
+          borderRadius: BorderRadius.circular(3.5),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
+    final rawLines = text.split('\n');
+    final baseStyle = TextStyle(
+      color: p.ink,
+      fontSize: 14.6,
+      height: 1.58,
+      fontWeight: FontWeight.w400,
+      letterSpacing: -0.05,
+    );
+
+    final blocks = <Widget>[];
+    final headingRe = RegExp(r'^(#{1,3})\s+(.+)$');
+    final bulletRe = RegExp(r'^\s*(?:[-•*]|\u2022)\s+(.+)$');
+    final numberedRe = RegExp(r'^\s*(\d+)[.)]\s+(.+)$');
+    final dividerRe = RegExp(r'^\s*[-—_]{3,}\s*$');
+
+    // Identify last non-empty line index so cursor attaches cleanly at end of stream
+    int lastContentLine = rawLines.length - 1;
+    while (lastContentLine > 0 && rawLines[lastContentLine].trim().isEmpty) {
+      lastContentLine--;
     }
 
-    return RichText(
-      text: TextSpan(
-        style: TextStyle(
-          color: p.ink,
-          fontSize: 14.2,
-          height: 1.52,
-          fontWeight: FontWeight.w400,
+    for (int i = 0; i < rawLines.length; i++) {
+      final line = rawLines[i];
+      final trimmed = line.trim();
+      final isCursorLine = showCursor && i == lastContentLine;
+
+      if (trimmed.isEmpty) {
+        if (blocks.isNotEmpty) {
+          blocks.add(const SizedBox(height: 8));
+        }
+        continue;
+      }
+
+      if (dividerRe.hasMatch(trimmed)) {
+        blocks.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Divider(height: 1, color: p.divider),
+          ),
+        );
+        continue;
+      }
+
+      final hMatch = headingRe.firstMatch(trimmed);
+      if (hMatch != null) {
+        final level = hMatch.group(1)!.length;
+        final title = hMatch.group(2)!.trim();
+        final spans = _parseInline(title, p, isHeading: true);
+        if (isCursorLine) spans.add(_cursorSpan(p));
+        blocks.add(
+          Padding(
+            padding: EdgeInsets.only(
+              top: blocks.isEmpty ? 0 : 10,
+              bottom: 4,
+            ),
+            child: RichText(
+              text: TextSpan(
+                style: AstralithTheme.displayStyle(
+                  color: p.ink,
+                  fontSize: level == 1 ? 17.5 : (level == 2 ? 16 : 15),
+                  fontWeight: FontWeight.w700,
+                  height: 1.35,
+                  letterSpacing: -0.25,
+                ),
+                children: spans,
+              ),
+            ),
+          ),
+        );
+        continue;
+      }
+
+      final bMatch = bulletRe.firstMatch(line);
+      if (bMatch != null) {
+        final body = bMatch.group(1)!.trim();
+        final spans = _parseInline(body, p);
+        if (isCursorLine) spans.add(_cursorSpan(p));
+        blocks.add(
+          Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 4, left: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 9, right: 9),
+                  child: Container(
+                    width: 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: p.isDark
+                          ? AstralithColors.solarYellow.withOpacity(0.85)
+                          : p.inkSecondary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: RichText(
+                    text: TextSpan(style: baseStyle, children: spans),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        continue;
+      }
+
+      final nMatch = numberedRe.firstMatch(line);
+      if (nMatch != null) {
+        final numStr = nMatch.group(1)!;
+        final body = nMatch.group(2)!.trim();
+        final spans = _parseInline(body, p);
+        if (isCursorLine) spans.add(_cursorSpan(p));
+        blocks.add(
+          Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 5),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 22,
+                  child: Text(
+                    '$numStr.',
+                    style: AstralithTheme.numericStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: p.inkSecondary,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: RichText(
+                    text: TextSpan(style: baseStyle, children: spans),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        continue;
+      }
+
+      final spans = _parseInline(trimmed, p);
+      if (isCursorLine) spans.add(_cursorSpan(p));
+      blocks.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 3),
+          child: RichText(
+            text: TextSpan(style: baseStyle, children: spans),
+          ),
         ),
-        children: spans,
-      ),
+      );
+    }
+
+    if (blocks.isEmpty && showCursor) {
+      return RichText(text: TextSpan(children: [_cursorSpan(p)]));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: blocks,
     );
   }
 }

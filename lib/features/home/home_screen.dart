@@ -39,6 +39,7 @@ import '../settings/report_bug_sheet.dart';
 import '../sync/cloud_sync_sheet.dart';
 import '../transfer/send_request_sheet.dart';
 import '../update/app_update_sheet.dart';
+import 'widgets/duolingo_streak_card.dart';
 import 'widgets/transaction_detail_sheet.dart';
 import 'widgets/transactions_bottom_sheet.dart';
 
@@ -68,9 +69,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  int _overviewFilter = 0; // 0 = All, 1 = Assets, 2 = Bills & Debts
   String? _expandedWealthId = 'investments';
-  bool _showShareBadge = false;
   late DateTime _selectedMonth;
 
   @override
@@ -801,8 +800,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
     );
 
-    final totalDeckCount = assetWealthGroups.length + billAndDebtGroups.length;
-
     final isCurrentMonth =
         _selectedMonth.year == now.year && _selectedMonth.month == now.month;
     final selectedMonthTxs = state.transactions
@@ -1409,156 +1406,94 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
 
-                    // 4. Filter Pills (All · Assets · Bills & Debts) + Badge Toggle (% Share vs ↑/↓)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                _OverviewFilterChip(
-                                  label: isId
-                                      ? 'Semua · $totalDeckCount'
-                                      : 'All · $totalDeckCount',
-                                  active: _overviewFilter == 0,
-                                  palette: p,
-                                  onTap: () =>
-                                      setState(() => _overviewFilter = 0),
-                                ),
-                                const SizedBox(width: 8),
-                                _OverviewFilterChip(
-                                  label: isId
-                                      ? 'Aset · ${assetWealthGroups.length}'
-                                      : 'Assets · ${assetWealthGroups.length}',
-                                  active: _overviewFilter == 1,
-                                  palette: p,
-                                  onTap: () =>
-                                      setState(() => _overviewFilter = 1),
-                                ),
-                                const SizedBox(width: 8),
-                                _OverviewFilterChip(
-                                  label: isId
-                                      ? 'Tagihan & Utang · ${billAndDebtGroups.length}'
-                                      : 'Bills & Debt · ${billAndDebtGroups.length}',
-                                  active: _overviewFilter == 2,
-                                  palette: p,
-                                  onTap: () =>
-                                      setState(() => _overviewFilter = 2),
-                                ),
-                              ],
-                            ),
+                    // 4. Duolingo-Style Animated Flame Streak Bar (replaces filter tags & sort icon)
+                    DuolingoStreakBar(
+                      transactions: state.transactions,
+                      isId: isId,
+                      onLogToday: () {
+                        AstralithHaptics.light();
+                        if (state.cards.isEmpty) {
+                          widget.onNavigateToCards();
+                          return;
+                        }
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          useSafeArea: true,
+                          backgroundColor: Colors.transparent,
+                          barrierColor: Colors.black.withOpacity(0.55),
+                          builder: (_) => const SendRequestSheet(
+                            initialMode: TransferMode.cashExpense,
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Tooltip(
-                          message: _showShareBadge
-                              ? (isId
-                                  ? 'Tampilkan % Perubahan'
-                                  : 'Show % Change')
-                              : (isId
-                                  ? 'Tampilkan % Porsi'
-                                  : 'Show % Share'),
-                          child: Material(
-                            color: p.surface,
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () {
-                                AstralithHaptics.light();
-                                setState(
-                                  () => _showShareBadge = !_showShareBadge,
-                                );
-                              },
-                              child: Container(
-                                width: 34,
-                                height: 34,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: p.border),
-                                ),
-                                alignment: Alignment.center,
-                                child: Icon(
-                                  Icons.filter_list_rounded,
-                                  size: 16,
-                                  color: p.ink,
-                                ),
-                              ),
-                            ),
+                        );
+                      },
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    // 5. Apple Wallet-style Stacked Accordion Wealth Deck (Kas & Bank, Investasi, Tabungan, Aset Fisik)
+                    WealthCardStack(
+                      groups: assetWealthGroups,
+                      expandedGroupId: assetWealthGroups
+                              .any((g) => g.id == _expandedWealthId)
+                          ? _expandedWealthId
+                          : null,
+                      showShareBadge: true,
+                      isId: isId,
+                      formatAmount: fmt,
+                      onToggleExpand: (id) {
+                        setState(() {
+                          _expandedWealthId =
+                              _expandedWealthId == id ? null : id;
+                        });
+                      },
+                      onViewAllItems: (group) {
+                        showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (_) => WealthCategoryDetailSheet(
+                            group: group,
+                            isId: isId,
+                            formatAmount: fmt,
                           ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
 
                     const SizedBox(height: 12),
 
-                    // 5. Apple Wallet-style Stacked Accordion Wealth Deck (Kas & Bank, Investasi, Tabungan, Aset Fisik)
-                    if (_overviewFilter == 0 || _overviewFilter == 1) ...[
-                      WealthCardStack(
-                        groups: assetWealthGroups,
-                        expandedGroupId: assetWealthGroups
-                                .any((g) => g.id == _expandedWealthId)
-                            ? _expandedWealthId
-                            : null,
-                        showShareBadge: _showShareBadge,
-                        isId: isId,
-                        formatAmount: fmt,
-                        onToggleExpand: (id) {
-                          setState(() {
-                            _expandedWealthId =
-                                _expandedWealthId == id ? null : id;
-                          });
-                        },
-                        onViewAllItems: (group) {
-                          showModalBottomSheet<void>(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (_) => WealthCategoryDetailSheet(
-                              group: group,
-                              isId: isId,
-                              formatAmount: fmt,
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-
-                    if (_overviewFilter == 0) const SizedBox(height: 12),
-
                     // 5b. Bottom Stacked Deck: Tagihan Berulang, Piutang & Liabilitas/Utang
-                    if (_overviewFilter == 0 || _overviewFilter == 2) ...[
-                      WealthCardStack(
-                        groups: billAndDebtGroups,
-                        expandedGroupId: billAndDebtGroups
-                                .any((g) => g.id == _expandedWealthId)
-                            ? _expandedWealthId
-                            : null,
-                        showShareBadge: _showShareBadge,
-                        isId: isId,
-                        formatAmount: fmt,
-                        onToggleExpand: (id) {
-                          setState(() {
-                            _expandedWealthId =
-                                _expandedWealthId == id ? null : id;
-                          });
-                        },
-                        onViewAllItems: (group) {
-                          showModalBottomSheet<void>(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (_) => WealthCategoryDetailSheet(
-                              group: group,
-                              isId: isId,
-                              formatAmount: fmt,
-                            ),
-                          );
-                        },
-                      ),
-                    ],
+                    WealthCardStack(
+                      groups: billAndDebtGroups,
+                      expandedGroupId: billAndDebtGroups
+                              .any((g) => g.id == _expandedWealthId)
+                          ? _expandedWealthId
+                          : null,
+                      showShareBadge: true,
+                      isId: isId,
+                      formatAmount: fmt,
+                      onToggleExpand: (id) {
+                        setState(() {
+                          _expandedWealthId =
+                              _expandedWealthId == id ? null : id;
+                        });
+                      },
+                      onViewAllItems: (group) {
+                        showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (_) => WealthCategoryDetailSheet(
+                            group: group,
+                            isId: isId,
+                            formatAmount: fmt,
+                          ),
+                        );
+                      },
+                    ),
 
                     const SizedBox(height: 18),
 
@@ -1979,49 +1914,6 @@ class _HeroSummaryLine extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _OverviewFilterChip extends StatelessWidget {
-  const _OverviewFilterChip({
-    required this.label,
-    required this.active,
-    required this.palette,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool active;
-  final AstralithPalette palette;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        AstralithHaptics.light();
-        onTap();
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? palette.pillActiveBg : palette.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: active ? Colors.transparent : palette.border,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: active ? palette.pillActiveInk : palette.inkSecondary,
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
     );
   }
 }
