@@ -216,13 +216,28 @@ class MainActivity : FlutterFragmentActivity() {
                         return@setMethodCallHandler
                     }
                     try {
-                        val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        val parsedUri = Uri.parse(url)
+                        val intent = if (url.startsWith("mailto:", ignoreCase = true)) {
+                            Intent(Intent.ACTION_SENDTO, parsedUri).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                        } else {
+                            Intent(Intent.ACTION_VIEW, parsedUri).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
                         }
-                        startActivity(browserIntent)
+                        startActivity(intent)
                         result.success(true)
                     } catch (_: Exception) {
-                        result.success(false)
+                        try {
+                            val fallbackIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(fallbackIntent)
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
                     }
                 }
                 "startBackgroundDownload" -> {

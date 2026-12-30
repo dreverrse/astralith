@@ -11,6 +11,7 @@ import '../core/theme/astralith_colors.dart';
 import '../core/utils/currency_formatter.dart';
 import '../data/models/debt_record.dart';
 import '../data/models/investment_holding.dart';
+import '../data/models/manual_asset.dart';
 import '../data/models/recipient.dart';
 import '../data/models/recurring_bill.dart';
 import '../data/models/savings_goal.dart';
@@ -1371,6 +1372,28 @@ class PortfolioNotifier extends Notifier<List<InvestmentHolding>> {
     await _service.saveHoldings(updated);
   }
 
+  Future<void> sellHolding({
+    required String id,
+    required double sellQuantity,
+  }) async {
+    if (sellQuantity <= 0) return;
+    final idx = state.indexWhere((h) => h.id == id);
+    if (idx < 0) return;
+    final old = state[idx];
+    final remaining = old.quantity - sellQuantity;
+    final updated = [...state];
+    if (remaining <= 1e-8) {
+      updated.removeAt(idx);
+    } else {
+      updated[idx] = old.copyWith(
+        quantity: remaining,
+        updatedAt: DateTime.now(),
+      );
+    }
+    state = updated;
+    await _service.saveHoldings(updated);
+  }
+
   Future<void> removeHolding(String id) async {
     final updated = state.where((h) => h.id != id).toList();
     state = updated;
@@ -1380,6 +1403,66 @@ class PortfolioNotifier extends Notifier<List<InvestmentHolding>> {
   Future<void> clearAll() async {
     state = const [];
     await _service.clearHoldings();
+  }
+}
+
+final manualAssetsProvider =
+    NotifierProvider<ManualAssetsNotifier, List<ManualAsset>>(
+  ManualAssetsNotifier.new,
+);
+
+class ManualAssetsNotifier extends Notifier<List<ManualAsset>> {
+  final _service = ManualAssetService();
+  final _uuid = const Uuid();
+
+  @override
+  List<ManualAsset> build() {
+    Future<void>.microtask(_load);
+    return const [];
+  }
+
+  Future<void> _load() async {
+    state = await _service.loadAssets();
+  }
+
+  Future<void> addAsset({
+    required String name,
+    required ManualAssetCategory category,
+    required double currentValueIdr,
+    required double costBasisIdr,
+    String note = '',
+  }) async {
+    final item = ManualAsset(
+      id: _uuid.v4(),
+      name: name.trim(),
+      category: category,
+      currentValueIdr: currentValueIdr,
+      costBasisIdr: costBasisIdr > 0 ? costBasisIdr : currentValueIdr,
+      updatedAt: DateTime.now(),
+      note: note.trim(),
+    );
+    final updated = [item, ...state];
+    state = updated;
+    await _service.saveAssets(updated);
+  }
+
+  Future<void> updateAsset(ManualAsset updatedItem) async {
+    final updated = state
+        .map((e) => e.id == updatedItem.id ? updatedItem : e)
+        .toList();
+    state = updated;
+    await _service.saveAssets(updated);
+  }
+
+  Future<void> removeAsset(String id) async {
+    final updated = state.where((e) => e.id != id).toList();
+    state = updated;
+    await _service.saveAssets(updated);
+  }
+
+  Future<void> clearAll() async {
+    state = const [];
+    await _service.clearAll();
   }
 }
 
@@ -2364,6 +2447,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
   }) async {
     await ref.read(emergencyFundProvider.notifier).reset();
     await ref.read(portfolioProvider.notifier).clearAll();
+    await ref.read(manualAssetsProvider.notifier).clearAll();
     await ref.read(dailyLimitProvider.notifier).clear();
     await ref.read(cardDesignProvider.notifier).clearAll();
     // On permanent account deletion, wipe Auto-Track completely.

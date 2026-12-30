@@ -889,4 +889,108 @@ class MarketTickerService {
   static double goldIdrPerGram(double goldUsdPerOz, double usdIdrRate) {
     return (goldUsdPerOz / _gramsPerTroyOz) * usdIdrRate;
   }
+
+  /// Fetches real historical price series for the interactive Asset Detail chart
+  /// (`1B` = 1 month, `3B` = 3 months, `6B` = 6 months, `1T` = 1 year).
+  /// Returns points in the asset's native quote price (USD for global/crypto/gold, IDR for IDX).
+  Future<List<({DateTime time, double price})>> fetchPriceHistory({
+    required String symbol,
+    required MarketAssetCategory category,
+    required String rangeKey, // '1B' | '3B' | '6B' | '1T'
+  }) async {
+    final sym = symbol.trim().toUpperCase();
+    try {
+      if (category == MarketAssetCategory.crypto) {
+        final (interval, limit) = switch (rangeKey) {
+          '1B' => ('1d', 30),
+          '3B' => ('1d', 90),
+          '6B' => ('1d', 180),
+          _ => ('3d', 122),
+        };
+        dynamic raw = await _getJson(
+          'https://data-api.binance.vision/api/v3/klines?symbol=${sym}USDT&interval=$interval&limit=$limit',
+          timeoutSec: 8,
+        );
+        raw ??= await _getJson(
+          'https://api.binance.com/api/v3/klines?symbol=${sym}USDT&interval=$interval&limit=$limit',
+          timeoutSec: 7,
+        );
+        if (raw is List && raw.isNotEmpty) {
+          final pts = <({DateTime time, double price})>[];
+          for (final row in raw) {
+            if (row is List && row.length >= 5) {
+              final ms = (row[0] as num?)?.toInt();
+              final close = double.tryParse(row[4].toString());
+              if (ms != null && close != null && close > 0) {
+                pts.add((
+                  time: DateTime.fromMillisecondsSinceEpoch(ms),
+                  price: close,
+                ));
+              }
+            }
+          }
+          if (pts.length >= 2) return pts;
+        }
+      } else {
+        String yahooSym = sym;
+        for (final item in popularCatalog) {
+          if (item.symbol.toUpperCase() == sym && item.yahooTicker != null) {
+            yahooSym = item.yahooTicker!;
+            break;
+          }
+        }
+        if (yahooSym == sym && category == MarketAssetCategory.idStock) {
+          yahooSym = sym.endsWith('.JK') ? sym : '$sym.JK';
+        } else if (sym == 'EMAS') {
+          yahooSym = 'GC=F';
+        } else if (sym == 'PERAK') {
+          yahooSym = 'SI=F';
+        }
+
+        final (yRange, yInterval) = switch (rangeKey) {
+          '1B' => ('1mo', '1d'),
+          '3B' => ('3mo', '1d'),
+          '6B' => ('6mo', '1d'),
+          _ => ('1y', '1wk'),
+        };
+        final encoded = Uri.encodeComponent(yahooSym);
+        final data = await _getJson(
+          'https://query1.finance.yahoo.com/v8/finance/chart/$encoded?range=$yRange&interval=$yInterval',
+          timeoutSec: 8,
+        );
+        if (data is Map<String, dynamic>) {
+          final chart = data['chart'] as Map<String, dynamic>?;
+          final results = chart?['result'] as List?;
+          if (results != null && results.isNotEmpty) {
+            final first = results.first as Map<String, dynamic>;
+            final timestamps = (first['timestamp'] as List?) ?? const [];
+            final indicators = first['indicators'] as Map<String, dynamic>?;
+            final quotes = (indicators?['quote'] as List?) ?? const [];
+            final closes = quotes.isNotEmpty
+                ? (((quotes.first as Map<String, dynamic>)['close'] as List?) ??
+                    const [])
+                : const [];
+            final pts = <({DateTime time, double price})>[];
+            final len = timestamps.length < closes.length
+                ? timestamps.length
+                : closes.length;
+            for (int i = 0; i < len; i++) {
+              final sec = (timestamps[i] as num?)?.toInt();
+              final val = (closes[i] as num?)?.toDouble();
+              if (sec != null && val != null && val > 0) {
+                pts.add((
+                  time: DateTime.fromMillisecondsSinceEpoch(sec * 1000),
+                  price: val,
+                ));
+              }
+            }
+            if (pts.length >= 2) return pts;
+          }
+        }
+      }
+    } catch (_) {
+      // Fallback handled by UI
+    }
+    return const [];
+  }
 }

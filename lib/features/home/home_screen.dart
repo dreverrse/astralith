@@ -31,6 +31,7 @@ import '../portfolio/portfolio_screen.dart';
 import '../recipients/recipients_screen.dart';
 import '../recurring/recurring_bills_screen.dart';
 import '../security/pin_lock_screen.dart';
+import '../settings/report_bug_sheet.dart';
 import '../sync/cloud_sync_sheet.dart';
 import '../transfer/send_request_sheet.dart';
 import '../update/app_update_sheet.dart';
@@ -2877,6 +2878,28 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                                 const AppUpdateSheet(),
                                           );
                                         },
+                                      );
+                                    },
+                                  ),
+                                  Divider(
+                                    height: 1,
+                                    indent: 58,
+                                    color: p.divider,
+                                  ),
+                                  _SettingsActionRow(
+                                    icon: AwesomeIcon.warning,
+                                    iconColor: AstralithColors.novaCoral,
+                                    title: isId ? 'Lapor Bug' : 'Report Bug',
+                                    compact: compact,
+                                    onTap: () {
+                                      AstralithHaptics.light();
+                                      final rootNav = Navigator.of(context);
+                                      rootNav.pop();
+                                      showModalBottomSheet(
+                                        context: rootNav.context,
+                                        isScrollControlled: true,
+                                        backgroundColor: Colors.transparent,
+                                        builder: (_) => const ReportBugSheet(),
                                       );
                                     },
                                   ),
