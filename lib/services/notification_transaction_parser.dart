@@ -137,23 +137,23 @@ abstract final class NotificationTransactionParser {
   static const Map<String, ({String name, List<String> cardKeywords, String cat})>
       _knownApps = {
     // Banks
-    'com.bca': (name: 'BCA Mobile', cardKeywords: ['bca'], cat: 'bank'),
-    'com.bca.mybca.omni.android': (name: 'myBCA', cardKeywords: ['bca'], cat: 'bank'),
-    'com.bca.mybca': (name: 'myBCA', cardKeywords: ['bca'], cat: 'bank'),
-    'id.bmri.livin': (name: 'Livin\' Mandiri', cardKeywords: ['mandiri'], cat: 'bank'),
-    'com.bankmandiri.mandirionline': (name: 'Mandiri', cardKeywords: ['mandiri'], cat: 'bank'),
-    'id.co.bri.brimo': (name: 'BRImo', cardKeywords: ['bri'], cat: 'bank'),
-    'src.com.bni': (name: 'BNI Mobile', cardKeywords: ['bni'], cat: 'bank'),
-    'id.bni.wondr': (name: 'wondr BNI', cardKeywords: ['bni'], cat: 'bank'),
+    'com.bca': (name: 'BCA Mobile', cardKeywords: ['bca', 'mybca'], cat: 'bank'),
+    'com.bca.mybca.omni.android': (name: 'myBCA', cardKeywords: ['bca', 'mybca'], cat: 'bank'),
+    'com.bca.mybca': (name: 'myBCA', cardKeywords: ['bca', 'mybca'], cat: 'bank'),
+    'id.bmri.livin': (name: 'Livin\' Mandiri', cardKeywords: ['mandiri', 'livin'], cat: 'bank'),
+    'com.bankmandiri.mandirionline': (name: 'Mandiri', cardKeywords: ['mandiri', 'livin'], cat: 'bank'),
+    'id.co.bri.brimo': (name: 'BRImo', cardKeywords: ['bri', 'brimo'], cat: 'bank'),
+    'src.com.bni': (name: 'BNI Mobile', cardKeywords: ['bni', 'wondr'], cat: 'bank'),
+    'id.bni.wondr': (name: 'wondr BNI', cardKeywords: ['bni', 'wondr'], cat: 'bank'),
     'id.co.bankbkemobile.digitalbank': (name: 'SeaBank', cardKeywords: ['seabank', 'sea bank'], cat: 'bank'),
     'com.jago.digitalBanking': (name: 'Bank Jago', cardKeywords: ['jago'], cat: 'bank'),
-    'com.bcadigital.blu': (name: 'blu by BCA', cardKeywords: ['blu'], cat: 'bank'),
-    'com.bsm.activity2': (name: 'BSI Mobile', cardKeywords: ['bsi'], cat: 'bank'),
-    'id.co.bsi.byond': (name: 'BYOND BSI', cardKeywords: ['bsi'], cat: 'bank'),
+    'com.bcadigital.blu': (name: 'blu by BCA', cardKeywords: ['blu', 'bca digital'], cat: 'bank'),
+    'com.bsm.activity2': (name: 'BSI Mobile', cardKeywords: ['bsi', 'byond'], cat: 'bank'),
+    'id.co.bsi.byond': (name: 'BYOND BSI', cardKeywords: ['bsi', 'byond'], cat: 'bank'),
     'net.myinfosys.PermataMobileX': (name: 'PermataME', cardKeywords: ['permata'], cat: 'bank'),
     'id.co.cimbniaga.mobile.android': (name: 'OCTO CIMB', cardKeywords: ['cimb', 'octo'], cat: 'bank'),
-    'com.btpn.dc': (name: 'Jenius', cardKeywords: ['jenius'], cat: 'bank'),
-    'com.allobank.app': (name: 'Allo Bank', cardKeywords: ['allo'], cat: 'bank'),
+    'com.btpn.dc': (name: 'Jenius', cardKeywords: ['jenius', 'btpn', 'smbc'], cat: 'bank'),
+    'com.allobank.app': (name: 'Allo Bank', cardKeywords: ['allo', 'allobank'], cat: 'bank'),
     'id.co.bankdigital.krom': (name: 'Krom Bank', cardKeywords: ['krom'], cat: 'bank'),
     'id.superbank.app': (name: 'Superbank', cardKeywords: ['superbank'], cat: 'bank'),
     'com.danamon.dbank': (name: 'Danamon', cardKeywords: ['danamon'], cat: 'bank'),
@@ -161,17 +161,17 @@ abstract final class NotificationTransactionParser {
     'com.paypal.android.p2pmobile': (name: 'PayPal', cardKeywords: ['paypal'], cat: 'ewallet'),
 
     // E-Wallets
-    'com.gojek.app': (name: 'GoPay', cardKeywords: ['gopay', 'gojek'], cat: 'ewallet'),
-    'com.gojek.gopay': (name: 'GoPay', cardKeywords: ['gopay'], cat: 'ewallet'),
+    'com.gojek.app': (name: 'GoPay', cardKeywords: ['gopay', 'go-pay', 'go pay', 'gojek'], cat: 'ewallet'),
+    'com.gojek.gopay': (name: 'GoPay', cardKeywords: ['gopay', 'go-pay', 'go pay', 'gojek'], cat: 'ewallet'),
     'id.dana': (name: 'DANA', cardKeywords: ['dana'], cat: 'ewallet'),
     'ovo.id': (name: 'OVO', cardKeywords: ['ovo'], cat: 'ewallet'),
-    'com.shopee.id': (name: 'ShopeePay', cardKeywords: ['shopeepay', 'shopee'], cat: 'ewallet'),
-    'com.shopeepay.id': (name: 'ShopeePay', cardKeywords: ['shopeepay', 'shopee'], cat: 'ewallet'),
-    'com.telkom.mwallet': (name: 'LinkAja', cardKeywords: ['linkaja'], cat: 'ewallet'),
-    'com.grabtaxi.passenger': (name: 'GrabPay', cardKeywords: ['grab'], cat: 'ewallet'),
+    'com.shopee.id': (name: 'ShopeePay', cardKeywords: ['shopeepay', 'shopee pay', 'shopee', 'spay'], cat: 'ewallet'),
+    'com.shopeepay.id': (name: 'ShopeePay', cardKeywords: ['shopeepay', 'shopee pay', 'shopee', 'spay'], cat: 'ewallet'),
+    'com.telkom.mwallet': (name: 'LinkAja', cardKeywords: ['linkaja', 'link aja'], cat: 'ewallet'),
+    'com.grabtaxi.passenger': (name: 'GrabPay', cardKeywords: ['grabpay', 'grab pay', 'grab'], cat: 'ewallet'),
     'id.flip': (name: 'Flip', cardKeywords: ['flip'], cat: 'ewallet'),
-    'com.indomaret.isaku': (name: 'i.Saku', cardKeywords: ['isaku', 'i.saku'], cat: 'ewallet'),
-    'id.astrapay.mobile': (name: 'AstraPay', cardKeywords: ['astrapay'], cat: 'ewallet'),
+    'com.indomaret.isaku': (name: 'i.Saku', cardKeywords: ['isaku', 'i.saku', 'i saku'], cat: 'ewallet'),
+    'id.astrapay.mobile': (name: 'AstraPay', cardKeywords: ['astrapay', 'astra pay'], cat: 'ewallet'),
     'com.doku.wallet': (name: 'DOKU', cardKeywords: ['doku'], cat: 'ewallet'),
 
     // Investments & Crypto
@@ -253,10 +253,12 @@ abstract final class NotificationTransactionParser {
   );
 
   /// Parses a raw Android notification into a [DetectedNotificationTx],
-  /// or returns null if it is not a genuine completed receive/send transaction.
+  /// or returns null if it is not a genuine completed receive/send transaction
+  /// OR if [requireMatchedCard] is true and the user does not own a matching wallet card.
   static DetectedNotificationTx? parse(
     RawNotificationEvent event, {
     required List<WalletCard> cards,
+    bool requireMatchedCard = true,
   }) {
     final combined = '${event.title} ${event.text}'.trim();
     if (combined.length < 8) return null;
@@ -342,13 +344,18 @@ abstract final class NotificationTransactionParser {
       type: txType,
     );
 
-    // 6. Auto-match user's wallet card
+    // 6. Auto-match user's owned wallet card (strict: NEVER fall back to an unrelated wallet!)
     final matchedCard = _matchWalletCard(
       cards: cards,
-      knownKeywords: known?.cardKeywords ?? const [],
-      combinedLower: combined.toLowerCase(),
+      packageName: event.packageName,
+      knownKeywords: known?.cardKeywords,
+      titleLower: event.title.toLowerCase(),
       sourceAppLower: sourceAppName.toLowerCase(),
     );
+
+    if (requireMatchedCard && matchedCard == null) {
+      return null;
+    }
 
     return DetectedNotificationTx(
       id: event.id,
@@ -518,34 +525,96 @@ abstract final class NotificationTransactionParser {
     return 'General';
   }
 
+  static bool _containsWord(String haystack, String needle) {
+    final cleanNeedle = needle.trim().toLowerCase();
+    if (cleanNeedle.isEmpty) return false;
+    final re = RegExp(
+      '(^|[^a-z0-9])${RegExp.escape(cleanNeedle)}([^a-z0-9]|\$)',
+    );
+    return re.hasMatch(haystack);
+  }
+
+  static bool _cardMatchesKeyword(
+    String cardLabelLower,
+    String keyword, {
+    required String packageName,
+  }) {
+    final kw = keyword.trim().toLowerCase();
+    if (kw.isEmpty) return false;
+
+    // Prevent regular BCA notifications from matching a "blu by BCA" wallet
+    // (blu notifications use package com.bcadigital.blu with keyword 'blu').
+    if (kw == 'bca' &&
+        packageName != 'com.bcadigital.blu' &&
+        (_containsWord(cardLabelLower, 'blu') ||
+            cardLabelLower.contains('bca digital'))) {
+      return false;
+    }
+
+    // Prevent DANA e-wallet notifications from matching generic savings wallets
+    // like "Dana Darurat", "Dana Pensiun", "Dana Pendidikan", or "Dana Cadangan".
+    if (kw == 'dana' &&
+        RegExp(r'\b(darurat|pensiun|pendidikan|nikah|cadangan|liburan|darur)\b')
+            .hasMatch(cardLabelLower)) {
+      return false;
+    }
+
+    if (_containsWord(cardLabelLower, kw)) return true;
+
+    // For longer multi-word/hyphenated brands (e.g. "go-pay" vs "gopay", "shopee pay" vs "shopeepay"),
+    // also match after stripping spaces/punctuation.
+    final compactKw = kw.replaceAll(RegExp(r'[^a-z0-9]'), '');
+    if (compactKw.length >= 4) {
+      final compactLabel = cardLabelLower.replaceAll(RegExp(r'[^a-z0-9]'), '');
+      if (compactLabel.contains(compactKw)) return true;
+    }
+    return false;
+  }
+
+  /// Strictly matches a notification ONLY to a wallet card the user actually owns.
+  /// Returns null if the user does not have a matching wallet (e.g., ShopeePay
+  /// notification arrives when user has no ShopeePay/SPay card) — NEVER falls back
+  /// to an unrelated bank/e-wallet card.
   static WalletCard? _matchWalletCard({
     required List<WalletCard> cards,
-    required List<String> knownKeywords,
-    required String combinedLower,
+    required String packageName,
+    required List<String>? knownKeywords,
+    required String titleLower,
     required String sourceAppLower,
   }) {
     if (cards.isEmpty) return null;
 
-    // 1. Direct keyword match against known app keywords
-    for (final kw in knownKeywords) {
-      for (final card in cards) {
-        if (card.label.toLowerCase().contains(kw)) return card;
+    // Prefer active non-frozen cards when multiple cards match the same brand
+    final orderedCards = <WalletCard>[
+      ...cards.where((c) => c.isActive && !c.isFrozen),
+      ...cards.where((c) => !(c.isActive && !c.isFrozen)),
+    ];
+
+    // 1. Known financial app: ONLY match cards belonging to this exact app/brand.
+    //    Never scan notification body for other bank names (e.g. "Top Up ShopeePay
+    //    dari BCA" from ShopeePay must NEVER credit BCA if user has no ShopeePay card).
+    if (knownKeywords != null && knownKeywords.isNotEmpty) {
+      for (final card in orderedCards) {
+        final lbl = card.label.trim().toLowerCase();
+        for (final kw in knownKeywords) {
+          if (_cardMatchesKeyword(lbl, kw, packageName: packageName)) {
+            return card;
+          }
+        }
       }
+      return null;
     }
 
-    // 2. Match card label inside notification text or app name
-    for (final card in cards) {
+    // 2. Unlisted/generic financial app: only match if the user's card label
+    //    explicitly matches the source app name or notification title.
+    for (final card in orderedCards) {
       final lbl = card.label.trim().toLowerCase();
-      if (lbl.length >= 3 &&
-          (combinedLower.contains(lbl) || sourceAppLower.contains(lbl))) {
+      if (lbl.length < 3) continue;
+      if (_containsWord(sourceAppLower, lbl) || _containsWord(titleLower, lbl)) {
         return card;
       }
     }
 
-    // 3. Fallback to first active non-frozen card
-    for (final card in cards) {
-      if (card.isActive && !card.isFrozen) return card;
-    }
-    return cards.first;
+    return null;
   }
 }

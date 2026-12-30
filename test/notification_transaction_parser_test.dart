@@ -69,7 +69,22 @@ void main() {
       expect(res.matchedCardId, 'card_bca');
     });
 
-    test('parses Bibit investment buy notification', () {
+    test('parses Bibit investment buy notification when Bibit card is owned', () {
+      final cardsWithBibit = [
+        ...sampleCards,
+        WalletCard(
+          id: 'card_bibit',
+          userId: 'u1',
+          label: 'Bibit',
+          lastFour: '0000',
+          colorTheme: CardColorTheme.green,
+          balance: 500,
+          currency: 'IDR',
+          isFrozen: false,
+          isActive: true,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ];
       final ev = RawNotificationEvent(
         id: 'n3',
         packageName: 'com.bibit.bibitid',
@@ -78,12 +93,72 @@ void main() {
         text: 'Pembelian Reksadana Pasar Uang Rp 500.000 berhasil.',
         timestamp: DateTime(2026, 5, 1, 12, 0),
       );
-      final res = NotificationTransactionParser.parse(ev, cards: sampleCards);
+      final res = NotificationTransactionParser.parse(ev, cards: cardsWithBibit);
       expect(res, isNotNull);
       expect(res!.amount, 500000);
       expect(res.type, TransactionType.expense);
       expect(res.category, 'Investment');
       expect(res.sourceCategory, 'investment');
+      expect(res.matchedCardId, 'card_bibit');
+    });
+
+    test('ignores ShopeePay incoming funds when user has no ShopeePay/SPay card', () {
+      final evDirect = RawNotificationEvent(
+        id: 'n_spay_1',
+        packageName: 'com.shopeepay.id',
+        sourceCategory: 'ewallet',
+        title: 'ShopeePay',
+        text: 'Dana masuk Rp 50.000 ke ShopeePay berhasil diterima.',
+        timestamp: DateTime(2026, 5, 1, 13, 0),
+      );
+      // Even if body mentions "dari BCA", a ShopeePay notification MUST NOT hit BCA!
+      final evFromBca = RawNotificationEvent(
+        id: 'n_spay_2',
+        packageName: 'com.shopee.id',
+        sourceCategory: 'ewallet',
+        title: 'ShopeePay',
+        text: 'Top Up ShopeePay Rp 100.000 dari BCA berhasil.',
+        timestamp: DateTime(2026, 5, 1, 13, 5),
+      );
+      expect(
+        NotificationTransactionParser.parse(evDirect, cards: sampleCards),
+        isNull,
+      );
+      expect(
+        NotificationTransactionParser.parse(evFromBca, cards: sampleCards),
+        isNull,
+      );
+    });
+
+    test('matches ShopeePay incoming funds when user owns a card named SPay', () {
+      final cardsWithSpay = [
+        ...sampleCards,
+        WalletCard(
+          id: 'card_spay',
+          userId: 'u1',
+          label: 'SPay',
+          lastFour: '0000',
+          colorTheme: CardColorTheme.coral,
+          balance: 100000,
+          currency: 'IDR',
+          isFrozen: false,
+          isActive: true,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ];
+      final ev = RawNotificationEvent(
+        id: 'n_spay_3',
+        packageName: 'com.shopeepay.id',
+        sourceCategory: 'ewallet',
+        title: 'ShopeePay',
+        text: 'Dana masuk Rp 75.000 ke ShopeePay berhasil diterima.',
+        timestamp: DateTime(2026, 5, 1, 13, 10),
+      );
+      final res = NotificationTransactionParser.parse(ev, cards: cardsWithSpay);
+      expect(res, isNotNull);
+      expect(res!.amount, 75000);
+      expect(res.type, TransactionType.income);
+      expect(res.matchedCardId, 'card_spay');
     });
 
     test('rejects OTP and promo spam notifications', () {

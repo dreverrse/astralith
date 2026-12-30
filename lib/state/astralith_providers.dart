@@ -1185,13 +1185,12 @@ class AutoTrackNotifier extends Notifier<AutoTrackState> {
     DetectedNotificationTx item,
     AstralithState appState,
   ) async {
-    final targetCard = (item.matchedCardId != null
-            ? appState.cardsById[item.matchedCardId!]
-            : null) ??
-        appState.cards.firstWhere(
-          (c) => c.isActive && !c.isFrozen,
-          orElse: () => appState.cards.first,
-        );
+    // Strictly commit ONLY to the exact matched wallet card owned by the user.
+    // Never fall back to an unrelated wallet card if the user doesn't own it.
+    final targetCard = item.matchedCardId != null
+        ? appState.cardsById[item.matchedCardId!]
+        : null;
+    if (targetCard == null) return false;
 
     final amtDisplay = CurrencyFormatter.convert(
       amount: item.amount,

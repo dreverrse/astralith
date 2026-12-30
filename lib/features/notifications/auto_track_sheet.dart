@@ -482,8 +482,8 @@ class _AutoTrackSheetState extends ConsumerState<AutoTrackSheet>
                             ),
                             child: Text(
                               isId
-                                  ? 'Belum ada transaksi tertunda. Saat notifikasi transfer, QRIS, e-wallet, atau beli saham/reksadana masuk, Astralith akan langsung mendeteksinya.'
-                                  : 'No pending transactions yet. Whenever a bank, QRIS, e-wallet, or investment notification arrives, Astralith will detect it automatically.',
+                                  ? 'Belum ada transaksi tertunda. Notifikasi dana masuk/keluar hanya dicatat otomatis ke kartu/dompet yang memang kamu miliki di Astralith — jika tidak ada kartunya, notifikasi otomatis diabaikan.'
+                                  : 'No pending transactions yet. Incoming/outgoing alerts are only recorded into matching wallet cards you own in Astralith — unmatched apps are automatically ignored.',
                               style: TextStyle(
                                 color: p.inkSecondary,
                                 fontSize: 12.5,
@@ -560,6 +560,18 @@ class _AutoTrackSheetState extends ConsumerState<AutoTrackSheet>
                               ),
                             ),
                             _SimButton(
+                              label: 'ShopeePay Masuk Rp 50.000',
+                              palette: p,
+                              onTap: () => _runSim(
+                                pkg: 'com.shopeepay.id',
+                                cat: 'ewallet',
+                                title: 'ShopeePay',
+                                text:
+                                    'Dana masuk Rp 50.000 ke ShopeePay kamu berhasil diterima.',
+                                isId: isId,
+                              ),
+                            ),
+                            _SimButton(
                               label: 'Bibit Investasi Rp 500.000',
                               palette: p,
                               onTap: () => _runSim(
@@ -600,7 +612,27 @@ class _AutoTrackSheetState extends ConsumerState<AutoTrackSheet>
               title: title,
               text: text,
             );
-    if (!mounted || detected == null) return;
+    if (!mounted) return;
+    if (detected == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AstralithColors.warningAmber,
+            content: Text(
+              isId
+                  ? 'Diabaikan: kamu belum punya kartu $title di daftar dompet Astralith.'
+                  : 'Ignored: you do not have a $title card in your Astralith wallets.',
+              style: const TextStyle(
+                color: AstralithColors.obsidianBg,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        );
+      return;
+    }
     final autoCommit = ref.read(autoTrackProvider).settings.autoCommit;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
