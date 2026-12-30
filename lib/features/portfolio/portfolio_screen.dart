@@ -12,7 +12,6 @@ import '../../core/widgets/asset_logo_badge.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_page_route.dart';
 import '../../data/models/debt_record.dart';
-import '../../data/models/investment_holding.dart';
 import '../../data/models/manual_asset.dart';
 import '../../services/market_ticker_service.dart';
 import '../../services/privacy_mode_service.dart';
