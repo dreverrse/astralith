@@ -1335,6 +1335,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   label: isId ? 'Keluar' : 'Expense',
                                   icon: AwesomeIcon.minusCircle,
                                   isPrimary: true,
+                                  solidBgColor: AstralithColors.novaCoralDeep,
+                                  solidFgColor: Colors.white,
                                   onTap: () {
                                     AstralithHaptics.light();
                                     if (state.cards.isEmpty) {
@@ -2030,6 +2032,8 @@ class _QuickActionPill extends StatelessWidget {
     required this.isPrimary,
     required this.onTap,
     this.accentColor,
+    this.solidBgColor,
+    this.solidFgColor,
   });
 
   final String label;
@@ -2037,17 +2041,24 @@ class _QuickActionPill extends StatelessWidget {
   final bool isPrimary;
   final VoidCallback onTap;
   final Color? accentColor;
+  final Color? solidBgColor;
+  final Color? solidFgColor;
 
   @override
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
-    final bgColor = isPrimary
-        ? p.pillActiveBg
-        : (accentColor != null
-            ? accentColor!.withOpacity(p.isDark ? 0.16 : 0.12)
-            : p.surfaceElevated);
-    final fgColor = isPrimary ? p.pillActiveInk : (accentColor ?? p.ink);
-    final borderColor = isPrimary
+    final hasSolid = solidBgColor != null;
+    final bgColor = hasSolid
+        ? solidBgColor!
+        : (isPrimary
+            ? p.pillActiveBg
+            : (accentColor != null
+                ? accentColor!.withOpacity(p.isDark ? 0.16 : 0.12)
+                : p.surfaceElevated));
+    final fgColor = hasSolid
+        ? (solidFgColor ?? Colors.white)
+        : (isPrimary ? p.pillActiveInk : (accentColor ?? p.ink));
+    final borderColor = (hasSolid || isPrimary)
         ? null
         : (accentColor != null ? accentColor!.withOpacity(0.32) : p.border);
     return Material(
