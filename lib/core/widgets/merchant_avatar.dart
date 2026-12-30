@@ -290,19 +290,18 @@ class MerchantAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
     final visual = visualFor(name, category);
-    final bg = backgroundColor ??
-        (visual != null
-            ? visual.color.withOpacity(p.isDark ? 0.20 : 0.14)
-            : tintForName(name));
+    final duotoneIcon = iconForCategoryOrMerchant(name, category);
+    final accent = visual?.color ?? tintForName(name);
+    final useCustomBg = backgroundColor != null;
     final fg = foregroundColor ??
         (visual != null
             ? visual.color
-            : (bg.computeLuminance() > 0.55
+            : (accent.computeLuminance() > 0.55
                 ? AstralithColors.obsidianBg
                 : AstralithColors.pureWhite));
     final effectiveBorder = borderColor ??
         (visual != null
-            ? visual.color.withOpacity(p.isDark ? 0.34 : 0.24)
+            ? visual.color.withOpacity(p.isDark ? 0.36 : 0.26)
             : p.border);
 
     return SizedBox(
@@ -315,21 +314,46 @@ class MerchantAvatar extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: bg,
-              shape: BoxShape.circle,
-              border: Border.all(color: effectiveBorder, width: 1.2),
+              color: useCustomBg ? backgroundColor : null,
+              gradient: useCustomBg
+                  ? null
+                  : (visual != null
+                      ? LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            visual.color.withOpacity(p.isDark ? 0.26 : 0.18),
+                            visual.color.withOpacity(p.isDark ? 0.10 : 0.07),
+                          ],
+                        )
+                      : LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            accent,
+                            accent.withOpacity(0.82),
+                          ],
+                        )),
+              borderRadius: BorderRadius.circular(size * 0.34),
+              border: Border.all(color: effectiveBorder, width: 1.1),
             ),
             alignment: Alignment.center,
-            child: visual != null
-                ? Icon(visual.icon, color: fg, size: size * 0.50)
-                : Text(
-                    _initials,
-                    style: TextStyle(
-                      color: fg,
-                      fontWeight: FontWeight.w700,
-                      fontSize: size * 0.34,
-                    ),
-                  ),
+            child: duotoneIcon != null
+                ? AstralithIcon(
+                    duotoneIcon,
+                    color: fg,
+                    size: size * 0.48,
+                  )
+                : visual != null
+                    ? Icon(visual.icon, color: fg, size: size * 0.48)
+                    : Text(
+                        _initials,
+                        style: TextStyle(
+                          color: fg,
+                          fontWeight: FontWeight.w700,
+                          fontSize: size * 0.34,
+                        ),
+                      ),
           ),
           if (dotColor != null)
             Positioned(

@@ -36,6 +36,7 @@ class WealthCategoryGroup {
     required this.gradient,
     required this.icon,
     required this.items,
+    this.duotoneIcon,
     this.sharePercent = 0,
     this.changePercent,
     this.isLiability = false,
@@ -50,6 +51,7 @@ class WealthCategoryGroup {
   final double totalDisplay;
   final List<Color> gradient;
   final IconData icon;
+  final AwesomeIcon? duotoneIcon;
   final List<WealthLineItem> items;
   final double sharePercent;
   final double? changePercent;
@@ -182,11 +184,17 @@ class WealthCardStack extends StatelessWidget {
                                 ),
                               ),
                               alignment: Alignment.center,
-                              child: Icon(
-                                g.icon,
-                                size: 20,
-                                color: Colors.white,
-                              ),
+                              child: g.duotoneIcon != null
+                                  ? AstralithIcon(
+                                      g.duotoneIcon!,
+                                      size: 20,
+                                      color: Colors.white,
+                                    )
+                                  : Icon(
+                                      g.icon,
+                                      size: 20,
+                                      color: Colors.white,
+                                    ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -534,7 +542,13 @@ class WealthCategoryDetailSheet extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(group.icon, size: 19, color: Colors.white),
+                  child: group.duotoneIcon != null
+                      ? AstralithIcon(
+                          group.duotoneIcon!,
+                          size: 19,
+                          color: Colors.white,
+                        )
+                      : Icon(group.icon, size: 19, color: Colors.white),
                 ),
                 const SizedBox(width: 10),
                 Expanded(

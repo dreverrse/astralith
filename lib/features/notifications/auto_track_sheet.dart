@@ -474,21 +474,20 @@ class _AutoTrackSheetState extends ConsumerState<AutoTrackSheet>
 
                         if (autoState.pendingInbox.isEmpty)
                           Container(
-                            padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
                               color: p.surfaceElevated,
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(20),
                               border: Border.all(color: p.border),
                             ),
-                            child: Text(
-                              isId
-                                  ? 'Belum ada transaksi tertunda. Notifikasi dana masuk/keluar hanya dicatat otomatis ke kartu/dompet yang memang kamu miliki di Astralith — jika tidak ada kartunya, notifikasi otomatis diabaikan.'
-                                  : 'No pending transactions yet. Incoming/outgoing alerts are only recorded into matching wallet cards you own in Astralith — unmatched apps are automatically ignored.',
-                              style: TextStyle(
-                                color: p.inkSecondary,
-                                fontSize: 12.5,
-                                height: 1.4,
-                              ),
+                            child: AstralithGlassEmptyState(
+                              icon: AwesomeIcon.autoTrack,
+                              accentColor: p.positiveGreen,
+                              title: isId
+                                  ? 'Belum ada transaksi tertunda'
+                                  : 'No pending transactions',
+                              subtitle: isId
+                                  ? 'Notifikasi dana masuk/keluar hanya dicatat otomatis ke kartu/dompet yang memang kamu miliki di Astralith.'
+                                  : 'Incoming/outgoing alerts are only logged into matching wallet cards you own in Astralith.',
                             ),
                           )
                         else

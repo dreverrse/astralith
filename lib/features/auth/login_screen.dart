@@ -17,7 +17,12 @@ import '../legal/privacy_policy_sheet.dart';
 /// bloom with delicate starlight specks, frosted minimalist inputs, Google OAuth,
 /// Email/Password Auth, and instant Demo Mode.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({
+    super.key,
+    this.onReplayWelcome,
+  });
+
+  final VoidCallback? onReplayWelcome;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -629,49 +634,98 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                // Minimal Top Bar: just subtle language pill on right
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      AstralithHaptics.light();
-                                      ref
-                                          .read(astralithProvider.notifier)
-                                          .setLanguage(isId ? 'en' : 'id');
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 11,
-                                        vertical: 6,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.06),
-                                        borderRadius: BorderRadius.circular(18),
-                                        border: Border.all(
-                                          color: Colors.white.withOpacity(0.12),
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const AstralithIcon(
-                                            AwesomeIcon.translate,
-                                            size: 13,
-                                            color: AstralithColors.pureWhite,
+                                // Minimal Top Bar: subtle Intro replay pill on left + language pill on right
+                                Row(
+                                  children: [
+                                    if (widget.onReplayWelcome != null)
+                                      GestureDetector(
+                                        onTap: () {
+                                          AstralithHaptics.light();
+                                          widget.onReplayWelcome!();
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 11,
+                                            vertical: 6,
                                           ),
-                                          const SizedBox(width: 5),
-                                          Text(
-                                            isId ? 'ID' : 'EN',
-                                            style: const TextStyle(
-                                              color: AstralithColors.pureWhite,
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w700,
+                                          decoration: BoxDecoration(
+                                            color:
+                                                Colors.white.withOpacity(0.06),
+                                            borderRadius:
+                                                BorderRadius.circular(18),
+                                            border: Border.all(
+                                              color: Colors.white
+                                                  .withOpacity(0.12),
                                             ),
                                           ),
-                                        ],
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const AstralithIcon(
+                                                AwesomeIcon.sparkle,
+                                                size: 13,
+                                                color:
+                                                    AstralithColors.pureWhite,
+                                              ),
+                                              const SizedBox(width: 5),
+                                              Text(
+                                                isId ? 'Intro' : 'Intro',
+                                                style: const TextStyle(
+                                                  color:
+                                                      AstralithColors.pureWhite,
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    const Spacer(),
+                                    GestureDetector(
+                                      onTap: () {
+                                        AstralithHaptics.light();
+                                        ref
+                                            .read(astralithProvider.notifier)
+                                            .setLanguage(isId ? 'en' : 'id');
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 11,
+                                          vertical: 6,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withOpacity(0.06),
+                                          borderRadius:
+                                              BorderRadius.circular(18),
+                                          border: Border.all(
+                                            color:
+                                                Colors.white.withOpacity(0.12),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const AstralithIcon(
+                                              AwesomeIcon.translate,
+                                              size: 13,
+                                              color: AstralithColors.pureWhite,
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              isId ? 'ID' : 'EN',
+                                              style: const TextStyle(
+                                                color:
+                                                    AstralithColors.pureWhite,
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ),
 
                                 // Clean Centered Logo + Minimal Headline

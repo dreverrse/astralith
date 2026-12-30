@@ -14,6 +14,7 @@ import '../auth/reset_password_screen.dart';
 import '../cards/cards_screen.dart';
 import '../home/home_screen.dart';
 import '../insights/insights_screen.dart';
+import '../onboarding/welcome_onboarding_screen.dart';
 import '../recipients/recipients_screen.dart';
 import '../scanner/receipt_scanner_sheet.dart';
 import '../security/pin_lock_screen.dart';
@@ -40,6 +41,8 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
   bool _isAnimatingToPage = false;
   bool _didAutoCheckUpdates = false;
   bool _didSendInitialTelemetry = false;
+  bool _welcomeChecked = false;
+  bool _welcomeSeen = false;
   DateTime? _lastUpdateCheckAt;
   DateTime? _lastBackPressedAt;
 
@@ -106,7 +109,23 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
     WidgetsBinding.instance.addObserver(this);
     _pageController = PageController(initialPage: 1);
     _pageController.addListener(_onPageScroll);
+    Future<void>.microtask(_loadWelcomeState);
     Future<void>.microtask(() => ref.read(autoTrackProvider.notifier).bootstrap());
+  }
+
+  Future<void> _loadWelcomeState() async {
+    final seen = await WelcomeOnboardingStorage.hasSeen();
+    if (!mounted) return;
+    setState(() {
+      _welcomeSeen = seen;
+      _welcomeChecked = true;
+    });
+  }
+
+  Future<void> _completeWelcome() async {
+    await WelcomeOnboardingStorage.markSeen();
+    if (!mounted) return;
+    setState(() => _welcomeSeen = true);
   }
 
   @override
@@ -447,7 +466,20 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
             key: ValueKey('reset_password_screen'),
           );
         } else if (!state.user.isAuthenticated) {
-          activeScreen = const LoginScreen(key: ValueKey('login_screen'));
+          if (!_welcomeChecked) {
+            activeScreen = const _MinimalBootScreen();
+          } else if (!_welcomeSeen) {
+            activeScreen = WelcomeOnboardingScreen(
+              key: const ValueKey('welcome_onboarding_screen'),
+              isId: state.user.languageCode == 'id',
+              onFinish: _completeWelcome,
+            );
+          } else {
+            activeScreen = LoginScreen(
+              key: const ValueKey('login_screen'),
+              onReplayWelcome: () => setState(() => _welcomeSeen = false),
+            );
+          }
         } else if (state.isLocked && state.user.hasPin) {
           activeScreen = const PinLockScreen(
             key: ValueKey('pin_lock_screen'),

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import '../theme/astralith_colors.dart';
+import '../theme/astralith_theme.dart';
 
-/// Authentic Iconsax / AwesomeIcons SVG set sourced from
-/// https://github.com/JonathanGech/awesome_icons (MIT License).
+/// Unified IconGraphik-inspired Bulk-Duotone & Outline SVG icon set for Astralith.
 enum AwesomeIcon {
   home('home.svg'),
   homeLinear('home_linear.svg'),
@@ -92,7 +93,7 @@ enum AwesomeIcon {
   String get assetPath => 'assets/awesome_icons/$fileName';
 }
 
-/// Fast, zero-flicker SVG icon renderer powered by flutter_svg + ColorFilter.
+/// Fast, zero-flicker Duotone SVG icon renderer preserving multi-layer SVG fill-opacity.
 class AstralithIcon extends StatelessWidget {
   const AstralithIcon(
     this.icon, {
@@ -113,6 +114,161 @@ class AstralithIcon extends StatelessWidget {
       width: size,
       height: size,
       colorFilter: ColorFilter.mode(effectiveColor, BlendMode.srcIn),
+    );
+  }
+}
+
+/// IconGraphik-inspired Glass Layered Icon Badge:
+/// Translucent colored glass plate + top specular hairline + crisp Duotone SVG inside.
+class AstralithGlassIconBadge extends StatelessWidget {
+  const AstralithGlassIconBadge({
+    super.key,
+    required this.icon,
+    required this.accentColor,
+    this.size = 40,
+    this.iconSize,
+    this.borderRadius = 13,
+  });
+
+  final AwesomeIcon icon;
+  final Color accentColor;
+  final double size;
+  final double? iconSize;
+  final double borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(borderRadius),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            accentColor.withOpacity(p.isDark ? 0.28 : 0.20),
+            accentColor.withOpacity(p.isDark ? 0.10 : 0.08),
+          ],
+        ),
+        border: Border.all(
+          color: accentColor.withOpacity(p.isDark ? 0.36 : 0.26),
+          width: 1.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: accentColor.withOpacity(p.isDark ? 0.16 : 0.10),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      alignment: Alignment.center,
+      child: AstralithIcon(
+        icon,
+        size: iconSize ?? (size * 0.50),
+        color: accentColor,
+      ),
+    );
+  }
+}
+
+/// Minimalist IconGraphik Glass Empty State Emblem for empty transactions, portfolio & inbox.
+class AstralithGlassEmptyState extends StatelessWidget {
+  const AstralithGlassEmptyState({
+    super.key,
+    required this.icon,
+    required this.accentColor,
+    required this.title,
+    required this.subtitle,
+    this.action,
+  });
+
+  final AwesomeIcon icon;
+  final Color accentColor;
+  final String title;
+  final String subtitle;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Layered concentric frosted glass emblem
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: 78,
+                height: 78,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      accentColor.withOpacity(p.isDark ? 0.22 : 0.16),
+                      accentColor.withOpacity(0.0),
+                    ],
+                  ),
+                ),
+              ),
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      accentColor.withOpacity(p.isDark ? 0.26 : 0.18),
+                      accentColor.withOpacity(p.isDark ? 0.08 : 0.06),
+                    ],
+                  ),
+                  border: Border.all(
+                    color: accentColor.withOpacity(p.isDark ? 0.38 : 0.28),
+                    width: 1.1,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: AstralithIcon(
+                  icon,
+                  size: 27,
+                  color: accentColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: AstralithTheme.displayStyle(
+              color: p.ink,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: p.inkSecondary,
+              fontSize: 12.5,
+              height: 1.42,
+            ),
+          ),
+          if (action != null) ...[
+            const SizedBox(height: 14),
+            action!,
+          ],
+        ],
+      ),
     );
   }
 }

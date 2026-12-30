@@ -409,12 +409,13 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                       ),
                       const SizedBox(height: 12),
                       if (donutSegments.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(
-                            s.noTransactions,
-                            style: TextStyle(color: p.inkSecondary),
-                          ),
+                        AstralithGlassEmptyState(
+                          icon: AwesomeIcon.insights,
+                          accentColor: AstralithColors.astralViolet,
+                          title: s.noTransactions,
+                          subtitle: isId
+                              ? 'Belum ada pengeluaran tercatat di periode ini.'
+                              : 'No spending recorded during this period yet.',
                         )
                       else
                         Column(
@@ -2084,19 +2085,12 @@ class _FinancialToolCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: badgeSize,
-                        height: badgeSize,
-                        decoration: BoxDecoration(
-                          color: accentColor.withOpacity(0.16),
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        alignment: Alignment.center,
-                        child: AstralithIcon(
-                          icon,
-                          size: iconSize,
-                          color: accentColor,
-                        ),
+                      AstralithGlassIconBadge(
+                        icon: icon,
+                        accentColor: accentColor,
+                        size: badgeSize,
+                        iconSize: iconSize,
+                        borderRadius: 11,
                       ),
                       const Spacer(),
                       AstralithIcon(

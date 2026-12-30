@@ -528,6 +528,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         totalDisplay: state.totalActiveBalance,
         gradient: const [Color(0xFF178B56), Color(0xFF0E683F)],
         icon: Icons.account_balance_outlined,
+        duotoneIcon: AwesomeIcon.wallet,
         sharePercent: shareOf(state.totalActiveBalance),
         emptyCtaLabel: isId ? 'Buka Kartu' : 'Open Cards',
         onViewAllOverride: () => widget.onNavigateToCards(),
@@ -563,6 +564,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         totalDisplay: portfolioDisplay,
         gradient: const [Color(0xFF2D6EC0), Color(0xFF1B4D8E)],
         icon: Icons.trending_up_rounded,
+        duotoneIcon: AwesomeIcon.chartTrend,
         sharePercent: shareOf(portfolioDisplay),
         changePercent: sortedHoldings.isEmpty ? null : portfolioPnlPct,
         emptyCtaLabel: isId ? '+ Tambah investasi' : '+ Add investment',
@@ -658,6 +660,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         totalDisplay: totalSavingsWithEmergency,
         gradient: const [Color(0xFF6B59A7), Color(0xFF4E3D85)],
         icon: Icons.savings_outlined,
+        duotoneIcon: AwesomeIcon.piggyBank,
         sharePercent: shareOf(totalSavingsWithEmergency),
         emptyCtaLabel: isId ? 'Buka Tabungan' : 'Open Savings',
         onViewAllOverride: () {
@@ -687,6 +690,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         totalDisplay: state.monthlyRecurringCommitment,
         gradient: const [Color(0xFF7248CE), Color(0xFF522FA4)],
         icon: Icons.event_repeat_rounded,
+        duotoneIcon: AwesomeIcon.calendarBill,
         isLiability: true,
         emptyCtaLabel: isId ? 'Kelola Tagihan' : 'Manage Bills',
         onViewAllOverride: () {
@@ -733,6 +737,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           totalDisplay: state.totalReceivableRemainingDisplay,
           gradient: const [Color(0xFFBC5A24), Color(0xFF8F4016)],
           icon: Icons.people_outline_rounded,
+          duotoneIcon: AwesomeIcon.people,
           sharePercent: shareOf(state.totalReceivableRemainingDisplay),
           onViewAllOverride: () {
             Navigator.of(context).push(
@@ -772,6 +777,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         totalDisplay: state.totalPayableRemainingDisplay,
         gradient: const [Color(0xFFB5565B), Color(0xFF8D3C42)],
         icon: Icons.account_balance_wallet_outlined,
+        duotoneIcon: AwesomeIcon.debtHandshake,
         isLiability: true,
         emptyCtaLabel: isId ? 'Buka Buku Utang' : 'Open Debt Book',
         onViewAllOverride: () {
@@ -1560,27 +1566,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                           Divider(height: 1, color: p.divider),
                           if (recentTxs.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 22, 16, 22),
-                              child: Column(
-                                children: [
-                                  AstralithIcon(
-                                    AwesomeIcon.receipt,
-                                    size: 28,
-                                    color: p.inkTertiary,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    s.noTransactions,
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: p.inkSecondary,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            AstralithGlassEmptyState(
+                              icon: AwesomeIcon.receipt,
+                              accentColor: AstralithColors.skyCyan,
+                              title: s.noTransactions,
+                              subtitle: isId
+                                  ? 'Catat pengeluaran atau pemasukan pertamamu lewat tombol di atas.'
+                                  : 'Record your first expense or income using the quick buttons above.',
                             )
                           else
                             Column(

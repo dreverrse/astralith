@@ -568,42 +568,20 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
 
                         if (sortedHoldings.isEmpty)
                           Container(
-                            padding: const EdgeInsets.all(22),
                             decoration: BoxDecoration(
                               color: p.surface,
-                              borderRadius: BorderRadius.circular(22),
+                              borderRadius: BorderRadius.circular(24),
                               border: Border.all(color: p.border),
                             ),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.trending_up_rounded,
-                                  size: 32,
-                                  color: p.inkSecondary,
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  isId
-                                      ? 'Belum ada aset investasi'
-                                      : 'No investments yet',
-                                  style: TextStyle(
-                                    color: p.ink,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  isId
-                                      ? 'Tambahkan saham IDX, saham US, kripto, atau emas untuk melihat grafik & profit live.'
-                                      : 'Add IDX/US stocks, crypto, or gold to track live charts and P&L.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: p.inkSecondary,
-                                    fontSize: 12.5,
-                                  ),
-                                ),
-                              ],
+                            child: AstralithGlassEmptyState(
+                              icon: AwesomeIcon.chartTrend,
+                              accentColor: AstralithColors.skyCyan,
+                              title: isId
+                                  ? 'Belum ada aset investasi'
+                                  : 'No investments yet',
+                              subtitle: isId
+                                  ? 'Tambahkan saham IDX, saham US, kripto, atau emas untuk melihat grafik & profit live.'
+                                  : 'Add IDX/US stocks, crypto, or gold to track live charts and P&L.',
                             ),
                           )
                         else
