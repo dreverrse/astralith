@@ -4,11 +4,13 @@ import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/utils/thousands_input_formatter.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_page_route.dart';
 import '../../core/widgets/merchant_avatar.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
+import '../../services/category_budget_service.dart';
 import '../../services/daily_limit_service.dart';
 import '../../services/export_service.dart';
 import '../../services/privacy_mode_service.dart';
@@ -22,6 +24,7 @@ import '../split_bill/split_bill_screen.dart';
 import 'financial_health_calculator.dart';
 import 'widgets/daily_limit_sheet.dart';
 import 'widgets/financial_health_card.dart';
+import 'widgets/monthly_trend_card.dart';
 import 'widgets/spending_donut_chart.dart';
 import 'widgets/spending_heatmap_card.dart';
 
@@ -165,6 +168,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     final now = DateTime.now();
     double currentMonthIncome = 0;
     double currentMonthSpend = 0;
+    final currentMonthCategorySpend = <String, double>{};
     for (final tx in state.transactions) {
       if (tx.createdAt.year == now.year && tx.createdAt.month == now.month) {
         final amt = CurrencyFormatter.convert(
@@ -176,6 +180,11 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           currentMonthIncome += amt;
         } else if (tx.isConsumptionExpense) {
           currentMonthSpend += amt;
+          currentMonthCategorySpend.update(
+            tx.category,
+            (v) => v + amt,
+            ifAbsent: () => amt,
+          );
         }
       }
     }
@@ -362,96 +371,19 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
               if (_viewMode == 0) ...[
                 const SizedBox(height: 14),
 
-                // Donut Chart with Period Toggle Pill right next to "Rincian Pengeluaran"
+                // Donut Chart with Custom Rounded Period Dropdown Pill right next to "Rincian Pengeluaran"
                 _GlassSectionCard(
                   title: s.spendingBreakdown,
                   subtitle: donutSegments.isNotEmpty ? s.tapCategoryHint : null,
-                  trailing: PopupMenuButton<InsightsPeriod>(
-                    initialValue: _period,
-                    tooltip: isId ? 'Pilih periode' : 'Select period',
-                    color: p.surface,
-                    elevation: 6,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      side: BorderSide(color: p.borderStrong),
-                    ),
+                  trailing: _PeriodDropdownPill(
+                    selected: _period,
+                    labels: [s.periodWeekly, s.periodMonthly, s.periodYearly],
                     onSelected: (next) {
-                      AstralithHaptics.light();
                       setState(() {
                         _period = next;
                         _selectedCategoryIndex = null;
                       });
                     },
-                    itemBuilder: (_) {
-                      final opts = <(InsightsPeriod, String)>[
-                        (InsightsPeriod.weekly, s.periodWeekly),
-                        (InsightsPeriod.monthly, s.periodMonthly),
-                        (InsightsPeriod.yearly, s.periodYearly),
-                      ];
-                      return opts.map((opt) {
-                        final active = _period == opt.$1;
-                        return PopupMenuItem<InsightsPeriod>(
-                          value: opt.$1,
-                          height: 40,
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  opt.$2,
-                                  style: TextStyle(
-                                    color: p.ink,
-                                    fontSize: 13,
-                                    fontWeight: active
-                                        ? FontWeight.w800
-                                        : FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              if (active)
-                                Icon(
-                                  Icons.check_rounded,
-                                  size: 16,
-                                  color: p.positiveGreen,
-                                ),
-                            ],
-                          ),
-                        );
-                      }).toList();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: p.surfaceElevated,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: p.borderStrong),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            switch (_period) {
-                              InsightsPeriod.weekly => s.periodWeekly,
-                              InsightsPeriod.monthly => s.periodMonthly,
-                              InsightsPeriod.yearly => s.periodYearly,
-                            },
-                            style: TextStyle(
-                              color: p.ink,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 17,
-                            color: p.inkSecondary,
-                          ),
-                        ],
-                      ),
-                    ),
                   ),
                   child: Column(
                     children: [
@@ -676,6 +608,16 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                       ),
                     ],
                   ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // 6-Month Income vs Expense Trend & Month-over-Month Comparison
+                MonthlyTrendCard(
+                  transactions: state.transactions,
+                  displayCurrency: state.displayCurrency,
+                  languageCode: state.user.languageCode,
+                  hideAmounts: privacyMode,
                 ),
 
                 const SizedBox(height: 12),
@@ -990,6 +932,307 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                   metrics: healthMetrics,
                   displayCurrency: state.displayCurrency,
                   languageCode: state.user.languageCode,
+                ),
+
+                const SizedBox(height: 14),
+
+                // Category Budgets (Budget per Kategori)
+                Builder(
+                  builder: (_) {
+                    final catBudgets = ref.watch(categoryBudgetsProvider);
+                    final entries = catBudgets.values.toList()
+                      ..sort((a, b) {
+                        final ra = a.limitInCurrency(state.displayCurrency) > 0
+                            ? (currentMonthCategorySpend[a.category] ?? 0) /
+                                a.limitInCurrency(state.displayCurrency)
+                            : 0.0;
+                        final rb = b.limitInCurrency(state.displayCurrency) > 0
+                            ? (currentMonthCategorySpend[b.category] ?? 0) /
+                                b.limitInCurrency(state.displayCurrency)
+                            : 0.0;
+                        return rb.compareTo(ra);
+                      });
+
+                    void openCatBudgetEditor([String? presetCategory]) {
+                      AstralithHaptics.light();
+                      showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (_) => _CategoryBudgetEditorSheet(
+                          initialCategory: presetCategory,
+                          existingBudgets: catBudgets,
+                          displayCurrency: state.displayCurrency,
+                          isId: isId,
+                          categoryLabel: s.categoryLabel,
+                        ),
+                      );
+                    }
+
+                    return _GlassSectionCard(
+                      title: isId ? 'Budget per Kategori' : 'Category Budgets',
+                      subtitle: isId
+                          ? 'Atur batas bulanan tiap kategori pengeluaran'
+                          : 'Set monthly spending caps by category',
+                      trailing: Material(
+                        color: p.surfaceElevated,
+                        borderRadius: BorderRadius.circular(14),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => openCatBudgetEditor(),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: p.borderStrong),
+                            ),
+                            child: Text(
+                              isId ? '+ Atur' : '+ Set',
+                              style: TextStyle(
+                                color: p.ink,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      child: entries.isEmpty
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isId
+                                      ? 'Pilih kategori di bawah untuk mulai mengatur batas bulanan:'
+                                      : 'Tap a category below to set a monthly budget:',
+                                  style: TextStyle(
+                                    color: p.inkSecondary,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: CategoryBudgetService
+                                      .defaultCategories
+                                      .take(5)
+                                      .map((cat) {
+                                    final visual =
+                                        MerchantAvatar.visualFor(cat, cat);
+                                    return Material(
+                                      color: p.surfaceElevated,
+                                      borderRadius: BorderRadius.circular(14),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(14),
+                                        onTap: () => openCatBudgetEditor(cat),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 11,
+                                            vertical: 7,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                            border: Border.all(color: p.border),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                visual?.icon ??
+                                                    Icons.category_rounded,
+                                                size: 14,
+                                                color: p.inkSecondary,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                s.categoryLabel(cat),
+                                                style: TextStyle(
+                                                  color: p.ink,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            )
+                          : Column(
+                              children: entries.map((item) {
+                                final spent =
+                                    currentMonthCategorySpend[item.category] ??
+                                        0.0;
+                                final limit =
+                                    item.limitInCurrency(state.displayCurrency);
+                                final ratio = limit > 0 ? spent / limit : 0.0;
+                                final isExceeded = ratio >= 1.0;
+                                final isWarning = ratio >= 0.8 && !isExceeded;
+                                final visual = MerchantAvatar.visualFor(
+                                  item.category,
+                                  item.category,
+                                );
+                                final barColors = isExceeded
+                                    ? const [
+                                        AstralithColors.errorRed,
+                                        Color(0xFFE05263),
+                                      ]
+                                    : isWarning
+                                        ? const [
+                                            AstralithColors.warningAmber,
+                                            AstralithColors.solarYellow,
+                                          ]
+                                        : [
+                                            p.positiveGreen,
+                                            AstralithColors.mintEmerald,
+                                          ];
+
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    borderRadius: BorderRadius.circular(14),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(14),
+                                      onTap: () =>
+                                          openCatBudgetEditor(item.category),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 4,
+                                          horizontal: 2,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Container(
+                                                  width: 28,
+                                                  height: 28,
+                                                  decoration: BoxDecoration(
+                                                    color: barColors.first
+                                                        .withOpacity(
+                                                      p.isDark ? 0.18 : 0.12,
+                                                    ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      9,
+                                                    ),
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  child: Icon(
+                                                    visual?.icon ??
+                                                        Icons
+                                                            .receipt_long_rounded,
+                                                    size: 14,
+                                                    color: barColors.first,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 9),
+                                                Expanded(
+                                                  child: Text(
+                                                    s.categoryLabel(
+                                                      item.category,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      color: p.ink,
+                                                      fontSize: 13.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                                if (isExceeded ||
+                                                    isWarning) ...[
+                                                  const SizedBox(width: 6),
+                                                  Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 2,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: (isExceeded
+                                                              ? AstralithColors
+                                                                  .errorRed
+                                                              : AstralithColors
+                                                                  .warningAmber)
+                                                          .withOpacity(0.18),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                        8,
+                                                      ),
+                                                    ),
+                                                    child: Text(
+                                                      '${(ratio * 100).round()}%',
+                                                      style: TextStyle(
+                                                        color: isExceeded
+                                                            ? AstralithColors
+                                                                .errorRed
+                                                            : AstralithColors
+                                                                .warningAmber,
+                                                        fontSize: 10.5,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                                const SizedBox(width: 8),
+                                                Flexible(
+                                                  child: Align(
+                                                    alignment:
+                                                        Alignment.centerRight,
+                                                    child: FittedBox(
+                                                      fit: BoxFit.scaleDown,
+                                                      alignment:
+                                                          Alignment.centerRight,
+                                                      child: Text(
+                                                        '${fmtAmt(spent)} / ${fmtAmt(limit)}',
+                                                        maxLines: 1,
+                                                        softWrap: false,
+                                                        style: AstralithTheme
+                                                            .numericStyle(
+                                                          fontSize: 11.5,
+                                                          color: p.inkSecondary,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 8),
+                                            _CleanGradientBar(
+                                              fraction: ratio.clamp(0.0, 1.0),
+                                              colors: barColors,
+                                              height: 7,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                    );
+                  },
                 ),
 
                 const SizedBox(height: 14),
@@ -1905,6 +2148,555 @@ class _FinancialToolCard extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Custom-anchored period selector pill with crisp clipped rounded hover/ripple
+/// on both the trigger pill and every dropdown option row (no Material PopupMenu square bleed).
+class _PeriodDropdownPill extends StatefulWidget {
+  const _PeriodDropdownPill({
+    required this.selected,
+    required this.labels,
+    required this.onSelected,
+  });
+
+  final InsightsPeriod selected;
+  final List<String> labels;
+  final ValueChanged<InsightsPeriod> onSelected;
+
+  @override
+  State<_PeriodDropdownPill> createState() => _PeriodDropdownPillState();
+}
+
+class _PeriodDropdownPillState extends State<_PeriodDropdownPill>
+    with SingleTickerProviderStateMixin {
+  final LayerLink _layerLink = LayerLink();
+  OverlayEntry? _overlayEntry;
+  late final AnimationController _animCtrl;
+  late final Animation<double> _fadeAnim;
+  late final Animation<double> _scaleAnim;
+
+  bool get _isOpen => _overlayEntry != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _animCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
+      reverseDuration: const Duration(milliseconds: 130),
+    );
+    _fadeAnim = CurvedAnimation(parent: _animCtrl, curve: Curves.easeOutCubic);
+    _scaleAnim = Tween<double>(begin: 0.94, end: 1.0).animate(
+      CurvedAnimation(parent: _animCtrl, curve: Curves.easeOutCubic),
+    );
+  }
+
+  @override
+  void dispose() {
+    _removeOverlayImmediate();
+    _animCtrl.dispose();
+    super.dispose();
+  }
+
+  void _removeOverlayImmediate() {
+    _overlayEntry?.remove();
+    _overlayEntry = null;
+  }
+
+  Future<void> _closeMenu() async {
+    if (!_isOpen) return;
+    await _animCtrl.reverse();
+    _removeOverlayImmediate();
+    if (mounted) setState(() {});
+  }
+
+  void _toggleMenu() {
+    AstralithHaptics.light();
+    if (_isOpen) {
+      _closeMenu();
+      return;
+    }
+    final p = AstralithPalette.of(context);
+    final overlay = Overlay.of(context);
+    _overlayEntry = OverlayEntry(
+      builder: (overlayCtx) {
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: _closeMenu,
+              ),
+            ),
+            CompositedTransformFollower(
+              link: _layerLink,
+              showWhenUnlinked: false,
+              targetAnchor: Alignment.bottomRight,
+              followerAnchor: Alignment.topRight,
+              offset: const Offset(0, 6),
+              child: FadeTransition(
+                opacity: _fadeAnim,
+                child: ScaleTransition(
+                  scale: _scaleAnim,
+                  alignment: Alignment.topRight,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Container(
+                      width: 146,
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: p.surface,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: p.borderStrong),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(
+                              p.isDark ? 0.45 : 0.14,
+                            ),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: List.generate(
+                          InsightsPeriod.values.length,
+                          (i) {
+                            final opt = InsightsPeriod.values[i];
+                            final active = widget.selected == opt;
+                            return Padding(
+                              padding: EdgeInsets.only(top: i == 0 ? 0 : 2),
+                              child: Material(
+                                color: active
+                                    ? p.pillActiveBg.withOpacity(
+                                        p.isDark ? 0.14 : 0.08,
+                                      )
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                                clipBehavior: Clip.antiAlias,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(12),
+                                  hoverColor: p.ink.withOpacity(0.06),
+                                  splashColor: p.ink.withOpacity(0.08),
+                                  highlightColor: p.ink.withOpacity(0.05),
+                                  onTap: () async {
+                                    AstralithHaptics.light();
+                                    await _closeMenu();
+                                    widget.onSelected(opt);
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 11,
+                                      vertical: 9,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            widget.labels[i],
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: p.ink,
+                                              fontSize: 13,
+                                              fontWeight: active
+                                                  ? FontWeight.w800
+                                                  : FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                        if (active)
+                                          Icon(
+                                            Icons.check_rounded,
+                                            size: 16,
+                                            color: p.positiveGreen,
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+    overlay.insert(_overlayEntry!);
+    _animCtrl.forward(from: 0);
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
+    final label = widget.labels[widget.selected.index];
+
+    return CompositedTransformTarget(
+      link: _layerLink,
+      child: Material(
+        color: p.surfaceElevated,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          hoverColor: p.ink.withOpacity(0.06),
+          splashColor: p.ink.withOpacity(0.08),
+          highlightColor: p.ink.withOpacity(0.05),
+          onTap: _toggleMenu,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: _isOpen ? p.ink.withOpacity(0.35) : p.borderStrong,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: p.ink,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 3),
+                AnimatedRotation(
+                  turns: _isOpen ? 0.5 : 0.0,
+                  duration: const Duration(milliseconds: 180),
+                  child: Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 17,
+                    color: p.inkSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Modal Sheet for creating, updating, or deleting a monthly budget cap per category.
+class _CategoryBudgetEditorSheet extends ConsumerStatefulWidget {
+  const _CategoryBudgetEditorSheet({
+    required this.existingBudgets,
+    required this.displayCurrency,
+    required this.isId,
+    required this.categoryLabel,
+    this.initialCategory,
+  });
+
+  final Map<String, CategoryBudgetItem> existingBudgets;
+  final String displayCurrency;
+  final bool isId;
+  final String Function(String key) categoryLabel;
+  final String? initialCategory;
+
+  @override
+  ConsumerState<_CategoryBudgetEditorSheet> createState() =>
+      _CategoryBudgetEditorSheetState();
+}
+
+class _CategoryBudgetEditorSheetState
+    extends ConsumerState<_CategoryBudgetEditorSheet> {
+  late String _selectedCategory;
+  late final TextEditingController _amountCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedCategory =
+        widget.initialCategory ?? CategoryBudgetService.defaultCategories.first;
+    _amountCtrl = TextEditingController();
+    _syncAmountForCategory(_selectedCategory);
+  }
+
+  void _syncAmountForCategory(String cat) {
+    final existing = widget.existingBudgets[cat];
+    if (existing != null && existing.isActive) {
+      final disp = existing.limitInCurrency(widget.displayCurrency);
+      _amountCtrl.text = ThousandsSeparatorInputFormatter.formatInitial(
+        disp,
+        isIdr: widget.displayCurrency == 'IDR',
+      );
+    } else {
+      _amountCtrl.text = '';
+    }
+  }
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AstralithPalette.of(context);
+    final isId = widget.isId;
+    final hasExisting = widget.existingBudgets.containsKey(_selectedCategory);
+    final presets = widget.displayCurrency == 'IDR'
+        ? const [300000.0, 500000.0, 1000000.0, 2000000.0]
+        : const [50.0, 100.0, 250.0, 500.0];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(top: BorderSide(color: p.borderStrong)),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: p.borderStrong,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                isId ? 'Atur Budget Kategori' : 'Set Category Budget',
+                style: AstralithTheme.displayStyle(
+                  color: p.ink,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                isId
+                    ? 'Pilih kategori dan tentukan batas pengeluaran bulanannya.'
+                    : 'Choose a category and set its monthly spending cap.',
+                style: TextStyle(color: p.inkSecondary, fontSize: 12.5),
+              ),
+              const SizedBox(height: 14),
+
+              // Category selector pills
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: CategoryBudgetService.defaultCategories.map((cat) {
+                  final active = _selectedCategory == cat;
+                  final visual = MerchantAvatar.visualFor(cat, cat);
+                  return Material(
+                    color: active ? p.pillActiveBg : p.surfaceElevated,
+                    borderRadius: BorderRadius.circular(14),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () {
+                        AstralithHaptics.light();
+                        setState(() {
+                          _selectedCategory = cat;
+                          _syncAmountForCategory(cat);
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: active ? Colors.transparent : p.border,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              visual?.icon ?? Icons.category_rounded,
+                              size: 14,
+                              color: active ? p.pillActiveInk : p.inkSecondary,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              widget.categoryLabel(cat),
+                              style: TextStyle(
+                                color: active ? p.pillActiveInk : p.ink,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+
+              const SizedBox(height: 16),
+
+              TextField(
+                controller: _amountCtrl,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: const [ThousandsSeparatorInputFormatter()],
+                style: TextStyle(
+                  color: p.ink,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+                decoration: InputDecoration(
+                  labelText:
+                      '${isId ? 'Batas Bulanan' : 'Monthly Limit'} (${widget.displayCurrency})',
+                  hintText: widget.displayCurrency == 'IDR' ? '1.000.000' : '250',
+                  labelStyle: TextStyle(color: p.inkSecondary),
+                  filled: true,
+                  fillColor: p.surfaceElevated,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: p.border),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              // Quick amount presets
+              Row(
+                children: presets.map((val) {
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Material(
+                        color: p.surfaceElevated,
+                        borderRadius: BorderRadius.circular(12),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            AstralithHaptics.light();
+                            _amountCtrl.text =
+                                ThousandsSeparatorInputFormatter.formatInitial(
+                              val,
+                              isIdr: widget.displayCurrency == 'IDR',
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: p.border),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              CurrencyFormatter.formatInline(
+                                val,
+                                currency: widget.displayCurrency,
+                                languageCode: isId ? 'id' : 'en',
+                                compact: true,
+                              ),
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: p.ink,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+
+              const SizedBox(height: 18),
+
+              ElevatedButton(
+                onPressed: () async {
+                  final amt =
+                      ThousandsSeparatorInputFormatter.parse(_amountCtrl.text) ??
+                          0;
+                  if (amt <= 0) {
+                    AstralithHaptics.error();
+                    return;
+                  }
+                  await ref.read(categoryBudgetsProvider.notifier).setBudget(
+                        category: _selectedCategory,
+                        monthlyLimit: amt,
+                        currency: widget.displayCurrency,
+                      );
+                  AstralithHaptics.success();
+                  if (context.mounted) Navigator.of(context).pop();
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: p.pillActiveBg,
+                  foregroundColor: p.pillActiveInk,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: Text(
+                  isId ? 'Simpan Budget' : 'Save Budget',
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+
+              if (hasExisting) ...[
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () async {
+                    AstralithHaptics.medium();
+                    await ref
+                        .read(categoryBudgetsProvider.notifier)
+                        .removeBudget(_selectedCategory);
+                    if (context.mounted) Navigator.of(context).pop();
+                  },
+                  child: Text(
+                    isId ? 'Hapus Budget Kategori Ini' : 'Remove This Budget',
+                    style: const TextStyle(
+                      color: AstralithColors.errorRed,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

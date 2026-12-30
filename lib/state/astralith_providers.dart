@@ -23,6 +23,7 @@ import '../services/app_update_service.dart';
 import '../services/auth_service.dart';
 import '../services/auto_track_notification_service.dart';
 import '../services/card_design_service.dart';
+import '../services/category_budget_service.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/daily_limit_service.dart';
 import '../services/emergency_fund_service.dart';
@@ -1465,6 +1466,58 @@ class ManualAssetsNotifier extends Notifier<List<ManualAsset>> {
   }
 }
 
+final categoryBudgetsProvider = NotifierProvider<CategoryBudgetsNotifier,
+    Map<String, CategoryBudgetItem>>(
+  CategoryBudgetsNotifier.new,
+);
+
+class CategoryBudgetsNotifier
+    extends Notifier<Map<String, CategoryBudgetItem>> {
+  final _service = CategoryBudgetService();
+
+  @override
+  Map<String, CategoryBudgetItem> build() {
+    Future<void>.microtask(_load);
+    return const {};
+  }
+
+  Future<void> _load() async {
+    state = await _service.loadAll();
+  }
+
+  Future<void> setBudget({
+    required String category,
+    required double monthlyLimit,
+    required String currency,
+  }) async {
+    final updated = Map<String, CategoryBudgetItem>.from(state);
+    if (monthlyLimit <= 0) {
+      updated.remove(category);
+    } else {
+      updated[category] = CategoryBudgetItem(
+        category: category,
+        monthlyLimit: monthlyLimit,
+        currency: currency.toUpperCase(),
+      );
+    }
+    state = updated;
+    await _service.saveAll(updated);
+  }
+
+  Future<void> removeBudget(String category) async {
+    if (!state.containsKey(category)) return;
+    final updated = Map<String, CategoryBudgetItem>.from(state)
+      ..remove(category);
+    state = updated;
+    await _service.saveAll(updated);
+  }
+
+  Future<void> clearAll() async {
+    state = const {};
+    await _service.clearAll();
+  }
+}
+
 final announcementsProvider =
     NotifierProvider<AnnouncementsNotifier, List<AppAnnouncement>>(
   AnnouncementsNotifier.new,
@@ -2448,6 +2501,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     await ref.read(portfolioProvider.notifier).clearAll();
     await ref.read(manualAssetsProvider.notifier).clearAll();
     await ref.read(dailyLimitProvider.notifier).clear();
+    await ref.read(categoryBudgetsProvider.notifier).clearAll();
     await ref.read(cardDesignProvider.notifier).clearAll();
     // On permanent account deletion, wipe Auto-Track completely.
     // On regular Sign-Out, only clear pending inbox items while preserving the
