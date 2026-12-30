@@ -1334,9 +1334,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 child: _QuickActionPill(
                                   label: isId ? 'Keluar' : 'Expense',
                                   icon: AwesomeIcon.minusCircle,
-                                  isPrimary: true,
-                                  solidBgColor: AstralithColors.novaCoralDeep,
-                                  solidFgColor: Colors.white,
+                                  isPrimary: false,
+                                  accentColor: p.isDark
+                                      ? AstralithColors.novaCoral
+                                      : AstralithColors.novaCoralDeep,
                                   onTap: () {
                                     AstralithHaptics.light();
                                     if (state.cards.isEmpty) {
@@ -2032,8 +2033,6 @@ class _QuickActionPill extends StatelessWidget {
     required this.isPrimary,
     required this.onTap,
     this.accentColor,
-    this.solidBgColor,
-    this.solidFgColor,
   });
 
   final String label;
@@ -2041,24 +2040,17 @@ class _QuickActionPill extends StatelessWidget {
   final bool isPrimary;
   final VoidCallback onTap;
   final Color? accentColor;
-  final Color? solidBgColor;
-  final Color? solidFgColor;
 
   @override
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
-    final hasSolid = solidBgColor != null;
-    final bgColor = hasSolid
-        ? solidBgColor!
-        : (isPrimary
-            ? p.pillActiveBg
-            : (accentColor != null
-                ? accentColor!.withOpacity(p.isDark ? 0.16 : 0.12)
-                : p.surfaceElevated));
-    final fgColor = hasSolid
-        ? (solidFgColor ?? Colors.white)
-        : (isPrimary ? p.pillActiveInk : (accentColor ?? p.ink));
-    final borderColor = (hasSolid || isPrimary)
+    final bgColor = isPrimary
+        ? p.pillActiveBg
+        : (accentColor != null
+            ? accentColor!.withOpacity(p.isDark ? 0.16 : 0.12)
+            : p.surfaceElevated);
+    final fgColor = isPrimary ? p.pillActiveInk : (accentColor ?? p.ink);
+    final borderColor = isPrimary
         ? null
         : (accentColor != null ? accentColor!.withOpacity(0.32) : p.border);
     return Material(
