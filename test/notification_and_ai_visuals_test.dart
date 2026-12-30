@@ -196,8 +196,63 @@ void main() {
         ),
       ];
 
+      final ownedBankAndEwalletCards = [
+        ...sampleCards,
+        WalletCard(
+          id: 'card_dana',
+          userId: 'u1',
+          label: 'DANA',
+          lastFour: '1111',
+          colorTheme: CardColorTheme.blue,
+          balance: 200000,
+          currency: 'IDR',
+          isFrozen: false,
+          isActive: true,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+        WalletCard(
+          id: 'card_bri',
+          userId: 'u1',
+          label: 'BRI',
+          lastFour: '2222',
+          colorTheme: CardColorTheme.blue,
+          balance: 500000,
+          currency: 'IDR',
+          isFrozen: false,
+          isActive: true,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+        WalletCard(
+          id: 'card_mandiri',
+          userId: 'u1',
+          label: 'Mandiri',
+          lastFour: '3333',
+          colorTheme: CardColorTheme.yellow,
+          balance: 500000,
+          currency: 'IDR',
+          isFrozen: false,
+          isActive: true,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+        WalletCard(
+          id: 'card_seabank',
+          userId: 'u1',
+          label: 'SeaBank',
+          lastFour: '4444',
+          colorTheme: CardColorTheme.coral,
+          balance: 500000,
+          currency: 'IDR',
+          isFrozen: false,
+          isActive: true,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ];
+
       for (final (ev, expectedType, expectedAmount) in cases) {
-        final parsed = NotificationTransactionParser.parse(ev, cards: sampleCards);
+        final parsed = NotificationTransactionParser.parse(
+          ev,
+          cards: ownedBankAndEwalletCards,
+        );
         expect(parsed, isNotNull, reason: 'Failed to parse: ${ev.title} - ${ev.text}');
         expect(parsed!.type, expectedType, reason: 'Wrong type for: ${ev.text}');
         expect(parsed.amount, expectedAmount, reason: 'Wrong amount for: ${ev.text}');
