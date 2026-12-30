@@ -2448,8 +2448,18 @@ class _CategoryBudgetEditorSheetState
     final isId = widget.isId;
     final hasExisting = widget.existingBudgets.containsKey(_selectedCategory);
     final presets = widget.displayCurrency == 'IDR'
-        ? const [300000.0, 500000.0, 1000000.0, 2000000.0]
-        : const [50.0, 100.0, 250.0, 500.0];
+        ? const [
+            ('Rp 300rb', 300000.0),
+            ('Rp 500rb', 500000.0),
+            ('Rp 1jt', 1000000.0),
+            ('Rp 2jt', 2000000.0),
+          ]
+        : const [
+            ('\$50', 50.0),
+            ('\$100', 100.0),
+            ('\$250', 250.0),
+            ('\$500', 500.0),
+          ];
 
     return Container(
       decoration: BoxDecoration(
@@ -2582,9 +2592,11 @@ class _CategoryBudgetEditorSheetState
 
               const SizedBox(height: 10),
 
-              // Quick amount presets
+              // Quick amount presets (crisp short labels + FittedBox so numbers NEVER clip!)
               Row(
-                children: presets.map((val) {
+                children: presets.map((preset) {
+                  final label = preset.$1;
+                  final val = preset.$2;
                   return Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -2603,24 +2615,26 @@ class _CategoryBudgetEditorSheetState
                             );
                           },
                           child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 9,
+                            ),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: p.border),
                             ),
                             alignment: Alignment.center,
-                            child: Text(
-                              CurrencyFormatter.formatInline(
-                                val,
-                                currency: widget.displayCurrency,
-                                languageCode: isId ? 'id' : 'en',
-                                compact: true,
-                              ),
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: p.ink,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  color: p.ink,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
