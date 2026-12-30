@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/astralith_colors.dart';
 import 'astralith_icon.dart';
+import 'icongraphik_asset.dart';
 
 /// Crisp icon + accent color pairing for transaction categories & merchants.
 class MerchantCategoryVisual {
@@ -290,6 +291,7 @@ class MerchantAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
     final visual = visualFor(name, category);
+    final igArt = iconGraphikForTransaction(name, category);
     final duotoneIcon = iconForCategoryOrMerchant(name, category);
     final accent = visual?.color ?? tintForName(name);
     final useCustomBg = backgroundColor != null;
@@ -301,7 +303,7 @@ class MerchantAvatar extends StatelessWidget {
                 : AstralithColors.pureWhite));
     final effectiveBorder = borderColor ??
         (visual != null
-            ? visual.color.withOpacity(p.isDark ? 0.36 : 0.26)
+            ? visual.color.withOpacity(p.isDark ? 0.32 : 0.22)
             : p.border);
 
     return SizedBox(
@@ -322,8 +324,8 @@ class MerchantAvatar extends StatelessWidget {
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: [
-                            visual.color.withOpacity(p.isDark ? 0.26 : 0.18),
-                            visual.color.withOpacity(p.isDark ? 0.10 : 0.07),
+                            visual.color.withOpacity(p.isDark ? 0.22 : 0.14),
+                            visual.color.withOpacity(p.isDark ? 0.08 : 0.05),
                           ],
                         )
                       : LinearGradient(
@@ -335,25 +337,27 @@ class MerchantAvatar extends StatelessWidget {
                           ],
                         )),
               borderRadius: BorderRadius.circular(size * 0.34),
-              border: Border.all(color: effectiveBorder, width: 1.1),
+              border: Border.all(color: effectiveBorder, width: 1.0),
             ),
             alignment: Alignment.center,
-            child: duotoneIcon != null
-                ? AstralithIcon(
-                    duotoneIcon,
-                    color: fg,
-                    size: size * 0.48,
-                  )
-                : visual != null
-                    ? Icon(visual.icon, color: fg, size: size * 0.48)
-                    : Text(
-                        _initials,
-                        style: TextStyle(
-                          color: fg,
-                          fontWeight: FontWeight.w700,
-                          fontSize: size * 0.34,
-                        ),
-                      ),
+            child: igArt != null
+                ? IconGraphikImage(igArt, size: size * 0.62)
+                : duotoneIcon != null
+                    ? AstralithIcon(
+                        duotoneIcon,
+                        color: fg,
+                        size: size * 0.48,
+                      )
+                    : visual != null
+                        ? Icon(visual.icon, color: fg, size: size * 0.48)
+                        : Text(
+                            _initials,
+                            style: TextStyle(
+                              color: fg,
+                              fontWeight: FontWeight.w700,
+                              fontSize: size * 0.34,
+                            ),
+                          ),
           ),
           if (dotColor != null)
             Positioned(

@@ -11,6 +11,7 @@ import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/asset_logo_badge.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_page_route.dart';
+import '../../core/widgets/icongraphik_asset.dart';
 import '../../data/models/manual_asset.dart';
 import '../../services/market_ticker_service.dart';
 import '../../services/privacy_mode_service.dart';
@@ -575,6 +576,7 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
                             ),
                             child: AstralithGlassEmptyState(
                               icon: AwesomeIcon.chartTrend,
+                              illustration: IconGraphikArt.illusSavingsPot,
                               accentColor: AstralithColors.skyCyan,
                               title: isId
                                   ? 'Belum ada aset investasi'

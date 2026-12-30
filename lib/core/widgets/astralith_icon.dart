@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/astralith_colors.dart';
 import '../theme/astralith_theme.dart';
+import 'icongraphik_asset.dart';
 
 /// Unified IconGraphik-inspired Bulk-Duotone & Outline SVG icon set for Astralith.
 enum AwesomeIcon {
@@ -182,6 +183,7 @@ class AstralithGlassEmptyState extends StatelessWidget {
     required this.accentColor,
     required this.title,
     required this.subtitle,
+    this.illustration,
     this.action,
   });
 
@@ -189,60 +191,82 @@ class AstralithGlassEmptyState extends StatelessWidget {
   final Color accentColor;
   final String title;
   final String subtitle;
+  final IconGraphikArt? illustration;
   final Widget? action;
 
   @override
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Layered concentric frosted glass emblem
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                width: 78,
-                height: 78,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      accentColor.withOpacity(p.isDark ? 0.22 : 0.16),
-                      accentColor.withOpacity(0.0),
-                    ],
+          if (illustration != null)
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        accentColor.withOpacity(p.isDark ? 0.20 : 0.14),
+                        accentColor.withOpacity(0.0),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      accentColor.withOpacity(p.isDark ? 0.26 : 0.18),
-                      accentColor.withOpacity(p.isDark ? 0.08 : 0.06),
-                    ],
-                  ),
-                  border: Border.all(
-                    color: accentColor.withOpacity(p.isDark ? 0.38 : 0.28),
-                    width: 1.1,
+                IconGraphikImage(illustration!, size: 92),
+              ],
+            )
+          else
+            // Layered concentric frosted glass emblem
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 78,
+                  height: 78,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        accentColor.withOpacity(p.isDark ? 0.22 : 0.16),
+                        accentColor.withOpacity(0.0),
+                      ],
+                    ),
                   ),
                 ),
-                alignment: Alignment.center,
-                child: AstralithIcon(
-                  icon,
-                  size: 27,
-                  color: accentColor,
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        accentColor.withOpacity(p.isDark ? 0.26 : 0.18),
+                        accentColor.withOpacity(p.isDark ? 0.08 : 0.06),
+                      ],
+                    ),
+                    border: Border.all(
+                      color: accentColor.withOpacity(p.isDark ? 0.38 : 0.28),
+                      width: 1.1,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: AstralithIcon(
+                    icon,
+                    size: 27,
+                    color: accentColor,
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           const SizedBox(height: 12),
           Text(
             title,

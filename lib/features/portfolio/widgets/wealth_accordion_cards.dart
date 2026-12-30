@@ -6,6 +6,7 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../core/widgets/astralith_icon.dart';
+import '../../../core/widgets/icongraphik_asset.dart';
 import '../../../data/models/manual_asset.dart';
 import '../../../state/astralith_providers.dart';
 
@@ -37,6 +38,7 @@ class WealthCategoryGroup {
     required this.icon,
     required this.items,
     this.duotoneIcon,
+    this.artIcon,
     this.sharePercent = 0,
     this.changePercent,
     this.isLiability = false,
@@ -52,6 +54,7 @@ class WealthCategoryGroup {
   final List<Color> gradient;
   final IconData icon;
   final AwesomeIcon? duotoneIcon;
+  final IconGraphikArt? artIcon;
   final List<WealthLineItem> items;
   final double sharePercent;
   final double? changePercent;
@@ -184,17 +187,23 @@ class WealthCardStack extends StatelessWidget {
                                 ),
                               ),
                               alignment: Alignment.center,
-                              child: g.duotoneIcon != null
-                                  ? AstralithIcon(
-                                      g.duotoneIcon!,
-                                      size: 20,
-                                      color: Colors.white,
+                              child: g.artIcon != null
+                                  ? IconGraphikImage(
+                                      g.artIcon!,
+                                      size: 26,
+                                      forceDark: true,
                                     )
-                                  : Icon(
-                                      g.icon,
-                                      size: 20,
-                                      color: Colors.white,
-                                    ),
+                                  : g.duotoneIcon != null
+                                      ? AstralithIcon(
+                                          g.duotoneIcon!,
+                                          size: 20,
+                                          color: Colors.white,
+                                        )
+                                      : Icon(
+                                          g.icon,
+                                          size: 20,
+                                          color: Colors.white,
+                                        ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -542,13 +551,19 @@ class WealthCategoryDetailSheet extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   alignment: Alignment.center,
-                  child: group.duotoneIcon != null
-                      ? AstralithIcon(
-                          group.duotoneIcon!,
-                          size: 19,
-                          color: Colors.white,
+                  child: group.artIcon != null
+                      ? IconGraphikImage(
+                          group.artIcon!,
+                          size: 24,
+                          forceDark: true,
                         )
-                      : Icon(group.icon, size: 19, color: Colors.white),
+                      : group.duotoneIcon != null
+                          ? AstralithIcon(
+                              group.duotoneIcon!,
+                              size: 19,
+                              color: Colors.white,
+                            )
+                          : Icon(group.icon, size: 19, color: Colors.white),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
