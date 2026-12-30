@@ -8,7 +8,6 @@ import '../../core/utils/thousands_input_formatter.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_page_route.dart';
-import '../../core/widgets/icongraphik_asset.dart';
 import '../../core/widgets/merchant_avatar.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../services/category_budget_service.dart';
@@ -412,7 +411,6 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                       if (donutSegments.isEmpty)
                         AstralithGlassEmptyState(
                           icon: AwesomeIcon.insights,
-                          illustration: IconGraphikArt.illusNoExpenses,
                           accentColor: AstralithColors.astralViolet,
                           title: s.noTransactions,
                           subtitle: isId
@@ -703,7 +701,6 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                         amountText: fmtAmt(totalSavingsWithEmergency),
                         subtitle: s.activeGoalsCount(state.savingsGoals.length),
                         icon: AwesomeIcon.piggyBank,
-                        artIcon: IconGraphikArt.savingsPot,
                         accentColor: p.positiveGreen,
                         onTap: () {
                           AstralithHaptics.light();
@@ -722,7 +719,6 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                         amountText: fmtAmt(totalOpenDebtsAmount),
                         subtitle: s.activeDebtsCount(unpaidDebtsCount),
                         icon: AwesomeIcon.debtHandshake,
-                        artIcon: IconGraphikArt.loan,
                         accentColor: AstralithColors.skyCyan,
                         onTap: () {
                           AstralithHaptics.light();
@@ -749,7 +745,6 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                             ? '${holdings.length} aset live'
                             : '${holdings.length} live assets',
                         icon: AwesomeIcon.chartTrend,
-                        artIcon: IconGraphikArt.shares,
                         accentColor: AstralithColors.solarYellowDeep,
                         onTap: () {
                           AstralithHaptics.light();
@@ -770,7 +765,6 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                             ? 'Pajak + Share WA'
                             : 'Tax + Share Chat',
                         icon: AwesomeIcon.splitBill,
-                        artIcon: IconGraphikArt.splitBill,
                         accentColor: AstralithColors.astralViolet,
                         onTap: () {
                           AstralithHaptics.light();
@@ -2054,14 +2048,12 @@ class _FinancialToolCard extends StatelessWidget {
     required this.icon,
     required this.accentColor,
     required this.onTap,
-    this.artIcon,
   });
 
   final String title;
   final String amountText;
   final String subtitle;
   final AwesomeIcon icon;
-  final IconGraphikArt? artIcon;
   final Color accentColor;
   final VoidCallback onTap;
 
@@ -2093,40 +2085,13 @@ class _FinancialToolCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      if (artIcon != null)
-                        Container(
-                          width: badgeSize + 4,
-                          height: badgeSize + 4,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                accentColor.withOpacity(p.isDark ? 0.22 : 0.14),
-                                accentColor.withOpacity(p.isDark ? 0.08 : 0.05),
-                              ],
-                            ),
-                            border: Border.all(
-                              color: accentColor.withOpacity(
-                                p.isDark ? 0.30 : 0.20,
-                              ),
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: IconGraphikImage(
-                            artIcon!,
-                            size: compact ? 22 : 25,
-                          ),
-                        )
-                      else
-                        AstralithGlassIconBadge(
-                          icon: icon,
-                          accentColor: accentColor,
-                          size: badgeSize,
-                          iconSize: iconSize,
-                          borderRadius: 11,
-                        ),
+                      AstralithGlassIconBadge(
+                        icon: icon,
+                        accentColor: accentColor,
+                        size: badgeSize,
+                        iconSize: iconSize,
+                        borderRadius: 11,
+                      ),
                       const Spacer(),
                       AstralithIcon(
                         AwesomeIcon.arrowRight,

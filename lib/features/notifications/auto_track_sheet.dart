@@ -6,7 +6,6 @@ import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/astralith_icon.dart';
-import '../../core/widgets/icongraphik_asset.dart';
 import '../../data/models/transaction_record.dart';
 import '../../services/notification_transaction_parser.dart';
 import '../../state/astralith_providers.dart';
@@ -482,7 +481,6 @@ class _AutoTrackSheetState extends ConsumerState<AutoTrackSheet>
                             ),
                             child: AstralithGlassEmptyState(
                               icon: AwesomeIcon.autoTrack,
-                              illustration: IconGraphikArt.illusNotifications,
                               accentColor: p.positiveGreen,
                               title: isId
                                   ? 'Belum ada transaksi tertunda'

@@ -6,7 +6,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/astralith_icon.dart';
-import '../../core/widgets/icongraphik_asset.dart';
 import '../home/widgets/duolingo_streak_card.dart';
 
 /// Persists whether the 3-slide Welcome Onboarding has been completed.
@@ -393,12 +392,16 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen>
 class _FrostedGlassPlate extends StatelessWidget {
   const _FrostedGlassPlate({
     required this.child,
+    this.width,
+    this.height,
     this.borderRadius = 22,
     this.tint = Colors.white,
     this.padding = const EdgeInsets.all(14),
   });
 
   final Widget child;
+  final double? width;
+  final double? height;
   final double borderRadius;
   final Color tint;
   final EdgeInsetsGeometry padding;
@@ -410,6 +413,8 @@ class _FrostedGlassPlate extends StatelessWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: Container(
+          width: width,
+          height: height,
           padding: padding,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(borderRadius),
@@ -433,7 +438,7 @@ class _FrostedGlassPlate extends StatelessWidget {
   }
 }
 
-/// Slide 1 Illustration: Authentic IconGraphik First Card + Floating Pocket Bank Card & QRIS.
+/// Slide 1 Illustration: Floating Layered 3D Glass Wallet Cards + Dynamic QRIS Badge.
 class _Slide1CardsGlassArt extends StatelessWidget {
   const _Slide1CardsGlassArt({required this.floatOffset});
 
@@ -445,48 +450,122 @@ class _Slide1CardsGlassArt extends StatelessWidget {
       alignment: Alignment.center,
       clipBehavior: Clip.none,
       children: [
+        // Ambient indigo-emerald glow orb
         Container(
-          width: 220,
-          height: 220,
+          width: 210,
+          height: 210,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: RadialGradient(
               colors: [
                 const Color(0xFF3E63DD).withOpacity(0.42),
-                const Color(0xFFEC4899).withOpacity(0.14),
+                const Color(0xFF10B981).withOpacity(0.12),
                 Colors.transparent,
               ],
             ),
           ),
         ),
+        // Back tilted emerald glass card
         Transform.translate(
-          offset: Offset(0, floatOffset * 0.55),
-          child: const IconGraphikImage(
-            IconGraphikArt.illusFirstCard,
-            size: 196,
-            forceDark: true,
-          ),
-        ),
-        Positioned(
-          left: 8,
-          top: 22,
-          child: Transform.translate(
-            offset: Offset(0, -floatOffset * 0.7),
-            child: const _FrostedGlassPlate(
-              borderRadius: 18,
-              tint: Color(0xFF5C7CFA),
-              padding: EdgeInsets.all(10),
-              child: IconGraphikImage(
-                IconGraphikArt.bankCard,
-                size: 36,
-                forceDark: true,
+          offset: Offset(-22, -26 - floatOffset * 0.5),
+          child: Transform.rotate(
+            angle: -0.14,
+            child: _FrostedGlassPlate(
+              width: 196,
+              height: 118,
+              tint: const Color(0xFF10B981),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const AstralithIcon(
+                        AwesomeIcon.wallet,
+                        size: 18,
+                        color: Color(0xFF6EE7B7),
+                      ),
+                      const Spacer(),
+                      AstralithIcon(
+                        AwesomeIcon.wifi,
+                        size: 15,
+                        color: Colors.white.withOpacity(0.6),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  Container(
+                    width: 68,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.32),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         ),
+        // Front hero royal-indigo glass 3D card
+        Transform.translate(
+          offset: Offset(10, 12 + floatOffset * 0.7),
+          child: Transform.rotate(
+            angle: 0.04,
+            child: _FrostedGlassPlate(
+              width: 220,
+              height: 132,
+              tint: const Color(0xFF5C7CFA),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFDE68A), Color(0xFFD97706)],
+                          ),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                      ),
+                      const Spacer(),
+                      const AstralithIcon(
+                        AwesomeIcon.cards,
+                        size: 19,
+                        color: Colors.white,
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  Text(
+                    'Rp 24.850.000',
+                    style: AstralithTheme.numericStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'ASTRALITH VAULT',
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.62),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        // Floating QRIS glass pill badge
         Positioned(
-          right: 10,
-          bottom: 22,
+          right: 14,
+          bottom: 24,
           child: Transform.translate(
             offset: Offset(0, -floatOffset * 0.9),
             child: _FrostedGlassPlate(
@@ -521,7 +600,7 @@ class _Slide1CardsGlassArt extends StatelessWidget {
   }
 }
 
-/// Slide 2 Illustration: Authentic IconGraphik Smart Notifications + Astra AI & Receipt Badges.
+/// Slide 2 Illustration: Floating Auto-Track Notification + Astra AI Glass Orb.
 class _Slide2AiGlassArt extends StatelessWidget {
   const _Slide2AiGlassArt({
     required this.floatOffset,
@@ -537,69 +616,125 @@ class _Slide2AiGlassArt extends StatelessWidget {
       alignment: Alignment.center,
       clipBehavior: Clip.none,
       children: [
+        // Ambient cyan-violet halo
         Container(
-          width: 220,
-          height: 220,
+          width: 215,
+          height: 215,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: RadialGradient(
               colors: [
                 const Color(0xFF7B4AE2).withOpacity(0.42),
-                const Color(0xFFF59E0B).withOpacity(0.16),
+                const Color(0xFF2AA8FF).withOpacity(0.14),
                 Colors.transparent,
               ],
             ),
           ),
         ),
-        Transform.translate(
-          offset: Offset(0, floatOffset * 0.5),
-          child: const IconGraphikImage(
-            IconGraphikArt.illusNotifications,
-            size: 188,
-            forceDark: true,
-          ),
-        ),
+        // Top floating Auto-Track notification pill
         Positioned(
-          top: 16,
-          right: 12,
+          top: 20,
+          left: 10,
+          right: 26,
           child: Transform.translate(
-            offset: Offset(0, -floatOffset * 0.75),
-            child: const _FrostedGlassPlate(
+            offset: Offset(0, -floatOffset * 0.65),
+            child: _FrostedGlassPlate(
               borderRadius: 18,
-              tint: Color(0xFF8B5CF6),
-              padding: EdgeInsets.all(10),
-              child: IconGraphikImage(
-                IconGraphikArt.aiAgent,
-                size: 36,
-                forceDark: true,
+              tint: const Color(0xFF22D97F),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+              child: Row(
+                children: [
+                  const AstralithGlassIconBadge(
+                    icon: AwesomeIcon.autoTrack,
+                    accentColor: Color(0xFF22D97F),
+                    size: 34,
+                    borderRadius: 11,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isId ? 'Auto-Catat · BCA' : 'Auto-Track · BCA',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.75),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const Text(
+                          '+Rp 1.500.000',
+                          style: TextStyle(
+                            color: Color(0xFF4ADE80),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         ),
+        // Center Astra AI glowing emblem
+        Transform.translate(
+          offset: Offset(0, floatOffset * 0.45),
+          child: Container(
+            width: 74,
+            height: 74,
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                colors: [Color(0xFF7B4AE2), Color(0xFF2AA8FF)],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF7B4AE2).withOpacity(0.55),
+                  blurRadius: 28,
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: Image.asset(
+                'assets/images/astra_ai_icon.jpg',
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+        ),
+        // Bottom floating AI Insight glass bubble
         Positioned(
-          bottom: 20,
-          left: 10,
+          bottom: 22,
+          left: 24,
+          right: 10,
           child: Transform.translate(
             offset: Offset(0, floatOffset * 0.8),
             child: _FrostedGlassPlate(
               borderRadius: 18,
-              tint: const Color(0xFF22D97F),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              tint: const Color(0xFF8B5CF6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const IconGraphikImage(
-                    IconGraphikArt.snapReceipt,
-                    size: 26,
-                    forceDark: true,
+                  const AstralithIcon(
+                    AwesomeIcon.sparkle,
+                    size: 18,
+                    color: Color(0xFFFFE066),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    isId ? 'Auto-Catat + AI' : 'Auto-Track + AI',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      isId
+                          ? 'Pengeluaranmu bulan ini 14% lebih hemat!'
+                          : 'Your spending is 14% lower this month!',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -612,7 +747,7 @@ class _Slide2AiGlassArt extends StatelessWidget {
   }
 }
 
-/// Slide 3 Illustration: Authentic IconGraphik Savings Pot + Live Shares + Living Duolingo Flame.
+/// Slide 3 Illustration: Live Growth Chart Card + Living Duolingo Flame Streak.
 class _Slide3WealthStreakGlassArt extends StatelessWidget {
   const _Slide3WealthStreakGlassArt({
     required this.floatOffset,
@@ -628,61 +763,83 @@ class _Slide3WealthStreakGlassArt extends StatelessWidget {
       alignment: Alignment.center,
       clipBehavior: Clip.none,
       children: [
+        // Warm amber-indigo glow
         Container(
-          width: 220,
-          height: 220,
+          width: 215,
+          height: 215,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: RadialGradient(
               colors: [
-                const Color(0xFF10B981).withOpacity(0.36),
-                const Color(0xFFFF7A00).withOpacity(0.20),
+                const Color(0xFFFF7A00).withOpacity(0.32),
+                const Color(0xFF2D6EC0).withOpacity(0.26),
                 Colors.transparent,
               ],
             ),
           ),
         ),
+        // Ascending portfolio glass chart card
         Transform.translate(
-          offset: Offset(0, floatOffset * 0.5),
-          child: const IconGraphikImage(
-            IconGraphikArt.illusSavingsPot,
-            size: 186,
-            forceDark: true,
-          ),
-        ),
-        Positioned(
-          left: 10,
-          bottom: 22,
-          child: Transform.translate(
-            offset: Offset(0, floatOffset * 0.75),
-            child: _FrostedGlassPlate(
-              borderRadius: 18,
-              tint: const Color(0xFF38BDF8),
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconGraphikImage(
-                    IconGraphikArt.shares,
-                    size: 28,
-                    forceDark: true,
-                  ),
-                  SizedBox(width: 7),
-                  Text(
-                    '+18.4%',
-                    style: TextStyle(
-                      color: Color(0xFF4ADE80),
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
+          offset: Offset(-12, 8 + floatOffset * 0.55),
+          child: _FrostedGlassPlate(
+            width: 224,
+            height: 142,
+            tint: const Color(0xFF38BDF8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const AstralithIcon(
+                      AwesomeIcon.chartTrend,
+                      size: 18,
+                      color: Color(0xFF38BDF8),
                     ),
+                    const SizedBox(width: 7),
+                    Text(
+                      isId ? 'Portofolio Live' : 'Live Portfolio',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.82),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF22D97F).withOpacity(0.22),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Text(
+                        '+18.4%',
+                        style: TextStyle(
+                          color: Color(0xFF4ADE80),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                SizedBox(
+                  height: 62,
+                  width: double.infinity,
+                  child: CustomPaint(
+                    painter: _MiniAreaChartPainter(),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
+        // Floating Living Duolingo Flame Streak pill
         Positioned(
-          top: 18,
+          top: 22,
           right: 12,
           child: Transform.translate(
             offset: Offset(0, -floatOffset * 0.85),
@@ -715,6 +872,64 @@ class _Slide3WealthStreakGlassArt extends StatelessWidget {
       ],
     );
   }
+}
+
+class _MiniAreaChartPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pts = [
+      Offset(0, size.height * 0.85),
+      Offset(size.width * 0.18, size.height * 0.72),
+      Offset(size.width * 0.35, size.height * 0.78),
+      Offset(size.width * 0.56, size.height * 0.45),
+      Offset(size.width * 0.75, size.height * 0.50),
+      Offset(size.width, size.height * 0.12),
+    ];
+
+    final linePath = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (int i = 1; i < pts.length; i++) {
+      final prev = pts[i - 1];
+      final cur = pts[i];
+      final midX = (prev.dx + cur.dx) / 2;
+      linePath.cubicTo(midX, prev.dy, midX, cur.dy, cur.dx, cur.dy);
+    }
+
+    final fillPath = Path.from(linePath)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+
+    canvas.drawPath(
+      fillPath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFF4ADE80).withOpacity(0.38),
+            const Color(0xFF4ADE80).withOpacity(0.0),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+
+    canvas.drawPath(
+      linePath,
+      Paint()
+        ..color = const Color(0xFF4ADE80)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..strokeCap = StrokeCap.round,
+    );
+
+    canvas.drawCircle(
+      pts.last,
+      4.5,
+      Paint()..color = const Color(0xFF4ADE80),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _WelcomeCosmicBackdropPainter extends CustomPainter {

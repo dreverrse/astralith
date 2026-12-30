@@ -11,7 +11,6 @@ import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_money_text.dart';
 import '../../core/widgets/astralith_page_route.dart';
-import '../../core/widgets/icongraphik_asset.dart';
 import '../../core/widgets/merchant_avatar.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/user_avatar.dart';
@@ -530,7 +529,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         gradient: const [Color(0xFF178B56), Color(0xFF0E683F)],
         icon: Icons.account_balance_outlined,
         duotoneIcon: AwesomeIcon.wallet,
-        artIcon: IconGraphikArt.bankCard,
         sharePercent: shareOf(state.totalActiveBalance),
         emptyCtaLabel: isId ? 'Buka Kartu' : 'Open Cards',
         onViewAllOverride: () => widget.onNavigateToCards(),
@@ -567,7 +565,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         gradient: const [Color(0xFF2D6EC0), Color(0xFF1B4D8E)],
         icon: Icons.trending_up_rounded,
         duotoneIcon: AwesomeIcon.chartTrend,
-        artIcon: IconGraphikArt.shares,
         sharePercent: shareOf(portfolioDisplay),
         changePercent: sortedHoldings.isEmpty ? null : portfolioPnlPct,
         emptyCtaLabel: isId ? '+ Tambah investasi' : '+ Add investment',
@@ -664,7 +661,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         gradient: const [Color(0xFF6B59A7), Color(0xFF4E3D85)],
         icon: Icons.savings_outlined,
         duotoneIcon: AwesomeIcon.piggyBank,
-        artIcon: IconGraphikArt.savingsPot,
         sharePercent: shareOf(totalSavingsWithEmergency),
         emptyCtaLabel: isId ? 'Buka Tabungan' : 'Open Savings',
         onViewAllOverride: () {
@@ -695,7 +691,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         gradient: const [Color(0xFF7248CE), Color(0xFF522FA4)],
         icon: Icons.event_repeat_rounded,
         duotoneIcon: AwesomeIcon.calendarBill,
-        artIcon: IconGraphikArt.bill,
         isLiability: true,
         emptyCtaLabel: isId ? 'Kelola Tagihan' : 'Manage Bills',
         onViewAllOverride: () {
@@ -783,7 +778,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         gradient: const [Color(0xFFB5565B), Color(0xFF8D3C42)],
         icon: Icons.account_balance_wallet_outlined,
         duotoneIcon: AwesomeIcon.debtHandshake,
-        artIcon: IconGraphikArt.loan,
         isLiability: true,
         emptyCtaLabel: isId ? 'Buka Buku Utang' : 'Open Debt Book',
         onViewAllOverride: () {
@@ -1574,7 +1568,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           if (recentTxs.isEmpty)
                             AstralithGlassEmptyState(
                               icon: AwesomeIcon.receipt,
-                              illustration: IconGraphikArt.illusNoExpenses,
                               accentColor: AstralithColors.skyCyan,
                               title: s.noTransactions,
                               subtitle: isId
