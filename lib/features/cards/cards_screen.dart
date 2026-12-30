@@ -250,9 +250,11 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
               ),
 
               // 2. Collapsible Summary Bar with smooth expand animation
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                child: AnimatedContainer(
+              // Hidden when focusing a single card so the pinned 3D card has full room.
+              if (!(_viewMode == 0 && focusedCard != null))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: AnimatedContainer(
                   duration: const Duration(milliseconds: 240),
                   curve: Curves.easeOutCubic,
                   decoration: BoxDecoration(
@@ -470,126 +472,102 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                     );
                   },
                   child: _viewMode == 0
-                      ? SingleChildScrollView(
-                          key: ValueKey(
-                            focusedCard != null
-                                ? 'focused_${focusedCard.id}'
-                                : 'physical_stack_mode',
-                          ),
-                          physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 124),
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 320),
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: Curves.easeInCubic,
-                            transitionBuilder: (child, anim) => FadeTransition(
-                              opacity: anim,
-                              child: SlideTransition(
-                                position: Tween<Offset>(
-                                  begin: const Offset(0, 0.06),
-                                  end: Offset.zero,
-                                ).animate(anim),
-                                child: child,
-                              ),
-                            ),
-                            child: focusedCard != null
-                                ? _FocusedWalletCardPanel(
-                                    key: ValueKey('panel_${focusedCard.id}'),
-                                    card: focusedCard,
-                                    style: cardStyles[focusedCard.id] ??
-                                        const CardVisualStyle(),
+                      ? (focusedCard != null
+                          ? _FocusedWalletCardPanel(
+                              key: ValueKey('focused_${focusedCard.id}'),
+                              card: focusedCard,
+                              style: cardStyles[focusedCard.id] ??
+                                  const CardVisualStyle(),
+                              holderName: state.user.name.toUpperCase(),
+                              displayCurrency: state.displayCurrency,
+                              languageCode: state.user.languageCode,
+                              monthlySpentInCardCurrency:
+                                  state.monthlySpendingForCard(focusedCard),
+                              hideAmounts: privacyMode,
+                              isId: isId,
+                              canDelete: state.cards.length > 1,
+                              freezeLabel:
+                                  focusedCard.isFrozen ? s.unfreeze : s.freeze,
+                              detailsLabel: s.details,
+                              settingsLabel: isId ? 'Desain' : 'Design',
+                              onBackToStack: () {
+                                AstralithHaptics.light();
+                                setState(() => _focusedCardId = null);
+                              },
+                              onFreeze: () {
+                                AstralithHaptics.medium();
+                                ref
+                                    .read(astralithProvider.notifier)
+                                    .toggleCardFreeze(focusedCard!.id);
+                              },
+                              onDetails: () {
+                                AstralithHaptics.light();
+                                _showCardDetailsSheet(
+                                  context,
+                                  state,
+                                  focusedCard!,
+                                );
+                              },
+                              onSettings: () {
+                                AstralithHaptics.light();
+                                _showCardSettingsSheet(
+                                  context,
+                                  ref,
+                                  focusedCard!,
+                                  state,
+                                );
+                              },
+                              onToggleActive: () {
+                                AstralithHaptics.light();
+                                ref
+                                    .read(astralithProvider.notifier)
+                                    .toggleCardActive(focusedCard!.id);
+                              },
+                              onDeleted: () {
+                                if (mounted) {
+                                  setState(() => _focusedCardId = null);
+                                }
+                              },
+                            )
+                          : SingleChildScrollView(
+                              key: const ValueKey('physical_stack_mode'),
+                              physics: const BouncingScrollPhysics(),
+                              padding:
+                                  const EdgeInsets.fromLTRB(20, 4, 20, 124),
+                              child: Column(
+                                key: const ValueKey('deck_column'),
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _AppleWalletCardDeck(
+                                    key: widget.glassWalletKey,
+                                    cards: state.cards,
+                                    cardStyles: cardStyles,
                                     holderName: state.user.name.toUpperCase(),
                                     displayCurrency: state.displayCurrency,
                                     languageCode: state.user.languageCode,
-                                    monthlySpentInCardCurrency:
-                                        state.monthlySpendingForCard(focusedCard),
                                     hideAmounts: privacyMode,
-                                    isId: isId,
-                                    canDelete: state.cards.length > 1,
-                                    freezeLabel: focusedCard.isFrozen
-                                        ? s.unfreeze
-                                        : s.freeze,
-                                    detailsLabel: s.details,
-                                    settingsLabel:
-                                        isId ? 'Desain' : 'Design',
-                                    onBackToStack: () {
+                                    onTapCard: (card) {
                                       AstralithHaptics.light();
-                                      setState(() => _focusedCardId = null);
+                                      setState(() => _focusedCardId = card.id);
                                     },
-                                    onFreeze: () {
-                                      AstralithHaptics.medium();
-                                      ref
-                                          .read(astralithProvider.notifier)
-                                          .toggleCardFreeze(focusedCard!.id);
-                                    },
-                                    onDetails: () {
-                                      AstralithHaptics.light();
-                                      _showCardDetailsSheet(
-                                        context,
-                                        state,
-                                        focusedCard!,
-                                      );
-                                    },
-                                    onSettings: () {
-                                      AstralithHaptics.light();
-                                      _showCardSettingsSheet(
-                                        context,
-                                        ref,
-                                        focusedCard!,
-                                        state,
-                                      );
-                                    },
-                                    onToggleActive: () {
-                                      AstralithHaptics.light();
-                                      ref
-                                          .read(astralithProvider.notifier)
-                                          .toggleCardActive(focusedCard!.id);
-                                    },
-                                    onDeleted: () {
-                                      if (mounted) {
-                                        setState(() => _focusedCardId = null);
-                                      }
-                                    },
-                                  )
-                                : Column(
-                                    key: const ValueKey('deck_column'),
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      _AppleWalletCardDeck(
-                                        key: widget.glassWalletKey,
-                                        cards: state.cards,
-                                        cardStyles: cardStyles,
-                                        holderName:
-                                            state.user.name.toUpperCase(),
-                                        displayCurrency: state.displayCurrency,
-                                        languageCode: state.user.languageCode,
-                                        hideAmounts: privacyMode,
-                                        onTapCard: (card) {
-                                          AstralithHaptics.light();
-                                          setState(
-                                            () => _focusedCardId = card.id,
-                                          );
-                                        },
-                                      ),
-                                      const SizedBox(height: 16),
-                                      Center(
-                                        child: Text(
-                                          isId
-                                              ? 'Ketuk kartu untuk melihat detail 3D, desain & riwayat'
-                                              : 'Tap any card for 3D view, custom design & history',
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            color: p.inkTertiary,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
                                   ),
-                          ),
-                        )
+                                  const SizedBox(height: 16),
+                                  Center(
+                                    child: Text(
+                                      isId
+                                          ? 'Ketuk kartu untuk melihat detail 3D, desain & riwayat'
+                                          : 'Tap any card for 3D view, custom design & history',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: p.inkTertiary,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ))
                       : SingleChildScrollView(
                           key: const ValueKey('glass_pocket_mode'),
                           physics: const BouncingScrollPhysics(),
@@ -1450,6 +1428,12 @@ class _FocusedWalletCardPanelState
   late TextEditingController _limitCtrl;
   late String _selectedCurrency;
   bool _saving = false;
+  bool _showSpendingDropdown = false;
+  bool _showSettingsDropdown = false;
+
+  void _onPreviewFieldChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
@@ -1458,6 +1442,8 @@ class _FocusedWalletCardPanelState
     _balanceCtrl = TextEditingController();
     _limitCtrl = TextEditingController();
     _syncControllersFromCard(widget.card);
+    _nameCtrl.addListener(_onPreviewFieldChanged);
+    _balanceCtrl.addListener(_onPreviewFieldChanged);
   }
 
   @override
@@ -1502,6 +1488,8 @@ class _FocusedWalletCardPanelState
 
   @override
   void dispose() {
+    _nameCtrl.removeListener(_onPreviewFieldChanged);
+    _balanceCtrl.removeListener(_onPreviewFieldChanged);
     _nameCtrl.dispose();
     _balanceCtrl.dispose();
     _limitCtrl.dispose();
@@ -1673,6 +1661,8 @@ class _FocusedWalletCardPanelState
   @override
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
+    final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 80;
+
     final dispSpent = CurrencyFormatter.convert(
       amount: widget.monthlySpentInCardCurrency,
       fromCurrency: widget.card.currency,
@@ -1701,422 +1691,714 @@ class _FocusedWalletCardPanelState
             compact: true,
           );
 
+    // Live 3D card preview synced with inline name/balance/currency edits
+    final typedName = _nameCtrl.text.trim();
+    final parsedBalDisplay =
+        ThousandsSeparatorInputFormatter.parse(_balanceCtrl.text);
+    final previewBalInCardCurrency = parsedBalDisplay != null
+        ? CurrencyFormatter.convert(
+            amount: parsedBalDisplay,
+            fromCurrency: widget.displayCurrency,
+            toCurrency: _selectedCurrency,
+          )
+        : widget.card.balance;
+    final previewCard = widget.card.copyWith(
+      label: typedName.isEmpty ? widget.card.label : typedName,
+      balance: previewBalInCardCurrency,
+      currency: _selectedCurrency,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Back to full stack pill
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: widget.onBackToStack,
-            icon: AstralithIcon(
-              AwesomeIcon.arrowLeft,
-              size: 16,
-              color: p.ink,
-            ),
-            label: Text(
-              widget.isId ? 'Semua Kartu' : 'All Cards',
-              style: TextStyle(
-                color: p.ink,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              backgroundColor: p.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-                side: BorderSide(color: p.border),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // Interactive 3D Physical Hero Card (drag to tilt!)
-        PhysicalWalletCard(
-          card: widget.card,
-          style: widget.style,
-          holderName: widget.holderName,
-          displayCurrency: widget.displayCurrency,
-          languageCode: widget.languageCode,
-          hideAmounts: widget.hideAmounts,
-          height: 214,
-          enable3DTilt: true,
-          enableShimmer: true,
-          onTap: widget.onDetails,
-        ),
-
-        const SizedBox(height: 14),
-
-        // Remaining Limit & Primary Actions: Bekukan · Desain (Design Only) · Detail
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: p.border),
-            boxShadow: p.cardShadow,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    remainingLimit != null
-                        ? (widget.isId
-                            ? 'Sisa Limit Bulan Ini'
-                            : 'Remaining Limit')
-                        : (widget.isId
-                            ? 'Pengeluaran Bulan Ini'
-                            : 'Spent This Month'),
-                    style: TextStyle(
-                      color: p.inkSecondary,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const Spacer(),
-                  if (dispLimit != null && dispLimit > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: (limitRatio >= 0.85
-                                ? AstralithColors.errorRed
-                                : p.positiveGreen)
-                            .withOpacity(0.16),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '${(limitRatio * 100).round()}% ${widget.isId ? 'terpakai' : 'used'}',
-                        style: TextStyle(
-                          color: limitRatio >= 0.85
-                              ? AstralithColors.errorRed
-                              : p.positiveGreen,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                fmt(remainingLimit ?? dispSpent),
-                style: AstralithTheme.numericStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  color: p.ink,
-                ),
-              ),
-              if (dispLimit != null && dispLimit > 0) ...[
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: limitRatio,
-                    minHeight: 6,
-                    backgroundColor: p.surfaceElevated,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      limitRatio >= 0.9
-                          ? AstralithColors.errorRed
-                          : limitRatio >= 0.75
-                              ? AstralithColors.warningAmber
-                              : p.positiveGreen,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Text(
-                      '${fmt(dispSpent)} ${widget.isId ? 'terpakai' : 'used'}',
-                      style: TextStyle(color: p.inkSecondary, fontSize: 11.5),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${widget.isId ? 'dari' : 'of'} ${fmt(dispLimit)}',
-                      style: TextStyle(color: p.inkSecondary, fontSize: 11.5),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: _FocusedActionBtn(
-                      icon: AwesomeIcon.snow,
-                      label: widget.freezeLabel,
-                      palette: p,
-                      accent: widget.card.isFrozen
-                          ? AstralithColors.skyCyan
-                          : p.ink,
-                      onTap: widget.onFreeze,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _FocusedActionBtn(
-                      icon: AwesomeIcon.palette,
-                      label: widget.settingsLabel,
-                      palette: p,
-                      accent: AstralithColors.solarYellowDeep,
-                      onTap: widget.onSettings,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _FocusedActionBtn(
-                      icon: AwesomeIcon.receipt,
-                      label: widget.detailsLabel,
-                      palette: p,
-                      accent: p.ink,
-                      onTap: widget.onDetails,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Divider(height: 1, color: p.divider),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.isId
-                          ? 'Hitung di Total Saldo'
-                          : 'Include in Total Balance',
-                      style: TextStyle(
-                        color: p.ink,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  Switch.adaptive(
-                    value: widget.card.isActive,
-                    activeColor: p.positiveGreen,
-                    onChanged: (_) => widget.onToggleActive(),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 14),
-
-        // Inline Card Settings directly below Bekukan · Desain · Detail:
-        // Ubah Nama Kartu, Saldo Kartu, Nilai Mata Uang, Batas Bulanan
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: p.border),
-            boxShadow: p.cardShadow,
-          ),
+        // PINNED TOP: Back pill + Interactive 3D Physical Hero Card
+        // Stays visible at all times while expanding Spending or Card Settings!
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  AstralithIcon(
-                    AwesomeIcon.settings,
-                    size: 16,
-                    color: p.inkSecondary,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    widget.isId ? 'Pengaturan Kartu' : 'Card Settings',
-                    style: AstralithTheme.displayStyle(
+                  TextButton.icon(
+                    onPressed: widget.onBackToStack,
+                    icon: AstralithIcon(
+                      AwesomeIcon.arrowLeft,
+                      size: 15,
                       color: p.ink,
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w700,
+                    ),
+                    label: Text(
+                      widget.isId ? 'Semua Kartu' : 'All Cards',
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      backgroundColor: p.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        side: BorderSide(color: p.border),
+                      ),
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 14),
-
-              // 1. Ubah Nama Kartu
-              _SheetTextField(
-                controller: _nameCtrl,
-                label: widget.isId ? 'Ubah Nama Kartu' : 'Card Name',
-                hint: 'BCA, Mandiri, GoPay, DANA...',
-                textInputAction: TextInputAction.next,
-              ),
-              const SizedBox(height: 10),
-
-              // 2. Saldo Kartu
-              _SheetTextField(
-                controller: _balanceCtrl,
-                label:
-                    '${widget.isId ? 'Saldo Kartu' : 'Card Balance'} (${widget.displayCurrency})',
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                textInputAction: TextInputAction.next,
-                inputFormatters: const [ThousandsSeparatorInputFormatter()],
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 5, 4, 12),
-                child: Text(
-                  widget.isId
-                      ? 'Penyesuaian saldo langsung — tidak memengaruhi statistik pengeluaran/pemasukan bulan ini.'
-                      : 'Direct balance adjustment — does not affect monthly spending or income stats.',
-                  style: TextStyle(
-                    color: p.inkTertiary,
-                    fontSize: 11,
-                    height: 1.35,
-                  ),
-                ),
-              ),
-
-              // 3. Nilai Mata Uang
-              Text(
-                widget.isId ? 'Nilai Mata Uang Kartu' : 'Card Currency',
-                style: TextStyle(
-                  color: p.inkSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 7),
-              Row(
-                children: [
-                  for (final cur in const [
-                    ('IDR', 'IDR · Rupiah (Rp)'),
-                    ('USD', 'USD · Dollar (\$)'),
-                  ])
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          right: cur.$1 == 'IDR' ? 4 : 0,
-                          left: cur.$1 == 'USD' ? 4 : 0,
-                        ),
-                        child: GestureDetector(
-                          onTap: () {
-                            AstralithHaptics.light();
-                            setState(() => _selectedCurrency = cur.$1);
-                          },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 11,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _selectedCurrency == cur.$1
-                                  ? p.pillActiveBg
-                                  : p.surfaceElevated,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: _selectedCurrency == cur.$1
-                                    ? Colors.transparent
-                                    : p.border,
-                              ),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              cur.$2,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: _selectedCurrency == cur.$1
-                                    ? p.pillActiveInk
-                                    : p.ink,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
+                  const Spacer(),
+                  if (widget.card.isFrozen)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AstralithColors.skyCyan.withOpacity(0.16),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const AstralithIcon(
+                            AwesomeIcon.snow,
+                            size: 12,
+                            color: AstralithColors.skyCyan,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            widget.isId ? 'Dibekukan' : 'Frozen',
+                            style: const TextStyle(
+                              color: AstralithColors.skyCyan,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
-
-              // 4. Batas Bulanan
-              _SheetTextField(
-                controller: _limitCtrl,
-                label:
-                    '${widget.isId ? 'Batas Bulanan' : 'Monthly Limit'} (${widget.displayCurrency})',
-                hint: widget.isId ? 'Kosongkan jika tanpa batas' : 'Optional',
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                textInputAction: TextInputAction.done,
-                inputFormatters: const [ThousandsSeparatorInputFormatter()],
-              ),
-              const SizedBox(height: 14),
-
-              ElevatedButton(
-                onPressed: _saving ? null : _saveInlineSettings,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: p.pillActiveBg,
-                  foregroundColor: p.pillActiveInk,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: Text(
-                  _saving
-                      ? (widget.isId ? 'Menyimpan...' : 'Saving...')
-                      : (widget.isId ? 'Simpan Perubahan' : 'Save Changes'),
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+              const SizedBox(height: 10),
+              PhysicalWalletCard(
+                card: previewCard,
+                style: widget.style,
+                holderName: widget.holderName,
+                displayCurrency: widget.displayCurrency,
+                languageCode: widget.languageCode,
+                hideAmounts: widget.hideAmounts,
+                height: keyboardOpen ? 170 : 196,
+                enable3DTilt: true,
+                enableShimmer: true,
+                onTap: widget.onDetails,
               ),
             ],
           ),
         ),
 
-        const SizedBox(height: 14),
+        Divider(height: 1, color: p.divider),
 
-        // 5. Bottom Destructive Delete Card Button with Confirmation Alert
-        Material(
-          color: AstralithColors.errorRed.withOpacity(p.isDark ? 0.12 : 0.08),
-          borderRadius: BorderRadius.circular(20),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: () => _confirmDeleteCard(p),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: AstralithColors.errorRed.withOpacity(0.35),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const AstralithIcon(
-                    AwesomeIcon.trash,
-                    size: 17,
-                    color: AstralithColors.errorRed,
+        // SCROLLABLE CONTROLS BELOW THE PINNED 3D CARD
+        Expanded(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(20, 12, 20, keyboardOpen ? 24 : 124),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Primary Quick Actions: Bekukan · Desain · Detail
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: p.border),
+                    boxShadow: p.cardShadow,
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    widget.isId ? 'Hapus Kartu' : 'Delete Card',
-                    style: const TextStyle(
-                      color: AstralithColors.errorRed,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _FocusedActionBtn(
+                          icon: AwesomeIcon.snow,
+                          label: widget.freezeLabel,
+                          palette: p,
+                          accent: widget.card.isFrozen
+                              ? AstralithColors.skyCyan
+                              : p.ink,
+                          onTap: widget.onFreeze,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _FocusedActionBtn(
+                          icon: AwesomeIcon.palette,
+                          label: widget.settingsLabel,
+                          palette: p,
+                          accent: AstralithColors.solarYellowDeep,
+                          onTap: widget.onSettings,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _FocusedActionBtn(
+                          icon: AwesomeIcon.receipt,
+                          label: widget.detailsLabel,
+                          palette: p,
+                          accent: p.ink,
+                          onTap: widget.onDetails,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // DROPDOWN 1: Pengeluaran / Sisa Limit Bulan Ini
+                Container(
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color:
+                          _showSpendingDropdown ? p.borderStrong : p.border,
+                    ),
+                    boxShadow: p.cardShadow,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      InkWell(
+                        borderRadius: BorderRadius.circular(22),
+                        onTap: () {
+                          AstralithHaptics.light();
+                          setState(
+                            () => _showSpendingDropdown =
+                                !_showSpendingDropdown,
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            remainingLimit != null
+                                                ? (widget.isId
+                                                    ? 'Sisa Limit Bulan Ini'
+                                                    : 'Remaining Limit')
+                                                : (widget.isId
+                                                    ? 'Pengeluaran Bulan Ini'
+                                                    : 'Spent This Month'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: p.ink,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        if (dispLimit != null &&
+                                            dispLimit > 0) ...[
+                                          const SizedBox(width: 7),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 7,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: (limitRatio >= 0.85
+                                                      ? AstralithColors.errorRed
+                                                      : p.positiveGreen)
+                                                  .withOpacity(0.16),
+                                              borderRadius:
+                                                  BorderRadius.circular(9),
+                                            ),
+                                            child: Text(
+                                              '${(limitRatio * 100).round()}%',
+                                              style: TextStyle(
+                                                color: limitRatio >= 0.85
+                                                    ? AstralithColors.errorRed
+                                                    : p.positiveGreen,
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      fmt(remainingLimit ?? dispSpent),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AstralithTheme.numericStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: p.inkSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              AnimatedRotation(
+                                turns: _showSpendingDropdown ? 0.5 : 0.0,
+                                duration: const Duration(milliseconds: 220),
+                                child: Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 22,
+                                  color: p.inkSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      AnimatedCrossFade(
+                        duration: const Duration(milliseconds: 240),
+                        sizeCurve: Curves.easeOutCubic,
+                        crossFadeState: _showSpendingDropdown
+                            ? CrossFadeState.showSecond
+                            : CrossFadeState.showFirst,
+                        firstChild: const SizedBox.shrink(),
+                        secondChild: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Divider(height: 1, color: p.divider),
+                            Padding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    fmt(remainingLimit ?? dispSpent),
+                                    style: AstralithTheme.numericStyle(
+                                      fontSize: 23,
+                                      fontWeight: FontWeight.w800,
+                                      color: p.ink,
+                                    ),
+                                  ),
+                                  if (dispLimit != null && dispLimit > 0) ...[
+                                    const SizedBox(height: 10),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: LinearProgressIndicator(
+                                        value: limitRatio,
+                                        minHeight: 6,
+                                        backgroundColor: p.surfaceElevated,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                          limitRatio >= 0.9
+                                              ? AstralithColors.errorRed
+                                              : limitRatio >= 0.75
+                                                  ? AstralithColors.warningAmber
+                                                  : p.positiveGreen,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          '${fmt(dispSpent)} ${widget.isId ? 'terpakai' : 'used'}',
+                                          style: TextStyle(
+                                            color: p.inkSecondary,
+                                            fontSize: 11.5,
+                                          ),
+                                        ),
+                                        const Spacer(),
+                                        Text(
+                                          '${widget.isId ? 'dari' : 'of'} ${fmt(dispLimit)}',
+                                          style: TextStyle(
+                                            color: p.inkSecondary,
+                                            fontSize: 11.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ] else ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      widget.isId
+                                          ? 'Belum ada batas bulanan — atur di Pengaturan Kartu.'
+                                          : 'No monthly limit set — configure in Card Settings.',
+                                      style: TextStyle(
+                                        color: p.inkTertiary,
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 12),
+                                  Divider(height: 1, color: p.divider),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          widget.isId
+                                              ? 'Hitung di Total Saldo'
+                                              : 'Include in Total Balance',
+                                          style: TextStyle(
+                                            color: p.ink,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                      Switch.adaptive(
+                                        value: widget.card.isActive,
+                                        activeColor: p.positiveGreen,
+                                        onChanged: (_) =>
+                                            widget.onToggleActive(),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // DROPDOWN 2: Pengaturan Kartu (Nama, Saldo, Mata Uang, Batas Bulanan)
+                Container(
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color:
+                          _showSettingsDropdown ? p.borderStrong : p.border,
+                    ),
+                    boxShadow: p.cardShadow,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      InkWell(
+                        borderRadius: BorderRadius.circular(22),
+                        onTap: () {
+                          AstralithHaptics.light();
+                          setState(
+                            () => _showSettingsDropdown =
+                                !_showSettingsDropdown,
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              AstralithIcon(
+                                AwesomeIcon.settings,
+                                size: 17,
+                                color: p.inkSecondary,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      widget.isId
+                                          ? 'Pengaturan Kartu'
+                                          : 'Card Settings',
+                                      style: AstralithTheme.displayStyle(
+                                        color: p.ink,
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 1),
+                                    Text(
+                                      widget.isId
+                                          ? 'Nama, saldo, $_selectedCurrency & batas bulanan'
+                                          : 'Name, balance, $_selectedCurrency & monthly limit',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: p.inkSecondary,
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              AnimatedRotation(
+                                turns: _showSettingsDropdown ? 0.5 : 0.0,
+                                duration: const Duration(milliseconds: 220),
+                                child: Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 22,
+                                  color: p.inkSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      AnimatedCrossFade(
+                        duration: const Duration(milliseconds: 240),
+                        sizeCurve: Curves.easeOutCubic,
+                        crossFadeState: _showSettingsDropdown
+                            ? CrossFadeState.showSecond
+                            : CrossFadeState.showFirst,
+                        firstChild: const SizedBox.shrink(),
+                        secondChild: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Divider(height: 1, color: p.divider),
+                            Padding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  // 1. Ubah Nama Kartu
+                                  _SheetTextField(
+                                    controller: _nameCtrl,
+                                    label: widget.isId
+                                        ? 'Ubah Nama Kartu'
+                                        : 'Card Name',
+                                    hint: 'BCA, Mandiri, GoPay, DANA...',
+                                    textInputAction: TextInputAction.next,
+                                  ),
+                                  const SizedBox(height: 10),
+
+                                  // 2. Saldo Kartu
+                                  _SheetTextField(
+                                    controller: _balanceCtrl,
+                                    label:
+                                        '${widget.isId ? 'Saldo Kartu' : 'Card Balance'} (${widget.displayCurrency})',
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                    textInputAction: TextInputAction.next,
+                                    inputFormatters: const [
+                                      ThousandsSeparatorInputFormatter(),
+                                    ],
+                                  ),
+                                  Padding(
+                                    padding:
+                                        const EdgeInsets.fromLTRB(4, 5, 4, 12),
+                                    child: Text(
+                                      widget.isId
+                                          ? 'Penyesuaian saldo langsung — tidak memengaruhi statistik pengeluaran/pemasukan bulan ini.'
+                                          : 'Direct balance adjustment — does not affect monthly spending or income stats.',
+                                      style: TextStyle(
+                                        color: p.inkTertiary,
+                                        fontSize: 11,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ),
+
+                                  // 3. Nilai Mata Uang
+                                  Text(
+                                    widget.isId
+                                        ? 'Nilai Mata Uang Kartu'
+                                        : 'Card Currency',
+                                    style: TextStyle(
+                                      color: p.inkSecondary,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 7),
+                                  Row(
+                                    children: [
+                                      for (final cur in const [
+                                        ('IDR', 'IDR · Rupiah (Rp)'),
+                                        ('USD', 'USD · Dollar (\$)'),
+                                      ])
+                                        Expanded(
+                                          child: Padding(
+                                            padding: EdgeInsets.only(
+                                              right: cur.$1 == 'IDR' ? 4 : 0,
+                                              left: cur.$1 == 'USD' ? 4 : 0,
+                                            ),
+                                            child: GestureDetector(
+                                              onTap: () {
+                                                AstralithHaptics.light();
+                                                setState(
+                                                  () => _selectedCurrency =
+                                                      cur.$1,
+                                                );
+                                              },
+                                              child: AnimatedContainer(
+                                                duration: const Duration(
+                                                  milliseconds: 180,
+                                                ),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 10,
+                                                  vertical: 11,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color:
+                                                      _selectedCurrency ==
+                                                              cur.$1
+                                                          ? p.pillActiveBg
+                                                          : p.surfaceElevated,
+                                                  borderRadius:
+                                                      BorderRadius.circular(14),
+                                                  border: Border.all(
+                                                    color:
+                                                        _selectedCurrency ==
+                                                                cur.$1
+                                                            ? Colors.transparent
+                                                            : p.border,
+                                                  ),
+                                                ),
+                                                alignment: Alignment.center,
+                                                child: Text(
+                                                  cur.$2,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    color:
+                                                        _selectedCurrency ==
+                                                                cur.$1
+                                                            ? p.pillActiveInk
+                                                            : p.ink,
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+
+                                  // 4. Batas Bulanan
+                                  _SheetTextField(
+                                    controller: _limitCtrl,
+                                    label:
+                                        '${widget.isId ? 'Batas Bulanan' : 'Monthly Limit'} (${widget.displayCurrency})',
+                                    hint: widget.isId
+                                        ? 'Kosongkan jika tanpa batas'
+                                        : 'Optional',
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                    textInputAction: TextInputAction.done,
+                                    inputFormatters: const [
+                                      ThousandsSeparatorInputFormatter(),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+
+                                  ElevatedButton(
+                                    onPressed:
+                                        _saving ? null : _saveInlineSettings,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: p.pillActiveBg,
+                                      foregroundColor: p.pillActiveInk,
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 14,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _saving
+                                          ? (widget.isId
+                                              ? 'Menyimpan...'
+                                              : 'Saving...')
+                                          : (widget.isId
+                                              ? 'Simpan Perubahan'
+                                              : 'Save Changes'),
+                                      style: const TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // Bottom Destructive Delete Card Button with Confirmation Alert
+                Material(
+                  color: AstralithColors.errorRed
+                      .withOpacity(p.isDark ? 0.12 : 0.08),
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => _confirmDeleteCard(p),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 14,
+                        horizontal: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AstralithColors.errorRed.withOpacity(0.35),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const AstralithIcon(
+                            AwesomeIcon.trash,
+                            size: 17,
+                            color: AstralithColors.errorRed,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            widget.isId ? 'Hapus Kartu' : 'Delete Card',
+                            style: const TextStyle(
+                              color: AstralithColors.errorRed,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -2748,134 +3030,153 @@ class _CardDesignSheetState extends ConsumerState<_CardDesignSheet> {
           ),
           child: SafeArea(
             top: false,
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: p.borderStrong,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Header: Desain Kartu + Reset + Close
-                  Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // PINNED TOP: Grab Handle + Header + Live 3D Physical Card Preview
+                // Never scrolls away while picking color, texture, chip, or Visa/MC logo!
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isId ? 'Desain Kartu' : 'Card Design Studio',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AstralithTheme.displayStyle(
-                                color: p.ink,
-                                fontSize: 19,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              widget.card.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: p.inkSecondary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: p.borderStrong,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
                         ),
                       ),
-                      Material(
-                        color: p.surfaceElevated,
-                        borderRadius: BorderRadius.circular(14),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: () {
-                            AstralithHaptics.light();
-                            setState(() => _style = const CardVisualStyle());
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 7,
+                      const SizedBox(height: 12),
+
+                      // Header: Desain Kartu + Reset + Close
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isId ? 'Desain Kartu' : 'Card Design Studio',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AstralithTheme.displayStyle(
+                                    color: p.ink,
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  widget.card.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: p.inkSecondary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
-                            decoration: BoxDecoration(
+                          ),
+                          Material(
+                            color: p.surfaceElevated,
+                            borderRadius: BorderRadius.circular(14),
+                            child: InkWell(
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: p.border),
-                            ),
-                            child: Text(
-                              'Reset',
-                              style: TextStyle(
-                                color: p.inkSecondary,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
+                              onTap: () {
+                                AstralithHaptics.light();
+                                setState(
+                                  () => _style = const CardVisualStyle(),
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 11,
+                                  vertical: 7,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: p.border),
+                                ),
+                                child: Text(
+                                  'Reset',
+                                  style: TextStyle(
+                                    color: p.inkSecondary,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          Material(
+                            color: p.surfaceElevated,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () {
+                                AstralithHaptics.light();
+                                Navigator.of(context).pop();
+                              },
+                              child: SizedBox(
+                                width: 34,
+                                height: 34,
+                                child: Center(
+                                  child: AstralithIcon(
+                                    AwesomeIcon.closeCircle,
+                                    size: 18,
+                                    color: p.inkSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      Material(
-                        color: p.surfaceElevated,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () {
-                            AstralithHaptics.light();
-                            Navigator.of(context).pop();
-                          },
-                          child: SizedBox(
-                            width: 34,
-                            height: 34,
-                            child: Center(
-                              child: AstralithIcon(
-                                AwesomeIcon.closeCircle,
-                                size: 18,
-                                color: p.inkSecondary,
-                              ),
-                            ),
-                          ),
-                        ),
+                      const SizedBox(height: 14),
+
+                      // Pinned Live 3D Physical Card Preview
+                      PhysicalWalletCard(
+                        card: widget.card,
+                        style: _style,
+                        holderName: state.user.name.toUpperCase(),
+                        displayCurrency: state.displayCurrency,
+                        languageCode: state.user.languageCode,
+                        height: 192,
+                        enable3DTilt: true,
+                        enableShimmer: true,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                ),
 
-                  // Live 3D Physical Card Preview
-                  PhysicalWalletCard(
-                    card: widget.card,
-                    style: _style,
-                    holderName: state.user.name.toUpperCase(),
-                    displayCurrency: state.displayCurrency,
-                    languageCode: state.user.languageCode,
-                    height: 204,
-                    enable3DTilt: true,
-                    enableShimmer: true,
+                Divider(height: 1, color: p.divider),
+
+                // SCROLLABLE MIDDLE: Collapsible Dropdown Customizer Controls
+                Flexible(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+                    child: _CardDesignCustomizerPanel(
+                      style: _style,
+                      isId: isId,
+                      palette: p,
+                      onChanged: (next) => setState(() => _style = next),
+                    ),
                   ),
-                  const SizedBox(height: 16),
+                ),
 
-                  // Sleek Uniform Card Customizer Controls
-                  _CardDesignCustomizerPanel(
-                    style: _style,
-                    isId: isId,
-                    palette: p,
-                    onChanged: (next) => setState(() => _style = next),
-                  ),
-                  const SizedBox(height: 18),
-
-                  ElevatedButton(
+                // PINNED BOTTOM: Save Design CTA
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
+                  child: ElevatedButton(
                     onPressed: () async {
                       AstralithHaptics.success();
                       await ref
@@ -2900,8 +3201,8 @@ class _CardDesignSheetState extends ConsumerState<_CardDesignSheet> {
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -2970,9 +3271,9 @@ class _ToggleSectionPill extends StatelessWidget {
   }
 }
 
-/// Upgraded Physical Card Customizer Studio with uniform grid tiles,
-/// mini EMV chip previews, and authentic Visa/Mastercard/GPN network logos.
-class _CardDesignCustomizerPanel extends StatelessWidget {
+/// Upgraded Physical Card Customizer Studio with collapsible dropdown
+/// accordion sections so the live 3D card stays clearly visible at all times.
+class _CardDesignCustomizerPanel extends StatefulWidget {
   const _CardDesignCustomizerPanel({
     required this.style,
     required this.isId,
@@ -2998,24 +3299,84 @@ class _CardDesignCustomizerPanel extends StatelessWidget {
       };
 
   @override
+  State<_CardDesignCustomizerPanel> createState() =>
+      _CardDesignCustomizerPanelState();
+}
+
+class _CardDesignCustomizerPanelState
+    extends State<_CardDesignCustomizerPanel> {
+  int? _openSection = 0; // Default to Color dropdown open; tap to switch/close
+
+  void _toggleSection(int index) {
+    AstralithHaptics.light();
+    setState(() {
+      _openSection = _openSection == index ? null : index;
+    });
+  }
+
+  CardPalettePreset get _activePreset {
+    for (final preset in CardPalettePreset.presets) {
+      if (preset.id == widget.style.paletteId) return preset;
+    }
+    return CardPalettePreset.presets.first;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: palette.surfaceElevated,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: palette.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 1. Luxury Card Color Swatches with Labels
-          _DesignSectionHeader(
-            title: isId ? 'Warna Kartu' : 'Card Color',
-            palette: palette,
+    final style = widget.style;
+    final isId = widget.isId;
+    final palette = widget.palette;
+    final activePreset = _activePreset;
+    final isAutoColor = activePreset.id == CardPalettePreset.autoId;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 1. Dropdown: Warna Kartu
+        _DesignDropdownSection(
+          title: isId ? 'Warna Kartu' : 'Card Color',
+          expanded: _openSection == 0,
+          palette: palette,
+          onTap: () => _toggleSection(0),
+          trailingPreview: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  gradient: isAutoColor
+                      ? null
+                      : LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: activePreset.gradient,
+                        ),
+                  color: isAutoColor ? palette.surface : null,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: palette.borderStrong),
+                ),
+                alignment: Alignment.center,
+                child: isAutoColor
+                    ? Icon(
+                        Icons.auto_fix_high_rounded,
+                        size: 10,
+                        color: palette.ink,
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                activePreset.label(isId),
+                style: TextStyle(
+                  color: palette.inkSecondary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
-          SizedBox(
+          child: SizedBox(
             height: 62,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
@@ -3029,7 +3390,7 @@ class _CardDesignCustomizerPanel extends StatelessWidget {
                 return GestureDetector(
                   onTap: () {
                     AstralithHaptics.light();
-                    onChanged(style.copyWith(paletteId: preset.id));
+                    widget.onChanged(style.copyWith(paletteId: preset.id));
                   },
                   child: SizedBox(
                     width: 48,
@@ -3055,7 +3416,8 @@ class _CardDesignCustomizerPanel extends StatelessWidget {
                                 : null,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: active ? palette.ink : palette.borderStrong,
+                              color:
+                                  active ? palette.ink : palette.borderStrong,
                               width: active ? 2.4 : 1.0,
                             ),
                             boxShadow: active
@@ -3107,18 +3469,36 @@ class _CardDesignCustomizerPanel extends StatelessWidget {
               },
             ),
           ),
+        ),
 
-          const SizedBox(height: 14),
-          Divider(height: 1, color: palette.divider),
-          const SizedBox(height: 14),
+        const SizedBox(height: 9),
 
-          // 2. Surface Material / Texture Finish — Tidy 3-Column Uniform Grid
-          _DesignSectionHeader(
-            title: isId ? 'Tekstur & Material' : 'Material Finish',
-            palette: palette,
+        // 2. Dropdown: Tekstur & Material
+        _DesignDropdownSection(
+          title: isId ? 'Tekstur & Material' : 'Material Finish',
+          expanded: _openSection == 1,
+          palette: palette,
+          onTap: () => _toggleSection(1),
+          trailingPreview: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                _CardDesignCustomizerPanel._iconForFinish(style.finish),
+                size: 14,
+                color: palette.inkSecondary,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                style.finish.label(isId),
+                style: TextStyle(
+                  color: palette.inkSecondary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 9),
-          GridView.builder(
+          child: GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: CardFinish.values.length,
@@ -3134,7 +3514,7 @@ class _CardDesignCustomizerPanel extends StatelessWidget {
               return GestureDetector(
                 onTap: () {
                   AstralithHaptics.light();
-                  onChanged(style.copyWith(finish: f));
+                  widget.onChanged(style.copyWith(finish: f));
                 },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 170),
@@ -3150,7 +3530,7 @@ class _CardDesignCustomizerPanel extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        _iconForFinish(f),
+                        _CardDesignCustomizerPanel._iconForFinish(f),
                         size: 14,
                         color: active
                             ? palette.pillActiveInk
@@ -3176,18 +3556,40 @@ class _CardDesignCustomizerPanel extends StatelessWidget {
               );
             },
           ),
+        ),
 
-          const SizedBox(height: 14),
-          Divider(height: 1, color: palette.divider),
-          const SizedBox(height: 14),
+        const SizedBox(height: 9),
 
-          // 3. EMV Chip Style — Visual 4-Column Mini Chip Previews
-          _DesignSectionHeader(
-            title: isId ? 'Chip Kartu' : 'EMV Chip',
-            palette: palette,
+        // 3. Dropdown: Chip Kartu
+        _DesignDropdownSection(
+          title: isId ? 'Chip Kartu' : 'EMV Chip',
+          expanded: _openSection == 2,
+          palette: palette,
+          onTap: () => _toggleSection(2),
+          trailingPreview: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (style.chipStyle != CardChipStyle.none) ...[
+                PhysicalEmvChip(
+                  chipStyle: style.chipStyle,
+                  width: 18,
+                  height: 13,
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                style.chipStyle == CardChipStyle.none
+                    ? (isId ? 'Tanpa' : 'None')
+                    : style.chipStyle.label(isId),
+                style: TextStyle(
+                  color: palette.inkSecondary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 9),
-          Row(
+          child: Row(
             children: [
               for (int i = 0; i < CardChipStyle.values.length; i++) ...[
                 if (i > 0) const SizedBox(width: 8),
@@ -3199,7 +3601,7 @@ class _CardDesignCustomizerPanel extends StatelessWidget {
                       return GestureDetector(
                         onTap: () {
                           AstralithHaptics.light();
-                          onChanged(style.copyWith(chipStyle: c));
+                          widget.onChanged(style.copyWith(chipStyle: c));
                         },
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 170),
@@ -3264,18 +3666,38 @@ class _CardDesignCustomizerPanel extends StatelessWidget {
               ],
             ],
           ),
+        ),
 
-          const SizedBox(height: 14),
-          Divider(height: 1, color: palette.divider),
-          const SizedBox(height: 14),
+        const SizedBox(height: 9),
 
-          // 4. Card Network — Neat 3-Column Visual Grid with Authentic VISA SVG & Mastercard Marks
-          _DesignSectionHeader(
-            title: isId ? 'Jaringan Kartu' : 'Card Network',
-            palette: palette,
-          ),
-          const SizedBox(height: 9),
-          GridView.builder(
+        // 4. Dropdown: Jaringan Kartu (Authentic VISA SVG, Mastercard, GPN, Debit)
+        _DesignDropdownSection(
+          title: isId ? 'Jaringan Kartu' : 'Card Network',
+          expanded: _openSection == 3,
+          palette: palette,
+          onTap: () => _toggleSection(3),
+          trailingPreview: switch (style.networkBadge) {
+            CardNetworkBadge.visa => CardNetworkMark(
+                badge: CardNetworkBadge.visa,
+                foreground:
+                    palette.isDark ? Colors.white : const Color(0xFF1434CB),
+                scale: 0.65,
+              ),
+            CardNetworkBadge.mastercard => CardNetworkMark(
+                badge: CardNetworkBadge.mastercard,
+                foreground: palette.inkSecondary,
+                scale: 0.62,
+              ),
+            _ => Text(
+                style.networkBadge.label(isId),
+                style: TextStyle(
+                  color: palette.inkSecondary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+          },
+          child: GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: CardNetworkBadge.values.length,
@@ -3292,7 +3714,7 @@ class _CardDesignCustomizerPanel extends StatelessWidget {
               return GestureDetector(
                 onTap: () {
                   AstralithHaptics.light();
-                  onChanged(style.copyWith(networkBadge: n));
+                  widget.onChanged(style.copyWith(networkBadge: n));
                 },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 170),
@@ -3380,30 +3802,96 @@ class _CardDesignCustomizerPanel extends StatelessWidget {
               );
             },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class _DesignSectionHeader extends StatelessWidget {
-  const _DesignSectionHeader({
+class _DesignDropdownSection extends StatelessWidget {
+  const _DesignDropdownSection({
     required this.title,
+    required this.expanded,
     required this.palette,
+    required this.onTap,
+    required this.trailingPreview,
+    required this.child,
   });
 
   final String title;
+  final bool expanded;
   final AstralithPalette palette;
+  final VoidCallback onTap;
+  final Widget trailingPreview;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: TextStyle(
-        color: palette.inkSecondary,
-        fontSize: 11.5,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.2,
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      decoration: BoxDecoration(
+        color: palette.surfaceElevated,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: expanded ? palette.borderStrong : palette.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  trailingPreview,
+                  const SizedBox(width: 6),
+                  AnimatedRotation(
+                    turns: expanded ? 0.5 : 0.0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 20,
+                      color: palette.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 220),
+            sizeCurve: Curves.easeOutCubic,
+            crossFadeState:
+                expanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            firstChild: const SizedBox.shrink(),
+            secondChild: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Divider(height: 1, color: palette.divider),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(13, 12, 13, 13),
+                  child: child,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
