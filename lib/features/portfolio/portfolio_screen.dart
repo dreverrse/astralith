@@ -11,7 +11,6 @@ import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/asset_logo_badge.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_page_route.dart';
-import '../../data/models/debt_record.dart';
 import '../../data/models/manual_asset.dart';
 import '../../services/market_ticker_service.dart';
 import '../../services/privacy_mode_service.dart';
@@ -20,12 +19,11 @@ import '../home/widgets/market_ticker_banner.dart';
 import 'asset_detail_screen.dart';
 import 'widgets/wealth_accordion_cards.dart';
 
-/// Redesigned Portfolio & Net Worth Wealth Screen featuring:
-/// - Stacked Colored Accordion Category Cards (Kas & Bank, Investasi, Tabungan,
-///   Properti, Kendaraan, Gadget, Perhiasan, Aset Lain + Piutang & Liabilitas)
-/// - Toggle between "% Porsi Aset" and "↑/↓ Perubahan" badges
-/// - Expand any category to preview top 3 items + "Lihat X item" + "+" quick add
-/// - Tap any investment holding to open the rich AssetDetailScreen with live area chart!
+/// Focused Investments & Physical Assets Portfolio Screen:
+/// - Clean Investment + Physical Assets Summary (no duplicate Cash/Bank/Savings stack from Home)
+/// - Live Market Ticker (Stockbit IDX, Binance Crypto, US Stocks, Gold)
+/// - Full Holdings List with official logos -> tap any asset to open AssetDetailScreen (+ Beli / Jual / Live Chart!)
+/// - Full Physical Assets List (Properti, Kendaraan, Gadget, Perhiasan, Aset Lain).
 class PortfolioScreen extends ConsumerStatefulWidget {
   const PortfolioScreen({super.key});
 
@@ -34,29 +32,13 @@ class PortfolioScreen extends ConsumerStatefulWidget {
 }
 
 class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
-  String? _expandedGroupId = 'investments';
-  bool _showShareBadge = false; // false = ↑/↓ change% (ref2), true = % share (ref3)
-
-  String _monthYearLabel(DateTime now, bool isId) {
-    const idMonths = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
-    ];
-    const enMonths = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    final m = (isId ? idMonths : enMonths)[now.month - 1];
-    return '$m ${now.year}';
-  }
-
   void _openAddInvestmentSheet(String displayCurrency, String langCode) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _AddHoldingSheet(
+      builder: (_) => AddHoldingSheet(
         displayCurrency: displayCurrency,
         languageCode: langCode,
       ),
@@ -115,7 +97,7 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              isId ? 'Tambah Aset Kekayaan' : 'Add Wealth Asset',
+              isId ? 'Tambah Aset Portofolio' : 'Add Portfolio Asset',
               style: AstralithTheme.displayStyle(
                 color: p.ink,
                 fontSize: 18.5,
@@ -162,8 +144,7 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final appAsync = ref.watch(astralithProvider);
-    final state = appAsync.valueOrNull;
+    final state = ref.watch(astralithProvider).valueOrNull;
     final holdings = ref.watch(portfolioProvider);
     final manualAssets = ref.watch(manualAssetsProvider);
     final market = ref.watch(marketTickerProvider);
@@ -183,7 +164,7 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
     final displayCurrency = state.displayCurrency;
     final snap = market.snapshot;
 
-    String fmt(double v, {bool compact = true}) {
+    String fmt(double v, {bool compact = false}) {
       if (privacy) return PrivacyModeService.maskedAmount(displayCurrency);
       return CurrencyFormatter.formatInline(
         v,
@@ -193,23 +174,26 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
       );
     }
 
-    // 1. Live Investment Portfolio totals
     double totalPortfolioIdr = 0;
     double totalCostIdr = 0;
     for (final h in holdings) {
       totalPortfolioIdr += h.currentValueIdr(snap);
       totalCostIdr += h.costBasisIdr();
     }
-    final portfolioPnlPct = totalCostIdr > 0
-        ? ((totalPortfolioIdr - totalCostIdr) / totalCostIdr) * 100.0
-        : 0.0;
+    final pnlIdr = totalPortfolioIdr - totalCostIdr;
+    final pnlPct = totalCostIdr > 0 ? (pnlIdr / totalCostIdr) * 100.0 : 0.0;
+
     final portfolioDisplay = CurrencyFormatter.convert(
       amount: totalPortfolioIdr,
       fromCurrency: 'IDR',
       toCurrency: displayCurrency,
     );
+    final pnlDisplay = CurrencyFormatter.convert(
+      amount: pnlIdr,
+      fromCurrency: 'IDR',
+      toCurrency: displayCurrency,
+    );
 
-    // 2. Manual Physical Assets totals
     double totalManualIdr = 0;
     for (final a in manualAssets) {
       totalManualIdr += a.currentValueIdr;
@@ -220,299 +204,10 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
       toCurrency: displayCurrency,
     );
 
-    // 3. Wallets (Kas & Bank) + Savings/Emergency Fund + Receivables/Liabilities
-    final emergencyCfg = ref.watch(emergencyFundProvider);
-    final hasActiveLinkedEmergencyCard = emergencyCfg.isLinkedToWallet &&
-        state.cardsById.containsKey(emergencyCfg.linkedCardId);
-    final standaloneEmergencyDisplay = emergencyCfg.standaloneBalanceInCurrency(
-      displayCurrency,
-      hasActiveLinkedCard: hasActiveLinkedEmergencyCard,
-    );
-    final activeCards = state.cards.where((c) => c.isActive).toList();
-    final walletTotal = state.totalActiveBalance;
-    final savingsTotal =
-        state.totalSavingsSavedDisplay + standaloneEmergencyDisplay;
-
-    double payableTotal = 0;
-    double receivableTotal = 0;
-    final unpaidPayables = <DebtRecord>[];
-    final unpaidReceivables = <DebtRecord>[];
-    for (final d in state.debtRecords) {
-      if (d.isSettled) continue;
-      final rem = CurrencyFormatter.convert(
-        amount: d.remainingAmount,
-        fromCurrency: d.currency,
-        toCurrency: displayCurrency,
-      );
-      if (d.type == DebtType.payable) {
-        payableTotal += rem;
-        unpaidPayables.add(d);
-      } else {
-        receivableTotal += rem;
-        unpaidReceivables.add(d);
-      }
-    }
-
-    final totalGrossAssets =
-        walletTotal + savingsTotal + portfolioDisplay + manualDisplay + receivableTotal;
-    final netWorth =
-        walletTotal + savingsTotal + portfolioDisplay + manualDisplay - payableTotal;
-
-    double shareOf(double val) =>
-        totalGrossAssets > 0 ? (val / totalGrossAssets) * 100.0 : 0.0;
-
-    // 4. Build Positive Wealth Accordion Category Groups
-    final assetGroups = <WealthCategoryGroup>[];
-
-    // 4a. Physical / Manual Asset Categories (shown when user has items)
-    for (final cat in ManualAssetCategory.values) {
-      final catAssets =
-          manualAssets.where((a) => a.category == cat).toList()
-            ..sort((a, b) => b.currentValueIdr.compareTo(a.currentValueIdr));
-      if (catAssets.isEmpty) continue;
-      double sumIdr = 0;
-      double costIdr = 0;
-      for (final a in catAssets) {
-        sumIdr += a.currentValueIdr;
-        costIdr += a.costBasisIdr;
-      }
-      final sumDisp = CurrencyFormatter.convert(
-        amount: sumIdr,
-        fromCurrency: 'IDR',
-        toCurrency: displayCurrency,
-      );
-      final chgPct = costIdr > 0 ? ((sumIdr - costIdr) / costIdr) * 100.0 : 0.0;
-      assetGroups.add(
-        WealthCategoryGroup(
-          id: 'manual_${cat.name}',
-          title: cat.label(isId),
-          subtitle: isId
-              ? 'Non-likuid · ${catAssets.length}'
-              : 'Illiquid · ${catAssets.length}',
-          totalDisplay: sumDisp,
-          gradient: cat.cardGradient,
-          icon: cat.iconData,
-          sharePercent: shareOf(sumDisp),
-          changePercent: chgPct,
-          onAddTap: () => _openAddManualSheet(
-            displayCurrency,
-            isId,
-            initialCategory: cat,
-          ),
-          items: catAssets.map((a) {
-            final v = CurrencyFormatter.convert(
-              amount: a.currentValueIdr,
-              fromCurrency: 'IDR',
-              toCurrency: displayCurrency,
-            );
-            return WealthLineItem(
-              id: a.id,
-              title: a.name,
-              subtitle: a.note.isNotEmpty
-                  ? a.note
-                  : '${a.profitLossPercent >= 0 ? '+' : ''}${a.profitLossPercent.toStringAsFixed(1)}%',
-              valueDisplay: v,
-              onDelete: () =>
-                  ref.read(manualAssetsProvider.notifier).removeAsset(a.id),
-            );
-          }).toList(),
-        ),
-      );
-    }
-
-    // 4b. Kas & Bank (Active Cards)
-    final sortedCards = [...activeCards]..sort((a, b) {
-        final va = CurrencyFormatter.convert(
-          amount: a.balance,
-          fromCurrency: a.currency,
-          toCurrency: displayCurrency,
-        );
-        final vb = CurrencyFormatter.convert(
-          amount: b.balance,
-          fromCurrency: b.currency,
-          toCurrency: displayCurrency,
-        );
-        return vb.compareTo(va);
-      });
-    assetGroups.add(
-      WealthCategoryGroup(
-        id: 'cash_bank',
-        title: isId ? 'Kas & bank' : 'Cash & bank',
-        subtitle: isId
-            ? 'Likuid · ${sortedCards.length}'
-            : 'Liquid · ${sortedCards.length}',
-        totalDisplay: walletTotal,
-        gradient: const [Color(0xFF178B56), Color(0xFF0E683F)],
-        icon: Icons.account_balance_outlined,
-        sharePercent: shareOf(walletTotal),
-        changePercent: null,
-        items: sortedCards.map((c) {
-          final v = CurrencyFormatter.convert(
-            amount: c.balance,
-            fromCurrency: c.currency,
-            toCurrency: displayCurrency,
-          );
-          return WealthLineItem(
-            id: c.id,
-            title: c.label,
-            subtitle: c.currency,
-            valueDisplay: v,
-          );
-        }).toList(),
-      ),
-    );
-
-    // 4c. Investasi (Live Stocks, Crypto, Gold — tap any item to open AssetDetailScreen!)
     final sortedHoldings = [...holdings]
       ..sort((a, b) => b.currentValueIdr(snap).compareTo(a.currentValueIdr(snap)));
-    assetGroups.add(
-      WealthCategoryGroup(
-        id: 'investments',
-        title: isId ? 'Investasi' : 'Investments',
-        subtitle: isId
-            ? 'Likuid · ${sortedHoldings.length}'
-            : 'Liquid · ${sortedHoldings.length}',
-        totalDisplay: portfolioDisplay,
-        gradient: const [Color(0xFF2D6EC0), Color(0xFF1B4D8E)],
-        icon: Icons.trending_up_rounded,
-        sharePercent: shareOf(portfolioDisplay),
-        changePercent: sortedHoldings.isEmpty ? null : portfolioPnlPct,
-        onAddTap: () =>
-            _openAddInvestmentSheet(displayCurrency, state.user.languageCode),
-        items: sortedHoldings.map((h) {
-          final valDisp = CurrencyFormatter.convert(
-            amount: h.currentValueIdr(snap),
-            fromCurrency: 'IDR',
-            toCurrency: displayCurrency,
-          );
-          final pnlPct = h.profitLossPercent(snap);
-          return WealthLineItem(
-            id: h.id,
-            title: h.name,
-            subtitle:
-                '${h.symbol} · ${pnlPct >= 0 ? '+' : ''}${pnlPct.toStringAsFixed(1)}%',
-            valueDisplay: valDisp,
-            onTap: () {
-              Navigator.of(context).push(
-                AstralithPageRoute(
-                  builder: (_) => AssetDetailScreen(holdingId: h.id),
-                ),
-              );
-            },
-          );
-        }).toList(),
-      ),
-    );
-
-    // 4d. Tabungan & Dana Darurat
-    final savingsItems = <WealthLineItem>[];
-    if (standaloneEmergencyDisplay > 0) {
-      savingsItems.add(
-        WealthLineItem(
-          id: 'emergency_fund',
-          title: isId ? 'Dana Darurat' : 'Emergency Fund',
-          subtitle: isId ? 'Dana khusus' : 'Dedicated vault',
-          valueDisplay: standaloneEmergencyDisplay,
-        ),
-      );
-    }
-    for (final g in state.savingsGoals) {
-      final v = CurrencyFormatter.convert(
-        amount: g.savedAmount,
-        fromCurrency: g.currency,
-        toCurrency: displayCurrency,
-      );
-      savingsItems.add(
-        WealthLineItem(
-          id: g.id,
-          title: g.title,
-          subtitle: '${(g.progress * 100).round()}%',
-          valueDisplay: v,
-        ),
-      );
-    }
-    savingsItems.sort((a, b) => b.valueDisplay.compareTo(a.valueDisplay));
-    if (savingsTotal > 0 || savingsItems.isNotEmpty) {
-      assetGroups.add(
-        WealthCategoryGroup(
-          id: 'savings',
-          title: isId ? 'Tabungan' : 'Savings',
-          subtitle: isId
-              ? 'Likuid · ${savingsItems.length}'
-              : 'Liquid · ${savingsItems.length}',
-          totalDisplay: savingsTotal,
-          gradient: const [Color(0xFF6B59A7), Color(0xFF4E3D85)],
-          icon: Icons.savings_outlined,
-          sharePercent: shareOf(savingsTotal),
-          items: savingsItems,
-        ),
-      );
-    }
-
-    // Sort main wealth stack largest -> smallest (matching ref2 & ref3 visual hierarchy!)
-    assetGroups.sort((a, b) => b.totalDisplay.compareTo(a.totalDisplay));
-
-    // Ensure a valid expanded group if default isn't present
-    final validExpandedId = assetGroups.any((g) => g.id == _expandedGroupId)
-        ? _expandedGroupId
-        : null;
-
-    // 5. Separate Bottom Stack for Piutang & Liabilitas/Utang (matching bottom of ref2.jpg!)
-    final debtGroups = <WealthCategoryGroup>[];
-    if (unpaidReceivables.isNotEmpty) {
-      debtGroups.add(
-        WealthCategoryGroup(
-          id: 'receivables',
-          title: isId ? 'Piutang' : 'Receivables',
-          subtitle: isId
-              ? 'Non-likuid · ${unpaidReceivables.length}'
-              : 'Illiquid · ${unpaidReceivables.length}',
-          totalDisplay: receivableTotal,
-          gradient: const [Color(0xFFBC5A24), Color(0xFF8F4016)],
-          icon: Icons.people_outline_rounded,
-          sharePercent: shareOf(receivableTotal),
-          items: unpaidReceivables.map((d) {
-            final v = CurrencyFormatter.convert(
-              amount: d.remainingAmount,
-              fromCurrency: d.currency,
-              toCurrency: displayCurrency,
-            );
-            return WealthLineItem(
-              id: d.id,
-              title: d.personName,
-              subtitle: d.note,
-              valueDisplay: v,
-            );
-          }).toList(),
-        ),
-      );
-    }
-    if (unpaidPayables.isNotEmpty) {
-      debtGroups.add(
-        WealthCategoryGroup(
-          id: 'liabilities',
-          title: isId ? 'Liabilitas & Utang' : 'Liabilities & Debt',
-          subtitle: '${unpaidPayables.length} item',
-          totalDisplay: payableTotal,
-          gradient: const [Color(0xFFB5565B), Color(0xFF8D3C42)],
-          icon: Icons.account_balance_wallet_outlined,
-          isLiability: true,
-          items: unpaidPayables.map((d) {
-            final v = CurrencyFormatter.convert(
-              amount: d.remainingAmount,
-              fromCurrency: d.currency,
-              toCurrency: displayCurrency,
-            );
-            return WealthLineItem(
-              id: d.id,
-              title: d.personName,
-              subtitle: d.note,
-              valueDisplay: v,
-            );
-          }).toList(),
-        ),
-      );
-    }
+    final sortedManual = [...manualAssets]
+      ..sort((a, b) => b.currentValueIdr.compareTo(a.currentValueIdr));
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: p.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -536,7 +231,7 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
             SafeArea(
               child: Column(
                 children: [
-                  // Top Editorial Bar
+                  // Top Bar
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                     child: Row(
@@ -572,9 +267,7 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                isId
-                                    ? 'Portofolio & Kekayaan'
-                                    : 'Portfolio & Wealth',
+                                isId ? 'Portofolio & Pasar' : 'Portfolio & Market',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AstralithTheme.displayStyle(
@@ -644,7 +337,7 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
                       physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 108),
                       children: [
-                        // Live Market Ticker strip
+                        // 1. Live Market Ticker
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: MarketTickerBanner(
@@ -653,86 +346,56 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
                           ),
                         ),
 
-                        // Clean Net Worth Summary Card + Month Pill + Filter Toggle (Matches top of ref2/ref3!)
+                        // 2. Clean Investment Summary Card
                         Container(
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
-                            color: p.surface,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: p.border),
-                            boxShadow: p.cardShadow,
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xFF2D6EC0), Color(0xFF1A4B8A)],
+                            ),
+                            borderRadius: BorderRadius.circular(26),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF2D6EC0)
+                                    .withOpacity(p.isDark ? 0.28 : 0.24),
+                                blurRadius: 20,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 children: [
-                                  Expanded(
-                                    child: Text(
-                                      isId
-                                          ? 'Kekayaan Bersih'
-                                          : 'Total Net Worth',
-                                      style: TextStyle(
-                                        color: p.inkSecondary,
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                  Text(
+                                    isId
+                                        ? 'Total Nilai Investasi'
+                                        : 'Total Investments',
+                                    style: TextStyle(
+                                      color: Colors.white.withOpacity(0.80),
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
+                                  const Spacer(),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 11,
-                                      vertical: 5,
+                                      horizontal: 9,
+                                      vertical: 3.5,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: p.surfaceElevated,
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(color: p.border),
+                                      color: Colors.black.withOpacity(0.24),
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
-                                      _monthYearLabel(DateTime.now(), isId),
-                                      style: TextStyle(
-                                        color: p.ink,
+                                      '${pnlPct >= 0 ? '↑' : '↓'} ${pnlPct.abs().toStringAsFixed(1)}%',
+                                      style: AstralithTheme.numericStyle(
                                         fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Tooltip(
-                                    message: _showShareBadge
-                                        ? (isId
-                                            ? 'Tampilkan % Perubahan'
-                                            : 'Show % Change')
-                                        : (isId
-                                            ? 'Tampilkan % Porsi Aset'
-                                            : 'Show % Share'),
-                                    child: Material(
-                                      color: p.surfaceElevated,
-                                      shape: const CircleBorder(),
-                                      child: InkWell(
-                                        customBorder: const CircleBorder(),
-                                        onTap: () {
-                                          AstralithHaptics.light();
-                                          setState(
-                                            () => _showShareBadge =
-                                                !_showShareBadge,
-                                          );
-                                        },
-                                        child: Container(
-                                          width: 32,
-                                          height: 32,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            border: Border.all(color: p.border),
-                                          ),
-                                          alignment: Alignment.center,
-                                          child: Icon(
-                                            Icons.filter_list_rounded,
-                                            size: 16,
-                                            color: p.ink,
-                                          ),
-                                        ),
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
                                       ),
                                     ),
                                   ),
@@ -743,112 +406,405 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
                                 child: Text(
-                                  fmt(netWorth, compact: false),
+                                  fmt(portfolioDisplay),
                                   style: AstralithTheme.numericStyle(
                                     fontSize: 28,
                                     fontWeight: FontWeight.w800,
-                                    color: p.ink,
+                                    color: Colors.white,
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 12),
-                              Divider(height: 1, color: p.divider),
-                              const SizedBox(height: 10),
-                              _SummaryMiniRow(
-                                label: isId ? 'Total Aset' : 'Total Assets',
-                                value: fmt(totalGrossAssets, compact: false),
-                                palette: p,
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '${pnlDisplay >= 0 ? (isId ? 'Untung' : 'Profit') : (isId ? 'Rugi' : 'Loss')} ${fmt(pnlDisplay.abs())}',
+                                      style: TextStyle(
+                                        color: Colors.white.withOpacity(0.82),
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  if (manualDisplay > 0)
+                                    Text(
+                                      '${isId ? 'Fisik' : 'Physical'}: ${fmt(manualDisplay, compact: true)}',
+                                      style: TextStyle(
+                                        color: Colors.white.withOpacity(0.76),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                ],
                               ),
-                              if (payableTotal > 0) ...[
-                                const SizedBox(height: 6),
-                                _SummaryMiniRow(
-                                  label: isId ? 'Liabilitas' : 'Liabilities',
-                                  value: '-${fmt(payableTotal, compact: false)}',
-                                  valueColor: AstralithColors.novaCoral,
-                                  palette: p,
-                                ),
-                              ],
-                              if (holdings.isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                _SummaryMiniRow(
-                                  label: isId
-                                      ? 'Return Investasi'
-                                      : 'Investment Return',
-                                  value:
-                                      '${portfolioPnlPct >= 0 ? '+' : ''}${portfolioPnlPct.toStringAsFixed(1)}%',
-                                  valueColor: portfolioPnlPct >= 0
-                                      ? p.positiveGreen
-                                      : AstralithColors.novaCoral,
-                                  palette: p,
-                                ),
-                              ],
                             ],
                           ),
                         ),
 
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 18),
 
-                        // MAIN STACKED COLORED WEALTH ACCORDION DECK (Matches ref2 & ref3!)
-                        WealthCardStack(
-                          groups: assetGroups,
-                          expandedGroupId: validExpandedId,
-                          showShareBadge: _showShareBadge,
-                          isId: isId,
-                          formatAmount: fmt,
-                          onToggleExpand: (id) {
-                            setState(() {
-                              _expandedGroupId =
-                                  _expandedGroupId == id ? null : id;
-                            });
-                          },
-                          onViewAllItems: (group) {
-                            if (group.items.isEmpty && group.onAddTap != null) {
-                              group.onAddTap!();
-                              return;
-                            }
-                            showModalBottomSheet<void>(
-                              context: context,
-                              isScrollControlled: true,
-                              backgroundColor: Colors.transparent,
-                              builder: (_) => WealthCategoryDetailSheet(
-                                group: group,
-                                isId: isId,
-                                formatAmount: fmt,
-                              ),
-                            );
-                          },
-                        ),
-
-                        // BOTTOM STACK: PIUTANG & LIABILITAS (Matches bottom of ref2.jpg!)
-                        if (debtGroups.isNotEmpty) ...[
-                          const SizedBox(height: 14),
-                          WealthCardStack(
-                            groups: debtGroups,
-                            expandedGroupId:
-                                debtGroups.any((g) => g.id == _expandedGroupId)
-                                    ? _expandedGroupId
-                                    : null,
-                            showShareBadge: _showShareBadge,
-                            isId: isId,
-                            formatAmount: fmt,
-                            onToggleExpand: (id) {
-                              setState(() {
-                                _expandedGroupId =
-                                    _expandedGroupId == id ? null : id;
-                              });
-                            },
-                            onViewAllItems: (group) {
-                              showModalBottomSheet<void>(
-                                context: context,
-                                isScrollControlled: true,
-                                backgroundColor: Colors.transparent,
-                                builder: (_) => WealthCategoryDetailSheet(
-                                  group: group,
-                                  isId: isId,
-                                  formatAmount: fmt,
+                        // 3. Investments Section
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                isId
+                                    ? 'Aset Investasi (${sortedHoldings.length})'
+                                    : 'Investments (${sortedHoldings.length})',
+                                style: AstralithTheme.displayStyle(
+                                  color: p.ink,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
                                 ),
-                              );
-                            },
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => _openAddInvestmentSheet(
+                                displayCurrency,
+                                state.user.languageCode,
+                              ),
+                              child: Text(
+                                isId ? '+ Tambah' : '+ Add',
+                                style: TextStyle(
+                                  color: AstralithColors.skyCyan,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+
+                        if (sortedHoldings.isEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(22),
+                            decoration: BoxDecoration(
+                              color: p.surface,
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(color: p.border),
+                            ),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.trending_up_rounded,
+                                  size: 32,
+                                  color: p.inkSecondary,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  isId
+                                      ? 'Belum ada aset investasi'
+                                      : 'No investments yet',
+                                  style: TextStyle(
+                                    color: p.ink,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  isId
+                                      ? 'Tambahkan saham IDX, saham US, kripto, atau emas untuk melihat grafik & profit live.'
+                                      : 'Add IDX/US stocks, crypto, or gold to track live charts and P&L.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: p.inkSecondary,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          Container(
+                            decoration: BoxDecoration(
+                              color: p.surface,
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(color: p.border),
+                              boxShadow: p.cardShadow,
+                            ),
+                            child: Column(
+                              children: [
+                                for (int i = 0; i < sortedHoldings.length; i++) ...[
+                                  if (i > 0)
+                                    Divider(
+                                      height: 1,
+                                      indent: 68,
+                                      color: p.divider,
+                                    ),
+                                  Builder(
+                                    builder: (_) {
+                                      final h = sortedHoldings[i];
+                                      final valDisp = CurrencyFormatter.convert(
+                                        amount: h.currentValueIdr(snap),
+                                        fromCurrency: 'IDR',
+                                        toCurrency: displayCurrency,
+                                      );
+                                      final hPnlPct = h.profitLossPercent(snap);
+                                      final isPos = hPnlPct >= 0;
+                                      return InkWell(
+                                        borderRadius: BorderRadius.vertical(
+                                          top: i == 0
+                                              ? const Radius.circular(24)
+                                              : Radius.zero,
+                                          bottom: i == sortedHoldings.length - 1
+                                              ? const Radius.circular(24)
+                                              : Radius.zero,
+                                        ),
+                                        onTap: () {
+                                          AstralithHaptics.light();
+                                          Navigator.of(context).push(
+                                            AstralithPageRoute(
+                                              builder: (_) => AssetDetailScreen(
+                                                holdingId: h.id,
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 13,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              AssetLogoBadge(
+                                                symbol: h.symbol,
+                                                category: h.category,
+                                                size: 42,
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      h.name,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        color: p.ink,
+                                                        fontSize: 14.5,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 2),
+                                                    Text(
+                                                      '${h.symbol} · ${h.quantity.toStringAsFixed(h.quantity == h.quantity.roundToDouble() ? 0 : 4)} ${h.unitLabel(isId: isId)}',
+                                                      style: TextStyle(
+                                                        color: p.inkSecondary,
+                                                        fontSize: 12,
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.end,
+                                                children: [
+                                                  Text(
+                                                    fmt(valDisp),
+                                                    style: AstralithTheme
+                                                        .numericStyle(
+                                                      fontSize: 14.5,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color: p.ink,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 7,
+                                                      vertical: 2,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: (isPos
+                                                              ? p.positiveGreen
+                                                              : AstralithColors
+                                                                  .novaCoral)
+                                                          .withOpacity(0.14),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                        8,
+                                                      ),
+                                                    ),
+                                                    child: Text(
+                                                      '${isPos ? '+' : ''}${hPnlPct.toStringAsFixed(1)}%',
+                                                      style: AstralithTheme
+                                                          .numericStyle(
+                                                        fontSize: 11,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color: isPos
+                                                            ? p.positiveGreen
+                                                            : AstralithColors
+                                                                .novaCoral,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Icon(
+                                                Icons.chevron_right_rounded,
+                                                size: 18,
+                                                color: p.inkTertiary,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+
+                        // 4. Physical / Custom Assets Section (if any)
+                        if (sortedManual.isNotEmpty) ...[
+                          const SizedBox(height: 20),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  isId
+                                      ? 'Aset Fisik (${sortedManual.length})'
+                                      : 'Physical Assets (${sortedManual.length})',
+                                  style: AstralithTheme.displayStyle(
+                                    color: p.ink,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () =>
+                                    _openAddManualSheet(displayCurrency, isId),
+                                child: Text(
+                                  isId ? '+ Tambah' : '+ Add',
+                                  style: TextStyle(
+                                    color: AstralithColors.skyCyan,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: p.surface,
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(color: p.border),
+                              boxShadow: p.cardShadow,
+                            ),
+                            child: Column(
+                              children: [
+                                for (int i = 0; i < sortedManual.length; i++) ...[
+                                  if (i > 0)
+                                    Divider(
+                                      height: 1,
+                                      indent: 66,
+                                      color: p.divider,
+                                    ),
+                                  Builder(
+                                    builder: (_) {
+                                      final a = sortedManual[i];
+                                      final vDisp = CurrencyFormatter.convert(
+                                        amount: a.currentValueIdr,
+                                        fromCurrency: 'IDR',
+                                        toCurrency: displayCurrency,
+                                      );
+                                      return ListTile(
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 4,
+                                        ),
+                                        leading: Container(
+                                          width: 40,
+                                          height: 40,
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              colors: a.category.cardGradient,
+                                            ),
+                                            borderRadius:
+                                                BorderRadius.circular(13),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Icon(
+                                            a.category.iconData,
+                                            size: 19,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        title: Text(
+                                          a.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: p.ink,
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        subtitle: Text(
+                                          a.category.label(isId),
+                                          style: TextStyle(
+                                            color: p.inkSecondary,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                        trailing: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              fmt(vDisp),
+                                              style:
+                                                  AstralithTheme.numericStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w800,
+                                                color: p.ink,
+                                              ),
+                                            ),
+                                            IconButton(
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                              onPressed: () {
+                                                AstralithHaptics.medium();
+                                                ref
+                                                    .read(manualAssetsProvider
+                                                        .notifier)
+                                                    .removeAsset(a.id);
+                                              },
+                                              icon: const AstralithIcon(
+                                                AwesomeIcon.trash,
+                                                size: 15,
+                                                color:
+                                                    AstralithColors.novaCoral,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                         ],
                       ],
@@ -860,45 +816,6 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _SummaryMiniRow extends StatelessWidget {
-  const _SummaryMiniRow({
-    required this.label,
-    required this.value,
-    required this.palette,
-    this.valueColor,
-  });
-
-  final String label;
-  final String value;
-  final AstralithPalette palette;
-  final Color? valueColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: palette.inkSecondary,
-            fontSize: 12.5,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        const Spacer(),
-        Text(
-          value,
-          style: AstralithTheme.numericStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: valueColor ?? palette.ink,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -983,8 +900,8 @@ class _AddChooserTile extends StatelessWidget {
   }
 }
 
-class _AddHoldingSheet extends ConsumerStatefulWidget {
-  const _AddHoldingSheet({
+class AddHoldingSheet extends ConsumerStatefulWidget {
+  const AddHoldingSheet({
     required this.displayCurrency,
     required this.languageCode,
   });
@@ -993,10 +910,10 @@ class _AddHoldingSheet extends ConsumerStatefulWidget {
   final String languageCode;
 
   @override
-  ConsumerState<_AddHoldingSheet> createState() => _AddHoldingSheetState();
+  ConsumerState<AddHoldingSheet> createState() => AddHoldingSheetState();
 }
 
-class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
+class AddHoldingSheetState extends ConsumerState<AddHoldingSheet> {
   final _marketService = MarketTickerService();
   final _searchCtrl = TextEditingController();
   final _qtyCtrl = TextEditingController();

@@ -14,6 +14,8 @@ import '../../core/widgets/astralith_page_route.dart';
 import '../../core/widgets/merchant_avatar.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/user_avatar.dart';
+import '../../data/models/debt_record.dart';
+import '../../data/models/manual_asset.dart';
 import '../../data/models/transaction_record.dart';
 import '../../services/cloud_sync_service.dart';
 import '../../services/daily_limit_service.dart';
@@ -27,7 +29,9 @@ import '../insights/widgets/daily_limit_sheet.dart';
 import '../legal/privacy_policy_sheet.dart';
 import '../notifications/auto_track_sheet.dart';
 import '../notifications/notifications_sheet.dart';
+import '../portfolio/asset_detail_screen.dart';
 import '../portfolio/portfolio_screen.dart';
+import '../portfolio/widgets/wealth_accordion_cards.dart';
 import '../recipients/recipients_screen.dart';
 import '../recurring/recurring_bills_screen.dart';
 import '../security/pin_lock_screen.dart';
@@ -65,6 +69,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _overviewFilter = 0; // 0 = All, 1 = Assets, 2 = Bills & Debts
+  String? _expandedWealthId = 'investments';
+  bool _showShareBadge = false;
   late DateTime _selectedMonth;
 
   @override
@@ -342,6 +348,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       spentToday: state.todaySpending,
     );
     final holdings = ref.watch(portfolioProvider);
+    final manualAssets = ref.watch(manualAssetsProvider);
     final marketSnap = ref.watch(marketTickerProvider).snapshot;
     final hasAppUpdate = ref.watch(appUpdateProvider).hasUpdate;
     final unreadAnnouncements = ref
@@ -362,13 +369,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         dailyAlertCount +
         autoTrackPendingCount;
 
-    // Live Investment Portfolio in displayCurrency
+    // Live Investment Portfolio & Physical Assets in displayCurrency
     double portfolioIdr = 0;
+    double portfolioCostIdr = 0;
     for (final h in holdings) {
       portfolioIdr += h.currentValueIdr(marketSnap);
+      portfolioCostIdr += h.costBasisIdr();
     }
+    final portfolioPnlPct = portfolioCostIdr > 0
+        ? ((portfolioIdr - portfolioCostIdr) / portfolioCostIdr) * 100.0
+        : 0.0;
     final portfolioDisplay = CurrencyFormatter.convert(
       amount: portfolioIdr,
+      fromCurrency: 'IDR',
+      toCurrency: state.displayCurrency,
+    );
+
+    double manualAssetsIdr = 0;
+    for (final a in manualAssets) {
+      manualAssetsIdr += a.currentValueIdr;
+    }
+    final manualAssetsDisplay = CurrencyFormatter.convert(
+      amount: manualAssetsIdr,
       fromCurrency: 'IDR',
       toCurrency: state.displayCurrency,
     );
@@ -385,16 +407,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final netWorth = state.totalActiveBalance +
         totalSavingsWithEmergency +
-        portfolioDisplay -
+        portfolioDisplay +
+        manualAssetsDisplay -
         state.totalPayableRemainingDisplay;
 
     final now = DateTime.now();
     final unpaidBillsCount = state.recurringBills
         .where((b) => b.isActive && !b.isPaidForDate(now))
         .length;
-    final openDebtsCount =
-        state.debtRecords.where((d) => !d.isSettled).length;
-    final activeCardsCount = state.cards.where((c) => c.isActive).length;
+    final activeCards = state.cards.where((c) => c.isActive).toList();
+    final activeCardsCount = activeCards.length;
 
     String fmt(double value, {bool compact = true}) {
       if (privacyMode) {
@@ -408,105 +430,374 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
     }
 
-    final allOverviewTiles = <_OverviewStackTileData>[
-      _OverviewStackTileData(
-        isAsset: true,
-        title: isId ? 'Dompet & Bank' : 'Cash & Wallets',
+    final totalGrossAssets = state.totalActiveBalance +
+        totalSavingsWithEmergency +
+        portfolioDisplay +
+        manualAssetsDisplay +
+        state.totalReceivableRemainingDisplay;
+    double shareOf(double val) =>
+        totalGrossAssets > 0 ? (val / totalGrossAssets) * 100.0 : 0.0;
+
+    // 1. Positive Wealth Accordion Stack (Kas & Bank, Investasi, Tabungan, Properti/Aset Fisik)
+    final assetWealthGroups = <WealthCategoryGroup>[];
+
+    // Manual physical asset categories (Properti, Kendaraan, Gadget, Perhiasan, Aset lain)
+    for (final cat in ManualAssetCategory.values) {
+      final catAssets = manualAssets.where((a) => a.category == cat).toList()
+        ..sort((a, b) => b.currentValueIdr.compareTo(a.currentValueIdr));
+      if (catAssets.isEmpty) continue;
+      double sumIdr = 0;
+      double costIdr = 0;
+      for (final a in catAssets) {
+        sumIdr += a.currentValueIdr;
+        costIdr += a.costBasisIdr;
+      }
+      final sumDisp = CurrencyFormatter.convert(
+        amount: sumIdr,
+        fromCurrency: 'IDR',
+        toCurrency: state.displayCurrency,
+      );
+      final chgPct =
+          costIdr > 0 ? ((sumIdr - costIdr) / costIdr) * 100.0 : 0.0;
+      assetWealthGroups.add(
+        WealthCategoryGroup(
+          id: 'manual_${cat.name}',
+          title: cat.label(isId),
+          subtitle: isId
+              ? 'Non-likuid · ${catAssets.length}'
+              : 'Illiquid · ${catAssets.length}',
+          totalDisplay: sumDisp,
+          gradient: cat.cardGradient,
+          icon: cat.iconData,
+          sharePercent: shareOf(sumDisp),
+          changePercent: chgPct,
+          onAddTap: () {
+            showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              useSafeArea: true,
+              backgroundColor: Colors.transparent,
+              builder: (_) => AddManualAssetSheet(
+                displayCurrency: state.displayCurrency,
+                isId: isId,
+                initialCategory: cat,
+              ),
+            );
+          },
+          items: catAssets.map((a) {
+            final v = CurrencyFormatter.convert(
+              amount: a.currentValueIdr,
+              fromCurrency: 'IDR',
+              toCurrency: state.displayCurrency,
+            );
+            return WealthLineItem(
+              id: a.id,
+              title: a.name,
+              subtitle: a.note.isNotEmpty
+                  ? a.note
+                  : '${a.profitLossPercent >= 0 ? '+' : ''}${a.profitLossPercent.toStringAsFixed(1)}%',
+              valueDisplay: v,
+              onDelete: () =>
+                  ref.read(manualAssetsProvider.notifier).removeAsset(a.id),
+            );
+          }).toList(),
+        ),
+      );
+    }
+
+    // Kas & Bank (Active Cards)
+    final sortedCards = [...activeCards]..sort((a, b) {
+        final va = CurrencyFormatter.convert(
+          amount: a.balance,
+          fromCurrency: a.currency,
+          toCurrency: state.displayCurrency,
+        );
+        final vb = CurrencyFormatter.convert(
+          amount: b.balance,
+          fromCurrency: b.currency,
+          toCurrency: state.displayCurrency,
+        );
+        return vb.compareTo(va);
+      });
+    assetWealthGroups.add(
+      WealthCategoryGroup(
+        id: 'cash_bank',
+        title: isId ? 'Kas & bank' : 'Cash & bank',
         subtitle: isId
-            ? 'Aktif · $activeCardsCount dompet'
-            : 'Liquid · $activeCardsCount wallets',
-        amountText: fmt(state.totalActiveBalance),
-        badgeText: isId ? 'Buka Wallet' : 'Open Wallet',
-        icon: AwesomeIcon.wallet,
-        gradient: const [Color(0xFF178D70), Color(0xFF0E6852)],
-        onTap: () {
-          AstralithHaptics.light();
-          widget.onNavigateToCards();
-        },
+            ? 'Likuid · $activeCardsCount'
+            : 'Liquid · $activeCardsCount',
+        totalDisplay: state.totalActiveBalance,
+        gradient: const [Color(0xFF178B56), Color(0xFF0E683F)],
+        icon: Icons.account_balance_outlined,
+        sharePercent: shareOf(state.totalActiveBalance),
+        emptyCtaLabel: isId ? 'Buka Kartu' : 'Open Cards',
+        onViewAllOverride: () => widget.onNavigateToCards(),
+        items: sortedCards.map((c) {
+          final v = CurrencyFormatter.convert(
+            amount: c.balance,
+            fromCurrency: c.currency,
+            toCurrency: state.displayCurrency,
+          );
+          return WealthLineItem(
+            id: c.id,
+            title: c.label,
+            subtitle: c.currency,
+            valueDisplay: v,
+            onTap: () => widget.onNavigateToCards(),
+          );
+        }).toList(),
       ),
-      _OverviewStackTileData(
-        isAsset: true,
-        title: isId ? 'Portofolio & Pasar' : 'Investments & Market',
+    );
+
+    // Investasi (Live Stocks, Crypto & Gold — tapping any item opens AssetDetailScreen!)
+    final sortedHoldings = [...holdings]..sort(
+        (a, b) =>
+            b.currentValueIdr(marketSnap).compareTo(a.currentValueIdr(marketSnap)),
+      );
+    assetWealthGroups.add(
+      WealthCategoryGroup(
+        id: 'investments',
+        title: isId ? 'Investasi' : 'Investments',
         subtitle: isId
-            ? '${holdings.length} aset · Harga live'
-            : '${holdings.length} assets · Live ticker',
-        amountText: fmt(portfolioDisplay),
-        badgeText: marketSnap != null
-            ? (isId ? 'Live' : 'Live')
-            : (isId ? 'Pasar' : 'Market'),
-        icon: AwesomeIcon.chartTrend,
-        gradient: const [Color(0xFF3969E3), Color(0xFF2348B2)],
-        onTap: () {
-          AstralithHaptics.light();
+            ? 'Likuid · ${sortedHoldings.length}'
+            : 'Liquid · ${sortedHoldings.length}',
+        totalDisplay: portfolioDisplay,
+        gradient: const [Color(0xFF2D6EC0), Color(0xFF1B4D8E)],
+        icon: Icons.trending_up_rounded,
+        sharePercent: shareOf(portfolioDisplay),
+        changePercent: sortedHoldings.isEmpty ? null : portfolioPnlPct,
+        emptyCtaLabel: isId ? '+ Tambah investasi' : '+ Add investment',
+        onViewAllOverride: () {
           Navigator.of(context).push(
             AstralithPageRoute(builder: (_) => const PortfolioScreen()),
           );
         },
+        onAddTap: () {
+          showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            backgroundColor: Colors.transparent,
+            builder: (_) => AddHoldingSheet(
+              displayCurrency: state.displayCurrency,
+              languageCode: state.user.languageCode,
+            ),
+          );
+        },
+        items: sortedHoldings.map((h) {
+          final valDisp = CurrencyFormatter.convert(
+            amount: h.currentValueIdr(marketSnap),
+            fromCurrency: 'IDR',
+            toCurrency: state.displayCurrency,
+          );
+          final pnlPct = h.profitLossPercent(marketSnap);
+          return WealthLineItem(
+            id: h.id,
+            title: h.name,
+            subtitle:
+                '${h.symbol} · ${pnlPct >= 0 ? '+' : ''}${pnlPct.toStringAsFixed(1)}%',
+            valueDisplay: valDisp,
+            onTap: () {
+              Navigator.of(context).push(
+                AstralithPageRoute(
+                  builder: (_) => AssetDetailScreen(holdingId: h.id),
+                ),
+              );
+            },
+          );
+        }).toList(),
       ),
-      _OverviewStackTileData(
-        isAsset: true,
-        title: s.savingsGoals,
-        subtitle: standaloneEmergencyDisplay > 0
-            ? (isId
-                ? '${s.activeGoalsCount(state.savingsGoals.length)} · Dana Darurat'
-                : '${s.activeGoalsCount(state.savingsGoals.length)} · Emergency')
-            : s.activeGoalsCount(state.savingsGoals.length),
-        amountText: fmt(totalSavingsWithEmergency),
-        badgeText: isId ? 'Target' : 'Goals',
-        icon: AwesomeIcon.piggyBank,
-        gradient: const [Color(0xFFC28612), Color(0xFF966309)],
-        onTap: () {
-          AstralithHaptics.light();
+    );
+
+    // Tabungan & Dana Darurat
+    final savingsLineItems = <WealthLineItem>[];
+    if (standaloneEmergencyDisplay > 0) {
+      savingsLineItems.add(
+        WealthLineItem(
+          id: 'emergency_fund',
+          title: isId ? 'Dana Darurat' : 'Emergency Fund',
+          subtitle: isId ? 'Dana khusus' : 'Dedicated vault',
+          valueDisplay: standaloneEmergencyDisplay,
+          onTap: () {
+            Navigator.of(context).push(
+              AstralithPageRoute(builder: (_) => const SavingsGoalsScreen()),
+            );
+          },
+        ),
+      );
+    }
+    for (final g in state.savingsGoals) {
+      final v = CurrencyFormatter.convert(
+        amount: g.savedAmount,
+        fromCurrency: g.currency,
+        toCurrency: state.displayCurrency,
+      );
+      savingsLineItems.add(
+        WealthLineItem(
+          id: g.id,
+          title: g.title,
+          subtitle: '${(g.progress * 100).round()}%',
+          valueDisplay: v,
+          onTap: () {
+            Navigator.of(context).push(
+              AstralithPageRoute(builder: (_) => const SavingsGoalsScreen()),
+            );
+          },
+        ),
+      );
+    }
+    savingsLineItems.sort((a, b) => b.valueDisplay.compareTo(a.valueDisplay));
+    assetWealthGroups.add(
+      WealthCategoryGroup(
+        id: 'savings',
+        title: isId ? 'Tabungan' : 'Savings',
+        subtitle: isId
+            ? 'Likuid · ${savingsLineItems.length}'
+            : 'Liquid · ${savingsLineItems.length}',
+        totalDisplay: totalSavingsWithEmergency,
+        gradient: const [Color(0xFF6B59A7), Color(0xFF4E3D85)],
+        icon: Icons.savings_outlined,
+        sharePercent: shareOf(totalSavingsWithEmergency),
+        emptyCtaLabel: isId ? 'Buka Tabungan' : 'Open Savings',
+        onViewAllOverride: () {
           Navigator.of(context).push(
             AstralithPageRoute(builder: (_) => const SavingsGoalsScreen()),
           );
         },
+        items: savingsLineItems,
       ),
-      _OverviewStackTileData(
-        isAsset: false,
+    );
+
+    assetWealthGroups.sort((a, b) => b.totalDisplay.compareTo(a.totalDisplay));
+
+    // 2. Bottom Stack: Tagihan Berulang, Piutang & Liabilitas/Utang
+    final billAndDebtGroups = <WealthCategoryGroup>[];
+
+    final activeBills = state.recurringBills.where((b) => b.isActive).toList();
+    billAndDebtGroups.add(
+      WealthCategoryGroup(
+        id: 'recurring_bills',
         title: s.recurringBills,
         subtitle: unpaidBillsCount > 0
             ? (isId
-                ? '$unpaidBillsCount belum dibayar bulan ini'
-                : '$unpaidBillsCount due this month')
-            : (isId ? 'Semua lunas bulan ini' : 'All settled this month'),
-        amountText: fmt(state.monthlyRecurringCommitment),
-        badgeText: isId ? '/bln' : '/mo',
-        icon: AwesomeIcon.calendarBill,
+                ? '$unpaidBillsCount belum dibayar'
+                : '$unpaidBillsCount due')
+            : (isId ? 'Semua lunas' : 'All settled'),
+        totalDisplay: state.monthlyRecurringCommitment,
         gradient: const [Color(0xFF7248CE), Color(0xFF522FA4)],
-        onTap: () {
-          AstralithHaptics.light();
+        icon: Icons.event_repeat_rounded,
+        isLiability: true,
+        emptyCtaLabel: isId ? 'Kelola Tagihan' : 'Manage Bills',
+        onViewAllOverride: () {
           Navigator.of(context).push(
             AstralithPageRoute(builder: (_) => const RecurringBillsScreen()),
           );
         },
+        items: activeBills.map((b) {
+          final v = CurrencyFormatter.convert(
+            amount: b.amount,
+            fromCurrency: b.currency,
+            toCurrency: state.displayCurrency,
+          );
+          return WealthLineItem(
+            id: b.id,
+            title: b.title,
+            subtitle: isId ? 'Tgl ${b.dueDay}' : 'Day ${b.dueDay}',
+            valueDisplay: v,
+            onTap: () {
+              Navigator.of(context).push(
+                AstralithPageRoute(
+                  builder: (_) => const RecurringBillsScreen(),
+                ),
+              );
+            },
+          );
+        }).toList(),
       ),
-      _OverviewStackTileData(
-        isAsset: false,
-        title: s.debtsAndLoans,
-        subtitle: s.activeDebtsCount(openDebtsCount),
-        amountText: state.totalPayableRemainingDisplay > 0
-            ? '-${fmt(state.totalPayableRemainingDisplay)}'
-            : fmt(state.totalReceivableRemainingDisplay),
-        badgeText: state.totalPayableRemainingDisplay > 0
-            ? (isId ? 'Hutang' : 'Payable')
-            : (isId ? 'Piutang' : 'Receivable'),
-        icon: AwesomeIcon.debtHandshake,
-        gradient: const [Color(0xFFB53B4B), Color(0xFF8C2534)],
-        onTap: () {
-          AstralithHaptics.light();
+    );
+
+    final unpaidReceivables = state.debtRecords
+        .where((d) => !d.isSettled && d.type == DebtType.receivable)
+        .toList();
+    if (unpaidReceivables.isNotEmpty) {
+      billAndDebtGroups.add(
+        WealthCategoryGroup(
+          id: 'receivables',
+          title: isId ? 'Piutang' : 'Receivables',
+          subtitle: isId
+              ? 'Non-likuid · ${unpaidReceivables.length}'
+              : 'Illiquid · ${unpaidReceivables.length}',
+          totalDisplay: state.totalReceivableRemainingDisplay,
+          gradient: const [Color(0xFFBC5A24), Color(0xFF8F4016)],
+          icon: Icons.people_outline_rounded,
+          sharePercent: shareOf(state.totalReceivableRemainingDisplay),
+          onViewAllOverride: () {
+            Navigator.of(context).push(
+              AstralithPageRoute(builder: (_) => const DebtsScreen()),
+            );
+          },
+          items: unpaidReceivables.map((d) {
+            final v = CurrencyFormatter.convert(
+              amount: d.remainingAmount,
+              fromCurrency: d.currency,
+              toCurrency: state.displayCurrency,
+            );
+            return WealthLineItem(
+              id: d.id,
+              title: d.personName,
+              subtitle: d.note,
+              valueDisplay: v,
+              onTap: () {
+                Navigator.of(context).push(
+                  AstralithPageRoute(builder: (_) => const DebtsScreen()),
+                );
+              },
+            );
+          }).toList(),
+        ),
+      );
+    }
+
+    final unpaidPayables = state.debtRecords
+        .where((d) => !d.isSettled && d.type == DebtType.payable)
+        .toList();
+    billAndDebtGroups.add(
+      WealthCategoryGroup(
+        id: 'liabilities',
+        title: isId ? 'Liabilitas & Utang' : 'Liabilities & Debt',
+        subtitle: '${unpaidPayables.length} item',
+        totalDisplay: state.totalPayableRemainingDisplay,
+        gradient: const [Color(0xFFB5565B), Color(0xFF8D3C42)],
+        icon: Icons.account_balance_wallet_outlined,
+        isLiability: true,
+        emptyCtaLabel: isId ? 'Buka Buku Utang' : 'Open Debt Book',
+        onViewAllOverride: () {
           Navigator.of(context).push(
             AstralithPageRoute(builder: (_) => const DebtsScreen()),
           );
         },
+        items: unpaidPayables.map((d) {
+          final v = CurrencyFormatter.convert(
+            amount: d.remainingAmount,
+            fromCurrency: d.currency,
+            toCurrency: state.displayCurrency,
+          );
+          return WealthLineItem(
+            id: d.id,
+            title: d.personName,
+            subtitle: d.note,
+            valueDisplay: v,
+            onTap: () {
+              Navigator.of(context).push(
+                AstralithPageRoute(builder: (_) => const DebtsScreen()),
+              );
+            },
+          );
+        }).toList(),
       ),
-    ];
+    );
 
-    final visibleTiles = switch (_overviewFilter) {
-      1 => allOverviewTiles.where((t) => t.isAsset).toList(),
-      2 => allOverviewTiles.where((t) => !t.isAsset).toList(),
-      _ => allOverviewTiles,
-    };
+    final totalDeckCount = assetWealthGroups.length + billAndDebtGroups.length;
 
     final isCurrentMonth =
         _selectedMonth.year == now.year && _selectedMonth.month == now.month;
@@ -1113,41 +1404,154 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                     const SizedBox(height: 16),
 
-                    // 4. Filter Pills (All · Assets · Bills & Debts)
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _OverviewFilterChip(
-                            label: isId
-                                ? 'Semua · ${allOverviewTiles.length}'
-                                : 'All · ${allOverviewTiles.length}',
-                            active: _overviewFilter == 0,
-                            palette: p,
-                            onTap: () => setState(() => _overviewFilter = 0),
+                    // 4. Filter Pills (All · Assets · Bills & Debts) + Badge Toggle (% Share vs ↑/↓)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _OverviewFilterChip(
+                                  label: isId
+                                      ? 'Semua · $totalDeckCount'
+                                      : 'All · $totalDeckCount',
+                                  active: _overviewFilter == 0,
+                                  palette: p,
+                                  onTap: () =>
+                                      setState(() => _overviewFilter = 0),
+                                ),
+                                const SizedBox(width: 8),
+                                _OverviewFilterChip(
+                                  label: isId
+                                      ? 'Aset · ${assetWealthGroups.length}'
+                                      : 'Assets · ${assetWealthGroups.length}',
+                                  active: _overviewFilter == 1,
+                                  palette: p,
+                                  onTap: () =>
+                                      setState(() => _overviewFilter = 1),
+                                ),
+                                const SizedBox(width: 8),
+                                _OverviewFilterChip(
+                                  label: isId
+                                      ? 'Tagihan & Utang · ${billAndDebtGroups.length}'
+                                      : 'Bills & Debt · ${billAndDebtGroups.length}',
+                                  active: _overviewFilter == 2,
+                                  palette: p,
+                                  onTap: () =>
+                                      setState(() => _overviewFilter = 2),
+                                ),
+                              ],
+                            ),
                           ),
-                          const SizedBox(width: 8),
-                          _OverviewFilterChip(
-                            label: isId ? 'Aset · 3' : 'Assets · 3',
-                            active: _overviewFilter == 1,
-                            palette: p,
-                            onTap: () => setState(() => _overviewFilter = 1),
+                        ),
+                        const SizedBox(width: 8),
+                        Tooltip(
+                          message: _showShareBadge
+                              ? (isId
+                                  ? 'Tampilkan % Perubahan'
+                                  : 'Show % Change')
+                              : (isId
+                                  ? 'Tampilkan % Porsi'
+                                  : 'Show % Share'),
+                          child: Material(
+                            color: p.surface,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () {
+                                AstralithHaptics.light();
+                                setState(
+                                  () => _showShareBadge = !_showShareBadge,
+                                );
+                              },
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: p.border),
+                                ),
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  Icons.filter_list_rounded,
+                                  size: 16,
+                                  color: p.ink,
+                                ),
+                              ),
+                            ),
                           ),
-                          const SizedBox(width: 8),
-                          _OverviewFilterChip(
-                            label: isId ? 'Tagihan & Hutang · 2' : 'Bills & Debts · 2',
-                            active: _overviewFilter == 2,
-                            palette: p,
-                            onTap: () => setState(() => _overviewFilter = 2),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
 
                     const SizedBox(height: 12),
 
-                    // 5. Apple Wallet-style Stacked Soft-Colored Overview Tiles
-                    _StackedOverviewDeck(tiles: visibleTiles),
+                    // 5. Apple Wallet-style Stacked Accordion Wealth Deck (Kas & Bank, Investasi, Tabungan, Aset Fisik)
+                    if (_overviewFilter == 0 || _overviewFilter == 1) ...[
+                      WealthCardStack(
+                        groups: assetWealthGroups,
+                        expandedGroupId: assetWealthGroups
+                                .any((g) => g.id == _expandedWealthId)
+                            ? _expandedWealthId
+                            : null,
+                        showShareBadge: _showShareBadge,
+                        isId: isId,
+                        formatAmount: fmt,
+                        onToggleExpand: (id) {
+                          setState(() {
+                            _expandedWealthId =
+                                _expandedWealthId == id ? null : id;
+                          });
+                        },
+                        onViewAllItems: (group) {
+                          showModalBottomSheet<void>(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) => WealthCategoryDetailSheet(
+                              group: group,
+                              isId: isId,
+                              formatAmount: fmt,
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+
+                    if (_overviewFilter == 0) const SizedBox(height: 12),
+
+                    // 5b. Bottom Stacked Deck: Tagihan Berulang, Piutang & Liabilitas/Utang
+                    if (_overviewFilter == 0 || _overviewFilter == 2) ...[
+                      WealthCardStack(
+                        groups: billAndDebtGroups,
+                        expandedGroupId: billAndDebtGroups
+                                .any((g) => g.id == _expandedWealthId)
+                            ? _expandedWealthId
+                            : null,
+                        showShareBadge: _showShareBadge,
+                        isId: isId,
+                        formatAmount: fmt,
+                        onToggleExpand: (id) {
+                          setState(() {
+                            _expandedWealthId =
+                                _expandedWealthId == id ? null : id;
+                          });
+                        },
+                        onViewAllItems: (group) {
+                          showModalBottomSheet<void>(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) => WealthCategoryDetailSheet(
+                              group: group,
+                              isId: isId,
+                              formatAmount: fmt,
+                            ),
+                          );
+                        },
+                      ),
+                    ],
 
                     const SizedBox(height: 18),
 
@@ -1610,172 +2014,6 @@ class _OverviewFilterChip extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _OverviewStackTileData {
-  const _OverviewStackTileData({
-    required this.isAsset,
-    required this.title,
-    required this.subtitle,
-    required this.amountText,
-    required this.badgeText,
-    required this.icon,
-    required this.gradient,
-    required this.onTap,
-  });
-
-  final bool isAsset;
-  final String title;
-  final String subtitle;
-  final String amountText;
-  final String badgeText;
-  final AwesomeIcon icon;
-  final List<Color> gradient;
-  final VoidCallback onTap;
-}
-
-/// Apple Wallet-style Stacked Soft-Colored Overview Tiles (Reference Image 1)
-class _StackedOverviewDeck extends StatelessWidget {
-  const _StackedOverviewDeck({required this.tiles});
-
-  final List<_OverviewStackTileData> tiles;
-
-  @override
-  Widget build(BuildContext context) {
-    if (tiles.isEmpty) return const SizedBox.shrink();
-    const double cardHeight = 84.0;
-    const double overlapStep = 68.0;
-    final double totalHeight =
-        cardHeight + ((tiles.length - 1) * overlapStep);
-
-    return SizedBox(
-      height: totalHeight,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: List.generate(tiles.length, (i) {
-          final tile = tiles[i];
-          return Positioned(
-            top: i * overlapStep,
-            left: 0,
-            right: 0,
-            height: cardHeight,
-            child: Material(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(22),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(22),
-                onTap: tile.onTap,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: tile.gradient,
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(
-                      color: Colors.white.withOpacity(0.18),
-                      width: 0.9,
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x2E000000),
-                        blurRadius: 12,
-                        offset: Offset(0, -3),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.20),
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        alignment: Alignment.center,
-                        child: AstralithIcon(
-                          tile.icon,
-                          size: 17,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              tile.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              tile.subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.80),
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            tile.amountText,
-                            style: AstralithTheme.numericStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.22),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              tile.badgeText,
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.92),
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-        }),
       ),
     );
   }

@@ -40,6 +40,8 @@ class WealthCategoryGroup {
     this.changePercent,
     this.isLiability = false,
     this.onAddTap,
+    this.onViewAllOverride,
+    this.emptyCtaLabel,
   });
 
   final String id;
@@ -53,6 +55,8 @@ class WealthCategoryGroup {
   final double? changePercent;
   final bool isLiability;
   final VoidCallback? onAddTap;
+  final VoidCallback? onViewAllOverride;
+  final String? emptyCtaLabel;
 }
 
 /// Apple Wallet-style Stacked Colored Accordion Wealth Deck (inspired by ref2 & ref3):
@@ -323,14 +327,30 @@ class WealthCardStack extends StatelessWidget {
                                   const SizedBox(height: 12),
                                 ],
 
-                                // Bottom Pill Row: White "Lihat X item" + Frosted "+" Circle
+                                // Bottom Pill Row:
+                                // - When empty: single crisp white CTA button (NO duplicate '+' button!)
+                                // - When populated: "Lihat X item" (view all/page) + optional '+' (quick add)
                                 Row(
                                   children: [
                                     Expanded(
                                       child: ElevatedButton(
                                         onPressed: () {
                                           AstralithHaptics.light();
-                                          onViewAllItems(g);
+                                          if (g.items.isEmpty) {
+                                            if (g.onAddTap != null) {
+                                              g.onAddTap!();
+                                            } else if (g.onViewAllOverride !=
+                                                null) {
+                                              g.onViewAllOverride!();
+                                            } else {
+                                              onViewAllItems(g);
+                                            }
+                                          } else if (g.onViewAllOverride !=
+                                              null) {
+                                            g.onViewAllOverride!();
+                                          } else {
+                                            onViewAllItems(g);
+                                          }
                                         },
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: Colors.white,
@@ -344,9 +364,14 @@ class WealthCardStack extends StatelessWidget {
                                         ),
                                         child: Text(
                                           g.items.isEmpty
-                                              ? (isId
-                                                  ? 'Tambah item'
-                                                  : 'Add item')
+                                              ? (g.emptyCtaLabel ??
+                                                  (g.onAddTap != null
+                                                      ? (isId
+                                                          ? '+ Tambah item'
+                                                          : '+ Add item')
+                                                      : (isId
+                                                          ? 'Buka halaman'
+                                                          : 'Open page')))
                                               : (isId
                                                   ? 'Lihat ${g.items.length} item'
                                                   : 'View ${g.items.length} items'),
@@ -357,7 +382,8 @@ class WealthCardStack extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                    if (g.onAddTap != null) ...[
+                                    if (g.items.isNotEmpty &&
+                                        g.onAddTap != null) ...[
                                       const SizedBox(width: 10),
                                       Material(
                                         color: Colors.white.withOpacity(0.18),
