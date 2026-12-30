@@ -604,6 +604,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               );
             },
+            onDelete: () =>
+                ref.read(portfolioProvider.notifier).removeHolding(h.id),
           );
         }).toList(),
       ),

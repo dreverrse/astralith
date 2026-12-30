@@ -360,24 +360,99 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
               ),
 
               if (_viewMode == 0) ...[
-                const SizedBox(height: 10),
-                // Period Selector (Weekly / Monthly / Yearly)
-                SmoothSegmentedControl(
-                  height: 38,
-                  labels: [s.periodWeekly, s.periodMonthly, s.periodYearly],
-                  selectedIndex: _period.index,
-                  onChanged: (idx) => setState(() {
-                    _period = InsightsPeriod.values[idx];
-                    _selectedCategoryIndex = null;
-                  }),
-                ),
-
                 const SizedBox(height: 14),
 
-                // Donut Chart with Floating Pill Labels (Reference Image 3 left)
+                // Donut Chart with Period Toggle Pill right next to "Rincian Pengeluaran"
                 _GlassSectionCard(
                   title: s.spendingBreakdown,
                   subtitle: donutSegments.isNotEmpty ? s.tapCategoryHint : null,
+                  trailing: PopupMenuButton<InsightsPeriod>(
+                    initialValue: _period,
+                    tooltip: isId ? 'Pilih periode' : 'Select period',
+                    color: p.surface,
+                    elevation: 6,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      side: BorderSide(color: p.borderStrong),
+                    ),
+                    onSelected: (next) {
+                      AstralithHaptics.light();
+                      setState(() {
+                        _period = next;
+                        _selectedCategoryIndex = null;
+                      });
+                    },
+                    itemBuilder: (_) {
+                      final opts = <(InsightsPeriod, String)>[
+                        (InsightsPeriod.weekly, s.periodWeekly),
+                        (InsightsPeriod.monthly, s.periodMonthly),
+                        (InsightsPeriod.yearly, s.periodYearly),
+                      ];
+                      return opts.map((opt) {
+                        final active = _period == opt.$1;
+                        return PopupMenuItem<InsightsPeriod>(
+                          value: opt.$1,
+                          height: 40,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  opt.$2,
+                                  style: TextStyle(
+                                    color: p.ink,
+                                    fontSize: 13,
+                                    fontWeight: active
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              if (active)
+                                Icon(
+                                  Icons.check_rounded,
+                                  size: 16,
+                                  color: p.positiveGreen,
+                                ),
+                            ],
+                          ),
+                        );
+                      }).toList();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: p.surfaceElevated,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: p.borderStrong),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            switch (_period) {
+                              InsightsPeriod.weekly => s.periodWeekly,
+                              InsightsPeriod.monthly => s.periodMonthly,
+                              InsightsPeriod.yearly => s.periodYearly,
+                            },
+                            style: TextStyle(
+                              color: p.ink,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 17,
+                            color: p.inkSecondary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   child: Column(
                     children: [
                       Center(
@@ -1651,10 +1726,12 @@ class _GlassSectionCard extends StatelessWidget {
     required this.title,
     required this.child,
     this.subtitle,
+    this.trailing,
   });
 
   final String title;
   final String? subtitle;
+  final Widget? trailing;
   final Widget child;
 
   @override
@@ -1674,25 +1751,43 @@ class _GlassSectionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: TextStyle(
-              color: p.ink,
-              fontSize: 15.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.2,
-            ),
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              subtitle!,
-              style: TextStyle(
-                color: p.inkSecondary,
-                fontSize: 11.5,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle!,
+                        style: TextStyle(
+                          color: p.inkSecondary,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ],
+              if (trailing != null) ...[
+                const SizedBox(width: 10),
+                trailing!,
+              ],
+            ],
+          ),
           const SizedBox(height: 14),
           child,
         ],

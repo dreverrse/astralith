@@ -32,6 +32,95 @@ class PortfolioScreen extends ConsumerStatefulWidget {
 }
 
 class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
+  Future<void> _confirmDeleteAsset({
+    required String title,
+    required String subtitle,
+    required bool isId,
+    required Future<void> Function() onConfirmed,
+  }) async {
+    AstralithHaptics.medium();
+    final p = AstralithPalette.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: p.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: p.borderStrong),
+        ),
+        title: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: AstralithColors.errorRed.withOpacity(0.14),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: const AstralithIcon(
+                AwesomeIcon.trash,
+                size: 16,
+                color: AstralithColors.errorRed,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                isId ? 'Hapus Aset?' : 'Delete Asset?',
+                style: TextStyle(
+                  color: p.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          isId
+              ? 'Yakin ingin menghapus "$title ($subtitle)" secara permanen dari portofolio?'
+              : 'Remove "$title ($subtitle)" permanently from your portfolio?',
+          style: TextStyle(
+            color: p.inkSecondary,
+            fontSize: 13.5,
+            height: 1.45,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: Text(
+              isId ? 'Batal' : 'Cancel',
+              style: TextStyle(
+                color: p.inkSecondary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AstralithColors.errorRed,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(
+              isId ? 'Hapus Aset' : 'Delete Asset',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await onConfirmed();
+    AstralithHaptics.success();
+  }
+
   void _openAddInvestmentSheet(String displayCurrency, String langCode) {
     showModalBottomSheet<void>(
       context: context,
@@ -655,11 +744,29 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
                                                   ),
                                                 ],
                                               ),
-                                              const SizedBox(width: 4),
-                                              Icon(
-                                                Icons.chevron_right_rounded,
-                                                size: 18,
-                                                color: p.inkTertiary,
+                                              const SizedBox(width: 2),
+                                              IconButton(
+                                                visualDensity:
+                                                    VisualDensity.compact,
+                                                tooltip: isId
+                                                    ? 'Hapus Aset'
+                                                    : 'Delete Asset',
+                                                onPressed: () =>
+                                                    _confirmDeleteAsset(
+                                                  title: h.name,
+                                                  subtitle: h.symbol,
+                                                  isId: isId,
+                                                  onConfirmed: () => ref
+                                                      .read(portfolioProvider
+                                                          .notifier)
+                                                      .removeHolding(h.id),
+                                                ),
+                                                icon: const AstralithIcon(
+                                                  AwesomeIcon.trash,
+                                                  size: 15,
+                                                  color:
+                                                      AstralithColors.novaCoral,
+                                                ),
                                               ),
                                             ],
                                           ),
@@ -783,13 +890,20 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
                                             IconButton(
                                               visualDensity:
                                                   VisualDensity.compact,
-                                              onPressed: () {
-                                                AstralithHaptics.medium();
-                                                ref
+                                              tooltip: isId
+                                                  ? 'Hapus Aset'
+                                                  : 'Delete Asset',
+                                              onPressed: () =>
+                                                  _confirmDeleteAsset(
+                                                title: a.name,
+                                                subtitle:
+                                                    a.category.label(isId),
+                                                isId: isId,
+                                                onConfirmed: () => ref
                                                     .read(manualAssetsProvider
                                                         .notifier)
-                                                    .removeAsset(a.id);
-                                              },
+                                                    .removeAsset(a.id),
+                                              ),
                                               icon: const AstralithIcon(
                                                 AwesomeIcon.trash,
                                                 size: 15,

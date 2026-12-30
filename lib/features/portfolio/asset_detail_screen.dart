@@ -516,6 +516,95 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
     qtyCtrl.dispose();
   }
 
+  Future<void> _confirmDeleteHolding(
+    InvestmentHolding holding,
+    bool isId,
+  ) async {
+    AstralithHaptics.medium();
+    final p = AstralithPalette.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: p.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: p.borderStrong),
+        ),
+        title: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: AstralithColors.errorRed.withOpacity(0.14),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: const AstralithIcon(
+                AwesomeIcon.trash,
+                size: 16,
+                color: AstralithColors.errorRed,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                isId ? 'Hapus Aset?' : 'Delete Asset?',
+                style: TextStyle(
+                  color: p.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          isId
+              ? 'Yakin ingin menghapus "${holding.name} (${holding.symbol})" dari portofolio?'
+              : 'Remove "${holding.name} (${holding.symbol})" permanently from your portfolio?',
+          style: TextStyle(
+            color: p.inkSecondary,
+            fontSize: 13.5,
+            height: 1.45,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: Text(
+              isId ? 'Batal' : 'Cancel',
+              style: TextStyle(
+                color: p.inkSecondary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AstralithColors.errorRed,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(
+              isId ? 'Hapus Aset' : 'Delete Asset',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await ref.read(portfolioProvider.notifier).removeHolding(holding.id);
+    AstralithHaptics.success();
+    if (!mounted) return;
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
@@ -740,6 +829,36 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: isId ? 'Hapus Aset' : 'Delete Asset',
+                      child: Material(
+                        color: AstralithColors.errorRed
+                            .withOpacity(p.isDark ? 0.14 : 0.09),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => _confirmDeleteHolding(holding, isId),
+                          child: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color:
+                                    AstralithColors.errorRed.withOpacity(0.32),
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: const AstralithIcon(
+                              AwesomeIcon.trash,
+                              size: 16,
+                              color: AstralithColors.errorRed,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -1215,6 +1334,51 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
                             }).toList(),
                           ),
                         ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // 5. Destructive Delete Asset Button with Confirmation Alert
+                    Material(
+                      color: AstralithColors.errorRed
+                          .withOpacity(p.isDark ? 0.12 : 0.08),
+                      borderRadius: BorderRadius.circular(20),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: () => _confirmDeleteHolding(holding, isId),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                            horizontal: 16,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color:
+                                  AstralithColors.errorRed.withOpacity(0.35),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const AstralithIcon(
+                                AwesomeIcon.trash,
+                                size: 17,
+                                color: AstralithColors.errorRed,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                isId ? 'Hapus Aset' : 'Delete Asset',
+                                style: const TextStyle(
+                                  color: AstralithColors.errorRed,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ],

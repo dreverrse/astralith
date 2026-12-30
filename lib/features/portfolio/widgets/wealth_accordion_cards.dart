@@ -660,10 +660,76 @@ class WealthCategoryDetailSheet extends StatelessWidget {
                             const SizedBox(width: 4),
                             IconButton(
                               visualDensity: VisualDensity.compact,
-                              onPressed: () {
+                              tooltip: isId ? 'Hapus Aset' : 'Delete Asset',
+                              onPressed: () async {
                                 AstralithHaptics.medium();
+                                final confirmed = await showDialog<bool>(
+                                  context: context,
+                                  builder: (dialogCtx) => AlertDialog(
+                                    backgroundColor: p.surface,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(24),
+                                      side: BorderSide(color: p.borderStrong),
+                                    ),
+                                    title: Text(
+                                      isId ? 'Hapus Aset?' : 'Delete Asset?',
+                                      style: TextStyle(
+                                        color: p.ink,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    content: Text(
+                                      isId
+                                          ? 'Yakin ingin menghapus "${item.title}" dari daftar asetmu?'
+                                          : 'Remove "${item.title}" permanently from your assets?',
+                                      style: TextStyle(
+                                        color: p.inkSecondary,
+                                        fontSize: 13.5,
+                                        height: 1.45,
+                                      ),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.of(dialogCtx).pop(false),
+                                        child: Text(
+                                          isId ? 'Batal' : 'Cancel',
+                                          style: TextStyle(
+                                            color: p.inkSecondary,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      ElevatedButton(
+                                        onPressed: () =>
+                                            Navigator.of(dialogCtx).pop(true),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor:
+                                              AstralithColors.errorRed,
+                                          foregroundColor: Colors.white,
+                                          elevation: 0,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          isId ? 'Hapus' : 'Delete',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (confirmed != true) return;
                                 item.onDelete!();
-                                Navigator.of(context).pop();
+                                AstralithHaptics.success();
+                                if (context.mounted) {
+                                  Navigator.of(context).pop();
+                                }
                               },
                               icon: const AstralithIcon(
                                 AwesomeIcon.trash,
