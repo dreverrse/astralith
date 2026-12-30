@@ -2660,6 +2660,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     required String cardId,
     required String label,
     required CardColorTheme colorTheme,
+    String? currency,
     double? balanceDisplayCurrency,
     double? monthlyLimitDisplayCurrency,
   }) async {
@@ -2668,21 +2669,34 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final card = current.cardsById[cardId];
     if (card == null) return;
 
-    final updatedBalance =
-        (balanceDisplayCurrency != null && balanceDisplayCurrency >= 0)
-            ? CurrencyFormatter.convert(
-                amount: balanceDisplayCurrency,
-                fromCurrency: current.displayCurrency,
-                toCurrency: card.currency,
-              )
-            : card.balance;
+    final targetCurrency =
+        (currency != null && currency.trim().isNotEmpty)
+            ? currency.trim().toUpperCase()
+            : card.currency;
 
-    final limitUsd = monthlyLimitDisplayCurrency != null &&
+    final double updatedBalance;
+    if (balanceDisplayCurrency != null && balanceDisplayCurrency >= 0) {
+      updatedBalance = CurrencyFormatter.convert(
+        amount: balanceDisplayCurrency,
+        fromCurrency: current.displayCurrency,
+        toCurrency: targetCurrency,
+      );
+    } else if (targetCurrency != card.currency) {
+      updatedBalance = CurrencyFormatter.convert(
+        amount: card.balance,
+        fromCurrency: card.currency,
+        toCurrency: targetCurrency,
+      );
+    } else {
+      updatedBalance = card.balance;
+    }
+
+    final limitInTarget = monthlyLimitDisplayCurrency != null &&
             monthlyLimitDisplayCurrency > 0
         ? CurrencyFormatter.convert(
             amount: monthlyLimitDisplayCurrency,
             fromCurrency: current.displayCurrency,
-            toCurrency: card.currency,
+            toCurrency: targetCurrency,
           )
         : null;
 
@@ -2690,9 +2704,10 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       card.copyWith(
         label: label.trim(),
         colorTheme: colorTheme,
+        currency: targetCurrency,
         balance: updatedBalance,
-        monthlyLimit: limitUsd,
-        clearMonthlyLimit: limitUsd == null,
+        monthlyLimit: limitInTarget,
+        clearMonthlyLimit: limitInTarget == null,
       ),
     );
     await _reload();

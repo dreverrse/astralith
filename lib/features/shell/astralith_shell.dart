@@ -5,6 +5,7 @@ import '../../core/theme/astralith_colors.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_page_route.dart';
+import '../../services/ota_patch_service.dart';
 import '../../services/telemetry_service.dart';
 import '../../state/astralith_providers.dart';
 import '../astra_ai/astra_ai_screen.dart';
@@ -112,6 +113,7 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
     if (lifecycleState == AppLifecycleState.resumed) {
       ref.read(autoTrackProvider.notifier).refreshPermissionAndDrain();
+      ref.read(otaPatchProvider.notifier).checkForPatch(autoDownload: true);
       final current = ref.read(astralithProvider).valueOrNull;
       if (current != null && current.user.isAuthenticated && !current.isLocked) {
         _maybeAutoCheckUpdates(current, force: true);
@@ -382,6 +384,36 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
         if (state.user.isAuthenticated && !state.isLocked) {
           _maybeAutoCheckUpdates(state);
         }
+        ref.listen<OtaPatchState>(otaPatchProvider, (prev, next) {
+          if (prev?.stage != OtaPatchStage.restartRequired &&
+              next.stage == OtaPatchStage.restartRequired &&
+              mounted) {
+            final isId = state.user.languageCode == 'id';
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  behavior: SnackBarBehavior.floating,
+                  backgroundColor: AstralithColors.mintEmeraldDeep,
+                  duration: const Duration(seconds: 6),
+                  content: Text(
+                    isId
+                        ? 'Update ringan siap! Buka ulang Astralith untuk fitur terbaru.'
+                        : 'Instant patch ready! Reopen Astralith for new features.',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  action: SnackBarAction(
+                    label: isId ? 'Terapkan' : 'Apply',
+                    textColor: Colors.white,
+                    onPressed: () => SystemNavigator.pop(),
+                  ),
+                ),
+              );
+          }
+        });
         ref.listen<AutoTrackState>(autoTrackProvider, (prev, next) {
           if (prev != null &&
               next.autoSavedCount > prev.autoSavedCount &&

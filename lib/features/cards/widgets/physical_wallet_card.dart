@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/theme/astralith_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/wallet_brand_registry.dart';
@@ -335,7 +336,7 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
                               ),
                             )
                           else
-                            _CardNetworkMark(
+                            CardNetworkMark(
                               badge: effectiveNetwork,
                               foreground: fg,
                             ),
@@ -408,7 +409,7 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
                         ),
                       ),
                       const SizedBox(width: 8),
-                      _CardNetworkMark(
+                      CardNetworkMark(
                         badge: effectiveNetwork,
                         foreground: fg,
                       ),
@@ -626,14 +627,18 @@ class _EmvPadLinesPainter extends CustomPainter {
       old.lineColor != lineColor;
 }
 
-class _CardNetworkMark extends StatelessWidget {
-  const _CardNetworkMark({
+/// Official vector card network mark (authentic Visa SVG, Mastercard circles, GPN, Debit).
+class CardNetworkMark extends StatelessWidget {
+  const CardNetworkMark({
+    super.key,
     required this.badge,
     required this.foreground,
+    this.scale = 1.0,
   });
 
   final CardNetworkBadge badge;
   final Color foreground;
+  final double scale;
 
   @override
   Widget build(BuildContext context) {
@@ -643,15 +648,15 @@ class _CardNetworkMark extends StatelessWidget {
         return const SizedBox.shrink();
       case CardNetworkBadge.mastercard:
         return SizedBox(
-          width: 36,
-          height: 22,
+          width: 36 * scale,
+          height: 22 * scale,
           child: Stack(
             children: [
               Positioned(
                 left: 0,
                 child: Container(
-                  width: 22,
-                  height: 22,
+                  width: 22 * scale,
+                  height: 22 * scale,
                   decoration: const BoxDecoration(
                     color: Color(0xFFEB001B),
                     shape: BoxShape.circle,
@@ -659,10 +664,10 @@ class _CardNetworkMark extends StatelessWidget {
                 ),
               ),
               Positioned(
-                left: 13,
+                left: 13 * scale,
                 child: Container(
-                  width: 22,
-                  height: 22,
+                  width: 22 * scale,
+                  height: 22 * scale,
                   decoration: BoxDecoration(
                     color: const Color(0xFFF79E1B).withOpacity(0.92),
                     shape: BoxShape.circle,
@@ -673,29 +678,31 @@ class _CardNetworkMark extends StatelessWidget {
           ),
         );
       case CardNetworkBadge.visa:
-        return Text(
-          'VISA',
-          style: TextStyle(
-            color: foreground,
-            fontSize: 17,
-            fontWeight: FontWeight.w900,
-            fontStyle: FontStyle.italic,
-            letterSpacing: 1.1,
-            height: 1.0,
-          ),
+        return SvgPicture.asset(
+          'assets/wallet_logos/visa_bare.svg',
+          width: 44 * scale,
+          height: 26 * scale,
+          fit: BoxFit.contain,
+          colorFilter: ColorFilter.mode(foreground, BlendMode.srcIn),
         );
       case CardNetworkBadge.gpn:
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+          padding: EdgeInsets.symmetric(
+            horizontal: 6 * scale,
+            vertical: 2.5 * scale,
+          ),
           decoration: BoxDecoration(
-            border: Border.all(color: foreground.withOpacity(0.55), width: 1.1),
-            borderRadius: BorderRadius.circular(5),
+            border: Border.all(
+              color: foreground.withOpacity(0.55),
+              width: 1.1,
+            ),
+            borderRadius: BorderRadius.circular(5 * scale),
           ),
           child: Text(
             'GPN',
             style: TextStyle(
               color: foreground,
-              fontSize: 10,
+              fontSize: 10 * scale,
               fontWeight: FontWeight.w900,
               letterSpacing: 0.9,
               height: 1.0,
@@ -707,7 +714,7 @@ class _CardNetworkMark extends StatelessWidget {
           'DEBIT',
           style: TextStyle(
             color: foreground.withOpacity(0.84),
-            fontSize: 10.5,
+            fontSize: 10.5 * scale,
             fontWeight: FontWeight.w800,
             letterSpacing: 1.4,
             height: 1.0,
