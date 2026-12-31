@@ -533,22 +533,42 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    child: ValueListenableBuilder<double>(
-                      valueListenable: _pagePosition,
-                      builder: (_, pos, __) => FloatingPillDock(
-                        activeIndex: state.activeTabIndex,
-                        pagePosition: pos,
-                        onSelect: _animateToPage,
-                        onQuickAction: () {
-                          Navigator.of(context).push(
-                            AstralithPageRoute(
-                              builder: (_) => const AstraAiScreen(),
+                    child: Builder(
+                      builder: (dockCtx) {
+                        final keyboardOpen =
+                            MediaQuery.viewInsetsOf(dockCtx).bottom > 80;
+                        return IgnorePointer(
+                          ignoring: keyboardOpen,
+                          child: AnimatedSlide(
+                            offset: keyboardOpen
+                                ? const Offset(0, 1.4)
+                                : Offset.zero,
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOutCubic,
+                            child: AnimatedOpacity(
+                              opacity: keyboardOpen ? 0.0 : 1.0,
+                              duration: const Duration(milliseconds: 160),
+                              child: ValueListenableBuilder<double>(
+                                valueListenable: _pagePosition,
+                                builder: (_, pos, __) => FloatingPillDock(
+                                  activeIndex: state.activeTabIndex,
+                                  pagePosition: pos,
+                                  onSelect: _animateToPage,
+                                  onQuickAction: () {
+                                    Navigator.of(context).push(
+                                      AstralithPageRoute(
+                                        builder: (_) => const AstraAiScreen(),
+                                      ),
+                                    );
+                                  },
+                                  onQuickActionLongPress: () =>
+                                      _showQuickActionHub(state),
+                                ),
+                              ),
                             ),
-                          );
-                        },
-                        onQuickActionLongPress: () =>
-                            _showQuickActionHub(state),
-                      ),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ],

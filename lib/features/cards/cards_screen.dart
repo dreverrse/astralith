@@ -1805,7 +1805,8 @@ class _FocusedWalletCardPanelState
         Expanded(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(20, 12, 20, keyboardOpen ? 24 : 124),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(20, 12, 20, keyboardOpen ? 48 : 156),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
