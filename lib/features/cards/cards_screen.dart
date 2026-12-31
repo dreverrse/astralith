@@ -1422,7 +1422,8 @@ class _FocusedWalletCardPanel extends ConsumerStatefulWidget {
 }
 
 class _FocusedWalletCardPanelState
-    extends ConsumerState<_FocusedWalletCardPanel> {
+    extends ConsumerState<_FocusedWalletCardPanel>
+    with WidgetsBindingObserver {
   late TextEditingController _nameCtrl;
   late TextEditingController _balanceCtrl;
   late TextEditingController _limitCtrl;
@@ -1430,6 +1431,7 @@ class _FocusedWalletCardPanelState
   bool _saving = false;
   bool _showSpendingDropdown = false;
   bool _showSettingsDropdown = false;
+  bool _keyboardOpen = false;
 
   void _onPreviewFieldChanged() {
     if (mounted) setState(() {});
@@ -1438,12 +1440,25 @@ class _FocusedWalletCardPanelState
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _nameCtrl = TextEditingController();
     _balanceCtrl = TextEditingController();
     _limitCtrl = TextEditingController();
     _syncControllersFromCard(widget.card);
     _nameCtrl.addListener(_onPreviewFieldChanged);
     _balanceCtrl.addListener(_onPreviewFieldChanged);
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final view = View.maybeOf(context);
+    if (view == null) return;
+    final kbHeight = view.viewInsets.bottom / view.devicePixelRatio;
+    final open = kbHeight > 80;
+    if (open != _keyboardOpen) {
+      setState(() => _keyboardOpen = open);
+    }
   }
 
   @override
@@ -1488,6 +1503,7 @@ class _FocusedWalletCardPanelState
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _nameCtrl.removeListener(_onPreviewFieldChanged);
     _balanceCtrl.removeListener(_onPreviewFieldChanged);
     _nameCtrl.dispose();
@@ -1661,7 +1677,10 @@ class _FocusedWalletCardPanelState
   @override
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
-    final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 80;
+    final view = View.maybeOf(context);
+    final keyboardOpen = _keyboardOpen ||
+        (view != null &&
+            (view.viewInsets.bottom / view.devicePixelRatio) > 80);
 
     final dispSpent = CurrencyFormatter.convert(
       amount: widget.monthlySpentInCardCurrency,
@@ -1714,75 +1733,77 @@ class _FocusedWalletCardPanelState
         // PINNED TOP: Back pill + Interactive 3D Physical Hero Card
         // Stays visible at all times while expanding Spending or Card Settings!
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
+          padding: EdgeInsets.fromLTRB(20, 2, 20, keyboardOpen ? 6 : 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  TextButton.icon(
-                    onPressed: widget.onBackToStack,
-                    icon: AstralithIcon(
-                      AwesomeIcon.arrowLeft,
-                      size: 15,
-                      color: p.ink,
-                    ),
-                    label: Text(
-                      widget.isId ? 'Semua Kartu' : 'All Cards',
-                      style: TextStyle(
+              if (!keyboardOpen) ...[
+                Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: widget.onBackToStack,
+                      icon: AstralithIcon(
+                        AwesomeIcon.arrowLeft,
+                        size: 15,
                         color: p.ink,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                      ),
+                      label: Text(
+                        widget.isId ? 'Semua Kartu' : 'All Cards',
+                        style: TextStyle(
+                          color: p.ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        backgroundColor: p.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          side: BorderSide(color: p.border),
+                        ),
                       ),
                     ),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      backgroundColor: p.surface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        side: BorderSide(color: p.border),
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  if (widget.card.isFrozen)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AstralithColors.skyCyan.withOpacity(0.16),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const AstralithIcon(
-                            AwesomeIcon.snow,
-                            size: 12,
-                            color: AstralithColors.skyCyan,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            widget.isId ? 'Dibekukan' : 'Frozen',
-                            style: const TextStyle(
+                    const Spacer(),
+                    if (widget.card.isFrozen)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AstralithColors.skyCyan.withOpacity(0.16),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const AstralithIcon(
+                              AwesomeIcon.snow,
+                              size: 12,
                               color: AstralithColors.skyCyan,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Text(
+                              widget.isId ? 'Dibekukan' : 'Frozen',
+                              style: const TextStyle(
+                                color: AstralithColors.skyCyan,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
+                  ],
+                ),
+                const SizedBox(height: 10),
+              ],
               PhysicalWalletCard(
                 card: previewCard,
                 style: widget.style,
@@ -1790,7 +1811,7 @@ class _FocusedWalletCardPanelState
                 displayCurrency: widget.displayCurrency,
                 languageCode: widget.languageCode,
                 hideAmounts: widget.hideAmounts,
-                height: keyboardOpen ? 170 : 196,
+                height: keyboardOpen ? 152 : 196,
                 enable3DTilt: true,
                 enableShimmer: true,
                 onTap: widget.onDetails,

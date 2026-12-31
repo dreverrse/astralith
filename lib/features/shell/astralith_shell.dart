@@ -381,6 +381,9 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
   Widget build(BuildContext context) {
     final asyncState = ref.watch(astralithProvider);
     final p = AstralithPalette.of(context);
+    // MUST read viewInsets ABOVE Scaffold! Scaffold(resizeToAvoidBottomInset: true)
+    // consumes viewInsets.bottom and zeroes it out inside Scaffold.body.
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 80;
 
     return asyncState.when(
       // Minimal obsidian emblem while local DB initializes (<300ms)
@@ -533,42 +536,36 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    child: Builder(
-                      builder: (dockCtx) {
-                        final keyboardOpen =
-                            MediaQuery.viewInsetsOf(dockCtx).bottom > 80;
-                        return IgnorePointer(
-                          ignoring: keyboardOpen,
-                          child: AnimatedSlide(
-                            offset: keyboardOpen
-                                ? const Offset(0, 1.4)
-                                : Offset.zero,
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOutCubic,
-                            child: AnimatedOpacity(
-                              opacity: keyboardOpen ? 0.0 : 1.0,
-                              duration: const Duration(milliseconds: 160),
-                              child: ValueListenableBuilder<double>(
-                                valueListenable: _pagePosition,
-                                builder: (_, pos, __) => FloatingPillDock(
-                                  activeIndex: state.activeTabIndex,
-                                  pagePosition: pos,
-                                  onSelect: _animateToPage,
-                                  onQuickAction: () {
-                                    Navigator.of(context).push(
-                                      AstralithPageRoute(
-                                        builder: (_) => const AstraAiScreen(),
-                                      ),
-                                    );
-                                  },
-                                  onQuickActionLongPress: () =>
-                                      _showQuickActionHub(state),
-                                ),
-                              ),
+                    child: IgnorePointer(
+                      ignoring: isKeyboardOpen,
+                      child: AnimatedSlide(
+                        offset: isKeyboardOpen
+                            ? const Offset(0, 1.6)
+                            : Offset.zero,
+                        duration: const Duration(milliseconds: 160),
+                        curve: Curves.easeOutCubic,
+                        child: AnimatedOpacity(
+                          opacity: isKeyboardOpen ? 0.0 : 1.0,
+                          duration: const Duration(milliseconds: 130),
+                          child: ValueListenableBuilder<double>(
+                            valueListenable: _pagePosition,
+                            builder: (_, pos, __) => FloatingPillDock(
+                              activeIndex: state.activeTabIndex,
+                              pagePosition: pos,
+                              onSelect: _animateToPage,
+                              onQuickAction: () {
+                                Navigator.of(context).push(
+                                  AstralithPageRoute(
+                                    builder: (_) => const AstraAiScreen(),
+                                  ),
+                                );
+                              },
+                              onQuickActionLongPress: () =>
+                                  _showQuickActionHub(state),
                             ),
                           ),
-                        );
-                      },
+                        ),
+                      ),
                     ),
                   ),
                 ],
