@@ -1071,192 +1071,466 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
         : (_isOwnWalletTransfer && _mode == TransferMode.send
             ? (isId ? 'Pilih Dompet Asal' : 'Select Source Wallet')
             : s.chooseWallet);
-    showModalBottomSheet(
+    final showSearch = state.cards.length > 5;
+    final searchCtrl = TextEditingController();
+
+    bool isBlockedCard(WalletCard card) {
+      final isOppositeEnd = _mode == TransferMode.send &&
+          _isOwnWalletTransfer &&
+          (isDestination
+              ? card.id == _selectedCardId
+              : card.id == _destinationCardId);
+      final frozenBlocked = ((_isOutgoing || isDestination) && card.isFrozen);
+      return frozenBlocked || isOppositeEnd;
+    }
+
+    // Sort active usable wallets first, blocked/frozen wallets cleanly at bottom
+    final sortedCards = [...state.cards]..sort((a, b) {
+        final aBlocked = isBlockedCard(a);
+        final bBlocked = isBlockedCard(b);
+        if (aBlocked != bBlocked) return aBlocked ? 1 : -1;
+        return 0;
+      });
+
+    showModalBottomSheet<void>(
       context: context,
-      backgroundColor: p.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AstralithTheme.sheetRadius),
-        ),
-      ),
-      builder: (_) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (sheetCtx, setSheetState) {
+          final query = searchCtrl.text.trim().toLowerCase();
+          final filteredCards = query.isEmpty
+              ? sortedCards
+              : sortedCards
+                  .where(
+                    (c) =>
+                        c.label.toLowerCase().contains(query) ||
+                        c.lastFour.toLowerCase().contains(query),
+                  )
+                  .toList();
+          final kbBottom = MediaQuery.viewInsetsOf(sheetCtx).bottom;
+          final maxSheetH = MediaQuery.sizeOf(sheetCtx).height * 0.76;
+
+          return Padding(
+            padding: EdgeInsets.only(bottom: kbBottom),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: maxSheetH),
               child: Container(
-                width: 40,
-                height: 4,
                 decoration: BoxDecoration(
-                  color: p.borderStrong,
-                  borderRadius: BorderRadius.circular(2),
+                  color: p.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AstralithTheme.sheetRadius),
+                  ),
+                  border: Border(top: BorderSide(color: p.borderStrong)),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Pinned Header
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Center(
+                              child: Container(
+                                width: 40,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: p.borderStrong,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          pickerTitle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: p.ink,
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: p.surfaceElevated,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          border: Border.all(color: p.border),
+                                        ),
+                                        child: Text(
+                                          '${state.cards.length}',
+                                          style: AstralithTheme.numericStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: p.inkSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                // Quick Currency Switcher right inside context selector
+                                GestureDetector(
+                                  onTap: () {
+                                    final next =
+                                        state.displayCurrency == 'USD'
+                                            ? 'IDR'
+                                            : 'USD';
+                                    ref
+                                        .read(astralithProvider.notifier)
+                                        .setPrimaryCurrency(next);
+                                    Navigator.of(sheetCtx).pop();
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: p.surfaceElevated,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(color: p.border),
+                                    ),
+                                    child: Text(
+                                      '${state.displayCurrency} ⇄',
+                                      style: TextStyle(
+                                        color: p.ink,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (showSearch) ...[
+                              const SizedBox(height: 12),
+                              TextField(
+                                controller: searchCtrl,
+                                onChanged: (_) => setSheetState(() {}),
+                                style: TextStyle(
+                                  color: p.ink,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: isId
+                                      ? 'Cari dompet... (BCA, GoPay, DANA)'
+                                      : 'Search wallet... (BCA, GoPay, Wise)',
+                                  hintStyle: TextStyle(
+                                    color: p.inkTertiary,
+                                    fontSize: 13.5,
+                                  ),
+                                  prefixIcon: Icon(
+                                    Icons.search_rounded,
+                                    size: 19,
+                                    color: p.inkSecondary,
+                                  ),
+                                  suffixIcon: query.isNotEmpty
+                                      ? IconButton(
+                                          onPressed: () {
+                                            searchCtrl.clear();
+                                            setSheetState(() {});
+                                          },
+                                          icon: Icon(
+                                            Icons.close_rounded,
+                                            size: 18,
+                                            color: p.inkSecondary,
+                                          ),
+                                        )
+                                      : null,
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: p.surfaceElevated,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 11,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: BorderSide(color: p.border),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: BorderSide(color: p.border),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: BorderSide(
+                                      color: p.ink.withOpacity(0.45),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+
+                      Divider(height: 1, color: p.divider),
+
+                      // Smooth Scrollable Wallet List (handles 6..50+ cards effortlessly!)
+                      Flexible(
+                        child: filteredCards.isEmpty
+                            ? Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 28,
+                                ),
+                                child: Text(
+                                  isId
+                                      ? 'Dompet "$query" tidak ditemukan.'
+                                      : 'No wallet matching "$query".',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: p.inkSecondary,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              )
+                            : ListView.separated(
+                                shrinkWrap: true,
+                                physics: const BouncingScrollPhysics(),
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 10, 16, 20),
+                                itemCount: filteredCards.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 6),
+                                itemBuilder: (_, idx) {
+                                  final card = filteredCards[idx];
+                                  final isOppositeEnd =
+                                      _mode == TransferMode.send &&
+                                          _isOwnWalletTransfer &&
+                                          (isDestination
+                                              ? card.id == _selectedCardId
+                                              : card.id == _destinationCardId);
+                                  final frozenBlocked =
+                                      ((_isOutgoing || isDestination) &&
+                                          card.isFrozen);
+                                  final blocked =
+                                      frozenBlocked || isOppositeEnd;
+                                  final bal = CurrencyFormatter.convert(
+                                    amount: card.balance,
+                                    fromCurrency: card.currency,
+                                    toCurrency: state.displayCurrency,
+                                  );
+                                  final isSelected = isDestination
+                                      ? card.id == _destinationCardId
+                                      : card.id == _selectedCardId;
+                                  final brand =
+                                      WalletBrandRegistry.match(card.label);
+
+                                  return Opacity(
+                                    opacity: blocked ? 0.45 : 1.0,
+                                    child: Material(
+                                      color: isSelected
+                                          ? p.positiveGreen.withOpacity(
+                                              p.isDark ? 0.12 : 0.08,
+                                            )
+                                          : p.surfaceElevated,
+                                      borderRadius: BorderRadius.circular(16),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: InkWell(
+                                        borderRadius:
+                                            BorderRadius.circular(16),
+                                        onTap: blocked
+                                            ? () => AstralithHaptics.error()
+                                            : () {
+                                                AstralithHaptics.light();
+                                                setState(() {
+                                                  if (isDestination) {
+                                                    _destinationCardId =
+                                                        card.id;
+                                                  } else {
+                                                    _selectedCardId = card.id;
+                                                  }
+                                                });
+                                                Navigator.of(sheetCtx).pop();
+                                              },
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 11,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            borderRadius:
+                                                BorderRadius.circular(16),
+                                            border: Border.all(
+                                              color: isSelected
+                                                  ? p.positiveGreen
+                                                      .withOpacity(0.55)
+                                                  : p.border,
+                                              width: isSelected ? 1.2 : 1.0,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              if (frozenBlocked)
+                                                Container(
+                                                  width: 42,
+                                                  height: 32,
+                                                  decoration: BoxDecoration(
+                                                    color: AstralithColors
+                                                        .frozenOverlay,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      10,
+                                                    ),
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  child: const AstralithIcon(
+                                                    AwesomeIcon.snow,
+                                                    size: 16,
+                                                    color: AstralithColors
+                                                        .expenseInk,
+                                                  ),
+                                                )
+                                              else if (brand != null)
+                                                SizedBox(
+                                                  width: 42,
+                                                  child: Center(
+                                                    child: WalletBrandBadge(
+                                                      brand: brand,
+                                                      size: 30,
+                                                      onColoredSurface: false,
+                                                    ),
+                                                  ),
+                                                )
+                                              else
+                                                Container(
+                                                  width: 42,
+                                                  height: 32,
+                                                  decoration: BoxDecoration(
+                                                    color:
+                                                        card.colorTheme.primary,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      10,
+                                                    ),
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  child: AstralithIcon(
+                                                    AwesomeIcon.wallet,
+                                                    size: 16,
+                                                    color:
+                                                        card.colorTheme.onCard,
+                                                  ),
+                                                ),
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      card.label,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        color: p.ink,
+                                                        fontSize: 14.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 2),
+                                                    Text(
+                                                      isOppositeEnd
+                                                          ? (isDestination
+                                                              ? (isId
+                                                                  ? 'Dompet asal'
+                                                                  : 'Source wallet')
+                                                              : (isId
+                                                                  ? 'Dompet tujuan'
+                                                                  : 'Destination wallet'))
+                                                          : frozenBlocked
+                                                              ? s.frozenBadge
+                                                              : CurrencyFormatter
+                                                                  .formatInline(
+                                                                  bal,
+                                                                  currency: state
+                                                                      .displayCurrency,
+                                                                  languageCode:
+                                                                      state.user
+                                                                          .languageCode,
+                                                                  compact: true,
+                                                                ),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        color: frozenBlocked
+                                                            ? AstralithColors
+                                                                .errorRed
+                                                            : p.inkSecondary,
+                                                        fontSize: 12.5,
+                                                        fontWeight: blocked
+                                                            ? FontWeight.w700
+                                                            : FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              if (isSelected) ...[
+                                                const SizedBox(width: 8),
+                                                Container(
+                                                  width: 24,
+                                                  height: 24,
+                                                  decoration: BoxDecoration(
+                                                    color: p.positiveGreen,
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  child:
+                                                      const OpenUiAnimatedCheckmark(
+                                                    size: 14,
+                                                    color: Colors.white,
+                                                    strokeWidth: 2.2,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    pickerTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: p.ink,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // Quick Currency Switcher right inside context selector
-                GestureDetector(
-                  onTap: () {
-                    final next =
-                        state.displayCurrency == 'USD' ? 'IDR' : 'USD';
-                    ref
-                        .read(astralithProvider.notifier)
-                        .setPrimaryCurrency(next);
-                    Navigator.of(context).pop();
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: p.surfaceElevated,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: p.border),
-                    ),
-                    child: Text(
-                      '${state.displayCurrency} ⇄',
-                      style: TextStyle(
-                        color: p.ink,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            ...state.cards.map((card) {
-              final isOppositeEnd = _mode == TransferMode.send &&
-                  _isOwnWalletTransfer &&
-                  (isDestination
-                      ? card.id == _selectedCardId
-                      : card.id == _destinationCardId);
-              final frozenBlocked =
-                  ((_isOutgoing || isDestination) && card.isFrozen);
-              final blocked = frozenBlocked || isOppositeEnd;
-              final bal = CurrencyFormatter.convert(
-                amount: card.balance,
-                fromCurrency: card.currency,
-                toCurrency: state.displayCurrency,
-              );
-              final isSelected = isDestination
-                  ? card.id == _destinationCardId
-                  : card.id == _selectedCardId;
-              final brand = WalletBrandRegistry.match(card.label);
-              return Opacity(
-                opacity: blocked ? 0.45 : 1.0,
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                  leading: frozenBlocked
-                      ? Container(
-                          width: 44,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: AstralithColors.frozenOverlay,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          alignment: Alignment.center,
-                          child: const AstralithIcon(
-                            AwesomeIcon.snow,
-                            size: 16,
-                            color: AstralithColors.expenseInk,
-                          ),
-                        )
-                      : (brand != null
-                          ? WalletBrandBadge(
-                              brand: brand,
-                              size: 30,
-                              onColoredSurface: false,
-                            )
-                          : Container(
-                              width: 44,
-                              height: 32,
-                              decoration: BoxDecoration(
-                                color: card.colorTheme.primary,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              alignment: Alignment.center,
-                              child: AstralithIcon(
-                                AwesomeIcon.wallet,
-                                size: 16,
-                                color: card.colorTheme.onCard,
-                              ),
-                            )),
-                  title: Text(
-                    card.label,
-                    style: TextStyle(
-                      color: p.ink,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  subtitle: Text(
-                    isOppositeEnd
-                        ? (isDestination
-                            ? (isId ? 'Dompet asal' : 'Source wallet')
-                            : (isId ? 'Dompet tujuan' : 'Destination wallet'))
-                        : frozenBlocked
-                            ? s.frozenBadge
-                            : CurrencyFormatter.formatInline(
-                                bal,
-                                currency: state.displayCurrency,
-                                languageCode: state.user.languageCode,
-                                compact: true,
-                              ),
-                    style: TextStyle(
-                      color: frozenBlocked
-                          ? AstralithColors.errorRed
-                          : p.inkSecondary,
-                      fontSize: 12.5,
-                      fontWeight: blocked ? FontWeight.w700 : FontWeight.w500,
-                    ),
-                  ),
-                  trailing: isSelected
-                      ? AstralithIcon(
-                          AwesomeIcon.tickCircle,
-                          size: 22,
-                          color: p.positiveGreen,
-                        )
-                      : null,
-                  onTap: blocked
-                      ? () => AstralithHaptics.error()
-                      : () {
-                          AstralithHaptics.light();
-                          setState(() {
-                            if (isDestination) {
-                              _destinationCardId = card.id;
-                            } else {
-                              _selectedCardId = card.id;
-                            }
-                          });
-                          Navigator.of(context).pop();
-                        },
-                ),
-              );
-            }),
-          ],
-        ),
+          );
+        },
       ),
-    );
+    ).whenComplete(searchCtrl.dispose);
   }
 }
 
