@@ -12,6 +12,7 @@ import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_money_text.dart';
 import '../../core/widgets/astralith_page_route.dart';
 import '../../core/widgets/merchant_avatar.dart';
+import '../../core/widgets/open_ui_motion.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../../data/models/debt_record.dart';
@@ -1249,27 +1250,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
-                              child: privacyMode
-                                  ? Text(
-                                      PrivacyModeService.maskedAmount(
-                                        state.displayCurrency,
-                                      ),
-                                      style: AstralithTheme.numericStyle(
-                                        fontSize: 32,
-                                        fontWeight: FontWeight.w800,
-                                        color: p.ink,
-                                      ),
-                                    )
-                                  : AstralithMoneyText(
-                                      amount: netWorth,
-                                      currency: state.displayCurrency,
-                                      languageCode: state.user.languageCode,
-                                      compact: true,
-                                      fontSize: 34,
-                                      fontWeight: FontWeight.w800,
-                                      color: p.ink,
-                                      decimalColor: p.inkSecondary,
-                                    ),
+                              child: OpenUiPrivacyBlur(
+                                blurred: privacyMode,
+                                sigma: 7.0,
+                                child: AstralithMoneyText(
+                                  amount: netWorth,
+                                  currency: state.displayCurrency,
+                                  languageCode: state.user.languageCode,
+                                  compact: true,
+                                  fontSize: 34,
+                                  fontWeight: FontWeight.w800,
+                                  color: p.ink,
+                                  decimalColor: p.inkSecondary,
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(height: 14),

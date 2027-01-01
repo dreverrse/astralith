@@ -1657,56 +1657,76 @@ class _AstraAiScreenState extends ConsumerState<AstraAiScreen> {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              if (hasText)
-                                Tooltip(
-                                  message: isId ? 'Kirim' : 'Send',
-                                  child: Material(
-                                    color: p.pillActiveBg,
-                                    shape: const CircleBorder(),
-                                    child: InkWell(
-                                      customBorder: const CircleBorder(),
-                                      onTap: _isThinking ? null : () => _send(),
-                                      child: SizedBox(
-                                        width: 38,
-                                        height: 38,
-                                        child: Center(
-                                          child: AstralithIcon(
-                                            AwesomeIcon.arrowUp,
-                                            size: 18,
-                                            color: p.pillActiveInk,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                )
-                              else
-                                Tooltip(
-                                  message:
-                                      isId ? 'Perintah Cepat' : 'Quick Prompts',
-                                  child: Material(
-                                    color: p.isDark
-                                        ? Colors.white.withOpacity(0.10)
-                                        : Colors.black.withOpacity(0.06),
-                                    shape: const CircleBorder(),
-                                    child: InkWell(
-                                      customBorder: const CircleBorder(),
-                                      onTap: () =>
-                                          _openQuickPromptsSheet(isId: isId),
-                                      child: SizedBox(
-                                        width: 38,
-                                        height: 38,
-                                        child: Center(
-                                          child: AstralithIcon(
-                                            AwesomeIcon.sparkle,
-                                            size: 17,
-                                            color: p.inkSecondary,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
+                              // Monogram-inspired (1537470026) morphing Quick Prompts <-> Send pill
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 220),
+                                switchInCurve: Curves.easeOutBack,
+                                switchOutCurve: Curves.easeInCubic,
+                                transitionBuilder: (child, anim) =>
+                                    ScaleTransition(
+                                  scale: Tween<double>(begin: 0.72, end: 1.0)
+                                      .animate(anim),
+                                  child: FadeTransition(
+                                    opacity: anim,
+                                    child: child,
                                   ),
                                 ),
+                                child: hasText
+                                    ? Tooltip(
+                                        key: const ValueKey('astra_send_btn'),
+                                        message: isId ? 'Kirim' : 'Send',
+                                        child: Material(
+                                          color: p.pillActiveBg,
+                                          shape: const CircleBorder(),
+                                          child: InkWell(
+                                            customBorder: const CircleBorder(),
+                                            onTap: _isThinking
+                                                ? null
+                                                : () => _send(),
+                                            child: SizedBox(
+                                              width: 38,
+                                              height: 38,
+                                              child: Center(
+                                                child: AstralithIcon(
+                                                  AwesomeIcon.arrowUp,
+                                                  size: 18,
+                                                  color: p.pillActiveInk,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    : Tooltip(
+                                        key: const ValueKey('astra_prompt_btn'),
+                                        message: isId
+                                            ? 'Perintah Cepat'
+                                            : 'Quick Prompts',
+                                        child: Material(
+                                          color: p.isDark
+                                              ? Colors.white.withOpacity(0.10)
+                                              : Colors.black.withOpacity(0.06),
+                                          shape: const CircleBorder(),
+                                          child: InkWell(
+                                            customBorder: const CircleBorder(),
+                                            onTap: () => _openQuickPromptsSheet(
+                                              isId: isId,
+                                            ),
+                                            child: SizedBox(
+                                              width: 38,
+                                              height: 38,
+                                              child: Center(
+                                                child: AstralithIcon(
+                                                  AwesomeIcon.sparkle,
+                                                  size: 17,
+                                                  color: p.inkSecondary,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                              ),
                             ],
                           ),
                         ),

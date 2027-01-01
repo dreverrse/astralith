@@ -8,6 +8,7 @@ import '../../core/utils/inline_calculator.dart';
 import '../../core/utils/wallet_brand_registry.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/merchant_avatar.dart';
+import '../../core/widgets/open_ui_motion.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/spring_pressable.dart';
 import '../../core/widgets/wallet_brand_badge.dart';
@@ -50,6 +51,8 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
   bool _showNoteField = false;
   double _swipeProgress = 0.0;
   bool _alreadyBuzzedInsufficient = false;
+  int _insufficientShakeTrigger = 0;
+  int _prevExprLen = 0;
 
   late final AnimationController _handAnimController;
   late final Animation<double> _handSlideAnim;
@@ -142,6 +145,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
   void _onNumpadInput(String token) {
     AstralithHaptics.light();
     setState(() {
+      _prevExprLen = _expression.length;
       _expression = InlineCalculator.appendInput(_expression, token);
     });
   }
@@ -300,6 +304,7 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
 
     if (isInsufficient && !_alreadyBuzzedInsufficient) {
       _alreadyBuzzedInsufficient = true;
+      _insufficientShakeTrigger++;
       AstralithHaptics.error();
     } else if (!isInsufficient) {
       _alreadyBuzzedInsufficient = false;
@@ -768,25 +773,50 @@ class _SendRequestSheetState extends ConsumerState<SendRequestSheet>
 
                 const SizedBox(height: 22),
 
-                // 3. Large Nominal Display + Right-edge Recipient Mini Avatar
+                // 3. Large Nominal Display with Wise (1806648599) rolling digits & Family (1602154056) error shake
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const SizedBox(width: 34),
                     Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          '$symbol ${InlineCalculator.formatDisplay(_expression)}',
-                          textAlign: TextAlign.center,
-                          style: AstralithTheme.numericStyle(
-                            fontSize: 44,
-                            fontWeight: FontWeight.w800,
-                            color: crossedConfirm
-                                ? p.positiveGreen
-                                : isInsufficient
-                                    ? AstralithColors.errorRed
-                                    : p.ink,
+                      child: OpenUiShake(
+                        trigger: _insufficientShakeTrigger,
+                        amplitude: 9.0,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                '$symbol ',
+                                style: AstralithTheme.numericStyle(
+                                  fontSize: 34,
+                                  fontWeight: FontWeight.w700,
+                                  color: (crossedConfirm
+                                          ? p.positiveGreen
+                                          : isInsufficient
+                                              ? AstralithColors.errorRed
+                                              : p.ink)
+                                      .withOpacity(0.82),
+                                ),
+                              ),
+                              OpenUiRollingText(
+                                text: InlineCalculator.formatDisplay(_expression),
+                                goingUp: _expression.length >= _prevExprLen,
+                                duration: const Duration(milliseconds: 210),
+                                style: AstralithTheme.numericStyle(
+                                  fontSize: 44,
+                                  fontWeight: FontWeight.w800,
+                                  color: crossedConfirm
+                                      ? p.positiveGreen
+                                      : isInsufficient
+                                          ? AstralithColors.errorRed
+                                          : p.ink,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

@@ -9,6 +9,7 @@ import '../../core/utils/thousands_input_formatter.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/merchant_avatar.dart';
+import '../../core/widgets/open_ui_motion.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../data/models/debt_record.dart';
 import '../../state/astralith_providers.dart';
@@ -1547,22 +1548,41 @@ class _DebtCard extends StatelessWidget {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerRight,
-                        child: Text(
-                          debt.isSettled
-                              ? (isId ? 'Selesai 100%' : '100% Done')
-                              : CurrencyFormatter.formatInline(
+                        child: debt.isSettled
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  OpenUiAnimatedCheckmark(
+                                    size: 14,
+                                    color: p.positiveGreen,
+                                    strokeWidth: 2.2,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    isId ? 'Selesai 100%' : '100% Done',
+                                    maxLines: 1,
+                                    style: AstralithTheme.numericStyle(
+                                      color: p.positiveGreen,
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Text(
+                                CurrencyFormatter.formatInline(
                                   paid,
                                   currency: state.displayCurrency,
                                   languageCode: state.user.languageCode,
                                   compact: true,
                                 ),
-                          maxLines: 1,
-                          style: AstralithTheme.numericStyle(
-                            color: p.ink,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                                maxLines: 1,
+                                style: AstralithTheme.numericStyle(
+                                  color: p.ink,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                       ),
                     ],
                   ),

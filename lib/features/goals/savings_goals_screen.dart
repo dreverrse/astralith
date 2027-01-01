@@ -10,6 +10,7 @@ import '../../core/utils/thousands_input_formatter.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_money_text.dart';
+import '../../core/widgets/open_ui_motion.dart';
 import '../../data/models/savings_goal.dart';
 import '../../state/astralith_providers.dart';
 import 'widgets/emergency_fund_card.dart';
@@ -24,6 +25,7 @@ class SavingsGoalsScreen extends ConsumerStatefulWidget {
 
 class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
   int _filterIndex = 0; // 0 = All, 1 = Active, 2 = Completed
+  int _celebrateTrigger = 0;
 
   static const List<({String id, AwesomeIcon icon, String labelId, String labelEn})>
       _goalIcons = [
@@ -180,17 +182,20 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                           const SizedBox(height: 16),
 
                           if (goals.isNotEmpty) ...[
-                            // Regular Savings Goals Summary Dashboard
-                            _SavingsHeroCard(
-                              isId: isId,
-                              compact: compact,
-                              savedDisplay: state.totalSavingsSavedDisplay,
-                              targetDisplay: totalTargetDisplay,
-                              currency: state.displayCurrency,
-                              languageCode: state.user.languageCode,
-                              overallProgress: overallProgress,
-                              activeCount: activeCount,
-                              completedCount: completedCount,
+                            // Regular Savings Goals Summary Dashboard with Waterllama (1554777421) burst
+                            OpenUiCelebrationBurst(
+                              trigger: _celebrateTrigger,
+                              child: _SavingsHeroCard(
+                                isId: isId,
+                                compact: compact,
+                                savedDisplay: state.totalSavingsSavedDisplay,
+                                targetDisplay: totalTargetDisplay,
+                                currency: state.displayCurrency,
+                                languageCode: state.user.languageCode,
+                                overallProgress: overallProgress,
+                                activeCount: activeCount,
+                                completedCount: completedCount,
+                              ),
                             ),
 
                             const SizedBox(height: 14),
@@ -744,6 +749,9 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                               deadline: deadline,
                             );
                         AstralithHaptics.success();
+                        if (amt + 0.001 >= remDisplay && remDisplay > 0 && mounted) {
+                          setState(() => _celebrateTrigger++);
+                        }
                         if (ctx.mounted) Navigator.of(ctx).pop();
                       },
                       style: ElevatedButton.styleFrom(
@@ -985,6 +993,9 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                           return;
                         }
                         AstralithHaptics.success();
+                        if (amt + 0.001 >= remDisplay && remDisplay > 0 && mounted) {
+                          setState(() => _celebrateTrigger++);
+                        }
                         if (ctx.mounted) Navigator.of(ctx).pop();
                       },
                       style: ElevatedButton.styleFrom(

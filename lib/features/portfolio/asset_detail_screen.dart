@@ -32,17 +32,29 @@ class AssetDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<AssetDetailScreen> createState() => _AssetDetailScreenState();
 }
 
-class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
+class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen>
+    with SingleTickerProviderStateMixin {
   static const _ranges = ['1B', '3B', '6B', '1T'];
   String _selectedRange = '3B';
   bool _loadingHistory = true;
   List<({DateTime time, double price})> _history = const [];
   int? _scrubIndex;
+  late final AnimationController _chartDrawCtrl;
 
   @override
   void initState() {
     super.initState();
+    _chartDrawCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 680),
+    )..forward();
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadChart());
+  }
+
+  @override
+  void dispose() {
+    _chartDrawCtrl.dispose();
+    super.dispose();
   }
 
   InvestmentHolding? _findHolding(List<InvestmentHolding> holdings) {
@@ -71,6 +83,7 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
       _history = pts;
       _loadingHistory = false;
     });
+    _chartDrawCtrl.forward(from: 0.0);
   }
 
   List<Color> _heroGradientFor(InvestmentHolding h) {
@@ -1219,7 +1232,8 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          // Interactive Scrubbable Area Chart
+                          // Interactive Scrubbable Area Chart with Revolut (1375534182) glow-draw
+                          // & Family (1644004465) haptic vertical scrub guide
                           SizedBox(
                             height: 174,
                             child: LayoutBuilder(
@@ -1233,6 +1247,7 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
                                         .round()
                                         .clamp(0, chartPoints.length - 1);
                                     if (idx != _scrubIndex) {
+                                      AstralithHaptics.light();
                                       setState(() => _scrubIndex = idx);
                                     }
                                   },
@@ -1240,20 +1255,28 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
                                       setState(() => _scrubIndex = null),
                                   onTapUp: (_) =>
                                       setState(() => _scrubIndex = null),
-                                  child: CustomPaint(
-                                    size: Size(w, 174),
-                                    painter: _AssetPriceAreaChartPainter(
-                                      points: chartPoints
-                                          .map((e) => e.price)
-                                          .toList(),
-                                      avgBuyPrice: avgUnitDisplay,
-                                      lineColor: chartColor,
-                                      dashColor: p.inkTertiary,
-                                      badgeBg: p.surfaceElevated,
-                                      badgeInk: p.inkSecondary,
-                                      avgLabel:
-                                          '↓ ${isId ? 'Rata-rata beli' : 'Avg buy'} ${fmtUnit(avgUnitDisplay)}',
-                                      scrubIndex: _scrubIndex,
+                                  child: AnimatedBuilder(
+                                    animation: _chartDrawCtrl,
+                                    builder: (_, __) => CustomPaint(
+                                      size: Size(w, 174),
+                                      painter: _AssetPriceAreaChartPainter(
+                                        points: chartPoints
+                                            .map((e) => e.price)
+                                            .toList(),
+                                        avgBuyPrice: avgUnitDisplay,
+                                        lineColor: chartColor,
+                                        dashColor: p.inkTertiary,
+                                        badgeBg: p.surfaceElevated,
+                                        badgeInk: p.inkSecondary,
+                                        avgLabel:
+                                            '↓ ${isId ? 'Rata-rata beli' : 'Avg buy'} ${fmtUnit(avgUnitDisplay)}',
+                                        scrubIndex: _scrubIndex,
+                                        drawProgress: MediaQuery
+                                                .disableAnimationsOf(context)
+                                            ? 1.0
+                                            : Curves.easeOutCubic
+                                                .transform(_chartDrawCtrl.value),
+                                      ),
                                     ),
                                   ),
                                 );
@@ -1452,6 +1475,7 @@ class _AssetPriceAreaChartPainter extends CustomPainter {
     required this.badgeInk,
     required this.avgLabel,
     this.scrubIndex,
+    this.drawProgress = 1.0,
   });
 
   final List<double> points;
@@ -1462,6 +1486,7 @@ class _AssetPriceAreaChartPainter extends CustomPainter {
   final Color badgeInk;
   final String avgLabel;
   final int? scrubIndex;
+  final double drawProgress;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1520,7 +1545,21 @@ class _AssetPriceAreaChartPainter extends CustomPainter {
           lineColor.withOpacity(0.02),
         ],
       ).createShader(Rect.fromLTWH(0, topPad, size.width, chartH));
+
+    final revealWidth = (size.width * drawProgress.clamp(0.02, 1.0));
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, revealWidth, size.height));
     canvas.drawPath(areaPath, fillPaint);
+
+    // Subtle Revolut-style outer glow behind line path
+    final glowPaint = Paint()
+      ..color = lineColor.withOpacity(0.28)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6.5
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0)
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(linePath, glowPaint);
 
     final strokePaint = Paint()
       ..color = lineColor
@@ -1529,6 +1568,7 @@ class _AssetPriceAreaChartPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     canvas.drawPath(linePath, strokePaint);
+    canvas.restore();
 
     // 2. Dashed Average Buy Reference Line + Pill Label
     if (avgBuyPrice > 0) {
@@ -1570,9 +1610,18 @@ class _AssetPriceAreaChartPainter extends CustomPainter {
       tp.paint(canvas, Offset(pillX + 7, pillY + 3));
     }
 
-    // 3. Highlight Dot (Active Scrub Point OR Latest Price Glowing Dot)
+    // 3. Highlight Dot + Family-style vertical scrub guide line
     final dotIdx = scrubIndex ?? (points.length - 1);
     final dotPos = Offset(xFor(dotIdx), yFor(points[dotIdx]));
+    if (scrubIndex != null) {
+      canvas.drawLine(
+        Offset(dotPos.dx, topPad),
+        Offset(dotPos.dx, size.height - bottomPad),
+        Paint()
+          ..color = lineColor.withOpacity(0.45)
+          ..strokeWidth = 1.3,
+      );
+    }
     canvas.drawCircle(
       dotPos,
       8.5,
@@ -1586,5 +1635,6 @@ class _AssetPriceAreaChartPainter extends CustomPainter {
       old.points != points ||
       old.avgBuyPrice != avgBuyPrice ||
       old.lineColor != lineColor ||
-      old.scrubIndex != scrubIndex;
+      old.scrubIndex != scrubIndex ||
+      old.drawProgress != drawProgress;
 }

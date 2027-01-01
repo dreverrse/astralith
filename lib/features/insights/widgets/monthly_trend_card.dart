@@ -299,98 +299,126 @@ class _MonthlyTrendCardState extends State<MonthlyTrendCard> {
 
           const SizedBox(height: 14),
 
-          // 6-Month Dual Bar Chart
+          // 6-Month Dual Bar Chart with horizontal finger-scrubbing (The Outsiders 1039069603)
           SizedBox(
             height: 124,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: List.generate(pts.length, (i) {
-                final pt = pts[i];
-                final selected = i == activeIdx;
-                final incH = pt.income > 0
-                    ? ((pt.income / maxVal) * 86).clamp(6.0, 86.0)
-                    : 4.0;
-                final expH = pt.expense > 0
-                    ? ((pt.expense / maxVal) * 86).clamp(6.0, 86.0)
-                    : 4.0;
+            child: LayoutBuilder(
+              builder: (_, constraints) {
+                final totalW = constraints.maxWidth;
+                void scrubAt(double dx) {
+                  if (totalW <= 0 || pts.isEmpty) return;
+                  final idx = ((dx / totalW) * pts.length)
+                      .floor()
+                      .clamp(0, pts.length - 1);
+                  if (idx != _selectedIdx) {
+                    AstralithHaptics.light();
+                    setState(() => _selectedIdx = idx);
+                  }
+                }
 
-                return Expanded(
-                  child: Material(
-                    color: selected
-                        ? p.surfaceElevated
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () {
-                        AstralithHaptics.light();
-                        setState(() => _selectedIdx = i);
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 6,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.end,
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragUpdate: (d) => scrubAt(d.localPosition.dx),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: List.generate(pts.length, (i) {
+                      final pt = pts[i];
+                      final selected = i == activeIdx;
+                      final incH = pt.income > 0
+                          ? ((pt.income / maxVal) * 86).clamp(6.0, 86.0)
+                          : 4.0;
+                      final expH = pt.expense > 0
+                          ? ((pt.expense / maxVal) * 86).clamp(6.0, 86.0)
+                          : 4.0;
+
+                      return Expanded(
+                        child: Material(
+                          color: selected
+                              ? p.surfaceElevated
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(14),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () {
+                              AstralithHaptics.light();
+                              setState(() => _selectedIdx = i);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 6,
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
-                                  AnimatedContainer(
-                                    duration: const Duration(milliseconds: 260),
-                                    curve: Curves.easeOutCubic,
-                                    width: 9,
-                                    height: incH,
-                                    decoration: BoxDecoration(
-                                      color: pt.income > 0
-                                          ? p.positiveGreen.withOpacity(
-                                              selected ? 1.0 : 0.55,
-                                            )
-                                          : p.border,
-                                      borderRadius: BorderRadius.circular(5),
+                                  Expanded(
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        AnimatedContainer(
+                                          duration: const Duration(
+                                            milliseconds: 280,
+                                          ),
+                                          curve: Curves.easeOutBack,
+                                          width: selected ? 10 : 9,
+                                          height: incH,
+                                          decoration: BoxDecoration(
+                                            color: pt.income > 0
+                                                ? p.positiveGreen.withOpacity(
+                                                    selected ? 1.0 : 0.52,
+                                                  )
+                                                : p.border,
+                                            borderRadius:
+                                                BorderRadius.circular(5),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        AnimatedContainer(
+                                          duration: const Duration(
+                                            milliseconds: 280,
+                                          ),
+                                          curve: Curves.easeOutBack,
+                                          width: selected ? 10 : 9,
+                                          height: expH,
+                                          decoration: BoxDecoration(
+                                            color: pt.expense > 0
+                                                ? expenseColor.withOpacity(
+                                                    selected ? 1.0 : 0.52,
+                                                  )
+                                                : p.border,
+                                            borderRadius:
+                                                BorderRadius.circular(5),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(width: 4),
-                                  AnimatedContainer(
-                                    duration: const Duration(milliseconds: 260),
-                                    curve: Curves.easeOutCubic,
-                                    width: 9,
-                                    height: expH,
-                                    decoration: BoxDecoration(
-                                      color: pt.expense > 0
-                                          ? expenseColor.withOpacity(
-                                              selected ? 1.0 : 0.55,
-                                            )
-                                          : p.border,
-                                      borderRadius: BorderRadius.circular(5),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    _monthShort(pt.month, isId),
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: selected ? p.ink : p.inkTertiary,
+                                      fontSize: 11,
+                                      fontWeight: selected
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              _monthShort(pt.month, isId),
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: selected ? p.ink : p.inkTertiary,
-                                fontSize: 11,
-                                fontWeight: selected
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
+                      );
+                    }),
                   ),
                 );
-              }),
+              },
             ),
           ),
 

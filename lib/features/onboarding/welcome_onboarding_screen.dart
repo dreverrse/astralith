@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/astralith_icon.dart';
+import '../../core/widgets/spring_pressable.dart';
 import '../home/widgets/duolingo_streak_card.dart';
 
 /// Persists whether the 3-slide Welcome Onboarding has been completed.
@@ -56,6 +57,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen>
   final PageController _pageCtrl = PageController();
   late final AnimationController _floatCtrl;
   int _page = 0;
+  double _pageOffset = 0.0;
 
   @override
   void initState() {
@@ -64,10 +66,20 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen>
       vsync: this,
       duration: const Duration(milliseconds: 3400),
     )..repeat(reverse: true);
+    _pageCtrl.addListener(_onPageScroll);
+  }
+
+  void _onPageScroll() {
+    if (!mounted || !_pageCtrl.hasClients) return;
+    final p = _pageCtrl.page ?? _page.toDouble();
+    if ((p - _pageOffset).abs() > 0.002) {
+      setState(() => _pageOffset = p.clamp(0.0, 2.0));
+    }
   }
 
   @override
   void dispose() {
+    _pageCtrl.removeListener(_onPageScroll);
     _pageCtrl.dispose();
     _floatCtrl.dispose();
     super.dispose();
@@ -213,7 +225,8 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen>
                     ),
                   ),
 
-                  // 3-Slide Interactive Carousel
+                  // 3-Slide Interactive Carousel with Apple Invites (1587811275) gesture parallax
+                  // & Revolut (1638923659) 3D perspective tilt
                   Expanded(
                     child: PageView.builder(
                       controller: _pageCtrl,
@@ -225,85 +238,129 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen>
                       },
                       itemBuilder: (_, idx) {
                         final sl = slides[idx];
+                        final delta = (idx - _pageOffset).clamp(-1.0, 1.0);
+                        final absDelta = delta.abs();
+                        final artScale = (1.0 - absDelta * 0.14).clamp(0.84, 1.0);
+                        final artOpacity = (1.0 - absDelta * 0.55).clamp(0.35, 1.0);
+                        final reduced = MediaQuery.disableAnimationsOf(context);
+                        final perspective = Matrix4.identity()
+                          ..setEntry(3, 2, 0.0012)
+                          ..rotateY(reduced ? 0.0 : delta * 0.22);
+
                         return Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 26),
                           child: Column(
                             children: [
                               const Spacer(flex: 2),
-                              // Floating Frosted-Glass Vector Illustration
-                              SizedBox(
-                                height: 268,
-                                child: AnimatedBuilder(
-                                  animation: _floatCtrl,
-                                  builder: (_, __) {
-                                    final dy = math.sin(
-                                          _floatCtrl.value * math.pi,
-                                        ) *
-                                        8.0;
-                                    return switch (idx) {
-                                      0 => _Slide1CardsGlassArt(floatOffset: dy),
-                                      1 => _Slide2AiGlassArt(
-                                          floatOffset: dy,
-                                          isId: isId,
+                              // Floating Frosted-Glass Vector Illustration with 3D gesture parallax
+                              Opacity(
+                                opacity: artOpacity,
+                                child: Transform(
+                                  alignment: Alignment.center,
+                                  transform: perspective,
+                                  child: Transform.translate(
+                                    offset: Offset(reduced ? 0 : delta * 34, 0),
+                                    child: Transform.scale(
+                                      scale: reduced ? 1.0 : artScale,
+                                      child: SizedBox(
+                                        height: 268,
+                                        child: AnimatedBuilder(
+                                          animation: _floatCtrl,
+                                          builder: (_, __) {
+                                            final dy = reduced
+                                                ? 0.0
+                                                : math.sin(
+                                                      _floatCtrl.value * math.pi,
+                                                    ) *
+                                                    8.0;
+                                            return switch (idx) {
+                                              0 => _Slide1CardsGlassArt(
+                                                  floatOffset: dy,
+                                                ),
+                                              1 => _Slide2AiGlassArt(
+                                                  floatOffset: dy,
+                                                  isId: isId,
+                                                ),
+                                              _ => _Slide3WealthStreakGlassArt(
+                                                  floatOffset: dy,
+                                                  isId: isId,
+                                                ),
+                                            };
+                                          },
                                         ),
-                                      _ => _Slide3WealthStreakGlassArt(
-                                          floatOffset: dy,
-                                          isId: isId,
-                                        ),
-                                    };
-                                  },
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                               const Spacer(flex: 2),
 
-                              // Category Eyebrow Pill
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.09),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: Colors.white.withOpacity(0.14),
-                                  ),
-                                ),
-                                child: Text(
-                                  sl.badge,
-                                  style: TextStyle(
-                                    color: const Color(0xFFAEC2FF),
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 1.0,
+                              // Category Eyebrow Pill (staggered parallax)
+                              Transform.translate(
+                                offset: Offset(reduced ? 0 : delta * 18, 0),
+                                child: Opacity(
+                                  opacity: (1.0 - absDelta * 0.7).clamp(0.2, 1.0),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withOpacity(0.09),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: Colors.white.withOpacity(0.14),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      sl.badge,
+                                      style: const TextStyle(
+                                        color: Color(0xFFAEC2FF),
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 1.0,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                               const SizedBox(height: 14),
 
-                              // Editorial Title
-                              Text(
-                                sl.title,
-                                textAlign: TextAlign.center,
-                                style: AstralithTheme.displayStyle(
-                                  color: Colors.white,
-                                  fontSize: 25,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.22,
-                                  letterSpacing: -0.6,
+                              // Editorial Title (staggered parallax)
+                              Transform.translate(
+                                offset: Offset(reduced ? 0 : delta * 26, 0),
+                                child: Opacity(
+                                  opacity: (1.0 - absDelta * 0.65).clamp(0.25, 1.0),
+                                  child: Text(
+                                    sl.title,
+                                    textAlign: TextAlign.center,
+                                    style: AstralithTheme.displayStyle(
+                                      color: Colors.white,
+                                      fontSize: 25,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.22,
+                                      letterSpacing: -0.6,
+                                    ),
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 12),
 
-                              // Concise Subtitle
-                              Text(
-                                sl.subtitle,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(0.68),
-                                  fontSize: 13.8,
-                                  height: 1.48,
-                                  fontWeight: FontWeight.w400,
+                              // Concise Subtitle (trailing parallax)
+                              Transform.translate(
+                                offset: Offset(reduced ? 0 : delta * 36, 0),
+                                child: Opacity(
+                                  opacity: (1.0 - absDelta * 0.75).clamp(0.15, 1.0),
+                                  child: Text(
+                                    sl.subtitle,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Colors.white.withOpacity(0.68),
+                                      fontSize: 13.8,
+                                      height: 1.48,
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                  ),
                                 ),
                               ),
                               const Spacer(flex: 1),
@@ -314,7 +371,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen>
                     ),
                   ),
 
-                  // Bottom Indicators + Primary CTA
+                  // Bottom Live-Morphing Dots (Particle News 1427013010) + Morphing CTA (Apple Wallet 1251567362)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(26, 8, 26, 22),
                     child: Column(
@@ -323,56 +380,84 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: List.generate(3, (i) {
-                            final active = _page == i;
-                            return AnimatedContainer(
-                              duration: const Duration(milliseconds: 240),
-                              curve: Curves.easeOutCubic,
-                              margin: const EdgeInsets.symmetric(horizontal: 4),
-                              width: active ? 26 : 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: active
-                                    ? Colors.white
-                                    : Colors.white.withOpacity(0.28),
-                                borderRadius: BorderRadius.circular(4),
+                            final closeness =
+                                (1.0 - (_pageOffset - i).abs()).clamp(0.0, 1.0);
+                            final dotWidth = 7.0 + (21.0 * closeness);
+                            return GestureDetector(
+                              onTap: () {
+                                AstralithHaptics.light();
+                                _pageCtrl.animateToPage(
+                                  i,
+                                  duration: const Duration(milliseconds: 340),
+                                  curve: Curves.easeOutCubic,
+                                );
+                              },
+                              child: Container(
+                                margin: const EdgeInsets.symmetric(horizontal: 4),
+                                width: dotWidth,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(
+                                    0.26 + 0.74 * closeness,
+                                  ),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
                               ),
                             );
                           }),
                         ),
                         const SizedBox(height: 22),
-                        ElevatedButton(
-                          onPressed: _handleNext,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: Colors.black,
-                            elevation: 0,
+                        SpringPressable(
+                          pressedScale: 0.96,
+                          onTap: _handleNext,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 280),
+                            curve: Curves.easeOutCubic,
                             padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
                               borderRadius: BorderRadius.circular(20),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                _page == 2
-                                    ? (isId
-                                        ? 'Mulai Sekarang'
-                                        : 'Get Started')
-                                    : (isId ? 'Lanjut' : 'Continue'),
-                                style: const TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.2,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: (_page == 2
+                                          ? const Color(0xFF7B9CFF)
+                                          : Colors.white)
+                                      .withOpacity(_page == 2 ? 0.34 : 0.14),
+                                  blurRadius: _page == 2 ? 22 : 12,
+                                  offset: const Offset(0, 6),
                                 ),
+                              ],
+                            ),
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 240),
+                              switchInCurve: Curves.easeOutBack,
+                              switchOutCurve: Curves.easeInCubic,
+                              child: Row(
+                                key: ValueKey(_page == 2),
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    _page == 2
+                                        ? (isId
+                                            ? 'Mulai Sekarang'
+                                            : 'Get Started')
+                                        : (isId ? 'Lanjut' : 'Continue'),
+                                    style: const TextStyle(
+                                      color: Colors.black,
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.2,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const AstralithIcon(
+                                    AwesomeIcon.arrowRight,
+                                    size: 17,
+                                    color: Colors.black,
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 8),
-                              const AstralithIcon(
-                                AwesomeIcon.arrowRight,
-                                size: 17,
-                                color: Colors.black,
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ],

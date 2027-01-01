@@ -122,6 +122,7 @@ class FloatingPillDock extends StatelessWidget {
                               children: [
                                 _DockIcon(
                                   key: insightsTabKey,
+                                  tabIndex: 0,
                                   activeIcon: AwesomeIcon.insights,
                                   inactiveIcon: AwesomeIcon.insightsLinear,
                                   proximity: (1.0 - (pos - 0.0).abs())
@@ -134,6 +135,7 @@ class FloatingPillDock extends StatelessWidget {
                                 ),
                                 const SizedBox(width: _itemGap),
                                 _DockIcon(
+                                  tabIndex: 1,
                                   activeIcon: AwesomeIcon.home,
                                   inactiveIcon: AwesomeIcon.homeLinear,
                                   proximity: (1.0 - (pos - 1.0).abs())
@@ -147,6 +149,7 @@ class FloatingPillDock extends StatelessWidget {
                                 const SizedBox(width: _itemGap),
                                 _DockIcon(
                                   key: cardsTabKey,
+                                  tabIndex: 2,
                                   activeIcon: AwesomeIcon.cards,
                                   inactiveIcon: AwesomeIcon.cardsLinear,
                                   proximity: (1.0 - (pos - 2.0).abs())
@@ -229,9 +232,11 @@ class FloatingPillDock extends StatelessWidget {
   }
 }
 
+/// CRED-inspired (1262924467) tactile destination micro-interaction per dock tab.
 class _DockIcon extends StatelessWidget {
   const _DockIcon({
     super.key,
+    required this.tabIndex,
     required this.activeIcon,
     required this.inactiveIcon,
     required this.proximity,
@@ -239,6 +244,7 @@ class _DockIcon extends StatelessWidget {
     required this.onTap,
   });
 
+  final int tabIndex;
   final AwesomeIcon activeIcon;
   final AwesomeIcon inactiveIcon;
   final double proximity;
@@ -255,18 +261,43 @@ class _DockIcon extends StatelessWidget {
       palette.pillActiveInk,
       proximity,
     )!;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final isActive = proximity >= 0.55;
+
+    // Distinct tactile signature per tab: Insights lifts, Home pops, Cards fans slightly
+    final double scale = reduced ? 1.0 : (isActive ? 1.08 : 0.96);
+    final double liftY = reduced
+        ? 0.0
+        : (tabIndex == 0 && isActive ? -1.5 : 0.0);
+    final double tiltRad = reduced
+        ? 0.0
+        : (tabIndex == 2 && isActive ? -0.08 : 0.0);
 
     return SpringPressable(
-      pressedScale: 0.90,
+      pressedScale: 0.88,
       onTap: onTap,
       child: SizedBox(
         width: FloatingPillDock._itemWidth,
         height: FloatingPillDock._itemHeight,
         child: Center(
-          child: AstralithIcon(
-            proximity >= 0.5 ? activeIcon : inactiveIcon,
-            size: 22.5,
-            color: iconColor,
+          child: AnimatedScale(
+            scale: scale,
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutBack,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(end: tiltRad),
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutBack,
+              builder: (_, angle, child) => Transform.translate(
+                offset: Offset(0, liftY),
+                child: Transform.rotate(angle: angle, child: child),
+              ),
+              child: AstralithIcon(
+                proximity >= 0.5 ? activeIcon : inactiveIcon,
+                size: 22.5,
+                color: iconColor,
+              ),
+            ),
           ),
         ),
       ),

@@ -5,6 +5,7 @@ import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/astralith_icon.dart';
+import '../../core/widgets/open_ui_motion.dart';
 import '../../state/astralith_providers.dart';
 
 enum PinLockMode { unlock, setup }
@@ -28,6 +29,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
   String? _errorText;
   bool _biometricAvailable = false;
   int _lockoutSeconds = 0;
+  int _shakeTrigger = 0;
   Timer? _lockoutTimer;
 
   @override
@@ -147,6 +149,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
         }
         setState(() {
           _pin = '';
+          _shakeTrigger++;
           _errorText = lockSecs > 0
               ? (isId
                   ? 'Terlalu banyak percobaan. Tunggu ${lockSecs}d.'
@@ -173,6 +176,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
       setState(() {
         _firstSetupPin = null;
         _pin = '';
+        _shakeTrigger++;
         _errorText = s.wrongPin;
       });
     }
@@ -240,24 +244,44 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
               ),
               const SizedBox(height: 22),
 
-              // 6 PIN Dots
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(6, (index) {
-                  final filled = index < _pin.length;
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    margin: const EdgeInsets.symmetric(horizontal: 8),
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: filled
-                          ? AstralithColors.solarYellow
-                          : Colors.white.withOpacity(0.16),
-                      shape: BoxShape.circle,
-                    ),
-                  );
-                }),
+              // 6 PIN Dots with Family (1602154056) error shake + spring-pop per digit
+              OpenUiShake(
+                trigger: _shakeTrigger,
+                amplitude: 10.0,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(6, (index) {
+                    final filled = index < _pin.length;
+                    return AnimatedScale(
+                      scale: filled ? 1.18 : 1.0,
+                      duration: const Duration(milliseconds: 190),
+                      curve: Curves.easeOutBack,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        margin: const EdgeInsets.symmetric(horizontal: 8),
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: _errorText != null && _pin.isEmpty
+                              ? AstralithColors.errorRed.withOpacity(0.85)
+                              : (filled
+                                  ? AstralithColors.solarYellow
+                                  : Colors.white.withOpacity(0.16)),
+                          shape: BoxShape.circle,
+                          boxShadow: filled
+                              ? [
+                                  BoxShadow(
+                                    color: AstralithColors.solarYellow
+                                        .withOpacity(0.42),
+                                    blurRadius: 8,
+                                  ),
+                                ]
+                              : null,
+                        ),
+                      ),
+                    );
+                  }),
+                ),
               ),
               const SizedBox(height: 14),
               SizedBox(

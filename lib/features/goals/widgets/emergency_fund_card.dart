@@ -273,7 +273,7 @@ class EmergencyFundPinnedCard extends ConsumerWidget {
 
           const SizedBox(height: 12),
 
-          // Smooth Progress Bar
+          // Smooth Spring Progress Bar (Waterllama 1554777421)
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: Container(
@@ -281,12 +281,17 @@ class EmergencyFundPinnedCard extends ConsumerWidget {
               color: p.surfaceElevated,
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: FractionallySizedBox(
-                  widthFactor: snap.progress.clamp(0.0, 1.0),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: statusColor,
-                      borderRadius: BorderRadius.circular(6),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: snap.progress.clamp(0.0, 1.0)),
+                  duration: const Duration(milliseconds: 520),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, val, __) => FractionallySizedBox(
+                    widthFactor: val,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
                     ),
                   ),
                 ),

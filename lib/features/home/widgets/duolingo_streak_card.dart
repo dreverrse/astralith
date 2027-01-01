@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/astralith_colors.dart';
 import '../../../core/theme/astralith_theme.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/open_ui_motion.dart';
 import '../../../data/models/transaction_record.dart';
 import '../../../services/cosmic_rank_service.dart';
 
@@ -419,21 +420,49 @@ class DuolingoStreakBar extends StatelessWidget {
                           key: ValueKey('streak_pop_$streak'),
                           builder: (_, scale, child) =>
                               Transform.scale(scale: scale, child: child),
-                          child: Text(
-                            streak > 0
-                                ? (isId
-                                    ? '$streak Hari Streak'
-                                    : '$streak Day Streak')
-                                : (isId ? 'Mulai Streak' : 'Start Streak'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AstralithTheme.displayStyle(
-                              color: isLit ? flameOrange : p.ink,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.2,
-                            ),
-                          ),
+                          child: streak > 0
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    OpenUiRollingText(
+                                      text: '$streak',
+                                      goingUp: true,
+                                      duration:
+                                          const Duration(milliseconds: 320),
+                                      style: AstralithTheme.displayStyle(
+                                        color: isLit ? flameOrange : p.ink,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.2,
+                                      ),
+                                    ),
+                                    Text(
+                                      isId ? ' Hari Streak' : ' Day Streak',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AstralithTheme.displayStyle(
+                                        color: isLit ? flameOrange : p.ink,
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.2,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Text(
+                                  isId ? 'Mulai Streak' : 'Start Streak',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AstralithTheme.displayStyle(
+                                    color: p.ink,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
                         ),
                       ],
                     ),

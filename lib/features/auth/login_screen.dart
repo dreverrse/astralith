@@ -7,6 +7,7 @@ import '../../core/theme/astralith_colors.dart';
 import '../../core/theme/astralith_theme.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/astralith_icon.dart';
+import '../../core/widgets/open_ui_motion.dart';
 import '../../core/widgets/spring_pressable.dart';
 import '../../services/auth_service.dart';
 import '../../state/astralith_providers.dart';
@@ -37,7 +38,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   bool _obscurePassword = true;
   bool _isLoadingGoogle = false;
   bool _isLoadingEmail = false;
+  bool _emailAuthSuccess = false;
   bool _isLoadingDemo = false;
+  int _formShakeTrigger = 0;
   String? _errorText;
   String? _infoText;
 
@@ -315,7 +318,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final pass = _passwordCtrl.text;
     if (!email.contains('@') || !email.contains('.') || pass.length < 6) {
       AstralithHaptics.error();
-      setState(() => _errorText = s.invalidEmailOrPass);
+      setState(() {
+        _formShakeTrigger++;
+        _errorText = s.invalidEmailOrPass;
+      });
       return;
     }
 
@@ -355,6 +361,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         AstralithHaptics.error();
         setState(() {
           _isLoadingEmail = false;
+          _formShakeTrigger++;
           _errorText = result.errorMessage ?? s.invalidEmailOrPass;
         });
         return;
@@ -382,6 +389,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     if (!mounted) return;
 
     AstralithHaptics.success();
+    setState(() => _emailAuthSuccess = true);
+    await Future<void>.delayed(const Duration(milliseconds: 340));
+    if (!mounted) return;
     await ref.read(astralithProvider.notifier).completeAuthSession(
           name: displayName.isEmpty ? 'Astralith User' : displayName,
           email: email,
@@ -390,7 +400,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           triggerSync: true,
         );
     if (mounted) {
-      setState(() => _isLoadingEmail = false);
+      setState(() {
+        _isLoadingEmail = false;
+        _emailAuthSuccess = false;
+      });
     }
   }
 
@@ -728,84 +741,137 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                   ],
                                 ),
 
-                                // Clean Centered Logo + Minimal Headline
-                                Padding(
-                                  padding: EdgeInsets.only(
-                                    top: compact ? 16 : 34,
-                                    bottom: compact ? 20 : 32,
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      Container(
-                                        width: compact ? 54 : 62,
-                                        height: compact ? 54 : 62,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: Colors.black,
-                                          border: Border.all(
-                                            color:
-                                                Colors.white.withOpacity(0.18),
-                                            width: 1.0,
-                                          ),
-                                        ),
-                                        child: ClipOval(
-                                          child: Image.asset(
-                                            'assets/images/astralith_logo.jpg',
-                                            fit: BoxFit.cover,
-                                            filterQuality: FilterQuality.high,
-                                          ),
-                                        ),
+                                // Clean Centered Logo + Minimal Headline with Slash (1275166736)
+                                // keyboard-focus spring collapse & Superlist (1033728725) mode morph
+                                Builder(
+                                  builder: (ctx) {
+                                    final kbOpen =
+                                        MediaQuery.viewInsetsOf(ctx).bottom > 60;
+                                    final logoSize =
+                                        kbOpen ? 42.0 : (compact ? 54.0 : 62.0);
+                                    return AnimatedPadding(
+                                      duration:
+                                          const Duration(milliseconds: 260),
+                                      curve: Curves.easeOutCubic,
+                                      padding: EdgeInsets.only(
+                                        top: kbOpen
+                                            ? 6
+                                            : (compact ? 16 : 34),
+                                        bottom: kbOpen
+                                            ? 12
+                                            : (compact ? 20 : 32),
                                       ),
-                                      const SizedBox(height: 18),
-                                      AnimatedSwitcher(
-                                        duration:
-                                            const Duration(milliseconds: 220),
-                                        child: Text(
-                                          _isSignUp
-                                              ? (isId
-                                                  ? 'Buat Akun'
-                                                  : 'Create Account')
-                                              : 'Astralith',
-                                          key: ValueKey(_isSignUp),
-                                          textAlign: TextAlign.center,
-                                          style: AstralithTheme.displayStyle(
-                                            color: AstralithColors.pureWhite,
-                                            fontSize: compact ? 28 : 32,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: -0.9,
+                                      child: Column(
+                                        children: [
+                                          AnimatedContainer(
+                                            duration: const Duration(
+                                              milliseconds: 260,
+                                            ),
+                                            curve: Curves.easeOutCubic,
+                                            width: logoSize,
+                                            height: logoSize,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: Colors.black,
+                                              border: Border.all(
+                                                color: Colors.white
+                                                    .withOpacity(0.18),
+                                                width: 1.0,
+                                              ),
+                                            ),
+                                            child: ClipOval(
+                                              child: Image.asset(
+                                                'assets/images/astralith_logo.jpg',
+                                                fit: BoxFit.cover,
+                                                filterQuality:
+                                                    FilterQuality.high,
+                                              ),
+                                            ),
                                           ),
-                                        ),
+                                          AnimatedContainer(
+                                            duration: const Duration(
+                                              milliseconds: 240,
+                                            ),
+                                            height: kbOpen ? 10 : 18,
+                                          ),
+                                          AnimatedSwitcher(
+                                            duration: const Duration(
+                                              milliseconds: 260,
+                                            ),
+                                            switchInCurve: Curves.easeOutCubic,
+                                            switchOutCurve: Curves.easeInCubic,
+                                            transitionBuilder: (child, anim) =>
+                                                FadeTransition(
+                                              opacity: anim,
+                                              child: SlideTransition(
+                                                position: Tween<Offset>(
+                                                  begin: const Offset(0, 0.14),
+                                                  end: Offset.zero,
+                                                ).animate(anim),
+                                                child: child,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              _isSignUp
+                                                  ? (isId
+                                                      ? 'Buat Akun'
+                                                      : 'Create Account')
+                                                  : 'Astralith',
+                                              key: ValueKey(_isSignUp),
+                                              textAlign: TextAlign.center,
+                                              style:
+                                                  AstralithTheme.displayStyle(
+                                                color:
+                                                    AstralithColors.pureWhite,
+                                                fontSize: kbOpen
+                                                    ? 24
+                                                    : (compact ? 28 : 32),
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: -0.9,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          AnimatedSwitcher(
+                                            duration: const Duration(
+                                              milliseconds: 240,
+                                            ),
+                                            child: Text(
+                                              _isSignUp
+                                                  ? (isId
+                                                      ? 'Mulai catat keuanganmu dengan tenang.'
+                                                      : 'Start tracking your money effortlessly.')
+                                                  : (isId
+                                                      ? 'Masuk ke ruang keuangan pribadimu.'
+                                                      : 'Sign in to your private money vault.'),
+                                              key: ValueKey('sub_$_isSignUp'),
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                color: Colors.white
+                                                    .withOpacity(0.55),
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w400,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        _isSignUp
-                                            ? (isId
-                                                ? 'Mulai catat keuanganmu dengan tenang.'
-                                                : 'Start tracking your money effortlessly.')
-                                            : (isId
-                                                ? 'Masuk ke ruang keuangan pribadimu.'
-                                                : 'Sign in to your private money vault.'),
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: Colors.white.withOpacity(0.55),
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w400,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                    );
+                                  },
                                 ),
 
-                                // Frameless Minimalist Auth Form (no heavy box!)
-                                Column(
+                                // Frameless Minimalist Auth Form with Family (1602154056) error shake
+                                OpenUiShake(
+                                  trigger: _formShakeTrigger,
+                                  child: Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    // Name field (only in Sign Up mode)
+                                    // Name field (only in Sign Up mode, Superlist spring expand)
                                     AnimatedSize(
                                       duration:
-                                          const Duration(milliseconds: 220),
-                                      curve: Curves.easeOutCubic,
+                                          const Duration(milliseconds: 260),
+                                      curve: Curves.easeOutBack,
                                       child: _isSignUp
                                           ? Padding(
                                               padding: const EdgeInsets.only(
@@ -903,47 +969,72 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
                                     const SizedBox(height: 16),
 
-                                    // Crisp Pure-White Primary Pill Button
+                                    // Crisp Pure-White Primary Pill Button with Circle (1681446578) morphing loading -> checkmark
                                     SpringPressable(
                                       onTap: _handleEmailSubmit,
-                                      child: Container(
+                                      child: AnimatedContainer(
+                                        duration:
+                                            const Duration(milliseconds: 240),
+                                        curve: Curves.easeOutCubic,
                                         height: 52,
                                         decoration: BoxDecoration(
-                                          color: AstralithColors.pureWhite,
+                                          color: _emailAuthSuccess
+                                              ? AstralithColors.vibrantGreen
+                                              : AstralithColors.pureWhite,
                                           borderRadius:
                                               BorderRadius.circular(26),
                                           boxShadow: [
                                             BoxShadow(
-                                              color:
-                                                  Colors.white.withOpacity(0.16),
+                                              color: (_emailAuthSuccess
+                                                      ? AstralithColors
+                                                          .vibrantGreen
+                                                      : Colors.white)
+                                                  .withOpacity(0.22),
                                               blurRadius: 22,
                                               offset: const Offset(0, 6),
                                             ),
                                           ],
                                         ),
                                         alignment: Alignment.center,
-                                        child: _isLoadingEmail
-                                            ? const SizedBox(
-                                                width: 20,
-                                                height: 20,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                  strokeWidth: 2.2,
-                                                  color:
-                                                      AstralithColors.obsidianBg,
-                                                ),
-                                              )
-                                            : Text(
-                                                _isSignUp ? s.signUp : s.signIn,
-                                                style:
-                                                    AstralithTheme.displayStyle(
-                                                  color:
-                                                      AstralithColors.obsidianBg,
-                                                  fontSize: 15.5,
-                                                  fontWeight: FontWeight.w700,
-                                                  letterSpacing: -0.2,
-                                                ),
-                                              ),
+                                        child: AnimatedSwitcher(
+                                          duration:
+                                              const Duration(milliseconds: 200),
+                                          child: _emailAuthSuccess
+                                              ? const OpenUiAnimatedCheckmark(
+                                                  key: ValueKey('ok'),
+                                                  size: 24,
+                                                  color: Colors.white,
+                                                )
+                                              : _isLoadingEmail
+                                                  ? const SizedBox(
+                                                      key: ValueKey('load'),
+                                                      width: 20,
+                                                      height: 20,
+                                                      child:
+                                                          CircularProgressIndicator(
+                                                        strokeWidth: 2.2,
+                                                        color: AstralithColors
+                                                            .obsidianBg,
+                                                      ),
+                                                    )
+                                                  : Text(
+                                                      _isSignUp
+                                                          ? s.signUp
+                                                          : s.signIn,
+                                                      key: ValueKey(
+                                                        'lbl_$_isSignUp',
+                                                      ),
+                                                      style: AstralithTheme
+                                                          .displayStyle(
+                                                        color: AstralithColors
+                                                            .obsidianBg,
+                                                        fontSize: 15.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        letterSpacing: -0.2,
+                                                      ),
+                                                    ),
+                                        ),
                                       ),
                                     ),
 
@@ -1072,6 +1163,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                       ),
                                     ),
                                   ],
+                                ),
                                 ),
 
                                 SizedBox(height: compact ? 18 : 28),

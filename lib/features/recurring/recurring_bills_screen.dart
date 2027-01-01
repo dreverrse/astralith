@@ -10,6 +10,7 @@ import '../../core/utils/thousands_input_formatter.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_icon.dart';
 import '../../core/widgets/astralith_money_text.dart';
+import '../../core/widgets/open_ui_motion.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../data/models/recurring_bill.dart';
 import '../../data/models/wallet_card.dart';
@@ -1146,15 +1147,30 @@ class _RecurringBillCard extends StatelessWidget {
                             color: Colors.black.withOpacity(0.24),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Text(
-                            isPaid ? paidThisMonthLabel : dueLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (isPaid) ...[
+                                const OpenUiAnimatedCheckmark(
+                                  size: 11,
+                                  color: Colors.white,
+                                  strokeWidth: 2.0,
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              Flexible(
+                                child: Text(
+                                  isPaid ? paidThisMonthLabel : dueLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],

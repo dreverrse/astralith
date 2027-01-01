@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import '../theme/astralith_colors.dart';
 import '../theme/astralith_theme.dart';
 import '../utils/currency_formatter.dart';
+import 'open_ui_motion.dart';
 
-/// Displays tabular money typography with smooth animated rolling numbers
+/// Displays tabular money typography with Plasma (1788546003) & Circle (1681446578)
+/// vertical rolling odometer digits, brief directional tint flash on balance changes,
 /// and optional bilingual compact suffixes for values >= 10^9 (ID: M/T, EN: B/T).
-class AstralithMoneyText extends StatelessWidget {
+class AstralithMoneyText extends StatefulWidget {
   const AstralithMoneyText({
     super.key,
     required this.amount,
@@ -20,7 +22,7 @@ class AstralithMoneyText extends StatelessWidget {
     this.showSign = false,
     this.showDecimals = true,
     this.animate = true,
-    this.duration = const Duration(milliseconds: 420),
+    this.duration = const Duration(milliseconds: 360),
   });
 
   final double amount;
@@ -37,79 +39,133 @@ class AstralithMoneyText extends StatelessWidget {
   final bool animate;
   final Duration duration;
 
-  Widget _buildFormatted(double value) {
-    final parts = CurrencyFormatter.splitParts(
-      value,
-      currency: currency,
-      languageCode: languageCode,
-      compact: compact,
-      showSign: showSign,
-      showDecimals: showDecimals,
-    );
+  @override
+  State<AstralithMoneyText> createState() => _AstralithMoneyTextState();
+}
 
-    return Text.rich(
-      TextSpan(
-        children: [
-          if (parts.sign.isNotEmpty)
-            TextSpan(
-              text: parts.sign,
-              style: AstralithTheme.numericStyle(
-                fontSize: fontSize,
-                fontWeight: fontWeight,
-                color: color,
-              ),
-            ),
-          if (parts.prefixSymbol.isNotEmpty)
-            TextSpan(
-              text: parts.prefixSymbol,
-              style: AstralithTheme.numericStyle(
-                fontSize: fontSize * 0.74,
-                fontWeight: FontWeight.w600,
-                color: color.withOpacity(0.85),
-              ),
-            ),
-          TextSpan(
-            text: parts.integerPart,
-            style: AstralithTheme.numericStyle(
-              fontSize: fontSize,
-              fontWeight: fontWeight,
-              color: color,
-            ),
-          ),
-          if (parts.decimalPart.isNotEmpty)
-            TextSpan(
-              text: parts.decimalPart,
-              style: AstralithTheme.numericStyle(
-                fontSize: fontSize * decimalScale,
-                fontWeight: FontWeight.w600,
-                color: decimalColor,
-              ),
-            ),
-          if (parts.suffixUnit.isNotEmpty)
-            TextSpan(
-              text: parts.suffixUnit,
-              style: AstralithTheme.numericStyle(
-                fontSize: fontSize * 0.72,
-                fontWeight: FontWeight.w700,
-                color: color.withOpacity(0.92),
-              ),
-            ),
-        ],
-      ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
+class _AstralithMoneyTextState extends State<AstralithMoneyText> {
+  double _prevAmount = 0;
+  bool _goingUp = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _prevAmount = widget.amount;
+  }
+
+  @override
+  void didUpdateWidget(covariant AstralithMoneyText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((widget.amount - oldWidget.amount).abs() > 1e-6) {
+      _goingUp = widget.amount >= oldWidget.amount;
+      _prevAmount = oldWidget.amount;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!animate) return _buildFormatted(amount);
+    final parts = CurrencyFormatter.splitParts(
+      widget.amount,
+      currency: widget.currency,
+      languageCode: widget.languageCode,
+      compact: widget.compact,
+      showSign: widget.showSign,
+      showDecimals: widget.showDecimals,
+    );
 
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(end: amount),
-      duration: duration,
-      curve: Curves.easeOutCubic,
-      builder: (_, animatedValue, __) => _buildFormatted(animatedValue),
+    final mainStyle = AstralithTheme.numericStyle(
+      fontSize: widget.fontSize,
+      fontWeight: widget.fontWeight,
+      color: widget.color,
+    );
+
+    if (!widget.animate || MediaQuery.disableAnimationsOf(context)) {
+      return Text.rich(
+        TextSpan(
+          children: [
+            if (parts.sign.isNotEmpty) TextSpan(text: parts.sign, style: mainStyle),
+            if (parts.prefixSymbol.isNotEmpty)
+              TextSpan(
+                text: parts.prefixSymbol,
+                style: AstralithTheme.numericStyle(
+                  fontSize: widget.fontSize * 0.74,
+                  fontWeight: FontWeight.w600,
+                  color: widget.color.withOpacity(0.85),
+                ),
+              ),
+            TextSpan(text: parts.integerPart, style: mainStyle),
+            if (parts.decimalPart.isNotEmpty)
+              TextSpan(
+                text: parts.decimalPart,
+                style: AstralithTheme.numericStyle(
+                  fontSize: widget.fontSize * widget.decimalScale,
+                  fontWeight: FontWeight.w600,
+                  color: widget.decimalColor,
+                ),
+              ),
+            if (parts.suffixUnit.isNotEmpty)
+              TextSpan(
+                text: parts.suffixUnit,
+                style: AstralithTheme.numericStyle(
+                  fontSize: widget.fontSize * 0.72,
+                  fontWeight: FontWeight.w700,
+                  color: widget.color.withOpacity(0.92),
+                ),
+              ),
+          ],
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        if (parts.sign.isNotEmpty)
+          Text(parts.sign, style: mainStyle, maxLines: 1, softWrap: false),
+        if (parts.prefixSymbol.isNotEmpty)
+          Text(
+            parts.prefixSymbol,
+            style: AstralithTheme.numericStyle(
+              fontSize: widget.fontSize * 0.74,
+              fontWeight: FontWeight.w600,
+              color: widget.color.withOpacity(0.85),
+            ),
+            maxLines: 1,
+            softWrap: false,
+          ),
+        OpenUiRollingText(
+          text: parts.integerPart,
+          style: mainStyle,
+          goingUp: _goingUp || _prevAmount == widget.amount,
+          duration: widget.duration,
+        ),
+        if (parts.decimalPart.isNotEmpty)
+          OpenUiRollingText(
+            text: parts.decimalPart,
+            style: AstralithTheme.numericStyle(
+              fontSize: widget.fontSize * widget.decimalScale,
+              fontWeight: FontWeight.w600,
+              color: widget.decimalColor,
+            ),
+            goingUp: _goingUp,
+            duration: widget.duration,
+          ),
+        if (parts.suffixUnit.isNotEmpty)
+          Text(
+            parts.suffixUnit,
+            style: AstralithTheme.numericStyle(
+              fontSize: widget.fontSize * 0.72,
+              fontWeight: FontWeight.w700,
+              color: widget.color.withOpacity(0.92),
+            ),
+            maxLines: 1,
+            softWrap: false,
+          ),
+      ],
     );
   }
 }

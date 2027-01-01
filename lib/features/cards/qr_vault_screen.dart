@@ -16,6 +16,7 @@ import '../../core/utils/thousands_input_formatter.dart';
 import '../../core/utils/wallet_brand_registry.dart';
 import '../../core/widgets/ambient_aurora_backdrop.dart';
 import '../../core/widgets/astralith_icon.dart';
+import '../../core/widgets/open_ui_motion.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
 import '../../core/widgets/wallet_brand_badge.dart';
 import '../../services/qr_image_decoder_service.dart';
@@ -194,19 +195,105 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                QrisPosterCard(
-                  profile: profile,
-                  parsedInfo: parsedInfo,
-                  payload: payload,
-                  isDynamicMode: isDynamicMode,
-                  amountIdr: amountIdr,
-                  feeType: _feeType,
-                  feeValue: feeValue,
-                  invoiceNote: _invoiceNoteCtrl.text,
-                  isId: isId,
-                  qrSize: qrSize,
+                // Instagram (1155571812) & Threads (1681754380) interactive 3D flip QRIS standee
+                OpenUiFlipCard3D(
+                  front: QrisPosterCard(
+                    profile: profile,
+                    parsedInfo: parsedInfo,
+                    payload: payload,
+                    isDynamicMode: isDynamicMode,
+                    amountIdr: amountIdr,
+                    feeType: _feeType,
+                    feeValue: feeValue,
+                    invoiceNote: _invoiceNoteCtrl.text,
+                    isId: isId,
+                    qrSize: qrSize,
+                  ),
+                  back: Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF1A1E2E), Color(0xFF0E1019)],
+                      ),
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.18),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const AstralithIcon(
+                              AwesomeIcon.shieldTick,
+                              size: 20,
+                              color: AstralithColors.mintEmerald,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                isId
+                                    ? 'Detail QRIS Terverifikasi'
+                                    : 'Verified QRIS Details',
+                                style: AstralithTheme.displayStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        _qrisBackMetaRow('Merchant', parsedInfo.merchantName),
+                        _qrisBackMetaRow(
+                          isId ? 'Kota' : 'City',
+                          parsedInfo.city,
+                        ),
+                        _qrisBackMetaRow(
+                          isId ? 'Penyedia' : 'Issuer',
+                          parsedInfo.providerLabel,
+                        ),
+                        _qrisBackMetaRow(
+                          'NMID',
+                          parsedInfo.nmid.isNotEmpty ? parsedInfo.nmid : '—',
+                        ),
+                        _qrisBackMetaRow(
+                          'CRC-16',
+                          '${parsedInfo.crcDeclared} (${parsedInfo.isCrcValid ? 'VALID' : 'CHECK'})',
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          isId
+                              ? 'Ketuk atau geser kartu untuk kembali ke kode QR'
+                              : 'Tap or swipe card to flip back to QR code',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.55),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
+                Text(
+                  isId
+                      ? 'Ketuk atau geser kartu QRIS untuk lihat detail NMID'
+                      : 'Tap or swipe QRIS card to flip for NMID details',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.60),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 14),
                 Material(
                   color: Colors.white.withOpacity(0.16),
                   borderRadius: BorderRadius.circular(24),
@@ -245,6 +332,39 @@ class _QrVaultScreenState extends ConsumerState<QrVaultScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _qrisBackMetaRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 82,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.55),
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Expanded(
+            child: SelectableText(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

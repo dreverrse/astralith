@@ -6,6 +6,7 @@ import '../../../core/theme/astralith_colors.dart';
 import '../../../core/theme/astralith_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/astralith_icon.dart';
+import '../../../core/widgets/open_ui_motion.dart';
 import '../../../services/qr_vault_service.dart';
 
 /// Resolves rich multi-stop pass gradients & high-contrast foreground ink
@@ -507,8 +508,9 @@ class LoyaltyPassTicketSheet extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // Authentic Ticket Pass Card
-              Container(
+              // Authentic Ticket Pass Card with Instagram (1155571812) / Threads (1681754380) 3D flip
+              OpenUiFlipCard3D(
+                front: Container(
                 decoration: BoxDecoration(
                   color: p.surface,
                   borderRadius: BorderRadius.circular(26),
@@ -684,8 +686,8 @@ class LoyaltyPassTicketSheet extends StatelessWidget {
                             const SizedBox(height: 10),
                             Text(
                               isId
-                                  ? 'Tunjukkan kode ini ke kasir untuk di-scan'
-                                  : 'Show this pass at checkout to scan',
+                                  ? 'Tunjukkan ke kasir · Ketuk/geser kartu untuk balik'
+                                  : 'Show at checkout · Tap or swipe pass to flip',
                               style: TextStyle(
                                 color: p.inkSecondary,
                                 fontSize: 11.5,
@@ -693,6 +695,91 @@ class LoyaltyPassTicketSheet extends StatelessWidget {
                               ),
                             ),
                           ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+                back: Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: pal.gradient,
+                    ),
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(color: pal.fg.withOpacity(0.24)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        card.name,
+                        style: AstralithTheme.displayStyle(
+                          color: pal.fg,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        isId ? 'Detail Kartu Member' : 'Member Pass Details',
+                        style: TextStyle(
+                          color: pal.fgMuted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        isId ? 'NOMOR MEMBER' : 'MEMBER ID',
+                        style: TextStyle(
+                          color: pal.fgMuted,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      SelectableText(
+                        _formatDisplayCode(card.memberCode),
+                        style: AstralithTheme.numericStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: pal.fg,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        '${isId ? 'Format' : 'Format'}: ${card.format.toUpperCase()}',
+                        style: TextStyle(
+                          color: pal.fg.withOpacity(0.88),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (card.note.trim().isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          '${isId ? 'Catatan' : 'Note'}: ${card.note.trim()}',
+                          style: TextStyle(
+                            color: pal.fg.withOpacity(0.88),
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                      Text(
+                        isId
+                            ? 'Ketuk atau geser kartu untuk kembali ke barcode'
+                            : 'Tap or swipe card to flip back to barcode',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: pal.fgMuted,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],

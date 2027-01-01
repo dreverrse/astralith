@@ -4,6 +4,7 @@ import 'package:flutter/physics.dart';
 import '../../../core/theme/astralith_colors.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/astralith_icon.dart';
+import '../../../core/widgets/open_ui_motion.dart';
 
 /// Physics-based Swipe-Right-to-Confirm wrapper for the white calculator sheet (PRD 5.4.6 & 6).
 /// - Tracks horizontal drag rightward when enabled.
@@ -108,30 +109,53 @@ class _SwipeToConfirmSheetState extends State<SwipeToConfirmSheet>
       },
       child: Stack(
         children: [
-          // Vibrant Green backdrop revealed as user drags the white sheet right
+          // Luminous CRED-inspired (1955483596) green backdrop revealed as user drags right
           Positioned.fill(
             child: IgnorePointer(
               child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 120),
-                opacity: progress > 0.02 ? min(1.0, progress * 1.3) : 0.0,
+                opacity: progress > 0.02 ? min(1.0, progress * 1.35) : 0.0,
                 child: Container(
-                  decoration: const BoxDecoration(
-                    color: AstralithColors.vibrantGreen,
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        AstralithColors.vibrantGreen,
+                        progress >= _confirmThreshold
+                            ? const Color(0xFF14C97A)
+                            : AstralithColors.vibrantGreen.withOpacity(0.82),
+                      ],
+                    ),
+                    borderRadius:
+                        const BorderRadius.vertical(top: Radius.circular(30)),
                   ),
                   alignment: Alignment.centerLeft,
                   padding: const EdgeInsets.only(left: 28),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AstralithIcon(
-                        progress >= _confirmThreshold
-                            ? AwesomeIcon.tickCircle
-                            : AwesomeIcon.arrowRight,
-                        color: AstralithColors.pureWhite,
-                        size: 38,
-                      ),
-                    ],
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: progress >= _confirmThreshold
+                        ? Container(
+                            key: const ValueKey('swipe_ok'),
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.22),
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: const OpenUiAnimatedCheckmark(
+                              size: 26,
+                              color: AstralithColors.pureWhite,
+                              strokeWidth: 3.0,
+                            ),
+                          )
+                        : const AstralithIcon(
+                            AwesomeIcon.arrowRight,
+                            key: ValueKey('swipe_arrow'),
+                            color: AstralithColors.pureWhite,
+                            size: 36,
+                          ),
                   ),
                 ),
               ),
