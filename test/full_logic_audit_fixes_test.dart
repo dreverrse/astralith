@@ -1,9 +1,7 @@
-import 'package:astralith/core/theme/astralith_colors.dart';
 import 'package:astralith/core/utils/currency_formatter.dart';
 import 'package:astralith/data/models/recurring_bill.dart';
 import 'package:astralith/data/models/transaction_record.dart';
 import 'package:astralith/data/models/user_profile.dart';
-import 'package:astralith/data/models/wallet_card.dart';
 import 'package:astralith/services/category_budget_service.dart';
 import 'package:astralith/services/smart_quick_log_parser.dart';
 import 'package:astralith/state/astralith_providers.dart';
@@ -104,6 +102,7 @@ void main() {
           handle: '@test',
           primaryCurrency: 'IDR',
           languageCode: 'id',
+          biometricEnabled: false,
           createdAt: now,
         ),
         cards: const [],
@@ -135,6 +134,7 @@ void main() {
           ),
         ],
         recurringBills: const [],
+        isLocked: false,
       );
 
       final top = state.topSpendingItems;
