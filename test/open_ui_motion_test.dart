@@ -1,5 +1,6 @@
 import 'package:astralith/core/widgets/astralith_money_text.dart';
 import 'package:astralith/core/widgets/open_ui_motion.dart';
+import 'package:astralith/core/widgets/telegram_theme_switcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -99,6 +100,35 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
       expect(find.byType(OpenUiAnimatedCheckmark), findsOneWidget);
+    });
+
+    testWidgets('TelegramThemeToggleButton toggles theme inside TelegramThemeSwitcherScope', (tester) async {
+      ThemeMode mode = ThemeMode.dark;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (ctx, setState) => MaterialApp(
+            themeMode: mode,
+            theme: ThemeData.light(),
+            darkTheme: ThemeData.dark(),
+            builder: (_, child) => TelegramThemeSwitcherScope(
+              child: child ?? const SizedBox.shrink(),
+            ),
+            home: Scaffold(
+              body: Center(
+                child: TelegramThemeToggleButton(
+                  isDark: mode == ThemeMode.dark,
+                  onToggleTheme: (next) async => setState(() => mode = next),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(mode, ThemeMode.dark);
+      await tester.tap(find.byType(TelegramThemeToggleButton));
+      await tester.pumpAndSettle();
+      expect(mode, ThemeMode.light);
     });
   });
 }

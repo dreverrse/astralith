@@ -35,7 +35,6 @@ import '../services/privacy_mode_service.dart';
 import '../services/qr_vault_service.dart';
 import '../services/reminder_service.dart';
 import '../services/security_service.dart';
-import '../services/telemetry_service.dart';
 import '../services/theme_mode_service.dart';
 
 class BudgetAlert {
@@ -66,8 +65,6 @@ class AstralithState {
     this.debtRecords = const [],
     required this.isLocked,
     this.activeTabIndex = 1, // 0 = Insights, 1 = Home (default), 2 = Cards
-    this.readNotificationIds = const {},
-    this.dismissedNotificationIds = const {},
   });
 
   final UserProfile user;
@@ -79,8 +76,6 @@ class AstralithState {
   final List<DebtRecord> debtRecords;
   final bool isLocked;
   final int activeTabIndex;
-  final Set<String> readNotificationIds;
-  final Set<String> dismissedNotificationIds;
 
   double get totalSavingsSavedDisplay {
     double sum = 0;
@@ -285,22 +280,6 @@ class AstralithState {
     return result;
   }
 
-  /// Active notification IDs (budget alerts + unpaid bills + latest 3 transactions).
-  List<String> get activeNotificationIds {
-    final now = DateTime.now();
-    final ids = <String>[
-      for (final a in budgetAlerts) 'budget_${a.card.id}',
-      for (final b in recurringBills)
-        if (b.isActive && !b.isPaidForDate(now)) 'bill_${b.id}',
-      for (final tx in transactions.take(3)) 'tx_${tx.id}',
-    ];
-    return ids.where((id) => !dismissedNotificationIds.contains(id)).toList();
-  }
-
-  int get unreadNotificationCount => activeNotificationIds
-      .where((id) => !readNotificationIds.contains(id))
-      .length;
-
   AstralithState copyWith({
     UserProfile? user,
     List<WalletCard>? cards,
@@ -311,8 +290,6 @@ class AstralithState {
     List<DebtRecord>? debtRecords,
     bool? isLocked,
     int? activeTabIndex,
-    Set<String>? readNotificationIds,
-    Set<String>? dismissedNotificationIds,
   }) {
     return AstralithState(
       user: user ?? this.user,
@@ -324,9 +301,6 @@ class AstralithState {
       debtRecords: debtRecords ?? this.debtRecords,
       isLocked: isLocked ?? this.isLocked,
       activeTabIndex: activeTabIndex ?? this.activeTabIndex,
-      readNotificationIds: readNotificationIds ?? this.readNotificationIds,
-      dismissedNotificationIds:
-          dismissedNotificationIds ?? this.dismissedNotificationIds,
     );
   }
 }
@@ -1583,21 +1557,6 @@ class CategoryBudgetsNotifier
   }
 }
 
-final announcementsProvider =
-    NotifierProvider<AnnouncementsNotifier, List<AppAnnouncement>>(
-  AnnouncementsNotifier.new,
-);
-
-class AnnouncementsNotifier extends Notifier<List<AppAnnouncement>> {
-  @override
-  List<AppAnnouncement> build() => const [];
-
-  Future<void> refresh() async {
-    final items = await TelemetryService.instance.fetchActiveAnnouncements();
-    state = items;
-  }
-}
-
 final cloudSyncServiceProvider = Provider<CloudSyncService>((ref) {
   final service = CloudSyncService(repository: ref.read(repositoryProvider));
   ref.onDispose(service.dispose);
@@ -2166,45 +2125,9 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       debtRecords: debts,
       isLocked: preserveLocked ?? current?.isLocked ?? false,
       activeTabIndex: preserveTab ?? current?.activeTabIndex ?? 1,
-      readNotificationIds: current?.readNotificationIds ?? const {},
-      dismissedNotificationIds: current?.dismissedNotificationIds ?? const {},
     );
 
     state = AsyncData(nextState);
-  }
-
-  void markNotificationRead(String id) {
-    final current = state.valueOrNull;
-    if (current == null || current.readNotificationIds.contains(id)) return;
-    state = AsyncData(
-      current.copyWith(
-        readNotificationIds: {...current.readNotificationIds, id},
-      ),
-    );
-  }
-
-  void markAllNotificationsRead() {
-    final current = state.valueOrNull;
-    if (current == null) return;
-    state = AsyncData(
-      current.copyWith(
-        readNotificationIds: {
-          ...current.readNotificationIds,
-          ...current.activeNotificationIds,
-        },
-      ),
-    );
-  }
-
-  void dismissNotification(String id) {
-    final current = state.valueOrNull;
-    if (current == null) return;
-    state = AsyncData(
-      current.copyWith(
-        dismissedNotificationIds: {...current.dismissedNotificationIds, id},
-        readNotificationIds: {...current.readNotificationIds, id},
-      ),
-    );
   }
 
   void setActiveTab(int index) {

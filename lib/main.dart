@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/astralith_theme.dart';
+import 'core/widgets/telegram_theme_switcher.dart';
 import 'features/shell/astralith_shell.dart';
 import 'services/telemetry_service.dart';
 import 'state/astralith_providers.dart';
@@ -80,7 +81,9 @@ class AstralithApp extends ConsumerWidget {
               );
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: overlayStyle,
-          child: child ?? const SizedBox.shrink(),
+          child: TelegramThemeSwitcherScope(
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
       home: const AstralithShell(),

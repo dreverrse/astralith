@@ -14,6 +14,7 @@ import '../../core/widgets/astralith_page_route.dart';
 import '../../core/widgets/merchant_avatar.dart';
 import '../../core/widgets/open_ui_motion.dart';
 import '../../core/widgets/smooth_segmented_control.dart';
+import '../../core/widgets/telegram_theme_switcher.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../../data/models/debt_record.dart';
 import '../../data/models/manual_asset.dart';
@@ -29,7 +30,6 @@ import '../goals/savings_goals_screen.dart';
 import '../insights/widgets/daily_limit_sheet.dart';
 import '../legal/privacy_policy_sheet.dart';
 import '../notifications/auto_track_sheet.dart';
-import '../notifications/notifications_sheet.dart';
 import '../portfolio/asset_detail_screen.dart';
 import '../portfolio/portfolio_screen.dart';
 import '../portfolio/widgets/wealth_accordion_cards.dart';
@@ -50,7 +50,6 @@ class HomeScreen extends ConsumerStatefulWidget {
     super.key,
     required this.onNavigateToCards,
     required this.onNavigateToInsights,
-    this.onReplayTutorial,
     this.profileKey,
     this.scanKey,
     this.quickActionsKey,
@@ -59,7 +58,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 
   final VoidCallback onNavigateToCards;
   final VoidCallback onNavigateToInsights;
-  final VoidCallback? onReplayTutorial;
   final Key? profileKey;
   final Key? scanKey;
   final Key? quickActionsKey;
@@ -350,24 +348,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final holdings = ref.watch(portfolioProvider);
     final manualAssets = ref.watch(manualAssetsProvider);
     final marketSnap = ref.watch(marketTickerProvider).snapshot;
-    final hasAppUpdate = ref.watch(appUpdateProvider).hasUpdate;
-    final unreadAnnouncements = ref
-        .watch(announcementsProvider)
-        .where(
-          (a) =>
-              !state.dismissedNotificationIds.contains('ann_${a.id}') &&
-              !state.readNotificationIds.contains('ann_${a.id}'),
-        )
-        .length;
-    final dailyAlertCount =
-        (dailyLimitStatus.isWarning || dailyLimitStatus.isExceeded) ? 1 : 0;
-    final autoTrackPendingCount =
-        ref.watch(autoTrackProvider).pendingInbox.length;
-    final unreadCount = state.unreadNotificationCount +
-        (hasAppUpdate ? 1 : 0) +
-        unreadAnnouncements +
-        dailyAlertCount +
-        autoTrackPendingCount;
 
     // Live Investment Portfolio & Physical Assets in displayCurrency
     double portfolioIdr = 0;
@@ -918,74 +898,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        // Notification Bell
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            AstralithHaptics.light();
-                            _showNotificationsSheet(context);
-                          },
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: p.surface,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: p.border),
-                                ),
-                                alignment: Alignment.center,
-                                child: AstralithIcon(
-                                  unreadCount > 0
-                                      ? AwesomeIcon.notificationBing
-                                      : AwesomeIcon.notification,
-                                  color: p.ink,
-                                  size: 19.5,
-                                ),
-                              ),
-                              if (unreadCount > 0)
-                                Positioned(
-                                  right: -2,
-                                  top: -2,
-                                  child: Container(
-                                    constraints: const BoxConstraints(
-                                      minWidth: 18,
-                                      minHeight: 18,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: (state.budgetAlerts
-                                                  .any((a) => a.isExceeded) ||
-                                              dailyLimitStatus.isExceeded)
-                                          ? AstralithColors.errorRed
-                                          : AstralithColors.solarYellow,
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(
-                                        color: p.bg,
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      unreadCount > 9 ? '9+' : '$unreadCount',
-                                      style: TextStyle(
-                                        color: (state.budgetAlerts
-                                                    .any((a) => a.isExceeded) ||
-                                                dailyLimitStatus.isExceeded)
-                                            ? AstralithColors.pureWhite
-                                            : AstralithColors.obsidianBg,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
+                        // Telegram-style Sun <-> Moon Dark/Light Mode Switcher with Circular Reveal
+                        TelegramThemeToggleButton(
+                          isDark: p.isDark,
+                          tooltip: p.isDark
+                              ? (isId ? 'Mode Terang' : 'Light Mode')
+                              : (isId ? 'Mode Gelap' : 'Dark Mode'),
+                          onToggleTheme: (nextMode) => ref
+                              .read(themeModeProvider.notifier)
+                              .setMode(nextMode),
                         ),
                       ],
                     ),
@@ -1780,7 +1701,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref
         .read(appUpdateProvider.notifier)
         .checkForUpdates(languageCode: state.user.languageCode);
-    ref.read(announcementsProvider.notifier).refresh();
     ref.read(marketTickerProvider.notifier).refresh();
 
     final elapsed = DateTime.now().difference(started).inMilliseconds;
@@ -1829,17 +1749,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
       );
-  }
-
-  void _showNotificationsSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => NotificationsSheet(
-        onOpenInsights: widget.onNavigateToInsights,
-      ),
-    );
   }
 
   void _showProfileSettingsSheet(BuildContext context, WidgetRef ref) {

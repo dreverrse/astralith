@@ -63,7 +63,6 @@ class _AstralithShellState extends ConsumerState<AstralithShell>
         isDemoMode: cur.user.isDemoMode,
         force: force,
       );
-      await ref.read(announcementsProvider.notifier).refresh();
     });
   }
 
