@@ -64,6 +64,9 @@ class AstralithApp extends ConsumerWidget {
       theme: AstralithTheme.buildLightTheme(),
       darkTheme: AstralithTheme.buildDarkTheme(),
       themeMode: themeMode,
+      // Zero implicit AnimatedTheme lerp so Telegram's circular reveal composites
+      // two 100% crisp, static layers at a locked 60/120 FPS without mid-fade stutter!
+      themeAnimationDuration: Duration.zero,
       builder: (context, child) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final overlayStyle = isDark

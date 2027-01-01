@@ -1295,7 +1295,8 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 
   Future<void> setMode(ThemeMode mode) async {
     state = mode;
-    await _service.save(mode);
+    // Persist asynchronously so encrypted storage I/O NEVER stalls the Telegram reveal!
+    unawaited(_service.save(mode));
   }
 }
 

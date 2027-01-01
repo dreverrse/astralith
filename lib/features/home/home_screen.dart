@@ -2367,7 +2367,7 @@ class _ProfileSettingsSheet extends ConsumerWidget {
 
                             const SizedBox(height: 18),
 
-                            // 2. Preferences Group (Language, Appearance & Currency)
+                            // 2. Preferences Group (Language & Currency)
                             _SettingsSectionLabel(
                               text: isId ? 'Preferensi' : 'Preferences',
                             ),
@@ -2405,57 +2405,6 @@ class _ProfileSettingsSheet extends ConsumerWidget {
                                         state.user.languageCode == 'id' ? 1 : 0,
                                     onChanged: (i) => notifier
                                         .setLanguage(i == 1 ? 'id' : 'en'),
-                                  ),
-                                  const SizedBox(height: 14),
-                                  Text(
-                                    isId ? 'Tema Tampilan' : 'Appearance',
-                                    style: TextStyle(
-                                      color: p.inkSecondary,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Builder(
-                                    builder: (_) {
-                                      final curTheme =
-                                          ref.watch(themeModeProvider);
-                                      final themeIdx = switch (curTheme) {
-                                        ThemeMode.dark => 0,
-                                        ThemeMode.light => 1,
-                                        ThemeMode.system => 2,
-                                      };
-                                      return SmoothSegmentedControl(
-                                        height: 42,
-                                        labels: isId
-                                            ? const [
-                                                'Mode Gelap',
-                                                'Mode Terang',
-                                                'Auto',
-                                              ]
-                                            : const [
-                                                'Dark Mode',
-                                                'Light Mode',
-                                                'Auto',
-                                              ],
-                                        awesomeIcons: const [
-                                          AwesomeIcon.moon,
-                                          AwesomeIcon.sun,
-                                          AwesomeIcon.themeAuto,
-                                        ],
-                                        selectedIndex: themeIdx,
-                                        onChanged: (idx) {
-                                          final next = switch (idx) {
-                                            1 => ThemeMode.light,
-                                            2 => ThemeMode.system,
-                                            _ => ThemeMode.dark,
-                                          };
-                                          ref
-                                              .read(themeModeProvider.notifier)
-                                              .setMode(next);
-                                        },
-                                      );
-                                    },
                                   ),
                                   const SizedBox(height: 14),
                                   Text(
