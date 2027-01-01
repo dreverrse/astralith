@@ -749,7 +749,7 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                               deadline: deadline,
                             );
                         AstralithHaptics.success();
-                        if (amt + 0.001 >= remDisplay && remDisplay > 0 && mounted) {
+                        if (initial >= target && target > 0 && mounted) {
                           setState(() => _celebrateTrigger++);
                         }
                         if (ctx.mounted) Navigator.of(ctx).pop();
