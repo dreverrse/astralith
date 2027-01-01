@@ -61,7 +61,12 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
   bool _matchesPeriod(DateTime dt) {
     final now = DateTime.now();
     return switch (_period) {
-      InsightsPeriod.weekly => now.difference(dt).inDays <= 7,
+      InsightsPeriod.weekly => () {
+          final today = DateTime(now.year, now.month, now.day);
+          final txDay = DateTime(dt.year, dt.month, dt.day);
+          final diffDays = today.difference(txDay).inDays;
+          return diffDays >= 0 && diffDays < 7;
+        }(),
       InsightsPeriod.monthly => dt.year == now.year && dt.month == now.month,
       InsightsPeriod.yearly => dt.year == now.year,
     };
@@ -132,7 +137,9 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       if (tx.isConsumptionExpense) {
         totalPeriodSpend += amt;
         categoryTotals.update(tx.category, (v) => v + amt, ifAbsent: () => amt);
-        cardTotals.update(tx.cardId, (v) => v + amt, ifAbsent: () => amt);
+        if (tx.cardId != null) {
+          cardTotals.update(tx.cardId!, (v) => v + amt, ifAbsent: () => amt);
+        }
       } else if (tx.isRealIncome) {
         totalPeriodIncome += amt;
       }

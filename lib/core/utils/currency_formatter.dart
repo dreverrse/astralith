@@ -35,16 +35,21 @@ abstract final class CurrencyFormatter {
   }
 
   /// Converts stored USD base amount to display currency if needed.
+  /// Pass [customUsdToIdrRate] when aligning with a live market FX snapshot.
   static double convert({
     required double amount,
     required String fromCurrency,
     required String toCurrency,
+    double? customUsdToIdrRate,
   }) {
     final from = fromCurrency.toUpperCase();
     final to = toCurrency.toUpperCase();
     if (from == to) return amount;
-    if (from == 'USD' && to == 'IDR') return amount * usdToIdrRate;
-    if (from == 'IDR' && to == 'USD') return amount / usdToIdrRate;
+    final rate = (customUsdToIdrRate != null && customUsdToIdrRate > 0)
+        ? customUsdToIdrRate
+        : usdToIdrRate;
+    if (from == 'USD' && to == 'IDR') return amount * rate;
+    if (from == 'IDR' && to == 'USD') return amount / rate;
     return amount;
   }
 

@@ -14,7 +14,7 @@ class AstralithDatabase {
 
   static const _dbFileName = 'astralith_secure_v1.db';
   static const _dbKeyStorageKey = 'astralith_sqlcipher_key_v1';
-  static const _dbVersion = 6;
+  static const _dbVersion = 7;
 
   static const String defaultUserId = 'user-primary-001';
   static const String starterCardId = 'card-main-wallet';
@@ -254,7 +254,53 @@ class AstralithDatabase {
         if (oldVersion < 6) {
           await _createGoalsAndDebtsTables(db);
         }
+        if (oldVersion < 7) {
+          await _migrateTransactionsPreserveOnCardDelete(db);
+        }
       },
+    );
+  }
+
+  Future<void> _migrateTransactionsPreserveOnCardDelete(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS transactions_v7 (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        card_id TEXT,
+        card_label_snapshot TEXT,
+        recipient_id TEXT,
+        type TEXT NOT NULL,
+        amount REAL NOT NULL,
+        applied_amount REAL,
+        currency TEXT NOT NULL DEFAULT 'USD',
+        merchant_name TEXT NOT NULL,
+        category TEXT NOT NULL,
+        note TEXT,
+        status TEXT NOT NULL DEFAULT 'COMPLETED',
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+        FOREIGN KEY (card_id) REFERENCES cards (id) ON DELETE SET NULL,
+        FOREIGN KEY (recipient_id) REFERENCES recipients (id) ON DELETE SET NULL
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO transactions_v7 (
+        id, user_id, card_id, card_label_snapshot, recipient_id, type, amount,
+        applied_amount, currency, merchant_name, category, note, status, created_at
+      )
+      SELECT
+        t.id, t.user_id, t.card_id, c.label, t.recipient_id, t.type, t.amount,
+        NULL, t.currency, t.merchant_name, t.category, t.note, t.status, t.created_at
+      FROM transactions t
+      LEFT JOIN cards c ON c.id = t.card_id
+    ''');
+    await db.execute('DROP TABLE transactions');
+    await db.execute('ALTER TABLE transactions_v7 RENAME TO transactions');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_transactions_created_at ON transactions (created_at DESC)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_transactions_card_id ON transactions (card_id)',
     );
   }
 
@@ -361,10 +407,12 @@ class AstralithDatabase {
       CREATE TABLE transactions (
         id TEXT PRIMARY KEY,
         user_id TEXT NOT NULL,
-        card_id TEXT NOT NULL,
+        card_id TEXT,
+        card_label_snapshot TEXT,
         recipient_id TEXT,
         type TEXT NOT NULL,
         amount REAL NOT NULL,
+        applied_amount REAL,
         currency TEXT NOT NULL DEFAULT 'USD',
         merchant_name TEXT NOT NULL,
         category TEXT NOT NULL,
@@ -372,7 +420,7 @@ class AstralithDatabase {
         status TEXT NOT NULL DEFAULT 'COMPLETED',
         created_at INTEGER NOT NULL,
         FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
-        FOREIGN KEY (card_id) REFERENCES cards (id) ON DELETE CASCADE,
+        FOREIGN KEY (card_id) REFERENCES cards (id) ON DELETE SET NULL,
         FOREIGN KEY (recipient_id) REFERENCES recipients (id) ON DELETE SET NULL
       )
     ''');

@@ -103,6 +103,7 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
         amount: idrPerGram,
         fromCurrency: 'IDR',
         toCurrency: displayCurrency,
+        customUsdToIdrRate: usdIdrRate,
       );
     }
     if (holding.category == MarketAssetCategory.idStock) {
@@ -110,6 +111,7 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
         amount: rawQuotePrice,
         fromCurrency: 'IDR',
         toCurrency: displayCurrency,
+        customUsdToIdrRate: usdIdrRate,
       );
     }
     // Crypto & Global stocks: keep native USD for crisp unit quote like "$341.43"
@@ -178,10 +180,12 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
           snapshot: snap,
         ) ??
         holding.avgBuyPriceIdr;
+    final liveRate = snap?.usdIdrRate ?? CurrencyFormatter.usdToIdrRate;
     final liveDisp = CurrencyFormatter.convert(
       amount: liveIdr,
       fromCurrency: 'IDR',
       toCurrency: displayCurrency,
+      customUsdToIdrRate: liveRate,
     );
     final priceCtrl = TextEditingController(
       text: ThousandsSeparatorInputFormatter.formatInitial(
@@ -309,6 +313,7 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
                       amount: dispPrice,
                       fromCurrency: displayCurrency,
                       toCurrency: 'IDR',
+                      customUsdToIdrRate: liveRate,
                     );
                     await ref
                         .read(portfolioProvider.notifier)
@@ -650,11 +655,13 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
       amount: curValIdr,
       fromCurrency: 'IDR',
       toCurrency: displayCurrency,
+      customUsdToIdrRate: usdIdrRate,
     );
     final costDisp = CurrencyFormatter.convert(
       amount: costIdr,
       fromCurrency: 'IDR',
       toCurrency: displayCurrency,
+      customUsdToIdrRate: usdIdrRate,
     );
     final pnlDisp = curValDisp - costDisp;
 
@@ -683,11 +690,13 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
         amount: liveLotIdr / 100.0,
         fromCurrency: 'IDR',
         toCurrency: displayCurrency,
+        customUsdToIdrRate: usdIdrRate,
       );
       avgUnitDisplay = CurrencyFormatter.convert(
         amount: holding.avgBuyPriceIdr / 100.0,
         fromCurrency: 'IDR',
         toCurrency: displayCurrency,
+        customUsdToIdrRate: usdIdrRate,
       );
     } else {
       final liveGramIdr = InvestmentHolding.liveUnitPriceIdr(
@@ -700,11 +709,13 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
         amount: liveGramIdr,
         fromCurrency: 'IDR',
         toCurrency: displayCurrency,
+        customUsdToIdrRate: usdIdrRate,
       );
       avgUnitDisplay = CurrencyFormatter.convert(
         amount: holding.avgBuyPriceIdr,
         fromCurrency: 'IDR',
         toCurrency: displayCurrency,
+        customUsdToIdrRate: usdIdrRate,
       );
     }
 

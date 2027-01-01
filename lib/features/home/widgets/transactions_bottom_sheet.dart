@@ -506,7 +506,9 @@ class _TransactionsBottomSheetState extends State<TransactionsBottomSheet> {
 
                           final rowItem = entry as _TxRowItem;
                           final tx = rowItem.tx;
-                          final card = widget.cardsById[tx.cardId];
+                          final card = tx.cardId != null
+                              ? widget.cardsById[tx.cardId!]
+                              : null;
                           final isIncome = tx.type == TransactionType.income;
                           final displayAmount = CurrencyFormatter.convert(
                             amount: tx.amount,

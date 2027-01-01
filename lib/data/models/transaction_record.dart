@@ -34,10 +34,12 @@ class TransactionRecord {
   const TransactionRecord({
     required this.id,
     required this.userId,
-    required this.cardId,
+    this.cardId,
+    this.cardLabelSnapshot,
     this.recipientId,
     required this.type,
     required this.amount,
+    this.appliedAmount,
     required this.currency,
     required this.merchantName,
     required this.category,
@@ -48,16 +50,37 @@ class TransactionRecord {
 
   final String id;
   final String userId;
-  final String cardId;
+  final String? cardId;
+  final String? cardLabelSnapshot;
   final String? recipientId;
   final TransactionType type;
   final double amount;
+
+  /// Actual effective delta applied to the source wallet card (in [currency]).
+  /// Prevents phantom money on edit/delete if an expense was clamped at zero balance.
+  final double? appliedAmount;
   final String currency;
   final String merchantName;
   final String category;
   final String? note;
   final TransactionStatus status;
   final DateTime createdAt;
+
+  /// Effective delta to reverse when editing or deleting this transaction.
+  double get effectiveAppliedAmount => appliedAmount ?? amount;
+
+  /// Human-readable wallet label even after the original card has been deleted.
+  String displayWalletLabel(String? activeCardLabel, {bool isId = true}) {
+    if (activeCardLabel != null && activeCardLabel.trim().isNotEmpty) {
+      return activeCardLabel;
+    }
+    if (cardLabelSnapshot != null && cardLabelSnapshot!.trim().isNotEmpty) {
+      return isId
+          ? '${cardLabelSnapshot!} (Dihapus)'
+          : '${cardLabelSnapshot!} (Deleted)';
+    }
+    return isId ? 'Dompet Dihapus' : 'Deleted Wallet';
+  }
 
   /// True for real spending (excludes internal savings/emergency allocations).
   bool get isConsumptionExpense =>
@@ -74,9 +97,13 @@ class TransactionRecord {
 
   TransactionRecord copyWith({
     String? cardId,
+    bool clearCardId = false,
+    String? cardLabelSnapshot,
     String? recipientId,
     TransactionType? type,
     double? amount,
+    double? appliedAmount,
+    bool clearAppliedAmount = false,
     String? currency,
     String? merchantName,
     String? category,
@@ -88,10 +115,13 @@ class TransactionRecord {
     return TransactionRecord(
       id: id,
       userId: userId,
-      cardId: cardId ?? this.cardId,
+      cardId: clearCardId ? null : (cardId ?? this.cardId),
+      cardLabelSnapshot: cardLabelSnapshot ?? this.cardLabelSnapshot,
       recipientId: recipientId ?? this.recipientId,
       type: type ?? this.type,
       amount: amount ?? this.amount,
+      appliedAmount:
+          clearAppliedAmount ? null : (appliedAmount ?? this.appliedAmount),
       currency: currency ?? this.currency,
       merchantName: merchantName ?? this.merchantName,
       category: category ?? this.category,
@@ -105,9 +135,11 @@ class TransactionRecord {
         'id': id,
         'user_id': userId,
         'card_id': cardId,
+        'card_label_snapshot': cardLabelSnapshot,
         'recipient_id': recipientId,
         'type': type.dbValue,
         'amount': amount,
+        'applied_amount': appliedAmount,
         'currency': currency,
         'merchant_name': merchantName,
         'category': category,
@@ -120,10 +152,12 @@ class TransactionRecord {
       TransactionRecord(
         id: map['id']! as String,
         userId: map['user_id']! as String,
-        cardId: map['card_id']! as String,
+        cardId: map['card_id'] as String?,
+        cardLabelSnapshot: map['card_label_snapshot'] as String?,
         recipientId: map['recipient_id'] as String?,
         type: TransactionType.fromDb(map['type'] as String?),
         amount: (map['amount']! as num).toDouble(),
+        appliedAmount: (map['applied_amount'] as num?)?.toDouble(),
         currency: (map['currency'] as String?) ?? 'USD',
         merchantName: map['merchant_name']! as String,
         category: (map['category'] as String?) ?? 'General',

@@ -53,6 +53,7 @@ class CategoryBudgetService {
     'Subscriptions',
     'Health',
     'Entertainment',
+    'Education',
     'General',
   ];
 

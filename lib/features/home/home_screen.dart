@@ -1578,7 +1578,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             Column(
                               children: List.generate(recentTxs.length, (i) {
                                 final tx = recentTxs[i];
-                                final card = state.cardsById[tx.cardId];
+                                final card = tx.cardId != null
+                                    ? state.cardsById[tx.cardId!]
+                                    : null;
                                 final isIncome =
                                     tx.type == TransactionType.income;
                                 final isTransfer =

@@ -76,6 +76,17 @@ class AstralithRepository {
     final db = await _db;
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     await db.transaction((txn) async {
+      final cardRows = await txn.query(
+        'cards',
+        columns: ['label'],
+        where: 'id = ?',
+        whereArgs: [cardId],
+        limit: 1,
+      );
+      final cardLabel = cardRows.isNotEmpty
+          ? (cardRows.first['label'] as String?)
+          : null;
+
       final linkedRecs = await txn.query(
         'recipients',
         columns: ['id'],
@@ -90,20 +101,20 @@ class AstralithRepository {
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
       }
-      final linkedTxs = await txn.query(
+
+      // Preserve ALL transaction history! Snapshot the deleted card's label and
+      // detach card_id -> NULL instead of deleting historical transactions.
+      await txn.update(
         'transactions',
-        columns: ['id'],
+        {
+          'card_id': null,
+          if (cardLabel != null && cardLabel.isNotEmpty)
+            'card_label_snapshot': cardLabel,
+        },
         where: 'card_id = ?',
         whereArgs: [cardId],
       );
-      for (final row in linkedTxs) {
-        final txId = row['id'] as String;
-        await txn.insert(
-          'deleted_records',
-          {'entity_type': 'transactions', 'entity_id': txId, 'deleted_at': nowMs},
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
-      }
+
       final linkedBills = await txn.query(
         'recurring_bills',
         columns: ['id'],
@@ -123,7 +134,6 @@ class AstralithRepository {
         {'entity_type': 'cards', 'entity_id': cardId, 'deleted_at': nowMs},
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
-      await txn.delete('transactions', where: 'card_id = ?', whereArgs: [cardId]);
       await txn.delete('recurring_bills', where: 'card_id = ?', whereArgs: [cardId]);
       await txn.delete('recipients', where: 'linked_card_id = ?', whereArgs: [cardId]);
       await txn.delete('cards', where: 'id = ?', whereArgs: [cardId]);
@@ -216,55 +226,75 @@ class AstralithRepository {
   }
 
   /// Atomically records a transaction and adjusts wallet card balance(s)
-  /// with proper currency conversion for both source and destination cards.
+  /// with exact applied-delta tracking (zero phantom money when clamped at 0).
   Future<void> recordTransaction({
     required TransactionRecord record,
     String? destinationCardId,
   }) async {
     final db = await _db;
     await db.transaction((txn) async {
-      await txn.insert('transactions', record.toMap());
-
-      final sourceRows = await txn.query(
-        'cards',
-        where: 'id = ?',
-        whereArgs: [record.cardId],
-      );
-      if (sourceRows.isEmpty) return;
-      final source = WalletCard.fromMap(sourceRows.first);
-      final sourceDelta = CurrencyFormatter.convert(
-        amount: record.amount,
-        fromCurrency: record.currency,
-        toCurrency: source.currency,
-      );
-
-      double updatedSourceBalance = source.balance;
-      switch (record.type) {
-        case TransactionType.expense:
-          updatedSourceBalance =
-              (source.balance - sourceDelta).clamp(0.0, double.infinity);
-          break;
-        case TransactionType.income:
-          updatedSourceBalance = source.balance + sourceDelta;
-          break;
-        case TransactionType.transfer:
-          updatedSourceBalance =
-              (source.balance - sourceDelta).clamp(0.0, double.infinity);
-          break;
+      WalletCard? source;
+      if (record.cardId != null) {
+        final sourceRows = await txn.query(
+          'cards',
+          where: 'id = ?',
+          whereArgs: [record.cardId],
+        );
+        if (sourceRows.isNotEmpty) {
+          source = WalletCard.fromMap(sourceRows.first);
+        }
       }
 
-      await txn.update(
-        'cards',
-        {'balance': updatedSourceBalance},
-        where: 'id = ?',
-        whereArgs: [source.id],
-      );
+      double appliedInTxCurrency = record.amount;
+      if (source != null) {
+        final sourceDelta = CurrencyFormatter.convert(
+          amount: record.amount,
+          fromCurrency: record.currency,
+          toCurrency: source.currency,
+        );
 
-      // If internal transfer between user's own wallet cards, credit destination card
-      if (record.type == TransactionType.transfer) {
+        double updatedSourceBalance = source.balance;
+        double actualDeltaSource = sourceDelta;
+        switch (record.type) {
+          case TransactionType.expense:
+          case TransactionType.transfer:
+            updatedSourceBalance =
+                (source.balance - sourceDelta).clamp(0.0, double.infinity);
+            actualDeltaSource = (source.balance - updatedSourceBalance)
+                .clamp(0.0, double.infinity);
+            break;
+          case TransactionType.income:
+            updatedSourceBalance = source.balance + sourceDelta;
+            actualDeltaSource = sourceDelta;
+            break;
+        }
+
+        appliedInTxCurrency = CurrencyFormatter.convert(
+          amount: actualDeltaSource,
+          fromCurrency: source.currency,
+          toCurrency: record.currency,
+        );
+
+        await txn.update(
+          'cards',
+          {'balance': updatedSourceBalance},
+          where: 'id = ?',
+          whereArgs: [source.id],
+        );
+      }
+
+      final persisted = record.copyWith(
+        cardLabelSnapshot: record.cardLabelSnapshot ?? source?.label,
+        appliedAmount: appliedInTxCurrency,
+      );
+      await txn.insert('transactions', persisted.toMap());
+
+      // If internal transfer between user's own wallet cards, credit destination
+      // strictly by the effective transferred amount (zero phantom money).
+      if (record.type == TransactionType.transfer && source != null) {
         final resolvedDestId = await _resolveTransferDestinationCardId(
           txn,
-          record,
+          persisted,
           explicitDestinationCardId: destinationCardId,
         );
         if (resolvedDestId != null && resolvedDestId != source.id) {
@@ -276,7 +306,7 @@ class AstralithRepository {
           if (destRows.isNotEmpty) {
             final dest = WalletCard.fromMap(destRows.first);
             final destDelta = CurrencyFormatter.convert(
-              amount: record.amount,
+              amount: appliedInTxCurrency,
               fromCurrency: record.currency,
               toCurrency: dest.currency,
             );
@@ -293,42 +323,40 @@ class AstralithRepository {
   }
 
   /// Atomically updates an existing transaction and reconciles balance delta
-  /// on BOTH source and (for transfers) destination wallet cards.
+  /// on BOTH source and (for transfers) destination wallet cards using exact
+  /// [TransactionRecord.effectiveAppliedAmount] (zero phantom money).
   Future<void> updateTransaction({
     required TransactionRecord previous,
     required TransactionRecord updated,
   }) async {
     final db = await _db;
     await db.transaction((txn) async {
-      await txn.update(
-        'transactions',
-        updated.toMap(),
-        where: 'id = ?',
-        whereArgs: [updated.id],
-      );
+      final prevApplied = previous.effectiveAppliedAmount;
 
       // 1. Rollback previous source balance effect
-      final prevCardRows = await txn.query(
-        'cards',
-        where: 'id = ?',
-        whereArgs: [previous.cardId],
-      );
-      if (prevCardRows.isNotEmpty) {
-        final prevCard = WalletCard.fromMap(prevCardRows.first);
-        final prevDelta = CurrencyFormatter.convert(
-          amount: previous.amount,
-          fromCurrency: previous.currency,
-          toCurrency: prevCard.currency,
-        );
-        final reverted = previous.type == TransactionType.income
-            ? (prevCard.balance - prevDelta).clamp(0.0, double.infinity)
-            : prevCard.balance + prevDelta;
-        await txn.update(
+      if (previous.cardId != null) {
+        final prevCardRows = await txn.query(
           'cards',
-          {'balance': reverted},
           where: 'id = ?',
-          whereArgs: [prevCard.id],
+          whereArgs: [previous.cardId],
         );
+        if (prevCardRows.isNotEmpty) {
+          final prevCard = WalletCard.fromMap(prevCardRows.first);
+          final prevDelta = CurrencyFormatter.convert(
+            amount: prevApplied,
+            fromCurrency: previous.currency,
+            toCurrency: prevCard.currency,
+          );
+          final reverted = previous.type == TransactionType.income
+              ? (prevCard.balance - prevDelta).clamp(0.0, double.infinity)
+              : prevCard.balance + prevDelta;
+          await txn.update(
+            'cards',
+            {'balance': reverted},
+            where: 'id = ?',
+            whereArgs: [prevCard.id],
+          );
+        }
       }
 
       // 1b. Rollback previous destination balance effect if previous was an internal transfer
@@ -343,7 +371,7 @@ class AstralithRepository {
           if (prevDestRows.isNotEmpty) {
             final prevDest = WalletCard.fromMap(prevDestRows.first);
             final prevDestDelta = CurrencyFormatter.convert(
-              amount: previous.amount,
+              amount: prevApplied,
               fromCurrency: previous.currency,
               toCurrency: prevDest.currency,
             );
@@ -361,33 +389,57 @@ class AstralithRepository {
       }
 
       // 2. Apply updated source balance effect
-      final nextCardRows = await txn.query(
-        'cards',
-        where: 'id = ?',
-        whereArgs: [updated.cardId],
-      );
-      if (nextCardRows.isNotEmpty) {
-        final nextCard = WalletCard.fromMap(nextCardRows.first);
-        final nextDelta = CurrencyFormatter.convert(
-          amount: updated.amount,
-          fromCurrency: updated.currency,
-          toCurrency: nextCard.currency,
-        );
-        final applied = updated.type == TransactionType.income
-            ? nextCard.balance + nextDelta
-            : (nextCard.balance - nextDelta).clamp(0.0, double.infinity);
-        await txn.update(
+      double nextAppliedTxCurrency = updated.amount;
+      String? nextLabelSnapshot = updated.cardLabelSnapshot;
+      if (updated.cardId != null) {
+        final nextCardRows = await txn.query(
           'cards',
-          {'balance': applied},
           where: 'id = ?',
-          whereArgs: [nextCard.id],
+          whereArgs: [updated.cardId],
         );
+        if (nextCardRows.isNotEmpty) {
+          final nextCard = WalletCard.fromMap(nextCardRows.first);
+          nextLabelSnapshot = nextCard.label;
+          final nextDelta = CurrencyFormatter.convert(
+            amount: updated.amount,
+            fromCurrency: updated.currency,
+            toCurrency: nextCard.currency,
+          );
+          final appliedBalance = updated.type == TransactionType.income
+              ? nextCard.balance + nextDelta
+              : (nextCard.balance - nextDelta).clamp(0.0, double.infinity);
+          final actualDeltaSource = updated.type == TransactionType.income
+              ? nextDelta
+              : (nextCard.balance - appliedBalance).clamp(0.0, double.infinity);
+          nextAppliedTxCurrency = CurrencyFormatter.convert(
+            amount: actualDeltaSource,
+            fromCurrency: nextCard.currency,
+            toCurrency: updated.currency,
+          );
+          await txn.update(
+            'cards',
+            {'balance': appliedBalance},
+            where: 'id = ?',
+            whereArgs: [nextCard.id],
+          );
+        }
       }
 
+      final persisted = updated.copyWith(
+        cardLabelSnapshot: nextLabelSnapshot,
+        appliedAmount: nextAppliedTxCurrency,
+      );
+      await txn.update(
+        'transactions',
+        persisted.toMap(),
+        where: 'id = ?',
+        whereArgs: [persisted.id],
+      );
+
       // 2b. Apply updated destination balance effect if updated is an internal transfer
-      if (updated.type == TransactionType.transfer) {
-        final nextDestId = await _resolveTransferDestinationCardId(txn, updated);
-        if (nextDestId != null && nextDestId != updated.cardId) {
+      if (persisted.type == TransactionType.transfer) {
+        final nextDestId = await _resolveTransferDestinationCardId(txn, persisted);
+        if (nextDestId != null && nextDestId != persisted.cardId) {
           final nextDestRows = await txn.query(
             'cards',
             where: 'id = ?',
@@ -396,8 +448,8 @@ class AstralithRepository {
           if (nextDestRows.isNotEmpty) {
             final nextDest = WalletCard.fromMap(nextDestRows.first);
             final nextDestDelta = CurrencyFormatter.convert(
-              amount: updated.amount,
-              fromCurrency: updated.currency,
+              amount: nextAppliedTxCurrency,
+              fromCurrency: persisted.currency,
               toCurrency: nextDest.currency,
             );
             await txn.update(
@@ -413,10 +465,12 @@ class AstralithRepository {
   }
 
   /// Atomically deletes a transaction, restores BOTH source and (for transfers)
-  /// destination wallet balances (zero phantom money!), and records sync tombstone.
+  /// destination wallet balances using exact [effectiveAppliedAmount]
+  /// (zero phantom money!), and records sync tombstone.
   Future<void> deleteTransaction(TransactionRecord record) async {
     final db = await _db;
     final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final applied = record.effectiveAppliedAmount;
     await db.transaction((txn) async {
       await txn.delete(
         'transactions',
@@ -433,27 +487,29 @@ class AstralithRepository {
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
 
-      final cardRows = await txn.query(
-        'cards',
-        where: 'id = ?',
-        whereArgs: [record.cardId],
-      );
-      if (cardRows.isNotEmpty) {
-        final card = WalletCard.fromMap(cardRows.first);
-        final delta = CurrencyFormatter.convert(
-          amount: record.amount,
-          fromCurrency: record.currency,
-          toCurrency: card.currency,
-        );
-        final restored = record.type == TransactionType.income
-            ? (card.balance - delta).clamp(0.0, double.infinity)
-            : card.balance + delta;
-        await txn.update(
+      if (record.cardId != null) {
+        final cardRows = await txn.query(
           'cards',
-          {'balance': restored},
           where: 'id = ?',
-          whereArgs: [card.id],
+          whereArgs: [record.cardId],
         );
+        if (cardRows.isNotEmpty) {
+          final card = WalletCard.fromMap(cardRows.first);
+          final delta = CurrencyFormatter.convert(
+            amount: applied,
+            fromCurrency: record.currency,
+            toCurrency: card.currency,
+          );
+          final restored = record.type == TransactionType.income
+              ? (card.balance - delta).clamp(0.0, double.infinity)
+              : card.balance + delta;
+          await txn.update(
+            'cards',
+            {'balance': restored},
+            where: 'id = ?',
+            whereArgs: [card.id],
+          );
+        }
       }
 
       // Reverse destination credit when deleting an internal wallet-to-wallet transfer
@@ -468,7 +524,7 @@ class AstralithRepository {
           if (destRows.isNotEmpty) {
             final dest = WalletCard.fromMap(destRows.first);
             final destDelta = CurrencyFormatter.convert(
-              amount: record.amount,
+              amount: applied,
               fromCurrency: record.currency,
               toCurrency: dest.currency,
             );
@@ -838,9 +894,11 @@ class AstralithRepository {
       }
 
       for (final t in transactions) {
-        if (!insertedCardIds.contains(t.cardId)) continue;
         final map = t.toMap();
         map['user_id'] = user.id;
+        if (t.cardId != null && !insertedCardIds.contains(t.cardId)) {
+          map['card_id'] = null;
+        }
         if (t.recipientId != null && !insertedRecIds.contains(t.recipientId)) {
           map['recipient_id'] = null;
         }

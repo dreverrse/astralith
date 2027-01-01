@@ -1427,7 +1427,6 @@ class _FocusedWalletCardPanelState
   late TextEditingController _nameCtrl;
   late TextEditingController _balanceCtrl;
   late TextEditingController _limitCtrl;
-  late String _selectedCurrency;
   bool _saving = false;
   bool _showSpendingDropdown = false;
   bool _showSettingsDropdown = false;
@@ -1475,7 +1474,6 @@ class _FocusedWalletCardPanelState
   }
 
   void _syncControllersFromCard(WalletCard card) {
-    _selectedCurrency = card.currency.toUpperCase();
     _nameCtrl.text = card.label;
     final balDisplay = CurrencyFormatter.convert(
       amount: card.balance,
@@ -1529,7 +1527,6 @@ class _FocusedWalletCardPanelState
             cardId: widget.card.id,
             label: newName,
             colorTheme: widget.card.colorTheme,
-            currency: _selectedCurrency,
             balanceDisplayCurrency: newBalance,
             monthlyLimitDisplayCurrency: newLimit,
           );
@@ -1710,7 +1707,7 @@ class _FocusedWalletCardPanelState
             compact: true,
           );
 
-    // Live 3D card preview synced with inline name/balance/currency edits
+    // Live 3D card preview synced with inline name/balance edits
     final typedName = _nameCtrl.text.trim();
     final parsedBalDisplay =
         ThousandsSeparatorInputFormatter.parse(_balanceCtrl.text);
@@ -1718,13 +1715,12 @@ class _FocusedWalletCardPanelState
         ? CurrencyFormatter.convert(
             amount: parsedBalDisplay,
             fromCurrency: widget.displayCurrency,
-            toCurrency: _selectedCurrency,
+            toCurrency: widget.card.currency,
           )
         : widget.card.balance;
     final previewCard = widget.card.copyWith(
       label: typedName.isEmpty ? widget.card.label : typedName,
       balance: previewBalInCardCurrency,
-      currency: _selectedCurrency,
     );
 
     return Column(
@@ -2103,7 +2099,7 @@ class _FocusedWalletCardPanelState
 
                 const SizedBox(height: 12),
 
-                // DROPDOWN 2: Pengaturan Kartu (Nama, Saldo, Mata Uang, Batas Bulanan)
+                // DROPDOWN 2: Pengaturan Kartu (Nama, Saldo, Batas Bulanan)
                 Container(
                   decoration: BoxDecoration(
                     color: p.surface,
@@ -2156,8 +2152,8 @@ class _FocusedWalletCardPanelState
                                     const SizedBox(height: 1),
                                     Text(
                                       widget.isId
-                                          ? 'Nama, saldo, $_selectedCurrency & batas bulanan'
-                                          : 'Name, balance, $_selectedCurrency & monthly limit',
+                                          ? 'Nama, saldo & batas bulanan'
+                                          : 'Name, balance & monthly limit',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
@@ -2239,88 +2235,7 @@ class _FocusedWalletCardPanelState
                                     ),
                                   ),
 
-                                  // 3. Nilai Mata Uang
-                                  Text(
-                                    widget.isId
-                                        ? 'Nilai Mata Uang Kartu'
-                                        : 'Card Currency',
-                                    style: TextStyle(
-                                      color: p.inkSecondary,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 7),
-                                  Row(
-                                    children: [
-                                      for (final cur in const [
-                                        ('IDR', 'IDR · Rupiah (Rp)'),
-                                        ('USD', 'USD · Dollar (\$)'),
-                                      ])
-                                        Expanded(
-                                          child: Padding(
-                                            padding: EdgeInsets.only(
-                                              right: cur.$1 == 'IDR' ? 4 : 0,
-                                              left: cur.$1 == 'USD' ? 4 : 0,
-                                            ),
-                                            child: GestureDetector(
-                                              onTap: () {
-                                                AstralithHaptics.light();
-                                                setState(
-                                                  () => _selectedCurrency =
-                                                      cur.$1,
-                                                );
-                                              },
-                                              child: AnimatedContainer(
-                                                duration: const Duration(
-                                                  milliseconds: 180,
-                                                ),
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 10,
-                                                  vertical: 11,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color:
-                                                      _selectedCurrency ==
-                                                              cur.$1
-                                                          ? p.pillActiveBg
-                                                          : p.surfaceElevated,
-                                                  borderRadius:
-                                                      BorderRadius.circular(14),
-                                                  border: Border.all(
-                                                    color:
-                                                        _selectedCurrency ==
-                                                                cur.$1
-                                                            ? Colors.transparent
-                                                            : p.border,
-                                                  ),
-                                                ),
-                                                alignment: Alignment.center,
-                                                child: Text(
-                                                  cur.$2,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    color:
-                                                        _selectedCurrency ==
-                                                                cur.$1
-                                                            ? p.pillActiveInk
-                                                            : p.ink,
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-
-                                  // 4. Batas Bulanan
+                                  // 3. Batas Bulanan
                                   _SheetTextField(
                                     controller: _limitCtrl,
                                     label:

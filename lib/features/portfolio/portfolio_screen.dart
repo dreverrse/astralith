@@ -272,15 +272,18 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
     final pnlIdr = totalPortfolioIdr - totalCostIdr;
     final pnlPct = totalCostIdr > 0 ? (pnlIdr / totalCostIdr) * 100.0 : 0.0;
 
+    final liveUsdIdrRate = snap?.usdIdrRate;
     final portfolioDisplay = CurrencyFormatter.convert(
       amount: totalPortfolioIdr,
       fromCurrency: 'IDR',
       toCurrency: displayCurrency,
+      customUsdToIdrRate: liveUsdIdrRate,
     );
     final pnlDisplay = CurrencyFormatter.convert(
       amount: pnlIdr,
       fromCurrency: 'IDR',
       toCurrency: displayCurrency,
+      customUsdToIdrRate: liveUsdIdrRate,
     );
 
     double totalManualIdr = 0;
@@ -291,6 +294,7 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
       amount: totalManualIdr,
       fromCurrency: 'IDR',
       toCurrency: displayCurrency,
+      customUsdToIdrRate: liveUsdIdrRate,
     );
 
     final sortedHoldings = [...holdings]
@@ -608,6 +612,7 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
                                         amount: h.currentValueIdr(snap),
                                         fromCurrency: 'IDR',
                                         toCurrency: displayCurrency,
+                                        customUsdToIdrRate: liveUsdIdrRate,
                                       );
                                       final hPnlPct = h.profitLossPercent(snap);
                                       final isPos = hPnlPct >= 0;
@@ -812,6 +817,7 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
                                         amount: a.currentValueIdr,
                                         fromCurrency: 'IDR',
                                         toCurrency: displayCurrency,
+                                        customUsdToIdrRate: liveUsdIdrRate,
                                       );
                                       return ListTile(
                                         contentPadding:
@@ -1148,6 +1154,7 @@ class AddHoldingSheetState extends ConsumerState<AddHoldingSheet> {
         amount: rawBuy,
         fromCurrency: widget.displayCurrency,
         toCurrency: 'IDR',
+        customUsdToIdrRate: snap?.usdIdrRate,
       );
     } else {
       buyIdr = liveIdr ?? 100000;
@@ -1178,6 +1185,7 @@ class AddHoldingSheetState extends ConsumerState<AddHoldingSheet> {
             amount: liveIdr,
             fromCurrency: 'IDR',
             toCurrency: widget.displayCurrency,
+            customUsdToIdrRate: snap?.usdIdrRate,
           )
         : null;
 

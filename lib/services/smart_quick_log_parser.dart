@@ -140,7 +140,7 @@ abstract final class SmartQuickLogParser {
       'ikea',
       'uniqlo',
     ],
-    'Bills & Utilities': [
+    'Utilities': [
       'listrik',
       'pln',
       'token',

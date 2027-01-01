@@ -262,6 +262,11 @@ class AstralithState {
     final now = DateTime.now();
     final seen = <String>{};
     final result = <TransactionRecord>[];
+    double toDisp(TransactionRecord tx) => CurrencyFormatter.convert(
+          amount: tx.amount,
+          fromCurrency: tx.currency,
+          toCurrency: displayCurrency,
+        );
     final expenses = transactions
         .where(
           (tx) =>
@@ -270,7 +275,7 @@ class AstralithState {
               tx.createdAt.month == now.month,
         )
         .toList()
-      ..sort((a, b) => b.amount.compareTo(a.amount));
+      ..sort((a, b) => toDisp(b).compareTo(toDisp(a)));
 
     for (final tx in expenses) {
       if (seen.add(tx.merchantName)) {
@@ -588,6 +593,13 @@ class DailyLimitNotifier extends Notifier<DailyLimitConfig> {
     state = await _service.load();
   }
 
+  Future<void> reloadFromDisk() => _load();
+
+  void _syncCloud() {
+    if (ref.read(astralithProvider).valueOrNull?.user.isDemoMode == true) return;
+    ref.read(cloudSyncProvider.notifier).schedulePushSync();
+  }
+
   Future<void> setLimit({
     required double amount,
     required String currency,
@@ -600,12 +612,14 @@ class DailyLimitNotifier extends Notifier<DailyLimitConfig> {
     );
     state = next;
     await _service.save(next);
+    _syncCloud();
   }
 
   Future<void> toggle(bool enabled) async {
     final next = state.copyWith(enabled: enabled && state.amount > 0);
     state = next;
     await _service.save(next);
+    _syncCloud();
   }
 
   Future<void> clear() async {
@@ -634,6 +648,13 @@ class EmergencyFundNotifier extends Notifier<EmergencyFundConfig> {
     state = await _service.load();
   }
 
+  Future<void> reloadFromDisk() => _load();
+
+  void _syncCloud() {
+    if (ref.read(astralithProvider).valueOrNull?.user.isDemoMode == true) return;
+    ref.read(cloudSyncProvider.notifier).schedulePushSync();
+  }
+
   Future<void> updateSettings({
     int? targetMonths,
     double? monthlyExpenseOverride,
@@ -650,6 +671,7 @@ class EmergencyFundNotifier extends Notifier<EmergencyFundConfig> {
     );
     state = next;
     await _service.save(next);
+    _syncCloud();
   }
 
   /// Deposits into the Emergency Fund. Returns null on success, or localized error text.
@@ -791,6 +813,7 @@ class EmergencyFundNotifier extends Notifier<EmergencyFundConfig> {
     );
     state = next;
     await _service.save(next);
+    _syncCloud();
     return null;
   }
 
@@ -903,6 +926,7 @@ class EmergencyFundNotifier extends Notifier<EmergencyFundConfig> {
             );
       state = next;
       await _service.save(next);
+      _syncCloud();
       return null;
     }
 
@@ -947,6 +971,7 @@ class EmergencyFundNotifier extends Notifier<EmergencyFundConfig> {
           );
     state = next;
     await _service.save(next);
+    _syncCloud();
     return null;
   }
 
@@ -955,12 +980,14 @@ class EmergencyFundNotifier extends Notifier<EmergencyFundConfig> {
     final next = state.copyWith(clearLinkedCard: true);
     state = next;
     await _service.save(next);
+    _syncCloud();
   }
 
   Future<void> clearHistory() async {
     final next = state.copyWith(history: const []);
     state = next;
     await _service.save(next);
+    _syncCloud();
   }
 
   Future<void> reset() async {
@@ -987,6 +1014,13 @@ class CardDesignNotifier extends Notifier<Map<String, CardVisualStyle>> {
     state = await _service.loadAll();
   }
 
+  Future<void> reloadFromDisk() => _load();
+
+  void _syncCloud() {
+    if (ref.read(astralithProvider).valueOrNull?.user.isDemoMode == true) return;
+    ref.read(cloudSyncProvider.notifier).schedulePushSync();
+  }
+
   CardVisualStyle styleFor(String cardId) {
     return state[cardId] ?? const CardVisualStyle();
   }
@@ -995,6 +1029,7 @@ class CardDesignNotifier extends Notifier<Map<String, CardVisualStyle>> {
     final next = {...state, cardId: style};
     state = next;
     await _service.saveAll(next);
+    _syncCloud();
   }
 
   Future<void> removeStyle(String cardId) async {
@@ -1002,6 +1037,7 @@ class CardDesignNotifier extends Notifier<Map<String, CardVisualStyle>> {
     final next = {...state}..remove(cardId);
     state = next;
     await _service.saveAll(next);
+    _syncCloud();
   }
 
   Future<void> clearAll() async {
@@ -1333,6 +1369,13 @@ class PortfolioNotifier extends Notifier<List<InvestmentHolding>> {
     state = await _service.loadHoldings();
   }
 
+  Future<void> reloadFromDisk() => _load();
+
+  void _syncCloud() {
+    if (ref.read(astralithProvider).valueOrNull?.user.isDemoMode == true) return;
+    ref.read(cloudSyncProvider.notifier).schedulePushSync();
+  }
+
   Future<void> addOrUpdateHolding({
     required String symbol,
     required String name,
@@ -1370,6 +1413,7 @@ class PortfolioNotifier extends Notifier<List<InvestmentHolding>> {
     }
     state = updated;
     await _service.saveHoldings(updated);
+    _syncCloud();
   }
 
   Future<void> sellHolding({
@@ -1392,12 +1436,14 @@ class PortfolioNotifier extends Notifier<List<InvestmentHolding>> {
     }
     state = updated;
     await _service.saveHoldings(updated);
+    _syncCloud();
   }
 
   Future<void> removeHolding(String id) async {
     final updated = state.where((h) => h.id != id).toList();
     state = updated;
     await _service.saveHoldings(updated);
+    _syncCloud();
   }
 
   Future<void> clearAll() async {
@@ -1425,6 +1471,13 @@ class ManualAssetsNotifier extends Notifier<List<ManualAsset>> {
     state = await _service.loadAssets();
   }
 
+  Future<void> reloadFromDisk() => _load();
+
+  void _syncCloud() {
+    if (ref.read(astralithProvider).valueOrNull?.user.isDemoMode == true) return;
+    ref.read(cloudSyncProvider.notifier).schedulePushSync();
+  }
+
   Future<void> addAsset({
     required String name,
     required ManualAssetCategory category,
@@ -1444,6 +1497,7 @@ class ManualAssetsNotifier extends Notifier<List<ManualAsset>> {
     final updated = [item, ...state];
     state = updated;
     await _service.saveAssets(updated);
+    _syncCloud();
   }
 
   Future<void> updateAsset(ManualAsset updatedItem) async {
@@ -1452,12 +1506,14 @@ class ManualAssetsNotifier extends Notifier<List<ManualAsset>> {
         .toList();
     state = updated;
     await _service.saveAssets(updated);
+    _syncCloud();
   }
 
   Future<void> removeAsset(String id) async {
     final updated = state.where((e) => e.id != id).toList();
     state = updated;
     await _service.saveAssets(updated);
+    _syncCloud();
   }
 
   Future<void> clearAll() async {
@@ -1485,6 +1541,13 @@ class CategoryBudgetsNotifier
     state = await _service.loadAll();
   }
 
+  Future<void> reloadFromDisk() => _load();
+
+  void _syncCloud() {
+    if (ref.read(astralithProvider).valueOrNull?.user.isDemoMode == true) return;
+    ref.read(cloudSyncProvider.notifier).schedulePushSync();
+  }
+
   Future<void> setBudget({
     required String category,
     required double monthlyLimit,
@@ -1502,6 +1565,7 @@ class CategoryBudgetsNotifier
     }
     state = updated;
     await _service.saveAll(updated);
+    _syncCloud();
   }
 
   Future<void> removeBudget(String category) async {
@@ -1510,6 +1574,7 @@ class CategoryBudgetsNotifier
       ..remove(category);
     state = updated;
     await _service.saveAll(updated);
+    _syncCloud();
   }
 
   Future<void> clearAll() async {
@@ -2060,7 +2125,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
 
       await _repo.recordTransaction(record: record);
       await _repo.updateRecurringBill(
-        bill.copyWith(lastPostedMonth: RecurringBill.monthKey(now)),
+        bill.copyWith(lastPostedMonth: bill.periodKey(now)),
       );
       cardsById[card.id] =
           card.copyWith(balance: card.balance - billAmountInCardCurrency);
@@ -2069,7 +2134,17 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     return postedCount;
   }
 
-  Future<void> refreshFromLocalDb() => _reload();
+  Future<void> refreshFromLocalDb() async {
+    await _reload();
+    await Future.wait([
+      ref.read(portfolioProvider.notifier).reloadFromDisk(),
+      ref.read(manualAssetsProvider.notifier).reloadFromDisk(),
+      ref.read(emergencyFundProvider.notifier).reloadFromDisk(),
+      ref.read(categoryBudgetsProvider.notifier).reloadFromDisk(),
+      ref.read(dailyLimitProvider.notifier).reloadFromDisk(),
+      ref.read(cardDesignProvider.notifier).reloadFromDisk(),
+    ]);
+  }
 
   Future<void> _reload({int? preserveTab, bool? preserveLocked}) async {
     final current = state.valueOrNull;
@@ -2542,6 +2617,19 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final current = state.valueOrNull;
     if (current == null) return;
 
+    // Best-effort flush of latest local + auxiliary vaults (Portfolio, Emergency Fund,
+    // Budgets, Card Designs, QRIS Vault) to Supabase BEFORE wiping local data on sign-out.
+    if (!current.user.isDemoMode) {
+      try {
+        await ref
+            .read(cloudSyncProvider.notifier)
+            .syncNow(pushLocalAsSourceOfTruth: true, pullRemote: false)
+            .timeout(const Duration(seconds: 5));
+      } catch (_) {
+        // Proceed with sign-out gracefully if offline or slow network
+      }
+    }
+
     // Preserve this email's custom display name & avatar snapshot (scoped per-email!)
     // so signing back into the same account immediately restores their custom profile.
     if (!current.user.isDemoMode &&
@@ -2797,7 +2885,6 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     required String cardId,
     required String label,
     required CardColorTheme colorTheme,
-    String? currency,
     double? balanceDisplayCurrency,
     double? monthlyLimitDisplayCurrency,
   }) async {
@@ -2806,22 +2893,13 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final card = current.cardsById[cardId];
     if (card == null) return;
 
-    final targetCurrency =
-        (currency != null && currency.trim().isNotEmpty)
-            ? currency.trim().toUpperCase()
-            : card.currency;
+    final targetCurrency = card.currency;
 
     final double updatedBalance;
     if (balanceDisplayCurrency != null && balanceDisplayCurrency >= 0) {
       updatedBalance = CurrencyFormatter.convert(
         amount: balanceDisplayCurrency,
         fromCurrency: current.displayCurrency,
-        toCurrency: targetCurrency,
-      );
-    } else if (targetCurrency != card.currency) {
-      updatedBalance = CurrencyFormatter.convert(
-        amount: card.balance,
-        fromCurrency: card.currency,
         toCurrency: targetCurrency,
       );
     } else {
@@ -2841,7 +2919,6 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       card.copyWith(
         label: label.trim(),
         colorTheme: colorTheme,
-        currency: targetCurrency,
         balance: updatedBalance,
         monthlyLimit: limitInTarget,
         clearMonthlyLimit: limitInTarget == null,
@@ -2914,19 +2991,25 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     String? note,
   }) async {
     final current = state.valueOrNull;
-    if (current == null) return null;
+    if (current == null || amountInDisplayCurrency <= 0) return null;
+
+    final sourceCard = current.cardsById[sourceCardId];
+    if (sourceCard == null) return null;
+    if ((type == TransactionType.expense || type == TransactionType.transfer) &&
+        sourceCard.isFrozen) {
+      return null;
+    }
+    if (type == TransactionType.transfer && destinationCardId != null) {
+      if (destinationCardId == sourceCardId) return null;
+      final destCard = current.cardsById[destinationCardId];
+      if (destCard != null && destCard.isFrozen) return null;
+    }
 
     final amountUsd = CurrencyFormatter.convert(
       amount: amountInDisplayCurrency,
       fromCurrency: current.displayCurrency,
       toCurrency: 'USD',
     );
-
-    if (type == TransactionType.transfer &&
-        destinationCardId != null &&
-        destinationCardId == sourceCardId) {
-      return null;
-    }
 
     // Guarantee internal wallet transfers always store a valid linked recipientId
     // so edit/delete can accurately reverse BOTH source & destination balances!
@@ -2966,6 +3049,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       id: _uuid.v4(),
       userId: current.user.id,
       cardId: sourceCardId,
+      cardLabelSnapshot: sourceCard.label,
       recipientId: effectiveRecipientId,
       type: type,
       amount: amountUsd,
@@ -2981,7 +3065,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       record: record,
       destinationCardId: destinationCardId,
     );
-    await _reload(preserveTab: 1);
+    await _reload();
     _scheduleBackgroundCloudSync();
 
     final updatedState = state.valueOrNull;
@@ -3032,6 +3116,68 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     return null;
   }
 
+  Future<void> _reconcileLinkedGoalOrDebt({
+    required AstralithState current,
+    required TransactionRecord record,
+    required double deltaInRecordCurrency,
+  }) async {
+    if (deltaInRecordCurrency.abs() < 1e-6) return;
+
+    // 1. Reconcile linked Savings Goal ("Savings: <title>")
+    if (record.category.toLowerCase() == 'savings' &&
+        record.merchantName.startsWith('Savings: ')) {
+      final goalTitle =
+          record.merchantName.substring('Savings: '.length).trim();
+      for (final g in current.savingsGoals) {
+        if (g.title.trim().toLowerCase() == goalTitle.toLowerCase()) {
+          final deltaGoalCur = CurrencyFormatter.convert(
+            amount: deltaInRecordCurrency,
+            fromCurrency: record.currency,
+            toCurrency: g.currency,
+          );
+          final nextSaved =
+              (g.savedAmount + deltaGoalCur).clamp(0.0, double.infinity);
+          await _repo.updateSavingsGoal(g.copyWith(savedAmount: nextSaved));
+          break;
+        }
+      }
+    }
+
+    // 2. Reconcile linked Debt / Receivable ("Bayar Utang: <name>" / "Terima Piutang: <name>")
+    if (record.category.toLowerCase() == 'debt & loan') {
+      DebtType? matchedType;
+      String? personName;
+      if (record.merchantName.startsWith('Bayar Utang: ')) {
+        matchedType = DebtType.payable;
+        personName =
+            record.merchantName.substring('Bayar Utang: '.length).trim();
+      } else if (record.merchantName.startsWith('Terima Piutang: ')) {
+        matchedType = DebtType.receivable;
+        personName =
+            record.merchantName.substring('Terima Piutang: '.length).trim();
+      }
+      if (matchedType != null && personName != null && personName.isNotEmpty) {
+        for (final d in current.debtRecords) {
+          if (d.type == matchedType &&
+              d.personName.trim().toLowerCase() == personName.toLowerCase()) {
+            final deltaDebtCur = CurrencyFormatter.convert(
+              amount: deltaInRecordCurrency,
+              fromCurrency: record.currency,
+              toCurrency: d.currency,
+            );
+            final nextPaid =
+                (d.paidAmount + deltaDebtCur).clamp(0.0, d.totalAmount);
+            final settled = nextPaid >= d.totalAmount - 0.001;
+            await _repo.updateDebtRecord(
+              d.copyWith(paidAmount: nextPaid, isSettled: settled),
+            );
+            break;
+          }
+        }
+      }
+    }
+  }
+
   Future<void> updateTransaction({
     required TransactionRecord previous,
     required String merchantName,
@@ -3055,12 +3201,25 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       clearNote: note == null || note.trim().isEmpty,
     );
     await _repo.updateTransaction(previous: previous, updated: updated);
+    await _reconcileLinkedGoalOrDebt(
+      current: current,
+      record: previous,
+      deltaInRecordCurrency: amountInTxCurrency - previous.effectiveAppliedAmount,
+    );
     await _reload();
     _scheduleBackgroundCloudSync();
   }
 
   Future<void> deleteTransaction(TransactionRecord record) async {
+    final current = state.valueOrNull;
     await _repo.deleteTransaction(record);
+    if (current != null) {
+      await _reconcileLinkedGoalOrDebt(
+        current: current,
+        record: record,
+        deltaInRecordCurrency: -record.effectiveAppliedAmount,
+      );
+    }
     await _reload();
     _scheduleBackgroundCloudSync();
   }
@@ -3145,7 +3304,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
 
     await _repo.recordTransaction(record: record);
     await _repo.updateRecurringBill(
-      bill.copyWith(lastPostedMonth: RecurringBill.monthKey(now)),
+      bill.copyWith(lastPostedMonth: bill.periodKey(now)),
     );
     await _reload();
     _scheduleBackgroundCloudSync();
@@ -3247,18 +3406,18 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final current = state.valueOrNull;
     if (current == null || amountDisplayCurrency <= 0) return false;
 
-    final amountUsd = CurrencyFormatter.convert(
+    final amountGoalCurrency = CurrencyFormatter.convert(
       amount: amountDisplayCurrency,
       fromCurrency: current.displayCurrency,
-      toCurrency: 'USD',
+      toCurrency: goal.currency,
     );
 
     if (sourceCardId != null) {
       final card = current.cardsById[sourceCardId];
       if (card == null || card.isFrozen) return false;
       final cardAmt = CurrencyFormatter.convert(
-        amount: amountUsd,
-        fromCurrency: 'USD',
+        amount: amountDisplayCurrency,
+        fromCurrency: current.displayCurrency,
         toCurrency: card.currency,
       );
       if (card.balance + 0.001 < cardAmt) return false;
@@ -3267,6 +3426,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
         id: _uuid.v4(),
         userId: current.user.id,
         cardId: card.id,
+        cardLabelSnapshot: card.label,
         type: TransactionType.transfer,
         amount: cardAmt,
         currency: card.currency,
@@ -3280,14 +3440,53 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     }
 
     await _repo.updateSavingsGoal(
-      goal.copyWith(savedAmount: goal.savedAmount + amountUsd),
+      goal.copyWith(savedAmount: goal.savedAmount + amountGoalCurrency),
     );
     await _reload();
     _scheduleBackgroundCloudSync();
     return true;
   }
 
-  Future<void> deleteSavingsGoal(String goalId) async {
+  Future<void> deleteSavingsGoal(
+    String goalId, {
+    String? refundCardId,
+  }) async {
+    final current = state.valueOrNull;
+    if (current != null && refundCardId != null) {
+      SavingsGoal? goal;
+      for (final g in current.savingsGoals) {
+        if (g.id == goalId) {
+          goal = g;
+          break;
+        }
+      }
+      final targetCard = current.cardsById[refundCardId];
+      if (goal != null &&
+          goal.savedAmount > 0 &&
+          targetCard != null &&
+          !targetCard.isFrozen) {
+        final refundCardAmt = CurrencyFormatter.convert(
+          amount: goal.savedAmount,
+          fromCurrency: goal.currency,
+          toCurrency: targetCard.currency,
+        );
+        final record = TransactionRecord(
+          id: _uuid.v4(),
+          userId: current.user.id,
+          cardId: targetCard.id,
+          cardLabelSnapshot: targetCard.label,
+          type: TransactionType.income,
+          amount: refundCardAmt,
+          currency: targetCard.currency,
+          merchantName: 'Cairkan Tabungan: ${goal.title}',
+          category: 'Transfer',
+          note: 'Refund from deleted savings goal',
+          status: TransactionStatus.completed,
+          createdAt: DateTime.now(),
+        );
+        await _repo.recordTransaction(record: record);
+      }
+    }
     await _repo.deleteSavingsGoal(goalId);
     await _reload();
     _scheduleBackgroundCloudSync();
@@ -3337,10 +3536,10 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
     final current = state.valueOrNull;
     if (current == null || amountDisplayCurrency <= 0) return false;
 
-    final amountUsd = CurrencyFormatter.convert(
+    final amountDebtCurrency = CurrencyFormatter.convert(
       amount: amountDisplayCurrency,
       fromCurrency: current.displayCurrency,
-      toCurrency: 'USD',
+      toCurrency: debt.currency,
     );
 
     if (cardId != null) {
@@ -3350,8 +3549,8 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       if (isOutgoing && card.isFrozen) return false;
 
       final cardAmt = CurrencyFormatter.convert(
-        amount: amountUsd,
-        fromCurrency: 'USD',
+        amount: amountDisplayCurrency,
+        fromCurrency: current.displayCurrency,
         toCurrency: card.currency,
       );
       if (isOutgoing && card.balance + 0.001 < cardAmt) return false;
@@ -3360,6 +3559,7 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
         id: _uuid.v4(),
         userId: current.user.id,
         cardId: card.id,
+        cardLabelSnapshot: card.label,
         type: isOutgoing ? TransactionType.expense : TransactionType.income,
         amount: cardAmt,
         currency: card.currency,
@@ -3374,7 +3574,8 @@ class AstralithNotifier extends AsyncNotifier<AstralithState> {
       await _repo.recordTransaction(record: record);
     }
 
-    final nextPaid = (debt.paidAmount + amountUsd).clamp(0.0, debt.totalAmount);
+    final nextPaid =
+        (debt.paidAmount + amountDebtCurrency).clamp(0.0, debt.totalAmount);
     final settled = nextPaid >= debt.totalAmount - 0.001;
     await _repo.updateDebtRecord(
       debt.copyWith(paidAmount: nextPaid, isSettled: settled),

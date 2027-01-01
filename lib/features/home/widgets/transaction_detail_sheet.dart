@@ -42,11 +42,14 @@ class _TransactionDetailSheetState
     'Tech & Gear',
     'Subscriptions',
     'Health',
+    'Entertainment',
+    'Education',
     'Travel',
     'Transfer',
     'Freelance',
     'Income',
     'Savings',
+    'Emergency',
     'Debt & Loan',
     'Cash',
     'General',
@@ -91,7 +94,8 @@ class _TransactionDetailSheetState
     final p = AstralithPalette.of(context);
     final s = state.strings;
     final tx = widget.transaction;
-    final card = state.cardsById[tx.cardId];
+    final card = tx.cardId != null ? state.cardsById[tx.cardId!] : null;
+    final isId = state.user.languageCode == 'id';
     final isIncome = tx.type == TransactionType.income;
     final isTransfer = tx.type == TransactionType.transfer;
     final displayAmount = CurrencyFormatter.convert(
@@ -197,7 +201,7 @@ class _TransactionDetailSheetState
             if (!_isEditing) ...[
               _InfoRow(
                 label: s.cards,
-                value: card != null ? card.label : tx.cardId,
+                value: tx.displayWalletLabel(card?.label, isId: isId),
                 dotColor: card?.colorTheme.primary,
               ),
               _InfoRow(label: s.category, value: s.categoryLabel(tx.category)),

@@ -11,6 +11,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/theme/astralith_colors.dart';
 import '../data/database/astralith_database.dart';
 import '../data/models/debt_record.dart';
+import '../data/models/investment_holding.dart';
+import '../data/models/manual_asset.dart';
 import '../data/models/recipient.dart';
 import '../data/models/recurring_bill.dart';
 import '../data/models/savings_goal.dart';
@@ -18,6 +20,12 @@ import '../data/models/transaction_record.dart';
 import '../data/models/user_profile.dart';
 import '../data/models/wallet_card.dart';
 import '../data/repositories/astralith_repository.dart';
+import 'card_design_service.dart';
+import 'category_budget_service.dart';
+import 'daily_limit_service.dart';
+import 'emergency_fund_service.dart';
+import 'portfolio_service.dart';
+import 'qr_vault_service.dart';
 
 enum SyncStatus { idle, syncing, synced, offline, error, unconfigured }
 
@@ -240,8 +248,126 @@ class CloudSyncService {
     return initialize();
   }
 
-  /// Exports a full portable JSON backup of cards, recipients, transactions & recurring bills
-  /// without requiring Supabase, and opens the system Share sheet (Google Drive / Downloads / etc.).
+  /// Collects all local auxiliary encrypted vaults (Portfolio, Manual Assets,
+  /// Emergency Fund, Category Budgets, Daily Limit, Card Designs, QRIS/Loyalty Vault)
+  /// so they survive Sign Out -> Sign In, device switches, and JSON backups.
+  Future<Map<String, dynamic>> _collectAuxiliaryVaultPayload() async {
+    final holdings = await PortfolioService().loadHoldings();
+    final manualAssets = await ManualAssetService().loadAssets();
+    final emergency = await EmergencyFundService().load();
+    final budgets = await CategoryBudgetService().loadAll();
+    final dailyLimit = await DailyLimitService().load();
+    final cardDesigns = await CardDesignService().loadAll();
+    final qrisProfiles = await QrVaultService.instance.loadQrisProfiles();
+    final loyaltyCards = await QrVaultService.instance.loadLoyaltyCards();
+
+    return {
+      'portfolio': holdings.map((e) => e.toMap()).toList(),
+      'manualAssets': manualAssets.map((e) => e.toMap()).toList(),
+      'emergencyFund': emergency.toJson(),
+      'categoryBudgets': {
+        for (final e in budgets.entries) e.key: e.value.toJson(),
+      },
+      'dailyLimit': dailyLimit.toJson(),
+      'cardDesigns': {
+        for (final e in cardDesigns.entries) e.key: e.value.toJson(),
+      },
+      'qrisProfiles': qrisProfiles.map((e) => e.toMap()).toList(),
+      'loyaltyCards': loyaltyCards.map((e) => e.toMap()).toList(),
+    };
+  }
+
+  /// Restores all local auxiliary encrypted vaults from a cloud or JSON backup payload.
+  Future<void> _restoreAuxiliaryVaultPayload(Map<String, dynamic> extras) async {
+    try {
+      final rawPortfolio = extras['portfolio'];
+      if (rawPortfolio is List) {
+        final holdings = rawPortfolio
+            .whereType<Map>()
+            .map((m) => InvestmentHolding.fromMap(Map<String, dynamic>.from(m)))
+            .where((h) => h.quantity > 0)
+            .toList();
+        await PortfolioService().saveHoldings(holdings);
+      }
+
+      final rawManual = extras['manualAssets'];
+      if (rawManual is List) {
+        final assets = rawManual
+            .whereType<Map>()
+            .map((m) => ManualAsset.fromMap(Map<String, dynamic>.from(m)))
+            .toList();
+        await ManualAssetService().saveAssets(assets);
+      }
+
+      final rawEmergency = extras['emergencyFund'];
+      if (rawEmergency is Map) {
+        final cfg = EmergencyFundConfig.fromJson(
+          Map<String, dynamic>.from(rawEmergency),
+        );
+        await EmergencyFundService().save(cfg);
+      }
+
+      final rawBudgets = extras['categoryBudgets'];
+      if (rawBudgets is Map) {
+        final map = <String, CategoryBudgetItem>{};
+        for (final entry in rawBudgets.entries) {
+          if (entry.value is Map) {
+            final item = CategoryBudgetItem.fromJson(
+              Map<String, dynamic>.from(entry.value as Map),
+            );
+            if (item.isActive) map[item.category] = item;
+          }
+        }
+        await CategoryBudgetService().saveAll(map);
+      }
+
+      final rawDaily = extras['dailyLimit'];
+      if (rawDaily is Map) {
+        final cfg = DailyLimitConfig.fromJson(
+          Map<String, dynamic>.from(rawDaily),
+        );
+        await DailyLimitService().save(cfg);
+      }
+
+      final rawDesigns = extras['cardDesigns'];
+      if (rawDesigns is Map) {
+        final map = <String, CardVisualStyle>{};
+        for (final entry in rawDesigns.entries) {
+          if (entry.value is Map) {
+            map[entry.key.toString()] = CardVisualStyle.fromJson(
+              Map<String, dynamic>.from(entry.value as Map),
+            );
+          }
+        }
+        await CardDesignService().saveAll(map);
+      }
+
+      final rawQris = extras['qrisProfiles'];
+      if (rawQris is List) {
+        final items = rawQris
+            .whereType<Map>()
+            .map((m) => SavedQrisProfile.fromMap(Map<String, dynamic>.from(m)))
+            .where((q) => q.rawStaticPayload.isNotEmpty)
+            .toList();
+        await QrVaultService.instance.saveQrisProfiles(items);
+      }
+
+      final rawLoyalty = extras['loyaltyCards'];
+      if (rawLoyalty is List) {
+        final items = rawLoyalty
+            .whereType<Map>()
+            .map((m) => VaultLoyaltyCard.fromMap(Map<String, dynamic>.from(m)))
+            .where((c) => c.memberCode.isNotEmpty)
+            .toList();
+        await QrVaultService.instance.saveLoyaltyCards(items);
+      }
+    } catch (_) {
+      // Non-fatal: keep partial restored auxiliary vaults
+    }
+  }
+
+  /// Exports a full portable JSON backup of cards, recipients, transactions, recurring bills,
+  /// savings, debts & auxiliary vaults without requiring Supabase.
   Future<String> exportLocalBackup() async {
     final user = await _repository.getUserProfile();
     final cards = await _repository.getCards();
@@ -250,10 +376,11 @@ class CloudSyncService {
     final bills = await _repository.getRecurringBills();
     final goals = await _repository.getSavingsGoals();
     final debts = await _repository.getDebtRecords();
+    final vaultExtras = await _collectAuxiliaryVaultPayload();
 
     final payload = {
       'app': 'Astralith',
-      'schemaVersion': 2,
+      'schemaVersion': 3,
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
       'profile': {
         'name': user.name,
@@ -267,6 +394,7 @@ class CloudSyncService {
       'recurring_bills': bills.map((b) => b.toMap()).toList(),
       'savings_goals': goals.map((g) => g.toMap()).toList(),
       'debt_records': debts.map((d) => d.toMap()).toList(),
+      'vault_extras': vaultExtras,
     };
 
     final jsonText = const JsonEncoder.withIndent('  ').convert(payload);
@@ -392,6 +520,11 @@ class CloudSyncService {
       primaryCurrency: primaryCurrency,
       languageCode: languageCode,
     );
+
+    final rawExtras = decoded['vault_extras'];
+    if (rawExtras is Map<String, dynamic>) {
+      await _restoreAuxiliaryVaultPayload(rawExtras);
+    }
 
     return cards.length +
         recipients.length +
@@ -822,6 +955,9 @@ class CloudSyncService {
           } catch (_) {}
           await client.from('recipients').delete().eq('user_id', uid);
           await client.from('cards').delete().eq('user_id', uid);
+          try {
+            await client.from('user_vault_extras').delete().eq('user_id', uid);
+          } catch (_) {}
         }
       }
 
@@ -901,6 +1037,9 @@ class CloudSyncService {
         } catch (_) {}
         await client.from('recipients').delete().eq('user_id', uid);
         await client.from('cards').delete().eq('user_id', uid);
+        try {
+          await client.from('user_vault_extras').delete().eq('user_id', uid);
+        } catch (_) {}
         await client.from('profiles').delete().eq('id', uid);
 
         // 2. Permanently delete auth.users row via hardened SECURITY DEFINER RPC
@@ -1035,12 +1174,17 @@ class CloudSyncService {
         }
       }
 
-      // 1. Push profile (unique-safe handle)
+      // 1. Push profile (unique-safe handle; never push device-local file paths as avatar_url!)
+      final remoteAvatarUrl = (localUser.avatarUrl != null &&
+              (localUser.avatarUrl!.startsWith('https://') ||
+                  localUser.avatarUrl!.startsWith('http://')))
+          ? localUser.avatarUrl
+          : null;
       await client.from('profiles').upsert({
         'id': cloudUid,
         'name': localUser.name,
         'handle': '${localUser.handle}_${cloudUid.substring(0, 6)}',
-        'avatar_url': localUser.avatarUrl,
+        'avatar_url': remoteAvatarUrl,
         'primary_currency': localUser.primaryCurrency,
         'language_code': localUser.languageCode,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
@@ -1099,13 +1243,17 @@ class CloudSyncService {
         await client.from('recipients').upsert(payload);
       }
 
-      // 4. Push transactions (FK-safe card_id & recipient_id)
+      // 4. Push transactions (preserve deleted-card history via nullable card_id + snapshot!)
       final localTxCloudIds = <String>{};
       if (localTxs.isNotEmpty) {
         final payload = <Map<String, dynamic>>[];
         for (final t in localTxs) {
-          final cardCloudId = _cloudId(cloudUid, t.cardId);
-          if (!localCardCloudIds.contains(cardCloudId)) continue;
+          final candidateCardCloudId =
+              t.cardId != null ? _cloudId(cloudUid, t.cardId!) : null;
+          final resolvedCardCloudId = (candidateCardCloudId != null &&
+                  localCardCloudIds.contains(candidateCardCloudId))
+              ? candidateCardCloudId
+              : null;
           final tid = _cloudId(cloudUid, t.id);
           localTxCloudIds.add(tid);
           final candidateRecId =
@@ -1113,13 +1261,15 @@ class CloudSyncService {
           payload.add({
             'id': tid,
             'user_id': cloudUid,
-            'card_id': cardCloudId,
+            'card_id': resolvedCardCloudId,
+            'card_label_snapshot': t.cardLabelSnapshot,
             'recipient_id': (candidateRecId != null &&
                     localRecCloudIds.contains(candidateRecId))
                 ? candidateRecId
                 : null,
             'type': t.type.dbValue,
             'amount': t.amount,
+            'applied_amount': t.appliedAmount,
             'currency': t.currency,
             'merchant_name': t.merchantName,
             'category': t.category,
@@ -1247,6 +1397,19 @@ class CloudSyncService {
           }
         }
       } catch (_) {}
+
+      // 5c. Push auxiliary vaults (Portfolio, Manual Assets, Emergency Fund,
+      //     Category Budgets, Daily Limit, Card Designs, QRIS/Loyalty Vault)
+      try {
+        final auxPayload = await _collectAuxiliaryVaultPayload();
+        await client.from('user_vault_extras').upsert({
+          'user_id': cloudUid,
+          'payload': auxPayload,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        });
+      } catch (_) {
+        // Non-fatal if user_vault_extras migration has not been applied yet
+      }
 
       // 6. Prune stale remote rows so local device is the exact source of truth
       if (pushLocalAsSourceOfTruth) {
@@ -1395,15 +1558,18 @@ class CloudSyncService {
     for (final row in remoteTxs) {
       final id = _localId(cloudUid, row['id'] as String);
       if (demoTxSet.contains(id)) continue;
+      final rawCardId = row['card_id'] as String?;
       final rawRecId = row['recipient_id'] as String?;
       txs.add(
         TransactionRecord(
           id: id,
           userId: localUser.id,
-          cardId: _localId(cloudUid, row['card_id'] as String),
+          cardId: rawCardId != null ? _localId(cloudUid, rawCardId) : null,
+          cardLabelSnapshot: row['card_label_snapshot'] as String?,
           recipientId: rawRecId != null ? _localId(cloudUid, rawRecId) : null,
           type: TransactionType.fromDb(row['type'] as String?),
           amount: (row['amount'] as num).toDouble(),
+          appliedAmount: (row['applied_amount'] as num?)?.toDouble(),
           currency: (row['currency'] as String?) ?? 'USD',
           merchantName: row['merchant_name'] as String,
           category: (row['category'] as String?) ?? 'General',
@@ -1499,5 +1665,23 @@ class CloudSyncService {
       primaryCurrency: primaryCurrency,
       languageCode: languageCode,
     );
+
+    // Restore auxiliary vaults (Portfolio, Manual Assets, Emergency Fund,
+    // Category Budgets, Daily Limit, Card Designs, QRIS/Loyalty Vault)
+    try {
+      final auxRows = await client
+          .from('user_vault_extras')
+          .select('payload')
+          .eq('user_id', cloudUid)
+          .limit(1);
+      if (auxRows.isNotEmpty) {
+        final rawPayload = auxRows.first['payload'];
+        if (rawPayload is Map) {
+          await _restoreAuxiliaryVaultPayload(
+            Map<String, dynamic>.from(rawPayload),
+          );
+        }
+      }
+    } catch (_) {}
   }
 }

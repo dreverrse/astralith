@@ -131,16 +131,19 @@ class _CashflowCalendarScreenState
       }
     }
 
-    // Index recurring bills due day (1..31)
-    final Map<int, List<RecurringBill>> billsByDay = {};
-    for (final b in state.recurringBills) {
-      if (b.isActive) {
-        billsByDay.putIfAbsent(b.dueDayOfMonth, () => []).add(b);
-      }
-    }
-
     final daysInMonth =
         DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0).day;
+
+    // Index recurring bills accurately by frequency (weekly / monthly / yearly) for focused month
+    final Map<int, List<RecurringBill>> billsByDay = {};
+    for (int d = 1; d <= daysInMonth; d++) {
+      final cellDate = DateTime(_focusedMonth.year, _focusedMonth.month, d);
+      for (final b in state.recurringBills) {
+        if (b.occursOnCalendarDate(cellDate, now)) {
+          billsByDay.putIfAbsent(d, () => []).add(b);
+        }
+      }
+    }
     final firstWeekday = _focusedMonth.weekday; // 1=Mon .. 7=Sun
     final leadingBlanks = firstWeekday - 1;
     final totalCells = ((leadingBlanks + daysInMonth + 6) ~/ 7) * 7;
@@ -621,7 +624,9 @@ class _CashflowCalendarScreenState
                             else
                               ...List.generate(selectedDayTxs.length, (i) {
                                 final tx = selectedDayTxs[i];
-                                final card = state.cardsById[tx.cardId];
+                                final card = tx.cardId != null
+                                    ? state.cardsById[tx.cardId!]
+                                    : null;
                                 final isIncome =
                                     tx.type == TransactionType.income;
                                 final dispAmt = CurrencyFormatter.convert(

@@ -331,57 +331,160 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
   ) async {
     final isId = state.user.languageCode == 'id';
     final p = AstralithPalette.of(context);
+    final activeCards =
+        state.cards.where((c) => !c.isFrozen).toList();
+    bool refundToWallet = goal.savedAmount > 0 && activeCards.isNotEmpty;
+    String? refundCardId =
+        activeCards.isNotEmpty ? activeCards.first.id : null;
+    final savedDisp = CurrencyFormatter.convert(
+      amount: goal.savedAmount,
+      fromCurrency: goal.currency,
+      toCurrency: state.displayCurrency,
+    );
+    final formattedSaved = CurrencyFormatter.formatInline(
+      savedDisp,
+      currency: state.displayCurrency,
+      languageCode: state.user.languageCode,
+    );
+
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dlgCtx) => AlertDialog(
-        backgroundColor: p.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Text(
-          isId ? 'Hapus Target?' : 'Delete Goal?',
-          style: TextStyle(
-            color: p.ink,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        content: Text(
-          isId
-              ? 'Target "${goal.title}" akan dihapus dari daftar tabunganmu.'
-              : 'Goal "${goal.title}" will be removed from your savings list.',
-          style: TextStyle(
-            color: p.inkSecondary,
-            fontSize: 13.5,
-            height: 1.45,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dlgCtx).pop(false),
-            child: Text(
-              state.strings.cancel,
-              style: TextStyle(color: p.inkSecondary),
+      builder: (dlgCtx) => StatefulBuilder(
+        builder: (dlgCtx, setDlgState) => AlertDialog(
+          backgroundColor: p.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          title: Text(
+            isId ? 'Hapus Target?' : 'Delete Goal?',
+            style: TextStyle(
+              color: p.ink,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(dlgCtx).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AstralithColors.errorRed,
-              foregroundColor: AstralithColors.pureWhite,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                isId
+                    ? 'Target "${goal.title}" akan dihapus dari daftar tabunganmu.'
+                    : 'Goal "${goal.title}" will be removed from your savings list.',
+                style: TextStyle(
+                  color: p.inkSecondary,
+                  fontSize: 13.5,
+                  height: 1.45,
+                ),
+              ),
+              if (goal.savedAmount > 0 && activeCards.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: p.surfaceElevated,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: p.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              isId
+                                  ? 'Kembalikan $formattedSaved ke dompet'
+                                  : 'Refund $formattedSaved to wallet',
+                              style: TextStyle(
+                                color: p.ink,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Switch.adaptive(
+                            value: refundToWallet,
+                            activeColor: p.positiveGreen,
+                            onChanged: (v) =>
+                                setDlgState(() => refundToWallet = v),
+                          ),
+                        ],
+                      ),
+                      if (refundToWallet) ...[
+                        const SizedBox(height: 6),
+                        DropdownButtonFormField<String>(
+                          value: refundCardId,
+                          dropdownColor: p.surface,
+                          isExpanded: true,
+                          style: TextStyle(
+                            color: p.ink,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            filled: true,
+                            fillColor: p.surface,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide(color: p.border),
+                            ),
+                          ),
+                          items: activeCards
+                              .map(
+                                (c) => DropdownMenuItem(
+                                  value: c.id,
+                                  child: Text(
+                                    c.label,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (v) => setDlgState(() => refundCardId = v),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dlgCtx).pop(false),
+              child: Text(
+                state.strings.cancel,
+                style: TextStyle(color: p.inkSecondary),
               ),
             ),
-            child: Text(
-              state.strings.delete,
-              style: const TextStyle(fontWeight: FontWeight.w800),
+            ElevatedButton(
+              onPressed: () => Navigator.of(dlgCtx).pop(true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AstralithColors.errorRed,
+                foregroundColor: AstralithColors.pureWhite,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: Text(
+                state.strings.delete,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     if (confirmed == true) {
       AstralithHaptics.medium();
-      await ref.read(astralithProvider.notifier).deleteSavingsGoal(goal.id);
+      await ref.read(astralithProvider.notifier).deleteSavingsGoal(
+            goal.id,
+            refundCardId: refundToWallet ? refundCardId : null,
+          );
     }
   }
 

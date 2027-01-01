@@ -47,21 +47,27 @@ class ExportService {
 
     final df = DateFormat('yyyy-MM-dd HH:mm');
     for (final tx in transactions) {
-      final card = cardsById[tx.cardId];
+      final card = tx.cardId != null ? cardsById[tx.cardId!] : null;
       final converted = CurrencyFormatter.convert(
         amount: tx.amount,
         fromCurrency: tx.currency,
         toCurrency: displayCurrency,
       );
+      final walletLabel = card != null
+          ? '${card.label} (**** ${card.lastFour})'
+          : tx.displayWalletLabel(null, isId: isId);
+      final amountCell = switch (tx.type) {
+        TransactionType.income => converted.toStringAsFixed(2),
+        TransactionType.transfer => converted.toStringAsFixed(2),
+        TransactionType.expense => (-converted).toStringAsFixed(2),
+      };
       rows.add([
         df.format(tx.createdAt),
         tx.merchantName,
         s.categoryLabel(tx.category),
         tx.type.dbValue,
-        card != null ? '${card.label} (**** ${card.lastFour})' : tx.cardId,
-        tx.type == TransactionType.income
-            ? converted.toStringAsFixed(2)
-            : (-converted).toStringAsFixed(2),
+        walletLabel,
+        amountCell,
         tx.note ?? '',
         tx.status.dbValue,
       ]);
@@ -176,23 +182,30 @@ class ExportService {
                 ? const ['Tanggal', 'Merchant', 'Kategori', 'Dompet', 'Nominal']
                 : const ['Date', 'Merchant', 'Category', 'Wallet', 'Amount'],
             data: transactions.map((tx) {
-              final card = cardsById[tx.cardId];
+              final card = tx.cardId != null ? cardsById[tx.cardId!] : null;
               final amt = CurrencyFormatter.convert(
                 amount: tx.amount,
                 fromCurrency: tx.currency,
                 toCurrency: displayCurrency,
               );
+              final amtFormatted = tx.type == TransactionType.transfer
+                  ? CurrencyFormatter.formatInline(
+                      amt,
+                      currency: displayCurrency,
+                      languageCode: languageCode,
+                    )
+                  : CurrencyFormatter.formatTransactionRow(
+                      amt,
+                      currency: displayCurrency,
+                      isIncome: tx.type == TransactionType.income,
+                      languageCode: languageCode,
+                    );
               return [
                 df.format(tx.createdAt),
                 tx.merchantName,
                 s.categoryLabel(tx.category),
-                card?.label ?? '-',
-                CurrencyFormatter.formatTransactionRow(
-                  amt,
-                  currency: displayCurrency,
-                  isIncome: tx.type == TransactionType.income,
-                  languageCode: languageCode,
-                ),
+                tx.displayWalletLabel(card?.label, isId: isId),
+                amtFormatted,
               ];
             }).toList(),
           ),
