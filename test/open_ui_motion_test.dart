@@ -126,9 +126,22 @@ void main() {
       );
 
       expect(mode, ThemeMode.dark);
+      // Verify repeated toggling works indefinitely (not just 1x!)
       await tester.tap(find.byType(TelegramThemeToggleButton));
       await tester.pumpAndSettle();
       expect(mode, ThemeMode.light);
+
+      await tester.tap(find.byType(TelegramThemeToggleButton));
+      await tester.pumpAndSettle();
+      expect(mode, ThemeMode.dark);
+
+      await tester.tap(find.byType(TelegramThemeToggleButton));
+      await tester.pumpAndSettle();
+      expect(mode, ThemeMode.light);
+
+      await tester.tap(find.byType(TelegramThemeToggleButton));
+      await tester.pumpAndSettle();
+      expect(mode, ThemeMode.dark);
     });
   });
 }

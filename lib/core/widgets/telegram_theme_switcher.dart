@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart';
 import '../theme/astralith_colors.dart';
 import '../utils/haptics.dart';
 import 'spring_pressable.dart';
@@ -12,12 +11,12 @@ import 'spring_pressable.dart';
 /// - Dark -> Light: old Dark theme contracts inward back into the tap origin,
 ///   revealing the Light theme smoothly from the edges inward.
 ///
-/// Performance architecture:
-/// - Paired with `MaterialApp(themeAnimationDuration: Duration.zero)` so the new theme
-///   commits in 1 frame with zero 200ms background AnimatedTheme rebuild storm.
-/// - Captures a lightweight GPU snapshot (`pixelRatio <= 1.25`) so capture finishes in <8ms.
-/// - Uses hardware-accelerated `ClipPath` over a cached `RawImage` texture.
-/// - Honors [MediaQuery.disableAnimationsOf] and immediately disposes GPU textures.
+/// Lifecycle safety:
+/// - Uses a strict `try / finally` around `await _ctrl.forward(from: 0.0).orCancel`
+///   (never listens to `AnimationStatus.dismissed`, preventing premature disposal on tap #2+).
+/// - Paired with `MaterialApp(themeAnimationDuration: Duration.zero)` for locked 60/120 FPS.
+/// - Captures a lightweight GPU snapshot (`pixelRatio <= 1.25`) and disposes immediately.
+/// - Honors [MediaQuery.disableAnimationsOf].
 class TelegramThemeSwitcherScope extends StatefulWidget {
   const TelegramThemeSwitcherScope({
     super.key,
@@ -51,16 +50,13 @@ class TelegramThemeSwitcherScopeState extends State<TelegramThemeSwitcherScope>
     _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 450),
-    )..addStatusListener((status) {
-        if (status == AnimationStatus.completed ||
-            status == AnimationStatus.dismissed) {
-          _clearSnapshot();
-        }
-      });
+    );
   }
 
   void _clearSnapshot() {
     final old = _snapshot;
+    _ctrl.stop();
+    _ctrl.value = 0.0;
     if (mounted) {
       setState(() {
         _snapshot = null;
@@ -96,12 +92,14 @@ class TelegramThemeSwitcherScopeState extends State<TelegramThemeSwitcherScope>
     }
 
     _animating = true;
+    _ctrl.stop();
+    _ctrl.value = 0.0;
+
     ui.Image? captured;
     Offset localOrigin = originGlobal;
     try {
       final renderObj = _boundaryKey.currentContext?.findRenderObject();
       if (renderObj is RenderRepaintBoundary) {
-        // Low-latency capture (~1.25x) avoids GPU stall while staying razor-sharp in motion
         final dpr = View.of(context).devicePixelRatio.clamp(1.0, 1.25);
         captured = await renderObj.toImage(pixelRatio: dpr);
         localOrigin = renderObj.globalToLocal(originGlobal);
@@ -117,25 +115,31 @@ class TelegramThemeSwitcherScopeState extends State<TelegramThemeSwitcherScope>
       return;
     }
 
-    _snapshot?.dispose();
-    setState(() {
-      _snapshot = captured;
-      _origin = localOrigin;
-      _toDark = toDark;
-    });
+    try {
+      final prev = _snapshot;
+      setState(() {
+        _snapshot = captured;
+        _origin = localOrigin;
+        _toDark = toDark;
+      });
+      prev?.dispose();
 
-    // Apply theme immediately (state flips synchronously, persistence runs in background)
-    await applyTheme();
-    if (!mounted) {
+      // Switch theme immediately underneath (zero implicit AnimatedTheme delay)
+      await applyTheme();
+      if (!mounted) return;
+
+      // Ensure the new theme has painted one frame underneath before sweeping
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+
+      await _ctrl.forward(from: 0.0).orCancel;
+    } on TickerCanceled {
+      // Safely cleaned up in finally
+    } catch (_) {
+      // Safely cleaned up in finally
+    } finally {
       _clearSnapshot();
-      return;
     }
-
-    // Start the hardware ClipPath sweep on the exact next rendered frame
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _snapshot == null) return;
-      _ctrl.forward(from: 0.0);
-    });
   }
 
   @override

@@ -78,6 +78,9 @@ jobs:
                   "                keyPassword = keystoreProperties.getProperty(\"keyPassword\")\n"
                   "                storeFile = file(keystoreProperties.getProperty(\"storeFile\"))\n"
                   "                storePassword = keystoreProperties.getProperty(\"storePassword\")\n"
+                  "                enableV1Signing = true\n"
+                  "                enableV2Signing = true\n"
+                  "                enableV3Signing = true\n"
                   "            }\n"
                   "        }\n"
                   "    }\n\n"
@@ -242,18 +245,21 @@ jobs:
               --dart-define=GOOGLE_WEB_CLIENT_ID="${{ secrets.GOOGLE_WEB_CLIENT_ID }}" \
               --dart-define=OPENROUTER_API_KEY="${{ secrets.OPENROUTER_API_KEY }}"
           else
-            echo "Building standard Flutter arm64-v8a R8 Shrunk APK (add SHOREBIRD_TOKEN & SHOREBIRD_APP_ID secrets to enable OTA releases)."
+            echo "Building standard Flutter arm64-v8a R8 Shrunk APK (transparent Dart symbols for clean Play Protect verification)."
             flutter build apk --release \
               --target-platform android-arm64 \
               --tree-shake-icons \
-              --obfuscate \
-              --split-debug-info=build/debug-info \
               --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
               --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}" \
               --dart-define=GOOGLE_WEB_CLIENT_ID="${{ secrets.GOOGLE_WEB_CLIENT_ID }}" \
               --dart-define=OPENROUTER_API_KEY="${{ secrets.OPENROUTER_API_KEY }}"
           fi
           ls -lh build/app/outputs/flutter-apk/app-release.apk
+          # Verify cryptographic APK signature (V2/V3) cleanly
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+          fi
 
       - name: Auto-Publish APK & version.json to Vercel Website Repo (dreverrse/astralith-web)
         if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}

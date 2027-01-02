@@ -1,7 +1,6 @@
 package com.astralith.astralith
 
 import android.app.DownloadManager
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -133,7 +132,6 @@ class AstralithDownloadReceiver : BroadcastReceiver() {
         val expectedId = prefs.getLong(KEY_DOWNLOAD_ID, -1L)
         if (completedId != expectedId) return
 
-        val filePath = prefs.getString(KEY_FILE_PATH, null)
         val version = prefs.getString(KEY_VERSION, "") ?: ""
         val lang = prefs.getString(KEY_LANG, "id") ?: "id"
         val isId = lang.lowercase() != "en"
@@ -156,44 +154,17 @@ class AstralithDownloadReceiver : BroadcastReceiver() {
         } else {
             "Astralith v$version Ready to Install ✨"
         }
-        val body = if (isId) {
-            "Unduhan pembaruan selesai di latar belakang. Ketuk untuk langsung memasang."
-        } else {
-            "Background download completed. Tap to install now."
-        }
-
-        try {
-            val contentUri = resolveInstallUri(context, completedId, filePath)
-            if (contentUri != null) {
-                val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(contentUri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                val pendingInstall = PendingIntent.getActivity(
-                    context,
-                    READY_NOTIFICATION_ID,
-                    installIntent,
-                    pendingFlags
-                )
-                AstralithReminderReceiver.showNotification(
-                    context = context,
-                    title = title,
-                    body = body,
-                    notificationId = READY_NOTIFICATION_ID,
-                    channelId = AstralithReminderReceiver.UPDATE_CHANNEL_ID,
-                    customIntent = pendingInstall
-                )
-                return
-            }
-        } catch (_: Exception) {}
-
-        // Fallback to opening app if URI creation failed
+        // Security & Play Protect hygiene: never launch a direct package-archive install intent
+        // from an exported background BroadcastReceiver. Instead, open Astralith cleanly so the
+        // user explicitly initiates installation from inside the app's update sheet.
         AstralithReminderReceiver.showNotification(
             context = context,
             title = title,
-            body = if (isId) "Ketuk untuk membuka Astralith dan pasang pembaruan." else "Tap to open Astralith and install update.",
+            body = if (isId) {
+                "Unduhan selesai. Ketuk untuk membuka Astralith dan memasang pembaruan."
+            } else {
+                "Download completed. Tap to open Astralith and install the update."
+            },
             notificationId = READY_NOTIFICATION_ID,
             channelId = AstralithReminderReceiver.UPDATE_CHANNEL_ID
         )
