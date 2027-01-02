@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "generatedAt": "2027-01-02T12:00:00Z",
   "cards": [
     {
@@ -700,6 +700,4910 @@
         "darth vader",
         "platinum",
         "cobrand"
+      ]
+    },
+    {
+      "id": "bca_xpresi_doraemon_1",
+      "name": "BCA Tahapan Xpresi Doraemon",
+      "bank": "BCA",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_xpresi_doraemon_1.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#8CD3FF",
+        "#3DA5E8"
+      ],
+      "keywords": [
+        "bca",
+        "xpresi",
+        "doraemon",
+        "debit"
+      ]
+    },
+    {
+      "id": "bca_xpresi_doraemon_2",
+      "name": "BCA Tahapan Xpresi Doraemon Blue",
+      "bank": "BCA",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_xpresi_doraemon_2.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#7CCDFC",
+        "#2C93DE"
+      ],
+      "keywords": [
+        "bca",
+        "xpresi",
+        "doraemon",
+        "debit"
+      ]
+    },
+    {
+      "id": "bca_xpresi_traveling",
+      "name": "BCA Tahapan Xpresi Traveling",
+      "bank": "BCA",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_xpresi_traveling.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#B7E8DB",
+        "#6EC4B4"
+      ],
+      "keywords": [
+        "bca",
+        "xpresi",
+        "traveling",
+        "debit"
+      ]
+    },
+    {
+      "id": "mandiri_debit_bisnis_gold",
+      "name": "Mandiri Debit Bisnis Gold",
+      "bank": "Mandiri",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_debit_bisnis_gold.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#D9B768",
+        "#8F6B28"
+      ],
+      "keywords": [
+        "mandiri",
+        "bisnis",
+        "gold",
+        "debit",
+        "visa"
+      ]
+    },
+    {
+      "id": "mandiri_debit_bisnis_platinum",
+      "name": "Mandiri Debit Bisnis Platinum",
+      "bank": "Mandiri",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_debit_bisnis_platinum.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#53575C",
+        "#26282C"
+      ],
+      "keywords": [
+        "mandiri",
+        "bisnis",
+        "platinum",
+        "debit",
+        "visa"
+      ]
+    },
+    {
+      "id": "mandiri_shopee_signature",
+      "name": "Mandiri Shopee Signature",
+      "bank": "Mandiri",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_shopee_signature.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2F3542",
+        "#141820"
+      ],
+      "keywords": [
+        "mandiri",
+        "shopee",
+        "signature",
+        "visa"
+      ]
+    },
+    {
+      "id": "mandiri_simpel",
+      "name": "Mandiri Debit SimPel",
+      "bank": "Mandiri",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_simpel.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1A5AA8",
+        "#0A326E"
+      ],
+      "keywords": [
+        "mandiri",
+        "simpel",
+        "pelajar",
+        "debit",
+        "gpn"
+      ]
+    },
+    {
+      "id": "mandiri_tabunganku",
+      "name": "Mandiri TabunganKu GPN",
+      "bank": "Mandiri",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_tabunganku.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#F5EFE0",
+        "#DFC684"
+      ],
+      "keywords": [
+        "mandiri",
+        "tabunganku",
+        "gpn",
+        "debit"
+      ]
+    },
+    {
+      "id": "mandiri_mercedes",
+      "name": "Mandiri Mercedes-Benz Visa",
+      "bank": "Mandiri",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_mercedes.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0B1E4A",
+        "#050E26"
+      ],
+      "keywords": [
+        "mandiri",
+        "mercedes",
+        "benz",
+        "visa"
+      ]
+    },
+    {
+      "id": "mandiri_paper_id",
+      "name": "Mandiri Paper.id Visa Business",
+      "bank": "Mandiri",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_paper_id.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#15253E",
+        "#091322"
+      ],
+      "keywords": [
+        "mandiri",
+        "paper",
+        "business",
+        "visa"
+      ]
+    },
+    {
+      "id": "mandiri_duta_bio",
+      "name": "Mandiri Duta Bio Energi",
+      "bank": "Mandiri",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_duta_bio.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2D0D38",
+        "#0F0618"
+      ],
+      "keywords": [
+        "mandiri",
+        "duta bio",
+        "mastercard"
+      ]
+    },
+    {
+      "id": "gopay_classic",
+      "name": "GoPay",
+      "bank": "GoPay",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/gopay_classic.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00AED6",
+        "#00739E"
+      ],
+      "keywords": [
+        "ewallet",
+        "gopay"
+      ]
+    },
+    {
+      "id": "gopay_plus",
+      "name": "GoPay Plus",
+      "bank": "GoPay",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/gopay_plus.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0B253A",
+        "#051422"
+      ],
+      "keywords": [
+        "ewallet",
+        "gopay",
+        "gopay plus",
+        "plus"
+      ]
+    },
+    {
+      "id": "gopay_tabungan",
+      "name": "GoPay Tabungan",
+      "bank": "GoPay",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/gopay_tabungan.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0099C2",
+        "#004E75"
+      ],
+      "keywords": [
+        "ewallet",
+        "gopay",
+        "gopay tabungan",
+        "tabungan"
+      ]
+    },
+    {
+      "id": "gopay_later",
+      "name": "GoPay Later",
+      "bank": "GoPay",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/gopay_later.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0D47A1",
+        "#072056"
+      ],
+      "keywords": [
+        "ewallet",
+        "gopay",
+        "gopay later",
+        "later"
+      ]
+    },
+    {
+      "id": "ovo_classic",
+      "name": "OVO",
+      "bank": "OVO",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/ovo_classic.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#6E44D9",
+        "#3B1E8A"
+      ],
+      "keywords": [
+        "ewallet",
+        "ovo"
+      ]
+    },
+    {
+      "id": "ovo_premier",
+      "name": "OVO Premier",
+      "bank": "OVO",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/ovo_premier.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#24144D",
+        "#0E0724"
+      ],
+      "keywords": [
+        "ewallet",
+        "ovo",
+        "ovo premier",
+        "premier"
+      ]
+    },
+    {
+      "id": "ovo_nabung",
+      "name": "OVO Nabung",
+      "bank": "OVO",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/ovo_nabung.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#532DB8",
+        "#2B146B"
+      ],
+      "keywords": [
+        "ewallet",
+        "nabung",
+        "ovo",
+        "ovo nabung"
+      ]
+    },
+    {
+      "id": "dana_classic",
+      "name": "DANA",
+      "bank": "DANA",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/dana_classic.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1EA1FF",
+        "#0A67C2"
+      ],
+      "keywords": [
+        "dana",
+        "ewallet"
+      ]
+    },
+    {
+      "id": "dana_premium",
+      "name": "DANA Premium",
+      "bank": "DANA",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/dana_premium.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0A3E78",
+        "#051E42"
+      ],
+      "keywords": [
+        "dana",
+        "dana premium",
+        "ewallet",
+        "premium"
+      ]
+    },
+    {
+      "id": "dana_cicil",
+      "name": "DANA Cicil",
+      "bank": "DANA",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/dana_cicil.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0F7BD6",
+        "#084488"
+      ],
+      "keywords": [
+        "cicil",
+        "dana",
+        "dana cicil",
+        "ewallet"
+      ]
+    },
+    {
+      "id": "dana_bisnis",
+      "name": "DANA Bisnis",
+      "bank": "DANA",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/dana_bisnis.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#162742",
+        "#0B1526"
+      ],
+      "keywords": [
+        "bisnis",
+        "dana",
+        "dana bisnis",
+        "ewallet"
+      ]
+    },
+    {
+      "id": "shopeepay_classic",
+      "name": "ShopeePay",
+      "bank": "ShopeePay",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/shopeepay_classic.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#FF6536",
+        "#D93214"
+      ],
+      "keywords": [
+        "ewallet",
+        "shopeepay"
+      ]
+    },
+    {
+      "id": "spaylater",
+      "name": "SPayLater",
+      "bank": "ShopeePay",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/spaylater.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#E63917",
+        "#8F1807"
+      ],
+      "keywords": [
+        "ewallet",
+        "shopeepay",
+        "spaylater"
+      ]
+    },
+    {
+      "id": "shopeepay_plus",
+      "name": "ShopeePay Plus",
+      "bank": "ShopeePay",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/shopeepay_plus.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2A1412",
+        "#140908"
+      ],
+      "keywords": [
+        "ewallet",
+        "plus",
+        "shopeepay",
+        "shopeepay plus"
+      ]
+    },
+    {
+      "id": "linkaja_classic",
+      "name": "LinkAja",
+      "bank": "LinkAja",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/linkaja_classic.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#EE2E24",
+        "#A6120C"
+      ],
+      "keywords": [
+        "ewallet",
+        "linkaja"
+      ]
+    },
+    {
+      "id": "linkaja_syariah",
+      "name": "LinkAja Syariah",
+      "bank": "LinkAja",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/linkaja_syariah.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#118A53",
+        "#075431"
+      ],
+      "keywords": [
+        "ewallet",
+        "linkaja",
+        "linkaja syariah",
+        "syariah"
+      ]
+    },
+    {
+      "id": "astrapay_classic",
+      "name": "AstraPay",
+      "bank": "AstraPay",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/astrapay_classic.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0B57C9",
+        "#063280"
+      ],
+      "keywords": [
+        "astrapay",
+        "ewallet"
+      ]
+    },
+    {
+      "id": "astrapay_badge",
+      "name": "AstraPay Preferred",
+      "bank": "AstraPay",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/astrapay_badge.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#09409E",
+        "#042057"
+      ],
+      "keywords": [
+        "astrapay",
+        "astrapay preferred",
+        "ewallet",
+        "preferred"
+      ]
+    },
+    {
+      "id": "akulaku",
+      "name": "Akulaku",
+      "bank": "Akulaku",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/akulaku.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#C40D1B",
+        "#7A040E"
+      ],
+      "keywords": [
+        "akulaku",
+        "ewallet"
+      ]
+    },
+    {
+      "id": "akulaku_black",
+      "name": "Akulaku PayLater Black",
+      "bank": "Akulaku",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/akulaku_black.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#231618",
+        "#0E090A"
+      ],
+      "keywords": [
+        "akulaku",
+        "akulaku paylater black",
+        "black",
+        "ewallet",
+        "paylater"
+      ]
+    },
+    {
+      "id": "kredivo_blue",
+      "name": "Kredivo",
+      "bank": "Kredivo",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/kredivo_blue.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#009CE8",
+        "#005EA3"
+      ],
+      "keywords": [
+        "ewallet",
+        "kredivo"
+      ]
+    },
+    {
+      "id": "kredivo_infinite",
+      "name": "Kredivo Infinite",
+      "bank": "Kredivo",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/kredivo_infinite.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#141D2E",
+        "#080D17"
+      ],
+      "keywords": [
+        "ewallet",
+        "infinite",
+        "kredivo",
+        "kredivo infinite"
+      ]
+    },
+    {
+      "id": "indodana",
+      "name": "Indodana PayLater",
+      "bank": "Indodana",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/indodana.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00A88F",
+        "#00695C"
+      ],
+      "keywords": [
+        "ewallet",
+        "indodana",
+        "indodana paylater",
+        "paylater"
+      ]
+    },
+    {
+      "id": "atome",
+      "name": "Atome",
+      "bank": "Atome",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/atome.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#F0FF3D",
+        "#C8DE00"
+      ],
+      "keywords": [
+        "atome",
+        "ewallet"
+      ]
+    },
+    {
+      "id": "grabpay",
+      "name": "GrabPay",
+      "bank": "GrabPay",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/grabpay.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00B14F",
+        "#007A36"
+      ],
+      "keywords": [
+        "ewallet",
+        "grabpay"
+      ]
+    },
+    {
+      "id": "doku_wallet",
+      "name": "DOKU Wallet",
+      "bank": "DOKU",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/doku_wallet.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#DF1B24",
+        "#8F0E15"
+      ],
+      "keywords": [
+        "doku",
+        "doku wallet",
+        "ewallet",
+        "wallet"
+      ]
+    },
+    {
+      "id": "flip_wallet",
+      "name": "Flip",
+      "bank": "Flip",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/flip_wallet.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#FF683B",
+        "#CC4118"
+      ],
+      "keywords": [
+        "ewallet",
+        "flip"
+      ]
+    },
+    {
+      "id": "isaku",
+      "name": "i.saku Indomaret",
+      "bank": "i.saku",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/isaku.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0066B3",
+        "#003D73"
+      ],
+      "keywords": [
+        "ewallet",
+        "i.saku",
+        "i.saku indomaret",
+        "indomaret",
+        "isaku"
+      ]
+    },
+    {
+      "id": "sakuku",
+      "name": "Sakuku BCA",
+      "bank": "BCA",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/sakuku.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00AEEF",
+        "#0060AF"
+      ],
+      "keywords": [
+        "bca",
+        "ewallet",
+        "sakuku",
+        "sakuku bca"
+      ]
+    },
+    {
+      "id": "motionpay",
+      "name": "MotionPay",
+      "bank": "MotionPay",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/motionpay.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1E3A8A",
+        "#111F4D"
+      ],
+      "keywords": [
+        "ewallet",
+        "motionpay"
+      ]
+    },
+    {
+      "id": "virgo",
+      "name": "Virgo",
+      "bank": "Virgo",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/virgo.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#4F46E5",
+        "#2B2296"
+      ],
+      "keywords": [
+        "ewallet",
+        "virgo"
+      ]
+    },
+    {
+      "id": "kaspro",
+      "name": "KasPro",
+      "bank": "KasPro",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/kaspro.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#4C1D95",
+        "#260B52"
+      ],
+      "keywords": [
+        "ewallet",
+        "kaspro"
+      ]
+    },
+    {
+      "id": "julo",
+      "name": "JULO Kredit Digital",
+      "bank": "JULO",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/julo.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00ACF0",
+        "#006CA8"
+      ],
+      "keywords": [
+        "digital",
+        "ewallet",
+        "julo",
+        "julo kredit digital",
+        "kredit"
+      ]
+    },
+    {
+      "id": "homecredit",
+      "name": "Home Credit",
+      "bank": "Home Credit",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/homecredit.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#E11931",
+        "#960D1D"
+      ],
+      "keywords": [
+        "credit",
+        "ewallet",
+        "home",
+        "home credit"
+      ]
+    },
+    {
+      "id": "qris_universal",
+      "name": "QRIS Universal",
+      "bank": "QRIS",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/qris_universal.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1E222B",
+        "#0C0E14"
+      ],
+      "keywords": [
+        "ewallet",
+        "qris",
+        "qris universal",
+        "universal"
+      ]
+    },
+    {
+      "id": "flazz_bca_gen2",
+      "name": "Flazz BCA Gen 2",
+      "bank": "BCA",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/flazz_bca_gen2.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0077D9",
+        "#003D8C"
+      ],
+      "keywords": [
+        "bca",
+        "ewallet",
+        "flazz",
+        "flazz bca gen 2",
+        "gen"
+      ]
+    },
+    {
+      "id": "flazz_bca_black",
+      "name": "Flazz BCA Obsidian",
+      "bank": "BCA",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/flazz_bca_black.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#222630",
+        "#0B0D12"
+      ],
+      "keywords": [
+        "bca",
+        "ewallet",
+        "flazz",
+        "flazz bca obsidian",
+        "obsidian"
+      ]
+    },
+    {
+      "id": "mandiri_emoney_navy",
+      "name": "Mandiri e-money",
+      "bank": "Mandiri",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_emoney_navy.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#003D79",
+        "#001F45"
+      ],
+      "keywords": [
+        "ewallet",
+        "mandiri",
+        "mandiri e-money",
+        "money"
+      ]
+    },
+    {
+      "id": "mandiri_emoney_gold",
+      "name": "Mandiri e-money Gold",
+      "bank": "Mandiri",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_emoney_gold.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#EAB308",
+        "#9A6B06"
+      ],
+      "keywords": [
+        "ewallet",
+        "gold",
+        "mandiri",
+        "mandiri e-money gold",
+        "money"
+      ]
+    },
+    {
+      "id": "bri_brizzi_blue",
+      "name": "BRI BRIZZI",
+      "bank": "BRI",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/bri_brizzi_blue.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00529C",
+        "#002B5C"
+      ],
+      "keywords": [
+        "bri",
+        "bri brizzi",
+        "brizzi",
+        "ewallet"
+      ]
+    },
+    {
+      "id": "bri_brizzi_dark",
+      "name": "BRI BRIZZI Black",
+      "bank": "BRI",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/bri_brizzi_dark.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1E2533",
+        "#0B0E14"
+      ],
+      "keywords": [
+        "black",
+        "bri",
+        "bri brizzi black",
+        "brizzi",
+        "ewallet"
+      ]
+    },
+    {
+      "id": "bni_tapcash_teal",
+      "name": "BNI TapCash",
+      "bank": "BNI",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_tapcash_teal.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#006677",
+        "#003C47"
+      ],
+      "keywords": [
+        "bni",
+        "bni tapcash",
+        "ewallet",
+        "tapcash"
+      ]
+    },
+    {
+      "id": "bni_tapcash_orange",
+      "name": "BNI TapCash Orange",
+      "bank": "BNI",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_tapcash_orange.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#F15A22",
+        "#B5360C"
+      ],
+      "keywords": [
+        "bni",
+        "bni tapcash orange",
+        "ewallet",
+        "orange",
+        "tapcash"
+      ]
+    },
+    {
+      "id": "jakcard_dki",
+      "name": "JakCard Bank DKI",
+      "bank": "Bank DKI",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/jakcard_dki.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#D92626",
+        "#8A1010"
+      ],
+      "keywords": [
+        "bank",
+        "bank dki",
+        "dki",
+        "ewallet",
+        "jakcard",
+        "jakcard bank dki"
+      ]
+    },
+    {
+      "id": "kmt_commuter",
+      "name": "KMT Commuter Line",
+      "bank": "KAI",
+      "category": "ewallet",
+      "currency": "IDR",
+      "cdnPath": "cards/kmt_commuter.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#C8102E",
+        "#7D081B"
+      ],
+      "keywords": [
+        "commuter",
+        "ewallet",
+        "kai",
+        "kmt",
+        "kmt commuter line",
+        "line"
+      ]
+    },
+    {
+      "id": "jago_visa_orange",
+      "name": "Bank Jago Visa Orange",
+      "bank": "Bank Jago",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/jago_visa_orange.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#FFB000",
+        "#E67E00"
+      ],
+      "keywords": [
+        "bank",
+        "bank jago",
+        "bank jago visa orange",
+        "digital",
+        "jago",
+        "orange",
+        "visa"
+      ]
+    },
+    {
+      "id": "jago_visa_purple",
+      "name": "Bank Jago Visa Purple",
+      "bank": "Bank Jago",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/jago_visa_purple.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#7B2CBF",
+        "#48147A"
+      ],
+      "keywords": [
+        "bank",
+        "bank jago",
+        "bank jago visa purple",
+        "digital",
+        "jago",
+        "purple",
+        "visa"
+      ]
+    },
+    {
+      "id": "jago_syariah",
+      "name": "Bank Jago Syariah",
+      "bank": "Bank Jago",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/jago_syariah.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#008F6B",
+        "#00523D"
+      ],
+      "keywords": [
+        "bank",
+        "bank jago",
+        "bank jago syariah",
+        "digital",
+        "jago",
+        "syariah"
+      ]
+    },
+    {
+      "id": "jago_gpn",
+      "name": "Bank Jago GPN",
+      "bank": "Bank Jago",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/jago_gpn.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#FF9F1C",
+        "#D66A00"
+      ],
+      "keywords": [
+        "bank",
+        "bank jago",
+        "bank jago gpn",
+        "digital",
+        "gpn",
+        "jago"
+      ]
+    },
+    {
+      "id": "jago_obsidian",
+      "name": "Bank Jago Obsidian",
+      "bank": "Bank Jago",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/jago_obsidian.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#222228",
+        "#0B0B0F"
+      ],
+      "keywords": [
+        "bank",
+        "bank jago",
+        "bank jago obsidian",
+        "digital",
+        "jago",
+        "obsidian"
+      ]
+    },
+    {
+      "id": "blu_debit_cyan",
+      "name": "bluDebit Card",
+      "bank": "blu by BCA Digital",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/blu_debit_cyan.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#23C6D6",
+        "#0D8FA3"
+      ],
+      "keywords": [
+        "blu",
+        "blu by bca digital",
+        "bludebit",
+        "bludebit card",
+        "card",
+        "digital"
+      ]
+    },
+    {
+      "id": "blu_debit_coral",
+      "name": "bluDebit Coral",
+      "bank": "blu by BCA Digital",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/blu_debit_coral.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#FF7A7A",
+        "#D94C58"
+      ],
+      "keywords": [
+        "blu",
+        "blu by bca digital",
+        "bludebit",
+        "bludebit coral",
+        "coral",
+        "digital"
+      ]
+    },
+    {
+      "id": "blu_debit_midnight",
+      "name": "bluDebit Midnight",
+      "bank": "blu by BCA Digital",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/blu_debit_midnight.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#10253B",
+        "#071321"
+      ],
+      "keywords": [
+        "blu",
+        "blu by bca digital",
+        "bludebit",
+        "bludebit midnight",
+        "digital",
+        "midnight"
+      ]
+    },
+    {
+      "id": "blu_garuda",
+      "name": "Garuda x bluDebit Card",
+      "bank": "blu by BCA Digital",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/blu_garuda.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#006A96",
+        "#003B5C"
+      ],
+      "keywords": [
+        "blu",
+        "blu by bca digital",
+        "bludebit",
+        "card",
+        "digital",
+        "garuda",
+        "garuda x bludebit card"
+      ]
+    },
+    {
+      "id": "blu_virtual",
+      "name": "bluVirtual Card",
+      "bank": "blu by BCA Digital",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/blu_virtual.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00A8B5",
+        "#006978"
+      ],
+      "keywords": [
+        "blu",
+        "blu by bca digital",
+        "bluvirtual",
+        "bluvirtual card",
+        "card",
+        "digital"
+      ]
+    },
+    {
+      "id": "jenius_mcard",
+      "name": "Jenius m-Card",
+      "bank": "Jenius",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/jenius_mcard.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#FF7A00",
+        "#D95200"
+      ],
+      "keywords": [
+        "card",
+        "digital",
+        "jenius",
+        "jenius m-card"
+      ]
+    },
+    {
+      "id": "jenius_xcard_blue",
+      "name": "Jenius x-Card Blue",
+      "bank": "Jenius",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/jenius_xcard_blue.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00A9E0",
+        "#006FA3"
+      ],
+      "keywords": [
+        "blue",
+        "card",
+        "digital",
+        "jenius",
+        "jenius x-card blue"
+      ]
+    },
+    {
+      "id": "jenius_xcard_green",
+      "name": "Jenius x-Card Green",
+      "bank": "Jenius",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/jenius_xcard_green.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00B884",
+        "#007A56"
+      ],
+      "keywords": [
+        "card",
+        "digital",
+        "green",
+        "jenius",
+        "jenius x-card green"
+      ]
+    },
+    {
+      "id": "jenius_xcard_violet",
+      "name": "Jenius x-Card Violet",
+      "bank": "Jenius",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/jenius_xcard_violet.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#7C3AED",
+        "#4C1D95"
+      ],
+      "keywords": [
+        "card",
+        "digital",
+        "jenius",
+        "jenius x-card violet",
+        "violet"
+      ]
+    },
+    {
+      "id": "jenius_ecard",
+      "name": "Jenius e-Card",
+      "bank": "Jenius",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/jenius_ecard.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0284C7",
+        "#075985"
+      ],
+      "keywords": [
+        "card",
+        "digital",
+        "jenius",
+        "jenius e-card"
+      ]
+    },
+    {
+      "id": "jenius_credit",
+      "name": "Kartu Kredit Jenius",
+      "bank": "Jenius",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/jenius_credit.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1A2233",
+        "#0A0E17"
+      ],
+      "keywords": [
+        "credit",
+        "jenius",
+        "kartu",
+        "kartu kredit jenius",
+        "kredit"
+      ]
+    },
+    {
+      "id": "seabank_orange",
+      "name": "SeaBank",
+      "bank": "SeaBank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/seabank_orange.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#FF6B00",
+        "#D94500"
+      ],
+      "keywords": [
+        "digital",
+        "seabank"
+      ]
+    },
+    {
+      "id": "seabank_black",
+      "name": "SeaBank Obsidian",
+      "bank": "SeaBank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/seabank_black.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#211E24",
+        "#0D0C10"
+      ],
+      "keywords": [
+        "digital",
+        "obsidian",
+        "seabank",
+        "seabank obsidian"
+      ]
+    },
+    {
+      "id": "superbank_lime",
+      "name": "Superbank",
+      "bank": "Superbank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/superbank_lime.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#B8F527",
+        "#7FC400"
+      ],
+      "keywords": [
+        "digital",
+        "superbank"
+      ]
+    },
+    {
+      "id": "superbank_dark",
+      "name": "Superbank Obsidian",
+      "bank": "Superbank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/superbank_dark.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#182114",
+        "#0A0F08"
+      ],
+      "keywords": [
+        "digital",
+        "obsidian",
+        "superbank",
+        "superbank obsidian"
+      ]
+    },
+    {
+      "id": "banksaqu_green",
+      "name": "Bank Saqu",
+      "bank": "Bank Saqu",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/banksaqu_green.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00C46A",
+        "#008748"
+      ],
+      "keywords": [
+        "bank",
+        "bank saqu",
+        "banksaqu",
+        "digital",
+        "saqu"
+      ]
+    },
+    {
+      "id": "banksaqu_dark",
+      "name": "Bank Saqu Dark",
+      "bank": "Bank Saqu",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/banksaqu_dark.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#16221C",
+        "#09100C"
+      ],
+      "keywords": [
+        "bank",
+        "bank saqu",
+        "bank saqu dark",
+        "banksaqu",
+        "dark",
+        "digital",
+        "saqu"
+      ]
+    },
+    {
+      "id": "allobank_prime",
+      "name": "Allo Bank Prime",
+      "bank": "Allo Bank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/allobank_prime.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#6C2BD9",
+        "#3B1282"
+      ],
+      "keywords": [
+        "allo",
+        "allo bank",
+        "allo bank prime",
+        "bank",
+        "digital",
+        "prime"
+      ]
+    },
+    {
+      "id": "allobank_paylater",
+      "name": "Allo PayLater",
+      "bank": "Allo Bank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/allobank_paylater.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#9333EA",
+        "#581C87"
+      ],
+      "keywords": [
+        "allo",
+        "allo bank",
+        "allo paylater",
+        "digital",
+        "paylater"
+      ]
+    },
+    {
+      "id": "krom_bank",
+      "name": "Krom Bank",
+      "bank": "Krom Bank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/krom_bank.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#3B28CC",
+        "#1B106B"
+      ],
+      "keywords": [
+        "bank",
+        "digital",
+        "krom",
+        "krom bank"
+      ]
+    },
+    {
+      "id": "krom_titanium",
+      "name": "Krom Titanium",
+      "bank": "Krom Bank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/krom_titanium.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#212536",
+        "#0D101A"
+      ],
+      "keywords": [
+        "digital",
+        "krom",
+        "krom bank",
+        "krom titanium",
+        "titanium"
+      ]
+    },
+    {
+      "id": "neobank_yellow",
+      "name": "Neobank BNC",
+      "bank": "Neobank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/neobank_yellow.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#FFD426",
+        "#E0A800"
+      ],
+      "keywords": [
+        "bnc",
+        "digital",
+        "neobank",
+        "neobank bnc"
+      ]
+    },
+    {
+      "id": "neobank_dark",
+      "name": "Neobank Obsidian",
+      "bank": "Neobank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/neobank_dark.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1E1C16",
+        "#0C0B08"
+      ],
+      "keywords": [
+        "digital",
+        "neobank",
+        "neobank obsidian",
+        "obsidian"
+      ]
+    },
+    {
+      "id": "linebank_green",
+      "name": "LINE Bank Debit",
+      "bank": "LINE Bank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/linebank_green.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00C73C",
+        "#008C2A"
+      ],
+      "keywords": [
+        "bank",
+        "debit",
+        "digital",
+        "line",
+        "line bank",
+        "line bank debit",
+        "linebank"
+      ]
+    },
+    {
+      "id": "linebank_brown",
+      "name": "LINE Bank Brown",
+      "bank": "LINE Bank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/linebank_brown.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#F05442",
+        "#C43323"
+      ],
+      "keywords": [
+        "bank",
+        "brown",
+        "digital",
+        "line",
+        "line bank",
+        "line bank brown",
+        "linebank"
+      ]
+    },
+    {
+      "id": "linebank_cony",
+      "name": "LINE Bank Cony",
+      "bank": "LINE Bank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/linebank_cony.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#F78CA2",
+        "#D65A76"
+      ],
+      "keywords": [
+        "bank",
+        "cony",
+        "digital",
+        "line",
+        "line bank",
+        "line bank cony",
+        "linebank"
+      ]
+    },
+    {
+      "id": "linebank_sally",
+      "name": "LINE Bank Sally",
+      "bank": "LINE Bank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/linebank_sally.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#FFCC00",
+        "#E0A200"
+      ],
+      "keywords": [
+        "bank",
+        "digital",
+        "line",
+        "line bank",
+        "line bank sally",
+        "linebank",
+        "sally"
+      ]
+    },
+    {
+      "id": "linebank_bt21",
+      "name": "LINE Bank BT21",
+      "bank": "LINE Bank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/linebank_bt21.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1565C0",
+        "#0A3A7A"
+      ],
+      "keywords": [
+        "bank",
+        "bt21",
+        "digital",
+        "line",
+        "line bank",
+        "line bank bt21",
+        "linebank"
+      ]
+    },
+    {
+      "id": "aladin_syariah",
+      "name": "Bank Aladin Syariah",
+      "bank": "Aladin",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/aladin_syariah.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0F766E",
+        "#064E3B"
+      ],
+      "keywords": [
+        "aladin",
+        "bank",
+        "bank aladin syariah",
+        "digital",
+        "syariah"
+      ]
+    },
+    {
+      "id": "bank_raya",
+      "name": "Bank Raya",
+      "bank": "Bank Raya",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/bank_raya.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00529C",
+        "#002B5C"
+      ],
+      "keywords": [
+        "bank",
+        "bank raya",
+        "digital",
+        "raya"
+      ]
+    },
+    {
+      "id": "hibank",
+      "name": "hibank",
+      "bank": "hibank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/hibank.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#FF6B2B",
+        "#D1400A"
+      ],
+      "keywords": [
+        "digital",
+        "hibank"
+      ]
+    },
+    {
+      "id": "amar_bank",
+      "name": "Amar Bank",
+      "bank": "Amar Bank",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/amar_bank.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0077C8",
+        "#004680"
+      ],
+      "keywords": [
+        "amar",
+        "amar bank",
+        "bank",
+        "digital"
+      ]
+    },
+    {
+      "id": "tmrw_uob",
+      "name": "TMRW by UOB",
+      "bank": "UOB",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/tmrw_uob.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0033A0",
+        "#001A57"
+      ],
+      "keywords": [
+        "by",
+        "digital",
+        "tmrw",
+        "tmrw by uob",
+        "uob"
+      ]
+    },
+    {
+      "id": "bri_britama_blue",
+      "name": "BRI BritAma Mastercard",
+      "bank": "BRI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bri_britama_blue.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00529C",
+        "#002B5C"
+      ],
+      "keywords": [
+        "bri",
+        "bri britama mastercard",
+        "britama",
+        "debit",
+        "mastercard"
+      ]
+    },
+    {
+      "id": "bri_britama_black",
+      "name": "BRI BritAma Black",
+      "bank": "BRI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bri_britama_black.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#232730",
+        "#0B0D12"
+      ],
+      "keywords": [
+        "black",
+        "bri",
+        "bri britama black",
+        "britama",
+        "debit"
+      ]
+    },
+    {
+      "id": "bri_britama_gold",
+      "name": "BRI BritAma Gold",
+      "bank": "BRI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bri_britama_gold.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#C79B3B",
+        "#7A5812"
+      ],
+      "keywords": [
+        "bri",
+        "bri britama gold",
+        "britama",
+        "debit",
+        "gold"
+      ]
+    },
+    {
+      "id": "bri_britama_x",
+      "name": "BRI BritAma X",
+      "bank": "BRI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bri_britama_x.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0072CE",
+        "#F37021"
+      ],
+      "keywords": [
+        "bri",
+        "bri britama x",
+        "britama",
+        "debit"
+      ]
+    },
+    {
+      "id": "bri_simpedes_gpn",
+      "name": "BRI Simpedes GPN",
+      "bank": "BRI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bri_simpedes_gpn.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0D7A5F",
+        "#054736"
+      ],
+      "keywords": [
+        "bri",
+        "bri simpedes gpn",
+        "debit",
+        "gpn",
+        "simpedes"
+      ]
+    },
+    {
+      "id": "bri_prioritas",
+      "name": "BRI Prioritas World",
+      "bank": "BRI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bri_prioritas.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1E2028",
+        "#090A0E"
+      ],
+      "keywords": [
+        "bri",
+        "bri prioritas world",
+        "debit",
+        "prioritas",
+        "world"
+      ]
+    },
+    {
+      "id": "bri_private",
+      "name": "BRI Private Signature",
+      "bank": "BRI",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bri_private.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#141519",
+        "#050507"
+      ],
+      "keywords": [
+        "bri",
+        "bri private signature",
+        "credit",
+        "private",
+        "signature"
+      ]
+    },
+    {
+      "id": "bri_easy_card",
+      "name": "BRI Easy Card",
+      "bank": "BRI",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bri_easy_card.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#107C41",
+        "#074723"
+      ],
+      "keywords": [
+        "bri",
+        "bri easy card",
+        "card",
+        "credit",
+        "easy"
+      ]
+    },
+    {
+      "id": "bri_touch",
+      "name": "BRI Touch Visa",
+      "bank": "BRI",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bri_touch.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00AEEF",
+        "#00529C"
+      ],
+      "keywords": [
+        "bri",
+        "bri touch visa",
+        "credit",
+        "touch",
+        "visa"
+      ]
+    },
+    {
+      "id": "bri_world_access",
+      "name": "BRI World Access",
+      "bank": "BRI",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bri_world_access.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#21242B",
+        "#0B0C10"
+      ],
+      "keywords": [
+        "access",
+        "bri",
+        "bri world access",
+        "credit",
+        "world"
+      ]
+    },
+    {
+      "id": "bri_jcb_platinum",
+      "name": "BRI JCB Platinum",
+      "bank": "BRI",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bri_jcb_platinum.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2D3342",
+        "#11141C"
+      ],
+      "keywords": [
+        "bri",
+        "bri jcb platinum",
+        "credit",
+        "jcb",
+        "platinum"
+      ]
+    },
+    {
+      "id": "bri_tokopedia",
+      "name": "BRI Tokopedia Card",
+      "bank": "BRI",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/bri_tokopedia.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#03AC0E",
+        "#006909"
+      ],
+      "keywords": [
+        "bri",
+        "bri tokopedia card",
+        "card",
+        "cobrand",
+        "tokopedia"
+      ]
+    },
+    {
+      "id": "bni_taplus_silver",
+      "name": "BNI Taplus Silver",
+      "bank": "BNI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_taplus_silver.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#8A94A0",
+        "#4A525C"
+      ],
+      "keywords": [
+        "bni",
+        "bni taplus silver",
+        "debit",
+        "silver",
+        "taplus"
+      ]
+    },
+    {
+      "id": "bni_taplus_gold",
+      "name": "BNI Taplus Gold",
+      "bank": "BNI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_taplus_gold.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#C9972C",
+        "#7D5910"
+      ],
+      "keywords": [
+        "bni",
+        "bni taplus gold",
+        "debit",
+        "gold",
+        "taplus"
+      ]
+    },
+    {
+      "id": "bni_taplus_platinum",
+      "name": "BNI Taplus Platinum",
+      "bank": "BNI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_taplus_platinum.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#252B33",
+        "#0D1014"
+      ],
+      "keywords": [
+        "bni",
+        "bni taplus platinum",
+        "debit",
+        "platinum",
+        "taplus"
+      ]
+    },
+    {
+      "id": "bni_taplus_gpn",
+      "name": "BNI Debit GPN",
+      "bank": "BNI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_taplus_gpn.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#006677",
+        "#003D47"
+      ],
+      "keywords": [
+        "bni",
+        "bni debit gpn",
+        "debit",
+        "gpn"
+      ]
+    },
+    {
+      "id": "bni_taplus_muda",
+      "name": "BNI Taplus Muda",
+      "bank": "BNI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_taplus_muda.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#F15A22",
+        "#B0340A"
+      ],
+      "keywords": [
+        "bni",
+        "bni taplus muda",
+        "debit",
+        "muda",
+        "taplus"
+      ]
+    },
+    {
+      "id": "bni_emerald",
+      "name": "BNI Emerald World",
+      "bank": "BNI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_emerald.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0B4F43",
+        "#04241E"
+      ],
+      "keywords": [
+        "bni",
+        "bni emerald world",
+        "debit",
+        "emerald",
+        "world"
+      ]
+    },
+    {
+      "id": "bni_visa_platinum",
+      "name": "BNI Visa Platinum",
+      "bank": "BNI",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_visa_platinum.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2E3540",
+        "#11151B"
+      ],
+      "keywords": [
+        "bni",
+        "bni visa platinum",
+        "credit",
+        "platinum",
+        "visa"
+      ]
+    },
+    {
+      "id": "bni_visa_infinite",
+      "name": "BNI Visa Infinite",
+      "bank": "BNI",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_visa_infinite.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#141D1B",
+        "#060A09"
+      ],
+      "keywords": [
+        "bni",
+        "bni visa infinite",
+        "credit",
+        "infinite",
+        "visa"
+      ]
+    },
+    {
+      "id": "bni_jcb_ultimate",
+      "name": "BNI JCB Ultimate",
+      "bank": "BNI",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_jcb_ultimate.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1E232D",
+        "#0A0C12"
+      ],
+      "keywords": [
+        "bni",
+        "bni jcb ultimate",
+        "credit",
+        "jcb",
+        "ultimate"
+      ]
+    },
+    {
+      "id": "bni_batik_air",
+      "name": "BNI Batik Air World",
+      "bank": "BNI",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_batik_air.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#5B142C",
+        "#240610"
+      ],
+      "keywords": [
+        "air",
+        "batik",
+        "bni",
+        "bni batik air world",
+        "cobrand",
+        "world"
+      ]
+    },
+    {
+      "id": "bsi_gpn_silver",
+      "name": "BSI Debit GPN Silver",
+      "bank": "BSI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bsi_gpn_silver.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00A39D",
+        "#006965"
+      ],
+      "keywords": [
+        "bsi",
+        "bsi debit gpn silver",
+        "debit",
+        "gpn",
+        "silver"
+      ]
+    },
+    {
+      "id": "bsi_gpn_gold",
+      "name": "BSI Debit GPN Gold",
+      "bank": "BSI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bsi_gpn_gold.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#C79424",
+        "#7A560D"
+      ],
+      "keywords": [
+        "bsi",
+        "bsi debit gpn gold",
+        "debit",
+        "gold",
+        "gpn"
+      ]
+    },
+    {
+      "id": "bsi_gpn_platinum",
+      "name": "BSI Debit GPN Platinum",
+      "bank": "BSI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bsi_gpn_platinum.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1D2628",
+        "#0A0E10"
+      ],
+      "keywords": [
+        "bsi",
+        "bsi debit gpn platinum",
+        "debit",
+        "gpn",
+        "platinum"
+      ]
+    },
+    {
+      "id": "bsi_visa_debit",
+      "name": "BSI Debit Visa",
+      "bank": "BSI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bsi_visa_debit.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#008C86",
+        "#004F4C"
+      ],
+      "keywords": [
+        "bsi",
+        "bsi debit visa",
+        "debit",
+        "visa"
+      ]
+    },
+    {
+      "id": "bsi_prioritas",
+      "name": "BSI Prioritas",
+      "bank": "BSI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bsi_prioritas.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#151C1E",
+        "#070A0B"
+      ],
+      "keywords": [
+        "bsi",
+        "bsi prioritas",
+        "debit",
+        "prioritas"
+      ]
+    },
+    {
+      "id": "bsi_hasanah_classic",
+      "name": "BSI Hasanah Classic",
+      "bank": "BSI",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bsi_hasanah_classic.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#009991",
+        "#005E59"
+      ],
+      "keywords": [
+        "bsi",
+        "bsi hasanah classic",
+        "classic",
+        "credit",
+        "hasanah"
+      ]
+    },
+    {
+      "id": "bsi_hasanah_gold",
+      "name": "BSI Hasanah Gold",
+      "bank": "BSI",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bsi_hasanah_gold.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#B8860B",
+        "#6B4C04"
+      ],
+      "keywords": [
+        "bsi",
+        "bsi hasanah gold",
+        "credit",
+        "gold",
+        "hasanah"
+      ]
+    },
+    {
+      "id": "bsi_hasanah_platinum",
+      "name": "BSI Hasanah Platinum",
+      "bank": "BSI",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bsi_hasanah_platinum.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1F2426",
+        "#0B0D0E"
+      ],
+      "keywords": [
+        "bsi",
+        "bsi hasanah platinum",
+        "credit",
+        "hasanah",
+        "platinum"
+      ]
+    },
+    {
+      "id": "cimb_octo_savers",
+      "name": "CIMB OCTO Savers Debit",
+      "bank": "CIMB Niaga",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/cimb_octo_savers.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#8C0D16",
+        "#4D060B"
+      ],
+      "keywords": [
+        "cimb",
+        "cimb niaga",
+        "cimb octo savers debit",
+        "debit",
+        "octo",
+        "savers"
+      ]
+    },
+    {
+      "id": "cimb_octo_card",
+      "name": "CIMB OCTO Card",
+      "bank": "CIMB Niaga",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/cimb_octo_card.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#B91C1C",
+        "#6B0F1A"
+      ],
+      "keywords": [
+        "card",
+        "cimb",
+        "cimb niaga",
+        "cimb octo card",
+        "credit",
+        "octo"
+      ]
+    },
+    {
+      "id": "cimb_preferred",
+      "name": "CIMB Preferred Debit",
+      "bank": "CIMB Niaga",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/cimb_preferred.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#211C20",
+        "#0C090B"
+      ],
+      "keywords": [
+        "cimb",
+        "cimb niaga",
+        "cimb preferred debit",
+        "debit",
+        "preferred"
+      ]
+    },
+    {
+      "id": "cimb_world",
+      "name": "CIMB Mastercard World",
+      "bank": "CIMB Niaga",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/cimb_world.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1F2024",
+        "#0A0A0D"
+      ],
+      "keywords": [
+        "cimb",
+        "cimb mastercard world",
+        "cimb niaga",
+        "credit",
+        "mastercard",
+        "world"
+      ]
+    },
+    {
+      "id": "cimb_jcb_ultimate",
+      "name": "CIMB JCB Ultimate",
+      "bank": "CIMB Niaga",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/cimb_jcb_ultimate.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#262129",
+        "#0D0B10"
+      ],
+      "keywords": [
+        "cimb",
+        "cimb jcb ultimate",
+        "cimb niaga",
+        "credit",
+        "jcb",
+        "ultimate"
+      ]
+    },
+    {
+      "id": "cimb_visa_travel",
+      "name": "CIMB Visa Travel",
+      "bank": "CIMB Niaga",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/cimb_visa_travel.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0E4B68",
+        "#062638"
+      ],
+      "keywords": [
+        "cimb",
+        "cimb niaga",
+        "cimb visa travel",
+        "credit",
+        "travel",
+        "visa"
+      ]
+    },
+    {
+      "id": "cimb_syariah_platinum",
+      "name": "CIMB Syariah Platinum",
+      "bank": "CIMB Niaga",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/cimb_syariah_platinum.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0E5C4A",
+        "#053328"
+      ],
+      "keywords": [
+        "cimb",
+        "cimb niaga",
+        "cimb syariah platinum",
+        "credit",
+        "platinum",
+        "syariah"
+      ]
+    },
+    {
+      "id": "cimb_accor_world",
+      "name": "CIMB ALL Accor World",
+      "bank": "CIMB Niaga",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/cimb_accor_world.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1A2238",
+        "#090D18"
+      ],
+      "keywords": [
+        "accor",
+        "all",
+        "cimb",
+        "cimb all accor world",
+        "cimb niaga",
+        "cobrand",
+        "world"
+      ]
+    },
+    {
+      "id": "btn_debit_blue",
+      "name": "BTN Debit Visa",
+      "bank": "BTN",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/btn_debit_blue.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0055A5",
+        "#002E63"
+      ],
+      "keywords": [
+        "btn",
+        "btn debit visa",
+        "debit",
+        "visa"
+      ]
+    },
+    {
+      "id": "btn_debit_gpn",
+      "name": "BTN Debit GPN",
+      "bank": "BTN",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/btn_debit_gpn.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0066B3",
+        "#003A70"
+      ],
+      "keywords": [
+        "btn",
+        "btn debit gpn",
+        "debit",
+        "gpn"
+      ]
+    },
+    {
+      "id": "btn_gold",
+      "name": "BTN Debit Gold",
+      "bank": "BTN",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/btn_gold.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#C7972E",
+        "#7A5810"
+      ],
+      "keywords": [
+        "btn",
+        "btn debit gold",
+        "debit",
+        "gold"
+      ]
+    },
+    {
+      "id": "btn_prioritas",
+      "name": "BTN Prioritas",
+      "bank": "BTN",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/btn_prioritas.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1D232E",
+        "#0A0D12"
+      ],
+      "keywords": [
+        "btn",
+        "btn prioritas",
+        "debit",
+        "prioritas"
+      ]
+    },
+    {
+      "id": "danamon_debit",
+      "name": "Danamon Debit",
+      "bank": "Danamon",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/danamon_debit.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#F58220",
+        "#B85305"
+      ],
+      "keywords": [
+        "danamon",
+        "danamon debit",
+        "debit"
+      ]
+    },
+    {
+      "id": "danamon_world_elite",
+      "name": "Danamon World Elite",
+      "bank": "Danamon",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/danamon_world_elite.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1B1D24",
+        "#08090C"
+      ],
+      "keywords": [
+        "credit",
+        "danamon",
+        "danamon world elite",
+        "elite",
+        "world"
+      ]
+    },
+    {
+      "id": "danamon_jcb_precious",
+      "name": "Danamon JCB Precious",
+      "bank": "Danamon",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/danamon_jcb_precious.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2E2620",
+        "#14100D"
+      ],
+      "keywords": [
+        "credit",
+        "danamon",
+        "danamon jcb precious",
+        "jcb",
+        "precious"
+      ]
+    },
+    {
+      "id": "danamon_grab",
+      "name": "Danamon Grab Card",
+      "bank": "Danamon",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/danamon_grab.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#009A44",
+        "#005E29"
+      ],
+      "keywords": [
+        "card",
+        "cobrand",
+        "danamon",
+        "danamon grab card",
+        "grab"
+      ]
+    },
+    {
+      "id": "danamon_amex",
+      "name": "Danamon American Express",
+      "bank": "Danamon",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/danamon_amex.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#CBD2DC",
+        "#919AA8"
+      ],
+      "keywords": [
+        "american",
+        "credit",
+        "danamon",
+        "danamon american express",
+        "express"
+      ]
+    },
+    {
+      "id": "danamon_privilege",
+      "name": "Danamon Privilege",
+      "bank": "Danamon",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/danamon_privilege.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#3D2817",
+        "#1A1008"
+      ],
+      "keywords": [
+        "danamon",
+        "danamon privilege",
+        "debit",
+        "privilege"
+      ]
+    },
+    {
+      "id": "permata_me",
+      "name": "PermataME Debit",
+      "bank": "Permata",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/permata_me.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#007A3E",
+        "#004724"
+      ],
+      "keywords": [
+        "debit",
+        "permata",
+        "permatame",
+        "permatame debit"
+      ]
+    },
+    {
+      "id": "permata_debit_plus",
+      "name": "Permata Debit Plus",
+      "bank": "Permata",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/permata_debit_plus.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0B3B60",
+        "#051F36"
+      ],
+      "keywords": [
+        "debit",
+        "permata",
+        "permata debit plus",
+        "plus"
+      ]
+    },
+    {
+      "id": "permata_shopping",
+      "name": "PermataShopping Card",
+      "bank": "Permata",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/permata_shopping.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#008F4C",
+        "#00522B"
+      ],
+      "keywords": [
+        "card",
+        "credit",
+        "permata",
+        "permatashopping",
+        "permatashopping card"
+      ]
+    },
+    {
+      "id": "permata_black_world",
+      "name": "PermataBlack World",
+      "bank": "Permata",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/permata_black_world.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1D1F24",
+        "#08090B"
+      ],
+      "keywords": [
+        "credit",
+        "permata",
+        "permatablack",
+        "permatablack world",
+        "world"
+      ]
+    },
+    {
+      "id": "permata_preferred",
+      "name": "Permata Preferred",
+      "bank": "Permata",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/permata_preferred.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#23282D",
+        "#0E1013"
+      ],
+      "keywords": [
+        "debit",
+        "permata",
+        "permata preferred",
+        "preferred"
+      ]
+    },
+    {
+      "id": "permata_airasia",
+      "name": "Permata AirAsia Card",
+      "bank": "Permata",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/permata_airasia.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#D91B24",
+        "#8A0E14"
+      ],
+      "keywords": [
+        "airasia",
+        "card",
+        "cobrand",
+        "permata",
+        "permata airasia card"
+      ]
+    },
+    {
+      "id": "ocbc_nyala",
+      "name": "OCBC Nyala Debit",
+      "bank": "OCBC",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/ocbc_nyala.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#D91E2A",
+        "#8A0F18"
+      ],
+      "keywords": [
+        "debit",
+        "nyala",
+        "ocbc",
+        "ocbc nyala debit"
+      ]
+    },
+    {
+      "id": "ocbc_90n_clean",
+      "name": "OCBC 90°N Travel",
+      "bank": "OCBC",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/ocbc_90n_clean.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#135B78",
+        "#072B3B"
+      ],
+      "keywords": [
+        "90°n",
+        "credit",
+        "ocbc",
+        "ocbc 90°n travel",
+        "travel"
+      ]
+    },
+    {
+      "id": "ocbc_voyage",
+      "name": "OCBC VOYAGE",
+      "bank": "OCBC",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/ocbc_voyage.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1C1D22",
+        "#08090B"
+      ],
+      "keywords": [
+        "credit",
+        "ocbc",
+        "ocbc voyage",
+        "voyage"
+      ]
+    },
+    {
+      "id": "ocbc_platinum",
+      "name": "OCBC Platinum",
+      "bank": "OCBC",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/ocbc_platinum.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#3A3E47",
+        "#181A1F"
+      ],
+      "keywords": [
+        "credit",
+        "ocbc",
+        "ocbc platinum",
+        "platinum"
+      ]
+    },
+    {
+      "id": "mega_debit",
+      "name": "Bank Mega Debit",
+      "bank": "Bank Mega",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/mega_debit.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#E68A00",
+        "#A65E00"
+      ],
+      "keywords": [
+        "bank",
+        "bank mega",
+        "bank mega debit",
+        "debit",
+        "mega"
+      ]
+    },
+    {
+      "id": "mega_travel",
+      "name": "Mega Travel Card",
+      "bank": "Bank Mega",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/mega_travel.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1A3B6E",
+        "#0B1D3B"
+      ],
+      "keywords": [
+        "bank mega",
+        "card",
+        "credit",
+        "mega",
+        "mega travel card",
+        "travel"
+      ]
+    },
+    {
+      "id": "mega_transmart",
+      "name": "Transmart Mega Card",
+      "bank": "Bank Mega",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/mega_transmart.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#D91E2A",
+        "#8A0E16"
+      ],
+      "keywords": [
+        "bank mega",
+        "card",
+        "cobrand",
+        "mega",
+        "transmart",
+        "transmart mega card"
+      ]
+    },
+    {
+      "id": "mega_first",
+      "name": "MegaFirst Infinite",
+      "bank": "Bank Mega",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/mega_first.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#221E18",
+        "#0C0A08"
+      ],
+      "keywords": [
+        "bank mega",
+        "credit",
+        "infinite",
+        "mega",
+        "megafirst",
+        "megafirst infinite"
+      ]
+    },
+    {
+      "id": "mega_metro",
+      "name": "Metro Mega Card",
+      "bank": "Bank Mega",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/mega_metro.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#4A1D4D",
+        "#210B24"
+      ],
+      "keywords": [
+        "bank mega",
+        "card",
+        "cobrand",
+        "mega",
+        "metro",
+        "metro mega card"
+      ]
+    },
+    {
+      "id": "maybank_debit",
+      "name": "Maybank Debit",
+      "bank": "Maybank",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/maybank_debit.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#FFC800",
+        "#D9A400"
+      ],
+      "keywords": [
+        "debit",
+        "maybank",
+        "maybank debit"
+      ]
+    },
+    {
+      "id": "maybank_infinite",
+      "name": "Maybank Visa Infinite",
+      "bank": "Maybank",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/maybank_infinite.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1C1B18",
+        "#090807"
+      ],
+      "keywords": [
+        "credit",
+        "infinite",
+        "maybank",
+        "maybank visa infinite",
+        "visa"
+      ]
+    },
+    {
+      "id": "maybank_platinum",
+      "name": "Maybank Platinum",
+      "bank": "Maybank",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/maybank_platinum.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#343740",
+        "#14161B"
+      ],
+      "keywords": [
+        "credit",
+        "maybank",
+        "maybank platinum",
+        "platinum"
+      ]
+    },
+    {
+      "id": "maybank_white",
+      "name": "Maybank White Card",
+      "bank": "Maybank",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/maybank_white.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#F1F5F9",
+        "#CBD5E1"
+      ],
+      "keywords": [
+        "card",
+        "credit",
+        "maybank",
+        "maybank white card",
+        "white"
+      ]
+    },
+    {
+      "id": "dbs_live_fresh",
+      "name": "digibank Live Fresh",
+      "bank": "DBS",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/dbs_live_fresh.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00B5AD",
+        "#006978"
+      ],
+      "keywords": [
+        "credit",
+        "dbs",
+        "digibank",
+        "digibank live fresh",
+        "fresh",
+        "live"
+      ]
+    },
+    {
+      "id": "dbs_travel_sig",
+      "name": "digibank Travel Signature",
+      "bank": "DBS",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/dbs_travel_sig.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1C2434",
+        "#0A0E17"
+      ],
+      "keywords": [
+        "credit",
+        "dbs",
+        "digibank",
+        "digibank travel signature",
+        "signature",
+        "travel"
+      ]
+    },
+    {
+      "id": "dbs_black_visa",
+      "name": "digibank Black Visa",
+      "bank": "DBS",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/dbs_black_visa.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1E1E22",
+        "#08080A"
+      ],
+      "keywords": [
+        "black",
+        "credit",
+        "dbs",
+        "digibank",
+        "digibank black visa",
+        "visa"
+      ]
+    },
+    {
+      "id": "dbs_treasures",
+      "name": "DBS Treasures Private",
+      "bank": "DBS",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/dbs_treasures.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#291B1E",
+        "#0F090B"
+      ],
+      "keywords": [
+        "dbs",
+        "dbs treasures private",
+        "debit",
+        "private",
+        "treasures"
+      ]
+    },
+    {
+      "id": "uob_privi_miles",
+      "name": "UOB PRIVI Miles",
+      "bank": "UOB",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/uob_privi_miles.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0F265C",
+        "#061130"
+      ],
+      "keywords": [
+        "credit",
+        "miles",
+        "privi",
+        "uob",
+        "uob privi miles"
+      ]
+    },
+    {
+      "id": "uob_one_card",
+      "name": "UOB ONE Card",
+      "bank": "UOB",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/uob_one_card.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0033A0",
+        "#001A57"
+      ],
+      "keywords": [
+        "card",
+        "credit",
+        "one",
+        "uob",
+        "uob one card"
+      ]
+    },
+    {
+      "id": "uob_preferred",
+      "name": "UOB Preferred Platinum",
+      "bank": "UOB",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/uob_preferred.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2E3440",
+        "#12151C"
+      ],
+      "keywords": [
+        "credit",
+        "platinum",
+        "preferred",
+        "uob",
+        "uob preferred platinum"
+      ]
+    },
+    {
+      "id": "uob_zenith",
+      "name": "UOB Zenith Metal",
+      "bank": "UOB",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/uob_zenith.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#181B24",
+        "#06070A"
+      ],
+      "keywords": [
+        "credit",
+        "metal",
+        "uob",
+        "uob zenith metal",
+        "zenith"
+      ]
+    },
+    {
+      "id": "hsbc_signature",
+      "name": "HSBC Visa Signature",
+      "bank": "HSBC",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/hsbc_signature.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1F2126",
+        "#0A0B0E"
+      ],
+      "keywords": [
+        "credit",
+        "hsbc",
+        "hsbc visa signature",
+        "signature",
+        "visa"
+      ]
+    },
+    {
+      "id": "hsbc_live_plus",
+      "name": "HSBC Live+ Card",
+      "bank": "HSBC",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/hsbc_live_plus.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#DB0011",
+        "#8A000B"
+      ],
+      "keywords": [
+        "card",
+        "credit",
+        "hsbc",
+        "hsbc live+ card",
+        "live+"
+      ]
+    },
+    {
+      "id": "hsbc_premier",
+      "name": "HSBC Premier World",
+      "bank": "HSBC",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/hsbc_premier.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#261C22",
+        "#0D080B"
+      ],
+      "keywords": [
+        "credit",
+        "hsbc",
+        "hsbc premier world",
+        "premier",
+        "world"
+      ]
+    },
+    {
+      "id": "hsbc_debit",
+      "name": "HSBC Advance Debit",
+      "bank": "HSBC",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/hsbc_debit.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#E2E8F0",
+        "#B8C2CC"
+      ],
+      "keywords": [
+        "advance",
+        "debit",
+        "hsbc",
+        "hsbc advance debit"
+      ]
+    },
+    {
+      "id": "panin_debit",
+      "name": "Panin Bank Debit",
+      "bank": "Panin",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/panin_debit.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00529B",
+        "#002C59"
+      ],
+      "keywords": [
+        "bank",
+        "debit",
+        "panin",
+        "panin bank debit"
+      ]
+    },
+    {
+      "id": "panin_infinite",
+      "name": "Panin Visa Infinite",
+      "bank": "Panin",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/panin_infinite.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1C2029",
+        "#090B0F"
+      ],
+      "keywords": [
+        "credit",
+        "infinite",
+        "panin",
+        "panin visa infinite",
+        "visa"
+      ]
+    },
+    {
+      "id": "sinarmas_debit",
+      "name": "Bank Sinarmas Debit",
+      "bank": "Sinarmas",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/sinarmas_debit.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#D91E2A",
+        "#8A0E16"
+      ],
+      "keywords": [
+        "bank",
+        "bank sinarmas debit",
+        "debit",
+        "sinarmas"
+      ]
+    },
+    {
+      "id": "sinarmas_indigo",
+      "name": "Sinarmas Indigo Card",
+      "bank": "Sinarmas",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/sinarmas_indigo.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#312E81",
+        "#1E1B4B"
+      ],
+      "keywords": [
+        "card",
+        "credit",
+        "indigo",
+        "sinarmas",
+        "sinarmas indigo card"
+      ]
+    },
+    {
+      "id": "kb_bukopin",
+      "name": "KB Bank Debit",
+      "bank": "KB Bank",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/kb_bukopin.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#F5B700",
+        "#B88600"
+      ],
+      "keywords": [
+        "bank",
+        "debit",
+        "kb",
+        "kb bank",
+        "kb bank debit"
+      ]
+    },
+    {
+      "id": "mnc_bank",
+      "name": "MNC Bank Motion",
+      "bank": "MNC Bank",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/mnc_bank.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0F2C67",
+        "#061436"
+      ],
+      "keywords": [
+        "bank",
+        "credit",
+        "mnc",
+        "mnc bank",
+        "mnc bank motion",
+        "motion"
+      ]
+    },
+    {
+      "id": "bpd_dki",
+      "name": "Bank DKI Debit",
+      "bank": "Bank DKI",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_dki.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#C8102E",
+        "#7D081B"
+      ],
+      "keywords": [
+        "bank",
+        "bank dki",
+        "bank dki debit",
+        "debit",
+        "dki"
+      ]
+    },
+    {
+      "id": "bpd_bjb",
+      "name": "bank bjb Debit",
+      "bank": "Bank BJB",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_bjb.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#005B9E",
+        "#003563"
+      ],
+      "keywords": [
+        "bank",
+        "bank bjb",
+        "bank bjb debit",
+        "bjb",
+        "debit"
+      ]
+    },
+    {
+      "id": "bpd_jateng",
+      "name": "Bank Jateng Debit",
+      "bank": "Bank Jateng",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_jateng.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0066B3",
+        "#003A70"
+      ],
+      "keywords": [
+        "bank",
+        "bank jateng",
+        "bank jateng debit",
+        "debit",
+        "jateng"
+      ]
+    },
+    {
+      "id": "bpd_jatim",
+      "name": "Bank Jatim Debit",
+      "bank": "Bank Jatim",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_jatim.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#C8102E",
+        "#7A091B"
+      ],
+      "keywords": [
+        "bank",
+        "bank jatim",
+        "bank jatim debit",
+        "debit",
+        "jatim"
+      ]
+    },
+    {
+      "id": "bpd_bali",
+      "name": "Bank BPD Bali",
+      "bank": "BPD Bali",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_bali.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0E7A56",
+        "#064731"
+      ],
+      "keywords": [
+        "bali",
+        "bank",
+        "bank bpd bali",
+        "bpd",
+        "bpd bali",
+        "debit"
+      ]
+    },
+    {
+      "id": "bpd_diy",
+      "name": "Bank BPD DIY",
+      "bank": "BPD DIY",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_diy.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0072BC",
+        "#004073"
+      ],
+      "keywords": [
+        "bank",
+        "bank bpd diy",
+        "bpd",
+        "bpd diy",
+        "debit",
+        "diy"
+      ]
+    },
+    {
+      "id": "bpd_sumut",
+      "name": "Bank Sumut",
+      "bank": "Bank Sumut",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_sumut.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#005596",
+        "#002F5C"
+      ],
+      "keywords": [
+        "bank",
+        "bank sumut",
+        "debit",
+        "sumut"
+      ]
+    },
+    {
+      "id": "bpd_nagari",
+      "name": "Bank Nagari",
+      "bank": "Bank Nagari",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_nagari.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00529C",
+        "#002A54"
+      ],
+      "keywords": [
+        "bank",
+        "bank nagari",
+        "debit",
+        "nagari"
+      ]
+    },
+    {
+      "id": "bpd_riau_kepri",
+      "name": "BRK Syariah",
+      "bank": "BRK Syariah",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_riau_kepri.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0F7A53",
+        "#074730"
+      ],
+      "keywords": [
+        "brk",
+        "brk syariah",
+        "debit",
+        "syariah"
+      ]
+    },
+    {
+      "id": "bpd_sumselbabel",
+      "name": "Bank Sumsel Babel",
+      "bank": "Sumsel Babel",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_sumselbabel.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#005A9C",
+        "#00315C"
+      ],
+      "keywords": [
+        "babel",
+        "bank",
+        "bank sumsel babel",
+        "debit",
+        "sumsel",
+        "sumsel babel"
+      ]
+    },
+    {
+      "id": "bpd_lampung",
+      "name": "Bank Lampung",
+      "bank": "Bank Lampung",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_lampung.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0068B5",
+        "#003B70"
+      ],
+      "keywords": [
+        "bank",
+        "bank lampung",
+        "debit",
+        "lampung"
+      ]
+    },
+    {
+      "id": "bpd_kalbar",
+      "name": "Bank Kalbar",
+      "bank": "Bank Kalbar",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_kalbar.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#006699",
+        "#003B5C"
+      ],
+      "keywords": [
+        "bank",
+        "bank kalbar",
+        "debit",
+        "kalbar"
+      ]
+    },
+    {
+      "id": "bpd_kaltimtara",
+      "name": "Bankaltimtara",
+      "bank": "Bankaltimtara",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_kaltimtara.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#007A6E",
+        "#004740"
+      ],
+      "keywords": [
+        "bankaltimtara",
+        "debit"
+      ]
+    },
+    {
+      "id": "bpd_sulselbar",
+      "name": "Bank Sulselbar",
+      "bank": "Bank Sulselbar",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_sulselbar.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#006B4E",
+        "#003D2C"
+      ],
+      "keywords": [
+        "bank",
+        "bank sulselbar",
+        "debit",
+        "sulselbar"
+      ]
+    },
+    {
+      "id": "bpd_ntb_syariah",
+      "name": "Bank NTB Syariah",
+      "bank": "NTB Syariah",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_ntb_syariah.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#008A5E",
+        "#004F35"
+      ],
+      "keywords": [
+        "bank",
+        "bank ntb syariah",
+        "debit",
+        "ntb",
+        "ntb syariah",
+        "syariah"
+      ]
+    },
+    {
+      "id": "bpd_aceh_syariah",
+      "name": "Bank Aceh Syariah",
+      "bank": "Bank Aceh",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bpd_aceh_syariah.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#007A4D",
+        "#00452B"
+      ],
+      "keywords": [
+        "aceh",
+        "bank",
+        "bank aceh",
+        "bank aceh syariah",
+        "debit",
+        "syariah"
+      ]
+    },
+    {
+      "id": "wise_green",
+      "name": "Wise Multi-Currency",
+      "bank": "Wise",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/wise_green.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#9FE870",
+        "#6CD13B"
+      ],
+      "keywords": [
+        "currency",
+        "global",
+        "multi",
+        "wise",
+        "wise multi-currency"
+      ]
+    },
+    {
+      "id": "wise_eco_white",
+      "name": "Wise Eco White",
+      "bank": "Wise",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/wise_eco_white.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#F3F7F0",
+        "#DCE6D5"
+      ],
+      "keywords": [
+        "eco",
+        "global",
+        "white",
+        "wise",
+        "wise eco white"
+      ]
+    },
+    {
+      "id": "wise_business",
+      "name": "Wise Business",
+      "bank": "Wise",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/wise_business.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#163300",
+        "#0A1A00"
+      ],
+      "keywords": [
+        "business",
+        "global",
+        "wise",
+        "wise business"
+      ]
+    },
+    {
+      "id": "revolut_standard",
+      "name": "Revolut Standard",
+      "bank": "Revolut",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/revolut_standard.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1D7AFC",
+        "#7B3FE4"
+      ],
+      "keywords": [
+        "global",
+        "revolut",
+        "revolut standard",
+        "standard"
+      ]
+    },
+    {
+      "id": "revolut_metal",
+      "name": "Revolut Metal",
+      "bank": "Revolut",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/revolut_metal.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#24262B",
+        "#0A0B0E"
+      ],
+      "keywords": [
+        "global",
+        "metal",
+        "revolut",
+        "revolut metal"
+      ]
+    },
+    {
+      "id": "revolut_ultra",
+      "name": "Revolut Ultra Platinum",
+      "bank": "Revolut",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/revolut_ultra.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#E5E8EE",
+        "#B5BCC8"
+      ],
+      "keywords": [
+        "global",
+        "platinum",
+        "revolut",
+        "revolut ultra platinum",
+        "ultra"
+      ]
+    },
+    {
+      "id": "apple_card_white",
+      "name": "Apple Card Titanium",
+      "bank": "Apple",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/apple_card_white.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#F4F5F7",
+        "#DCE0E6"
+      ],
+      "keywords": [
+        "apple",
+        "apple card titanium",
+        "applepay",
+        "card",
+        "global",
+        "titanium"
+      ]
+    },
+    {
+      "id": "apple_card_dark",
+      "name": "Apple Card Obsidian",
+      "bank": "Apple",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/apple_card_dark.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#27272B",
+        "#0E0E10"
+      ],
+      "keywords": [
+        "apple",
+        "apple card obsidian",
+        "applepay",
+        "card",
+        "global",
+        "obsidian"
+      ]
+    },
+    {
+      "id": "paypal_global",
+      "name": "PayPal Balance",
+      "bank": "PayPal",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/paypal_global.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0070BA",
+        "#003087"
+      ],
+      "keywords": [
+        "balance",
+        "global",
+        "paypal",
+        "paypal balance"
+      ]
+    },
+    {
+      "id": "googlepay_global",
+      "name": "Google Pay",
+      "bank": "Google Pay",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/googlepay_global.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2563EB",
+        "#1E3A8A"
+      ],
+      "keywords": [
+        "global",
+        "google",
+        "google pay",
+        "googlepay",
+        "pay"
+      ]
+    },
+    {
+      "id": "samsungpay_global",
+      "name": "Samsung Pay",
+      "bank": "Samsung Pay",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/samsungpay_global.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1428A0",
+        "#091352"
+      ],
+      "keywords": [
+        "global",
+        "pay",
+        "samsung",
+        "samsung pay",
+        "samsungpay"
+      ]
+    },
+    {
+      "id": "payoneer_card",
+      "name": "Payoneer Global Card",
+      "bank": "Payoneer",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/payoneer_card.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#23262F",
+        "#0E1015"
+      ],
+      "keywords": [
+        "card",
+        "global",
+        "payoneer",
+        "payoneer global card"
+      ]
+    },
+    {
+      "id": "skrill_card",
+      "name": "Skrill Prepaid",
+      "bank": "Skrill",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/skrill_card.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#811E68",
+        "#4A0E3B"
+      ],
+      "keywords": [
+        "global",
+        "prepaid",
+        "skrill",
+        "skrill prepaid"
+      ]
+    },
+    {
+      "id": "klarna_pink",
+      "name": "Klarna Card",
+      "bank": "Klarna",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/klarna_pink.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#FFB3C7",
+        "#F28AA8"
+      ],
+      "keywords": [
+        "card",
+        "global",
+        "klarna",
+        "klarna card"
+      ]
+    },
+    {
+      "id": "cashapp_card",
+      "name": "Cash App Card",
+      "bank": "Cash App",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/cashapp_card.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00D632",
+        "#009922"
+      ],
+      "keywords": [
+        "app",
+        "card",
+        "cash",
+        "cash app",
+        "cash app card",
+        "cashapp",
+        "global"
+      ]
+    },
+    {
+      "id": "venmo_card",
+      "name": "Venmo Debit",
+      "bank": "Venmo",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/venmo_card.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#008CFF",
+        "#0056B3"
+      ],
+      "keywords": [
+        "debit",
+        "global",
+        "venmo",
+        "venmo debit"
+      ]
+    },
+    {
+      "id": "alipay_global",
+      "name": "Alipay",
+      "bank": "Alipay",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/alipay_global.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1677FF",
+        "#0948B3"
+      ],
+      "keywords": [
+        "alipay",
+        "global"
+      ]
+    },
+    {
+      "id": "wechatpay_global",
+      "name": "WeChat Pay",
+      "bank": "WeChat Pay",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/wechatpay_global.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#07C160",
+        "#048240"
+      ],
+      "keywords": [
+        "global",
+        "pay",
+        "wechat",
+        "wechat pay",
+        "wechatpay"
+      ]
+    },
+    {
+      "id": "amex_gold_global",
+      "name": "Amex Gold Card",
+      "bank": "American Express",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/amex_gold_global.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#E5C375",
+        "#A67C2E"
+      ],
+      "keywords": [
+        "american express",
+        "amex",
+        "amex gold card",
+        "card",
+        "global",
+        "gold"
+      ]
+    },
+    {
+      "id": "amex_centurion",
+      "name": "Amex Centurion Black",
+      "bank": "American Express",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/amex_centurion.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1A1A1D",
+        "#050507"
+      ],
+      "keywords": [
+        "american express",
+        "amex",
+        "amex centurion black",
+        "black",
+        "centurion",
+        "global"
+      ]
+    },
+    {
+      "id": "chase_sapphire",
+      "name": "Chase Sapphire Reserve",
+      "bank": "Chase",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/chase_sapphire.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0D2B5E",
+        "#05122B"
+      ],
+      "keywords": [
+        "chase",
+        "chase sapphire reserve",
+        "global",
+        "reserve",
+        "sapphire"
+      ]
+    },
+    {
+      "id": "monzo_coral",
+      "name": "Monzo Hot Coral",
+      "bank": "Monzo",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/monzo_coral.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#FF5A5F",
+        "#E03A40"
+      ],
+      "keywords": [
+        "coral",
+        "global",
+        "hot",
+        "monzo",
+        "monzo hot coral"
+      ]
+    },
+    {
+      "id": "n26_metal",
+      "name": "N26 Metal",
+      "bank": "N26",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/n26_metal.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#212428",
+        "#0A0C0E"
+      ],
+      "keywords": [
+        "global",
+        "metal",
+        "n26",
+        "n26 metal"
+      ]
+    },
+    {
+      "id": "mercury_black",
+      "name": "Mercury Corporate",
+      "bank": "Mercury",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/mercury_black.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1E202B",
+        "#0A0B10"
+      ],
+      "keywords": [
+        "corporate",
+        "global",
+        "mercury",
+        "mercury corporate"
+      ]
+    },
+    {
+      "id": "binance_card",
+      "name": "Binance Card",
+      "bank": "Binance",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/binance_card.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1E2329",
+        "#0B0E11"
+      ],
+      "keywords": [
+        "binance",
+        "binance card",
+        "card",
+        "global"
+      ]
+    },
+    {
+      "id": "bybit_card",
+      "name": "Bybit Card",
+      "bank": "Bybit",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/bybit_card.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#17181E",
+        "#090A0D"
+      ],
+      "keywords": [
+        "bybit",
+        "bybit card",
+        "card",
+        "global"
+      ]
+    },
+    {
+      "id": "okx_card",
+      "name": "OKX Card",
+      "bank": "OKX",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/okx_card.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#161618",
+        "#050506"
+      ],
+      "keywords": [
+        "card",
+        "global",
+        "okx",
+        "okx card"
+      ]
+    },
+    {
+      "id": "coinbase_card",
+      "name": "Coinbase Card",
+      "bank": "Coinbase",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/coinbase_card.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0052FF",
+        "#002B99"
+      ],
+      "keywords": [
+        "card",
+        "coinbase",
+        "coinbase card",
+        "global"
+      ]
+    },
+    {
+      "id": "metamask_card",
+      "name": "MetaMask Card",
+      "bank": "MetaMask",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/metamask_card.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#24292E",
+        "#0F1215"
+      ],
+      "keywords": [
+        "card",
+        "global",
+        "metamask",
+        "metamask card"
+      ]
+    },
+    {
+      "id": "phantom_wallet",
+      "name": "Phantom Wallet",
+      "bank": "Phantom",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/phantom_wallet.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#5340B8",
+        "#23195C"
+      ],
+      "keywords": [
+        "global",
+        "phantom",
+        "phantom wallet",
+        "wallet"
+      ]
+    },
+    {
+      "id": "trustwallet_vault",
+      "name": "Trust Wallet",
+      "bank": "Trust Wallet",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/trustwallet_vault.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0500FF",
+        "#020080"
+      ],
+      "keywords": [
+        "global",
+        "trust",
+        "trust wallet",
+        "trustwallet",
+        "wallet"
+      ]
+    },
+    {
+      "id": "ledger_vault",
+      "name": "Ledger Cold Vault",
+      "bank": "Ledger",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/ledger_vault.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1C1C20",
+        "#08080A"
+      ],
+      "keywords": [
+        "cold",
+        "global",
+        "ledger",
+        "ledger cold vault",
+        "vault"
+      ]
+    },
+    {
+      "id": "tonkeeper_wallet",
+      "name": "Tonkeeper",
+      "bank": "Tonkeeper",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/tonkeeper_wallet.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0098EA",
+        "#005599"
+      ],
+      "keywords": [
+        "global",
+        "tonkeeper"
+      ]
+    },
+    {
+      "id": "pintu_crypto",
+      "name": "Pintu Crypto",
+      "bank": "Pintu",
+      "category": "global",
+      "currency": "IDR",
+      "cdnPath": "cards/pintu_crypto.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0A68F4",
+        "#06368A"
+      ],
+      "keywords": [
+        "crypto",
+        "global",
+        "pintu",
+        "pintu crypto"
+      ]
+    },
+    {
+      "id": "indodax_crypto",
+      "name": "Indodax",
+      "bank": "Indodax",
+      "category": "global",
+      "currency": "IDR",
+      "cdnPath": "cards/indodax_crypto.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0A367A",
+        "#051940"
+      ],
+      "keywords": [
+        "global",
+        "indodax"
+      ]
+    },
+    {
+      "id": "tokocrypto_card",
+      "name": "Tokocrypto",
+      "bank": "Tokocrypto",
+      "category": "global",
+      "currency": "IDR",
+      "cdnPath": "cards/tokocrypto_card.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00A859",
+        "#005C30"
+      ],
+      "keywords": [
+        "global",
+        "tokocrypto"
+      ]
+    },
+    {
+      "id": "bitcoin_vault",
+      "name": "Bitcoin Vault",
+      "bank": "Bitcoin",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/bitcoin_vault.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#F7931A",
+        "#A85900"
+      ],
+      "keywords": [
+        "bitcoin",
+        "bitcoin vault",
+        "global",
+        "vault"
+      ]
+    },
+    {
+      "id": "ethereum_vault",
+      "name": "Ethereum Vault",
+      "bank": "Ethereum",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/ethereum_vault.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#454A75",
+        "#1E213B"
+      ],
+      "keywords": [
+        "ethereum",
+        "ethereum vault",
+        "global",
+        "vault"
+      ]
+    },
+    {
+      "id": "solana_vault",
+      "name": "Solana Vault",
+      "bank": "Solana",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/solana_vault.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#6B21A8",
+        "#0F766E"
+      ],
+      "keywords": [
+        "global",
+        "solana",
+        "solana vault",
+        "vault"
+      ]
+    },
+    {
+      "id": "usdt_reserve",
+      "name": "USDT Tether Reserve",
+      "bank": "Tether",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/usdt_reserve.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#26A17B",
+        "#135E46"
+      ],
+      "keywords": [
+        "global",
+        "reserve",
+        "tether",
+        "usdt",
+        "usdt tether reserve"
+      ]
+    },
+    {
+      "id": "usdc_reserve",
+      "name": "USDC Circle Reserve",
+      "bank": "USD Coin",
+      "category": "global",
+      "currency": "USD",
+      "cdnPath": "cards/usdc_reserve.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2775CA",
+        "#14427A"
+      ],
+      "keywords": [
+        "circle",
+        "global",
+        "reserve",
+        "usd coin",
+        "usdc",
+        "usdc circle reserve"
+      ]
+    },
+    {
+      "id": "bibit_invest",
+      "name": "Bibit Reksadana",
+      "bank": "Bibit",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/bibit_invest.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#00AB6B",
+        "#006640"
+      ],
+      "keywords": [
+        "bibit",
+        "bibit reksadana",
+        "digital",
+        "reksadana"
+      ]
+    },
+    {
+      "id": "stockbit_saham",
+      "name": "Stockbit RDN",
+      "bank": "Stockbit",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/stockbit_saham.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#141C24",
+        "#080C10"
+      ],
+      "keywords": [
+        "digital",
+        "rdn",
+        "stockbit",
+        "stockbit rdn"
+      ]
+    },
+    {
+      "id": "ajaib_invest",
+      "name": "Ajaib Saham",
+      "bank": "Ajaib",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/ajaib_invest.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2563EB",
+        "#1D4ED8"
+      ],
+      "keywords": [
+        "ajaib",
+        "ajaib saham",
+        "digital",
+        "saham"
+      ]
+    },
+    {
+      "id": "pluang_invest",
+      "name": "Pluang Multi-Aset",
+      "bank": "Pluang",
+      "category": "digital",
+      "currency": "IDR",
+      "cdnPath": "cards/pluang_invest.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1E3A8A",
+        "#0F1D4A"
+      ],
+      "keywords": [
+        "aset",
+        "digital",
+        "multi",
+        "pluang",
+        "pluang multi-aset"
+      ]
+    },
+    {
+      "id": "cash_emerald",
+      "name": "Uang Tunai Emerald",
+      "bank": "Tunai",
+      "category": "cash",
+      "currency": "IDR",
+      "cdnPath": "cards/cash_emerald.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#10B981",
+        "#047857"
+      ],
+      "keywords": [
+        "cash",
+        "emerald",
+        "tunai",
+        "uang",
+        "uang tunai emerald"
+      ]
+    },
+    {
+      "id": "cash_obsidian",
+      "name": "Uang Tunai Obsidian",
+      "bank": "Tunai",
+      "category": "cash",
+      "currency": "IDR",
+      "cdnPath": "cards/cash_obsidian.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#262830",
+        "#0E1014"
+      ],
+      "keywords": [
+        "cash",
+        "obsidian",
+        "tunai",
+        "uang",
+        "uang tunai obsidian"
+      ]
+    },
+    {
+      "id": "cash_gold",
+      "name": "Tabungan Emas / Cash",
+      "bank": "Tunai",
+      "category": "cash",
+      "currency": "IDR",
+      "cdnPath": "cards/cash_gold.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#E5C375",
+        "#9C7228"
+      ],
+      "keywords": [
+        "cash",
+        "emas",
+        "tabungan",
+        "tabungan emas / cash",
+        "tunai"
+      ]
+    },
+    {
+      "id": "pocket_darurat",
+      "name": "Dana Darurat",
+      "bank": "Personal",
+      "category": "cash",
+      "currency": "IDR",
+      "cdnPath": "cards/pocket_darurat.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0D9488",
+        "#0F4C5C"
+      ],
+      "keywords": [
+        "cash",
+        "dana",
+        "dana darurat",
+        "darurat",
+        "personal"
+      ]
+    },
+    {
+      "id": "pocket_liburan",
+      "name": "Tabungan Liburan",
+      "bank": "Personal",
+      "category": "cash",
+      "currency": "IDR",
+      "cdnPath": "cards/pocket_liburan.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0284C7",
+        "#1D4ED8"
+      ],
+      "keywords": [
+        "cash",
+        "liburan",
+        "personal",
+        "tabungan",
+        "tabungan liburan"
+      ]
+    },
+    {
+      "id": "pocket_nikah",
+      "name": "Dana Nikah / Masa Depan",
+      "bank": "Personal",
+      "category": "cash",
+      "currency": "IDR",
+      "cdnPath": "cards/pocket_nikah.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#DB2777",
+        "#831843"
+      ],
+      "keywords": [
+        "cash",
+        "dana",
+        "dana nikah / masa depan",
+        "depan",
+        "masa",
+        "nikah",
+        "personal"
+      ]
+    },
+    {
+      "id": "pocket_rumah",
+      "name": "DP Rumah / Properti",
+      "bank": "Personal",
+      "category": "cash",
+      "currency": "IDR",
+      "cdnPath": "cards/pocket_rumah.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#4F46E5",
+        "#312E81"
+      ],
+      "keywords": [
+        "cash",
+        "dp",
+        "dp rumah / properti",
+        "personal",
+        "properti",
+        "rumah"
+      ]
+    },
+    {
+      "id": "pocket_bisnis",
+      "name": "Kas Bisnis / Usaha",
+      "bank": "Personal",
+      "category": "cash",
+      "currency": "IDR",
+      "cdnPath": "cards/pocket_bisnis.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#334155",
+        "#0F172A"
+      ],
+      "keywords": [
+        "bisnis",
+        "cash",
+        "kas",
+        "kas bisnis / usaha",
+        "personal",
+        "usaha"
+      ]
+    },
+    {
+      "id": "pocket_pendidikan",
+      "name": "Dana Pendidikan",
+      "bank": "Personal",
+      "category": "cash",
+      "currency": "IDR",
+      "cdnPath": "cards/pocket_pendidikan.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#7C3AED",
+        "#4C1D95"
+      ],
+      "keywords": [
+        "cash",
+        "dana",
+        "dana pendidikan",
+        "pendidikan",
+        "personal"
+      ]
+    },
+    {
+      "id": "pocket_sedekah",
+      "name": "Dana Zakat & Sedekah",
+      "bank": "Personal",
+      "category": "cash",
+      "currency": "IDR",
+      "cdnPath": "cards/pocket_sedekah.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#059669",
+        "#064E3B"
+      ],
+      "keywords": [
+        "cash",
+        "dana",
+        "dana zakat & sedekah",
+        "personal",
+        "sedekah",
+        "zakat"
       ]
     }
   ],
@@ -1621,7 +6525,7 @@
     },
     {
       "id": "cinepolis",
-      "displayName": "Cin\u00e9polis",
+      "displayName": "Cinépolis",
       "category": "entertainment",
       "brandColor": "#1E3A8A",
       "domain": "cinepolis.co.id",
@@ -1629,7 +6533,7 @@
       "isSvg": false,
       "keywords": [
         "cinepolis",
-        "cin\u00e9polis"
+        "cinépolis"
       ]
     },
     {

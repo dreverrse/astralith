@@ -42,7 +42,9 @@ class _CardSkinPickerGridState extends State<CardSkinPickerGrid> {
 
   Future<void> _syncCatalog() async {
     setState(() => _syncing = true);
-    final updated = await CardSkinCatalogService.refreshFromCdn();
+    final needForce =
+        CardSkinCatalogService.all.length <= CardSkinCatalogService.seedEntries.length;
+    final updated = await CardSkinCatalogService.refreshFromCdn(force: needForce);
     if (!mounted) return;
     setState(() => _syncing = false);
     if (updated) {
@@ -86,8 +88,8 @@ class _CardSkinPickerGridState extends State<CardSkinPickerGrid> {
             ),
             decoration: InputDecoration(
               hintText: isId
-                  ? 'Cari BCA, Mandiri, BNI, OCBC...'
-                  : 'Search BCA, Mandiri, BNI, OCBC...',
+                  ? 'Cari BCA, Mandiri, GoPay, OVO, Jago, BRI...'
+                  : 'Search BCA, Mandiri, GoPay, OVO, Jago, BRI...',
               hintStyle: TextStyle(
                 color: p.inkTertiary,
                 fontSize: 13,
@@ -210,8 +212,8 @@ class _CardSkinPickerGridState extends State<CardSkinPickerGrid> {
             Expanded(
               child: Text(
                 isId
-                    ? 'Semua desain IDR (${results.length})'
-                    : 'All IDR designs (${results.length})',
+                    ? 'Semua desain (${results.length})'
+                    : 'All designs (${results.length})',
                 style: AstralithTheme.displayStyle(
                   color: p.ink,
                   fontSize: 14,

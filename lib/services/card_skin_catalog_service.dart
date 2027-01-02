@@ -9,9 +9,13 @@ const double kPhysicalCardAspectRatio = 1.586;
 
 enum CardSkinCategory {
   all('all', 'Semua', 'All'),
+  ewallet('ewallet', 'E-Wallet', 'E-Wallet'),
+  digital('digital', 'Bank Digital', 'Digital Bank'),
   debit('debit', 'Debit', 'Debit'),
   credit('credit', 'Kredit', 'Credit'),
-  coBrand('cobrand', 'Co-Brand', 'Co-Brand');
+  coBrand('cobrand', 'Co-Brand', 'Co-Brand'),
+  global('global', 'Global & Crypto', 'Global & Crypto'),
+  cash('cash', 'Tunai & Saku', 'Cash & Pockets');
 
   const CardSkinCategory(this.id, this.labelId, this.labelEn);
   final String id;
@@ -111,6 +115,52 @@ class CardSkinCatalogService {
   CardSkinCatalogService._();
 
   static const List<CardSkinEntry> seedEntries = <CardSkinEntry>[
+    // ==================== E-WALLET POPULER (BUNDLED OFFLINE) ====================
+    CardSkinEntry(
+      id: 'gopay_classic',
+      name: 'GoPay',
+      bank: 'GoPay',
+      category: CardSkinCategory.ewallet,
+      cdnPath: 'cards/gopay_classic.webp',
+      bundledAsset: 'assets/card_skins/gopay_classic.webp',
+      isDarkSurface: true,
+      fallbackColors: <Color>[Color(0xFF00AED6), Color(0xFF00739E)],
+      keywords: <String>['gopay', 'gojek', 'ewallet', 'dompet digital', 'qris'],
+    ),
+    CardSkinEntry(
+      id: 'ovo_classic',
+      name: 'OVO',
+      bank: 'OVO',
+      category: CardSkinCategory.ewallet,
+      cdnPath: 'cards/ovo_classic.webp',
+      bundledAsset: 'assets/card_skins/ovo_classic.webp',
+      isDarkSurface: true,
+      fallbackColors: <Color>[Color(0xFF6E44D9), Color(0xFF3B1E8A)],
+      keywords: <String>['ovo', 'ewallet', 'dompet digital', 'qris'],
+    ),
+    CardSkinEntry(
+      id: 'dana_classic',
+      name: 'DANA',
+      bank: 'DANA',
+      category: CardSkinCategory.ewallet,
+      cdnPath: 'cards/dana_classic.webp',
+      bundledAsset: 'assets/card_skins/dana_classic.webp',
+      isDarkSurface: true,
+      fallbackColors: <Color>[Color(0xFF1EA1FF), Color(0xFF0A67C2)],
+      keywords: <String>['dana', 'ewallet', 'dompet digital', 'qris'],
+    ),
+    CardSkinEntry(
+      id: 'shopeepay_classic',
+      name: 'ShopeePay',
+      bank: 'ShopeePay',
+      category: CardSkinCategory.ewallet,
+      cdnPath: 'cards/shopeepay_classic.webp',
+      bundledAsset: 'assets/card_skins/shopeepay_classic.webp',
+      isDarkSurface: true,
+      fallbackColors: <Color>[Color(0xFFFF6536), Color(0xFFD93214)],
+      keywords: <String>['shopeepay', 'shopee', 'spay', 'ewallet', 'qris'],
+    ),
+
     // ==================== BCA ====================
     CardSkinEntry(
       id: 'bca_paspor_blue_gpn',

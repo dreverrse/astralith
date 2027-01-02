@@ -38,9 +38,19 @@ void main() {
       expect(legacy.finish, CardFinish.carbon);
     });
 
-    test('CardSkinCatalogService ships 35 official cards with valid metadata', () {
-      expect(CardSkinCatalogService.all.length, greaterThanOrEqualTo(35));
+    test('CardSkinCatalogService ships bundled bank & e-wallet cards + categories', () {
+      expect(CardSkinCatalogService.all.length, greaterThanOrEqualTo(39));
       expect(kPhysicalCardAspectRatio, closeTo(1.586, 0.001));
+
+      final gopay = CardSkinCatalogService.byId('gopay_classic');
+      expect(gopay, isNotNull);
+      expect(gopay!.category, CardSkinCategory.ewallet);
+      expect(gopay.isBundled, isTrue);
+
+      expect(CardSkinCategory.fromId('ewallet'), CardSkinCategory.ewallet);
+      expect(CardSkinCategory.fromId('digital'), CardSkinCategory.digital);
+      expect(CardSkinCategory.fromId('global'), CardSkinCategory.global);
+      expect(CardSkinCategory.fromId('cash'), CardSkinCategory.cash);
 
       final bcaBlack = CardSkinCatalogService.byId('bca_visa_black');
       expect(bcaBlack, isNotNull);
