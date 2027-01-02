@@ -92,12 +92,13 @@ class _CardSkinBackdropState extends State<CardSkinBackdrop> {
             ),
           ),
 
-          // Real official bank card artwork (1.586:1 WebP)
+          // Real official bank card artwork (1280x808 Retina HD 1.586:1 WebP)
           if (bundled != null)
             Image.asset(
               bundled,
               fit: BoxFit.cover,
-              filterQuality: FilterQuality.medium,
+              filterQuality: FilterQuality.high,
+              isAntiAlias: true,
               gaplessPlayback: true,
               errorBuilder: (_, __, ___) => const SizedBox.shrink(),
             )
@@ -105,7 +106,8 @@ class _CardSkinBackdropState extends State<CardSkinBackdrop> {
             Image.file(
               _cachedFile!,
               fit: BoxFit.cover,
-              filterQuality: FilterQuality.medium,
+              filterQuality: FilterQuality.high,
+              isAntiAlias: true,
               gaplessPlayback: true,
               errorBuilder: (_, __, ___) => const SizedBox.shrink(),
             ),

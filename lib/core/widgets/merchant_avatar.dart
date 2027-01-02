@@ -395,7 +395,8 @@ class _MerchantAvatarState extends State<MerchantAvatar> {
               : Image.asset(
                   bundled,
                   fit: BoxFit.cover,
-                  filterQuality: FilterQuality.medium,
+                  filterQuality: FilterQuality.high,
+                  isAntiAlias: true,
                   errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                 ),
         );
@@ -423,7 +424,8 @@ class _MerchantAvatarState extends State<MerchantAvatar> {
               : Image.file(
                   remote,
                   fit: BoxFit.cover,
-                  filterQuality: FilterQuality.medium,
+                  filterQuality: FilterQuality.high,
+                  isAntiAlias: true,
                   errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                 ),
         );

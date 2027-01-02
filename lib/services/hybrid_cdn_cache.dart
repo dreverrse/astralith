@@ -90,8 +90,12 @@ class HybridCdnCache {
     final key = relativePath.replaceFirst(RegExp(r'^/+'), '');
     final file = await _localFileFor(key);
 
-    // Try network refresh first so new cards/brands appear without APK update.
-    for (final url in buildCdnUrls(key)) {
+    // Fetch manifest from GitHub Raw first (0-second freshness) then jsDelivr mirror.
+    final manifestUrls = <String>[
+      '$fallbackBaseUrl/$key?t=${DateTime.now().millisecondsSinceEpoch}',
+      '$primaryBaseUrl/$key',
+    ];
+    for (final url in manifestUrls) {
       final bytes = await _downloadBytes(url);
       if (bytes != null && bytes.isNotEmpty) {
         try {
@@ -173,7 +177,7 @@ class HybridCdnCache {
     if (_cacheRootUnavailable) return null;
     try {
       final base = await getApplicationSupportDirectory();
-      final dir = Directory(p.join(base.path, 'astralith_cdn_v1'));
+      final dir = Directory(p.join(base.path, 'astralith_cdn_v2'));
       if (!await dir.exists()) {
         await dir.create(recursive: true);
       }
