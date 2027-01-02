@@ -7,6 +7,7 @@ import '../../services/brand_logo_service.dart';
 import '../theme/astralith_colors.dart';
 import '../utils/wallet_brand_registry.dart';
 import 'astralith_icon.dart';
+import 'wallet_brand_badge.dart';
 
 /// Crisp icon + accent color pairing for transaction categories & merchants.
 class MerchantCategoryVisual {
@@ -373,81 +374,105 @@ class _MerchantAvatarState extends State<MerchantAvatar> {
     final brand = _matchedBrand;
 
     // 1. Curated Brand Logo (Layer 1 bundled or Layer 2 Hybrid CDN / domain cache)
+    // ZERO white background boxes: SVGs render bare on subtle brand-tinted glass;
+    // dark monochrome SVGs (Apple, Nike, Notion, GitHub, Uber, TikTok) adapt to theme ink!
     if (brand != null) {
+      final isDarkMonochrome = brand.brandColor.computeLuminance() < 0.08;
+      final svgBg = isDarkMonochrome
+          ? p.surfaceElevated
+          : brand.brandColor.withOpacity(p.isDark ? 0.20 : 0.12);
+      final svgBorder = widget.borderColor ??
+          (isDarkMonochrome
+              ? p.borderStrong
+              : brand.brandColor.withOpacity(p.isDark ? 0.38 : 0.24));
+      final svgColorFilter = isDarkMonochrome
+          ? ColorFilter.mode(p.ink, BlendMode.srcIn)
+          : null;
+
       final bundled = brand.bundledAsset;
       if (bundled != null) {
+        if (brand.isSvg) {
+          return _brandLogoContainer(
+            size: size,
+            radius: radius,
+            bgColor: svgBg,
+            borderColor: svgBorder,
+            child: Padding(
+              padding: EdgeInsets.all(size * 0.21),
+              child: SvgPicture.asset(
+                bundled,
+                fit: BoxFit.contain,
+                colorFilter: svgColorFilter,
+              ),
+            ),
+          );
+        }
         return _brandLogoContainer(
           size: size,
           radius: radius,
-          borderColor: widget.borderColor ??
-              (p.isDark
-                  ? Colors.white.withOpacity(0.16)
-                  : Colors.black.withOpacity(0.08)),
-          isSvg: brand.isSvg,
-          child: brand.isSvg
-              ? Padding(
-                  padding: EdgeInsets.all(size * 0.21),
-                  child: SvgPicture.asset(
-                    bundled,
-                    fit: BoxFit.contain,
-                  ),
-                )
-              : Image.asset(
-                  bundled,
-                  fit: BoxFit.cover,
-                  filterQuality: FilterQuality.high,
-                  isAntiAlias: true,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
+          bgColor: p.surfaceElevated,
+          borderColor: widget.borderColor ?? p.border,
+          child: Image.asset(
+            bundled,
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.high,
+            isAntiAlias: true,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          ),
         );
       }
 
       final remote = _remoteLogoFile;
       if (remote != null) {
         final isSvgFile = remote.path.toLowerCase().endsWith('.svg');
+        if (isSvgFile) {
+          return _brandLogoContainer(
+            size: size,
+            radius: radius,
+            bgColor: svgBg,
+            borderColor: svgBorder,
+            child: Padding(
+              padding: EdgeInsets.all(size * 0.21),
+              child: SvgPicture.file(
+                remote,
+                fit: BoxFit.contain,
+                colorFilter: svgColorFilter,
+              ),
+            ),
+          );
+        }
         return _brandLogoContainer(
           size: size,
           radius: radius,
-          borderColor: widget.borderColor ??
-              (p.isDark
-                  ? Colors.white.withOpacity(0.16)
-                  : Colors.black.withOpacity(0.08)),
-          isSvg: isSvgFile,
-          child: isSvgFile
-              ? Padding(
-                  padding: EdgeInsets.all(size * 0.21),
-                  child: SvgPicture.file(
-                    remote,
-                    fit: BoxFit.contain,
-                  ),
-                )
-              : Image.file(
-                  remote,
-                  fit: BoxFit.cover,
-                  filterQuality: FilterQuality.high,
-                  isAntiAlias: true,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
+          bgColor: p.surfaceElevated,
+          borderColor: widget.borderColor ?? p.border,
+          child: Image.file(
+            remote,
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.high,
+            isAntiAlias: true,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          ),
         );
       }
     }
 
-    // 2. Financial Wallet / Bank brand match (e.g. GoPay, OVO, DANA, BCA, Mandiri)
+    // 2. Financial Wallet / Bank brand match (bare transparent vector on subtle tinted glass)
     final walletBrand = WalletBrandRegistry.match(widget.name);
     if (walletBrand != null && walletBrand.svgAsset != null) {
       return _brandLogoContainer(
         size: size,
         radius: radius,
+        bgColor: walletBrand.primary.withOpacity(p.isDark ? 0.20 : 0.12),
         borderColor: widget.borderColor ??
-            (p.isDark
-                ? Colors.white.withOpacity(0.16)
-                : Colors.black.withOpacity(0.08)),
-        isSvg: true,
-        child: Padding(
-          padding: EdgeInsets.all(size * 0.16),
-          child: SvgPicture.asset(
-            walletBrand.svgAsset!,
-            fit: BoxFit.contain,
+            walletBrand.primary.withOpacity(p.isDark ? 0.38 : 0.24),
+        child: Center(
+          child: WalletBrandBadge(
+            brand: walletBrand,
+            size: size * 0.52,
+            bareOnCard: true,
+            tintColor: p.ink,
+            surfaceColor: p.surfaceElevated,
           ),
         ),
       );
@@ -459,24 +484,17 @@ class _MerchantAvatarState extends State<MerchantAvatar> {
   Widget _brandLogoContainer({
     required double size,
     required BorderRadius radius,
+    required Color bgColor,
     required Color borderColor,
-    required bool isSvg,
     required Widget child,
   }) {
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: bgColor,
         borderRadius: radius,
         border: Border.all(color: borderColor, width: 1.0),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
-        ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(size * 0.34 - 1),

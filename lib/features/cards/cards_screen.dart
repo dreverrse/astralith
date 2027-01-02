@@ -2951,36 +2951,47 @@ class _CardDesignSheetState extends ConsumerState<_CardDesignSheet> {
     if (state == null) return const SizedBox.shrink();
     final isId = state.user.languageCode == 'id';
     final media = MediaQuery.of(context);
+    final keyboardOpen = media.viewInsets.bottom > 60;
 
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 520,
-          maxHeight: media.size.height * 0.92,
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(AstralithTheme.sheetRadius),
-            ),
-            border: Border(top: BorderSide(color: p.borderStrong)),
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 520,
+            maxHeight: (media.size.height - media.viewInsets.bottom) * 0.92,
           ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // PINNED TOP: Grab Handle + Header + Live 3D Physical Card Preview
-                // Never scrolls away while picking color, texture, chip, or Visa/MC logo!
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
+          child: Container(
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AstralithTheme.sheetRadius),
+              ),
+              border: Border(top: BorderSide(color: p.borderStrong)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // PINNED TOP: Grab Handle + Header + Live 3D Physical Card Preview
+                  // Automatically collapses preview when keyboard opens so the Search
+                  // bar, search button, and filtered card results stay 100% visible!
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      12,
+                      20,
+                      keyboardOpen ? 10 : 14,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                       Center(
                         child: Container(
                           width: 40,
@@ -3079,32 +3090,44 @@ class _CardDesignSheetState extends ConsumerState<_CardDesignSheet> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 14),
-
-                      // Pinned Live 3D Physical Card Preview
-                      PhysicalWalletCard(
-                        card: widget.card,
-                        style: _style,
-                        holderName: state.user.name.toUpperCase(),
-                        displayCurrency: state.displayCurrency,
-                        languageCode: state.user.languageCode,
-                        height: 192,
-                        enable3DTilt: true,
-                        enableShimmer: true,
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Mode Switcher: Desain Kartu (Real Bank Artwork) vs Custom Studio
-                      SmoothSegmentedControl(
-                        labels: [
-                          isId ? 'Desain Kartu' : 'Card Designs',
-                          isId ? 'Studio Kustom' : 'Custom Studio',
-                        ],
-                        selectedIndex: _modeTab,
-                        onChanged: (idx) {
-                          AstralithHaptics.light();
-                          setState(() => _modeTab = idx);
-                        },
+                      // Auto-collapse live 3D card preview & mode switcher while typing
+                      // in Search so the search bar & results are never buried by keyboard!
+                      AnimatedCrossFade(
+                        duration: const Duration(milliseconds: 200),
+                        sizeCurve: Curves.easeOutCubic,
+                        crossFadeState: keyboardOpen
+                            ? CrossFadeState.showSecond
+                            : CrossFadeState.showFirst,
+                        firstChild: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 14),
+                            PhysicalWalletCard(
+                              card: widget.card,
+                              style: _style,
+                              holderName: state.user.name.toUpperCase(),
+                              displayCurrency: state.displayCurrency,
+                              languageCode: state.user.languageCode,
+                              height: 192,
+                              enable3DTilt: true,
+                              enableShimmer: true,
+                            ),
+                            const SizedBox(height: 12),
+                            SmoothSegmentedControl(
+                              labels: [
+                                isId ? 'Desain Kartu' : 'Card Designs',
+                                isId ? 'Studio Kustom' : 'Custom Studio',
+                              ],
+                              selectedIndex: _modeTab,
+                              onChanged: (idx) {
+                                AstralithHaptics.light();
+                                setState(() => _modeTab = idx);
+                              },
+                            ),
+                          ],
+                        ),
+                        secondChild: const SizedBox.shrink(),
                       ),
                     ],
                   ),
@@ -3140,40 +3163,43 @@ class _CardDesignSheetState extends ConsumerState<_CardDesignSheet> {
                   ),
                 ),
 
-                // PINNED BOTTOM: Save Design CTA
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      AstralithHaptics.success();
-                      await ref
-                          .read(cardDesignProvider.notifier)
-                          .setStyle(widget.card.id, _style);
-                      if (context.mounted) Navigator.of(context).pop();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: p.pillActiveBg,
-                      foregroundColor: p.pillActiveInk,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
+                // PINNED BOTTOM: Save Design CTA (hidden while keyboard is open so
+                // search results have maximum room above the soft keyboard)
+                if (!keyboardOpen)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        AstralithHaptics.success();
+                        await ref
+                            .read(cardDesignProvider.notifier)
+                            .setStyle(widget.card.id, _style);
+                        if (context.mounted) Navigator.of(context).pop();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: p.pillActiveBg,
+                        foregroundColor: p.pillActiveInk,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      isId ? 'Simpan Desain' : 'Save Design',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                      child: Text(
+                        isId ? 'Simpan Desain' : 'Save Design',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
         ),
       ),
+    ),
     );
   }
 }

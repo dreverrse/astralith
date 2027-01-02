@@ -177,7 +177,7 @@ class HybridCdnCache {
     if (_cacheRootUnavailable) return null;
     try {
       final base = await getApplicationSupportDirectory();
-      final dir = Directory(p.join(base.path, 'astralith_cdn_v2'));
+      final dir = Directory(p.join(base.path, 'astralith_cdn_v3'));
       if (!await dir.exists()) {
         await dir.create(recursive: true);
       }

@@ -71,55 +71,91 @@ class _CardSkinPickerGridState extends State<CardSkinPickerGrid> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Search box
-        Container(
-          decoration: BoxDecoration(
-            color: p.surfaceElevated,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: p.border),
-          ),
-          child: TextField(
-            controller: _searchCtrl,
-            onChanged: (val) => setState(() => _query = val),
-            style: TextStyle(
-              color: p.ink,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
+        // Search box with crisp Search action & clear button (always stays above keyboard)
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: p.surfaceElevated,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: p.border),
+                ),
+                child: TextField(
+                  controller: _searchCtrl,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (val) => setState(() => _query = val),
+                  onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                  style: TextStyle(
+                    color: p.ink,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: isId
+                        ? 'Cari BCA, Mandiri, GoPay, OVO, Jago, BRI...'
+                        : 'Search BCA, Mandiri, GoPay, OVO, Jago, BRI...',
+                    hintStyle: TextStyle(
+                      color: p.inkTertiary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      size: 18,
+                      color: p.inkSecondary,
+                    ),
+                    suffixIcon: _query.isNotEmpty
+                        ? IconButton(
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: p.inkSecondary,
+                            ),
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              setState(() => _query = '');
+                            },
+                          )
+                        : null,
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
+                  ),
+                ),
+              ),
             ),
-            decoration: InputDecoration(
-              hintText: isId
-                  ? 'Cari BCA, Mandiri, GoPay, OVO, Jago, BRI...'
-                  : 'Search BCA, Mandiri, GoPay, OVO, Jago, BRI...',
-              hintStyle: TextStyle(
-                color: p.inkTertiary,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
-              prefixIcon: Icon(
-                Icons.search_rounded,
-                size: 18,
-                color: p.inkSecondary,
-              ),
-              suffixIcon: _query.isNotEmpty
-                  ? IconButton(
-                      icon: Icon(
-                        Icons.close_rounded,
-                        size: 16,
-                        color: p.inkSecondary,
+            if (MediaQuery.of(context).viewInsets.bottom > 60) ...[
+              const SizedBox(width: 8),
+              Material(
+                color: p.pillActiveBg,
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () {
+                    AstralithHaptics.light();
+                    FocusScope.of(context).unfocus();
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 12,
+                    ),
+                    child: Text(
+                      isId ? 'Cari' : 'Search',
+                      style: TextStyle(
+                        color: p.pillActiveInk,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
                       ),
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        setState(() => _query = '');
-                      },
-                    )
-                  : null,
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 11,
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
+            ],
+          ],
         ),
         const SizedBox(height: 10),
 
@@ -275,6 +311,7 @@ class _CardSkinPickerGridState extends State<CardSkinPickerGrid> {
               return GestureDetector(
                 onTap: () {
                   AstralithHaptics.light();
+                  FocusScope.of(context).unfocus();
                   widget.onSelectSkin(selected ? null : skin.id);
                 },
                 child: Column(

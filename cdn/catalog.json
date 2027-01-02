@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "generatedAt": "2027-01-02T12:00:00Z",
   "cards": [
     {
@@ -8,7 +8,7 @@
       "bank": "BCA",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_paspor_blue_gpn.webp",
+      "cdnPath": "cards_hd_v2/bca_paspor_blue_gpn.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0B7CC0",
@@ -30,7 +30,7 @@
       "bank": "BCA",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_paspor_gold_gpn.webp",
+      "cdnPath": "cards_hd_v2/bca_paspor_gold_gpn.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#D7B256",
@@ -51,7 +51,7 @@
       "bank": "BCA",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_paspor_platinum_gpn.webp",
+      "cdnPath": "cards_hd_v2/bca_paspor_platinum_gpn.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#343840",
@@ -72,7 +72,7 @@
       "bank": "BCA",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_debit_mc_blue.webp",
+      "cdnPath": "cards_hd_v2/bca_debit_mc_blue.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1CA2E8",
@@ -92,7 +92,7 @@
       "bank": "BCA",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_xpresi_blue.webp",
+      "cdnPath": "cards_hd_v2/bca_xpresi_blue.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2855C8",
@@ -113,7 +113,7 @@
       "bank": "BCA",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_xpresi_green.webp",
+      "cdnPath": "cards_hd_v2/bca_xpresi_green.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2CA89D",
@@ -133,7 +133,7 @@
       "bank": "BCA",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_xpresi_grafis.webp",
+      "cdnPath": "cards_hd_v2/bca_xpresi_grafis.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1B3A8A",
@@ -152,7 +152,7 @@
       "bank": "BCA",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_xpresi_sapphire.webp",
+      "cdnPath": "cards_hd_v2/bca_xpresi_sapphire.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#002D9C",
@@ -172,7 +172,7 @@
       "bank": "BCA",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_visa_black.webp",
+      "cdnPath": "cards_hd_v2/bca_visa_black.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2A2C30",
@@ -193,7 +193,7 @@
       "bank": "BCA",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_mc_black.webp",
+      "cdnPath": "cards_hd_v2/bca_mc_black.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2B2D32",
@@ -213,7 +213,7 @@
       "bank": "BCA",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_everyday.webp",
+      "cdnPath": "cards_hd_v2/bca_everyday.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#E6E9EE",
@@ -233,7 +233,7 @@
       "bank": "BCA",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_amex.webp",
+      "cdnPath": "cards_hd_v2/bca_amex.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#DDE1E6",
@@ -253,7 +253,7 @@
       "bank": "BCA",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_blibli_tiket.webp",
+      "cdnPath": "cards_hd_v2/bca_blibli_tiket.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0048A8",
@@ -273,7 +273,7 @@
       "bank": "BCA",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_kki.webp",
+      "cdnPath": "cards_hd_v2/bca_kki.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#003B9E",
@@ -292,7 +292,7 @@
       "bank": "BCA",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_sq_infinite.webp",
+      "cdnPath": "cards_hd_v2/bca_sq_infinite.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1F2326",
@@ -313,7 +313,7 @@
       "bank": "Mandiri",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_visa_gold.webp",
+      "cdnPath": "cards_hd_v2/mandiri_visa_gold.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#7D6122",
@@ -333,7 +333,7 @@
       "bank": "Mandiri",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_visa_platinum.webp",
+      "cdnPath": "cards_hd_v2/mandiri_visa_platinum.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#5D6268",
@@ -352,7 +352,7 @@
       "bank": "Mandiri",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_gpn_silver.webp",
+      "cdnPath": "cards_hd_v2/mandiri_gpn_silver.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#6B7076",
@@ -372,7 +372,7 @@
       "bank": "Mandiri",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_gpn_gold.webp",
+      "cdnPath": "cards_hd_v2/mandiri_gpn_gold.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#74581F",
@@ -391,7 +391,7 @@
       "bank": "Mandiri",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_gpn_platinum.webp",
+      "cdnPath": "cards_hd_v2/mandiri_gpn_platinum.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2E2A2B",
@@ -411,7 +411,7 @@
       "bank": "Mandiri",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_virtual.webp",
+      "cdnPath": "cards_hd_v2/mandiri_virtual.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#6F747A",
@@ -431,7 +431,7 @@
       "bank": "Mandiri",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_livin_everyday.webp",
+      "cdnPath": "cards_hd_v2/mandiri_livin_everyday.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1A2218",
@@ -451,7 +451,7 @@
       "bank": "Mandiri",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_visa_signature.webp",
+      "cdnPath": "cards_hd_v2/mandiri_visa_signature.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#47423B",
@@ -470,7 +470,7 @@
       "bank": "Mandiri",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_visa_platinum_cc.webp",
+      "cdnPath": "cards_hd_v2/mandiri_visa_platinum_cc.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#4B4D4B",
@@ -489,7 +489,7 @@
       "bank": "Mandiri",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_visa_infinite.webp",
+      "cdnPath": "cards_hd_v2/mandiri_visa_infinite.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#3E3524",
@@ -508,7 +508,7 @@
       "bank": "Mandiri",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_prioritas.webp",
+      "cdnPath": "cards_hd_v2/mandiri_prioritas.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#3D3F42",
@@ -527,7 +527,7 @@
       "bank": "Mandiri",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_metal.webp",
+      "cdnPath": "cards_hd_v2/mandiri_metal.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1F2124",
@@ -547,7 +547,7 @@
       "bank": "Mandiri",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_skyz.webp",
+      "cdnPath": "cards_hd_v2/mandiri_skyz.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#8C3B19",
@@ -567,7 +567,7 @@
       "bank": "Mandiri",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_shopee.webp",
+      "cdnPath": "cards_hd_v2/mandiri_shopee.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#E0522D",
@@ -587,7 +587,7 @@
       "bank": "Mandiri",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_marriott.webp",
+      "cdnPath": "cards_hd_v2/mandiri_marriott.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0C2D5E",
@@ -607,7 +607,7 @@
       "bank": "BNI",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_mc_gold.webp",
+      "cdnPath": "cards_hd_v2/bni_mc_gold.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#D9A91D",
@@ -627,7 +627,7 @@
       "bank": "BNI",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_garuda_signature.webp",
+      "cdnPath": "cards_hd_v2/bni_garuda_signature.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#563B1E",
@@ -648,7 +648,7 @@
       "bank": "BNI",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_mapclub.webp",
+      "cdnPath": "cards_hd_v2/bni_mapclub.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#B51B28",
@@ -668,7 +668,7 @@
       "bank": "OCBC",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/ocbc_1st.webp",
+      "cdnPath": "cards_hd_v2/ocbc_1st.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#DADEE3",
@@ -688,7 +688,7 @@
       "bank": "OCBC",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/ocbc_starwars.webp",
+      "cdnPath": "cards_hd_v2/ocbc_starwars.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1B1C20",
@@ -708,7 +708,7 @@
       "bank": "BCA",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_xpresi_doraemon_1.webp",
+      "cdnPath": "cards_hd_v2/bca_xpresi_doraemon_1.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#8CD3FF",
@@ -727,7 +727,7 @@
       "bank": "BCA",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_xpresi_doraemon_2.webp",
+      "cdnPath": "cards_hd_v2/bca_xpresi_doraemon_2.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#7CCDFC",
@@ -746,7 +746,7 @@
       "bank": "BCA",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bca_xpresi_traveling.webp",
+      "cdnPath": "cards_hd_v2/bca_xpresi_traveling.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#B7E8DB",
@@ -765,7 +765,7 @@
       "bank": "Mandiri",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_debit_bisnis_gold.webp",
+      "cdnPath": "cards_hd_v2/mandiri_debit_bisnis_gold.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#D9B768",
@@ -785,7 +785,7 @@
       "bank": "Mandiri",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_debit_bisnis_platinum.webp",
+      "cdnPath": "cards_hd_v2/mandiri_debit_bisnis_platinum.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#53575C",
@@ -805,7 +805,7 @@
       "bank": "Mandiri",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_shopee_signature.webp",
+      "cdnPath": "cards_hd_v2/mandiri_shopee_signature.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2F3542",
@@ -824,7 +824,7 @@
       "bank": "Mandiri",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_simpel.webp",
+      "cdnPath": "cards_hd_v2/mandiri_simpel.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1A5AA8",
@@ -844,7 +844,7 @@
       "bank": "Mandiri",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_tabunganku.webp",
+      "cdnPath": "cards_hd_v2/mandiri_tabunganku.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#F5EFE0",
@@ -863,7 +863,7 @@
       "bank": "Mandiri",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_mercedes.webp",
+      "cdnPath": "cards_hd_v2/mandiri_mercedes.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0B1E4A",
@@ -882,7 +882,7 @@
       "bank": "Mandiri",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_paper_id.webp",
+      "cdnPath": "cards_hd_v2/mandiri_paper_id.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#15253E",
@@ -901,7 +901,7 @@
       "bank": "Mandiri",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_duta_bio.webp",
+      "cdnPath": "cards_hd_v2/mandiri_duta_bio.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2D0D38",
@@ -919,7 +919,7 @@
       "bank": "GoPay",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/gopay_classic.webp",
+      "cdnPath": "cards_hd_v2/gopay_classic.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00AED6",
@@ -936,7 +936,7 @@
       "bank": "GoPay",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/gopay_plus.webp",
+      "cdnPath": "cards_hd_v2/gopay_plus.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0B253A",
@@ -955,7 +955,7 @@
       "bank": "GoPay",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/gopay_tabungan.webp",
+      "cdnPath": "cards_hd_v2/gopay_tabungan.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0099C2",
@@ -974,7 +974,7 @@
       "bank": "GoPay",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/gopay_later.webp",
+      "cdnPath": "cards_hd_v2/gopay_later.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0D47A1",
@@ -993,7 +993,7 @@
       "bank": "OVO",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/ovo_classic.webp",
+      "cdnPath": "cards_hd_v2/ovo_classic.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#6E44D9",
@@ -1010,7 +1010,7 @@
       "bank": "OVO",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/ovo_premier.webp",
+      "cdnPath": "cards_hd_v2/ovo_premier.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#24144D",
@@ -1029,7 +1029,7 @@
       "bank": "OVO",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/ovo_nabung.webp",
+      "cdnPath": "cards_hd_v2/ovo_nabung.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#532DB8",
@@ -1048,7 +1048,7 @@
       "bank": "DANA",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/dana_classic.webp",
+      "cdnPath": "cards_hd_v2/dana_classic.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1EA1FF",
@@ -1065,7 +1065,7 @@
       "bank": "DANA",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/dana_premium.webp",
+      "cdnPath": "cards_hd_v2/dana_premium.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0A3E78",
@@ -1084,7 +1084,7 @@
       "bank": "DANA",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/dana_cicil.webp",
+      "cdnPath": "cards_hd_v2/dana_cicil.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0F7BD6",
@@ -1103,7 +1103,7 @@
       "bank": "DANA",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/dana_bisnis.webp",
+      "cdnPath": "cards_hd_v2/dana_bisnis.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#162742",
@@ -1122,7 +1122,7 @@
       "bank": "ShopeePay",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/shopeepay_classic.webp",
+      "cdnPath": "cards_hd_v2/shopeepay_classic.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#FF6536",
@@ -1139,7 +1139,7 @@
       "bank": "ShopeePay",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/spaylater.webp",
+      "cdnPath": "cards_hd_v2/spaylater.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#E63917",
@@ -1157,7 +1157,7 @@
       "bank": "ShopeePay",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/shopeepay_plus.webp",
+      "cdnPath": "cards_hd_v2/shopeepay_plus.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2A1412",
@@ -1176,7 +1176,7 @@
       "bank": "LinkAja",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/linkaja_classic.webp",
+      "cdnPath": "cards_hd_v2/linkaja_classic.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#EE2E24",
@@ -1193,7 +1193,7 @@
       "bank": "LinkAja",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/linkaja_syariah.webp",
+      "cdnPath": "cards_hd_v2/linkaja_syariah.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#118A53",
@@ -1212,7 +1212,7 @@
       "bank": "AstraPay",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/astrapay_classic.webp",
+      "cdnPath": "cards_hd_v2/astrapay_classic.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0B57C9",
@@ -1229,7 +1229,7 @@
       "bank": "AstraPay",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/astrapay_badge.webp",
+      "cdnPath": "cards_hd_v2/astrapay_badge.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#09409E",
@@ -1248,7 +1248,7 @@
       "bank": "Akulaku",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/akulaku.webp",
+      "cdnPath": "cards_hd_v2/akulaku.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#C40D1B",
@@ -1265,7 +1265,7 @@
       "bank": "Akulaku",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/akulaku_black.webp",
+      "cdnPath": "cards_hd_v2/akulaku_black.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#231618",
@@ -1285,7 +1285,7 @@
       "bank": "Kredivo",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/kredivo_blue.webp",
+      "cdnPath": "cards_hd_v2/kredivo_blue.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#009CE8",
@@ -1302,7 +1302,7 @@
       "bank": "Kredivo",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/kredivo_infinite.webp",
+      "cdnPath": "cards_hd_v2/kredivo_infinite.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#141D2E",
@@ -1321,7 +1321,7 @@
       "bank": "Indodana",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/indodana.webp",
+      "cdnPath": "cards_hd_v2/indodana.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00A88F",
@@ -1340,7 +1340,7 @@
       "bank": "Atome",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/atome.webp",
+      "cdnPath": "cards_hd_v2/atome.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#F0FF3D",
@@ -1357,7 +1357,7 @@
       "bank": "GrabPay",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/grabpay.webp",
+      "cdnPath": "cards_hd_v2/grabpay.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00B14F",
@@ -1374,7 +1374,7 @@
       "bank": "DOKU",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/doku_wallet.webp",
+      "cdnPath": "cards_hd_v2/doku_wallet.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#DF1B24",
@@ -1393,7 +1393,7 @@
       "bank": "Flip",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/flip_wallet.webp",
+      "cdnPath": "cards_hd_v2/flip_wallet.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#FF683B",
@@ -1410,7 +1410,7 @@
       "bank": "i.saku",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/isaku.webp",
+      "cdnPath": "cards_hd_v2/isaku.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0066B3",
@@ -1430,7 +1430,7 @@
       "bank": "BCA",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/sakuku.webp",
+      "cdnPath": "cards_hd_v2/sakuku.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00AEEF",
@@ -1449,7 +1449,7 @@
       "bank": "MotionPay",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/motionpay.webp",
+      "cdnPath": "cards_hd_v2/motionpay.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1E3A8A",
@@ -1466,7 +1466,7 @@
       "bank": "Virgo",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/virgo.webp",
+      "cdnPath": "cards_hd_v2/virgo.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#4F46E5",
@@ -1483,7 +1483,7 @@
       "bank": "KasPro",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/kaspro.webp",
+      "cdnPath": "cards_hd_v2/kaspro.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#4C1D95",
@@ -1500,7 +1500,7 @@
       "bank": "JULO",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/julo.webp",
+      "cdnPath": "cards_hd_v2/julo.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00ACF0",
@@ -1520,7 +1520,7 @@
       "bank": "Home Credit",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/homecredit.webp",
+      "cdnPath": "cards_hd_v2/homecredit.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#E11931",
@@ -1539,7 +1539,7 @@
       "bank": "QRIS",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/qris_universal.webp",
+      "cdnPath": "cards_hd_v2/qris_universal.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1E222B",
@@ -1558,7 +1558,7 @@
       "bank": "BCA",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/flazz_bca_gen2.webp",
+      "cdnPath": "cards_hd_v2/flazz_bca_gen2.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0077D9",
@@ -1578,7 +1578,7 @@
       "bank": "BCA",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/flazz_bca_black.webp",
+      "cdnPath": "cards_hd_v2/flazz_bca_black.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#222630",
@@ -1598,7 +1598,7 @@
       "bank": "Mandiri",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_emoney_navy.webp",
+      "cdnPath": "cards_hd_v2/mandiri_emoney_navy.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#003D79",
@@ -1617,7 +1617,7 @@
       "bank": "Mandiri",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mandiri_emoney_gold.webp",
+      "cdnPath": "cards_hd_v2/mandiri_emoney_gold.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#EAB308",
@@ -1637,7 +1637,7 @@
       "bank": "BRI",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bri_brizzi_blue.webp",
+      "cdnPath": "cards_hd_v2/bri_brizzi_blue.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00529C",
@@ -1656,7 +1656,7 @@
       "bank": "BRI",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bri_brizzi_dark.webp",
+      "cdnPath": "cards_hd_v2/bri_brizzi_dark.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1E2533",
@@ -1676,7 +1676,7 @@
       "bank": "BNI",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_tapcash_teal.webp",
+      "cdnPath": "cards_hd_v2/bni_tapcash_teal.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#006677",
@@ -1695,7 +1695,7 @@
       "bank": "BNI",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_tapcash_orange.webp",
+      "cdnPath": "cards_hd_v2/bni_tapcash_orange.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#F15A22",
@@ -1715,7 +1715,7 @@
       "bank": "Bank DKI",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/jakcard_dki.webp",
+      "cdnPath": "cards_hd_v2/jakcard_dki.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#D92626",
@@ -1736,7 +1736,7 @@
       "bank": "KAI",
       "category": "ewallet",
       "currency": "IDR",
-      "cdnPath": "cards_hd/kmt_commuter.webp",
+      "cdnPath": "cards_hd_v2/kmt_commuter.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#C8102E",
@@ -1757,7 +1757,7 @@
       "bank": "Bank Jago",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/jago_visa_orange.webp",
+      "cdnPath": "cards_hd_v2/jago_visa_orange.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#FFB000",
@@ -1779,7 +1779,7 @@
       "bank": "Bank Jago",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/jago_visa_purple.webp",
+      "cdnPath": "cards_hd_v2/jago_visa_purple.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#7B2CBF",
@@ -1801,7 +1801,7 @@
       "bank": "Bank Jago",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/jago_syariah.webp",
+      "cdnPath": "cards_hd_v2/jago_syariah.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#008F6B",
@@ -1822,7 +1822,7 @@
       "bank": "Bank Jago",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/jago_gpn.webp",
+      "cdnPath": "cards_hd_v2/jago_gpn.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#FF9F1C",
@@ -1843,7 +1843,7 @@
       "bank": "Bank Jago",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/jago_obsidian.webp",
+      "cdnPath": "cards_hd_v2/jago_obsidian.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#222228",
@@ -1864,7 +1864,7 @@
       "bank": "blu by BCA Digital",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/blu_debit_cyan.webp",
+      "cdnPath": "cards_hd_v2/blu_debit_cyan.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#23C6D6",
@@ -1885,7 +1885,7 @@
       "bank": "blu by BCA Digital",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/blu_debit_coral.webp",
+      "cdnPath": "cards_hd_v2/blu_debit_coral.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#FF7A7A",
@@ -1906,7 +1906,7 @@
       "bank": "blu by BCA Digital",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/blu_debit_midnight.webp",
+      "cdnPath": "cards_hd_v2/blu_debit_midnight.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#10253B",
@@ -1927,7 +1927,7 @@
       "bank": "blu by BCA Digital",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/blu_garuda.webp",
+      "cdnPath": "cards_hd_v2/blu_garuda.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#006A96",
@@ -1949,7 +1949,7 @@
       "bank": "blu by BCA Digital",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/blu_virtual.webp",
+      "cdnPath": "cards_hd_v2/blu_virtual.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00A8B5",
@@ -1970,7 +1970,7 @@
       "bank": "Jenius",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/jenius_mcard.webp",
+      "cdnPath": "cards_hd_v2/jenius_mcard.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#FF7A00",
@@ -1989,7 +1989,7 @@
       "bank": "Jenius",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/jenius_xcard_blue.webp",
+      "cdnPath": "cards_hd_v2/jenius_xcard_blue.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00A9E0",
@@ -2009,7 +2009,7 @@
       "bank": "Jenius",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/jenius_xcard_green.webp",
+      "cdnPath": "cards_hd_v2/jenius_xcard_green.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00B884",
@@ -2029,7 +2029,7 @@
       "bank": "Jenius",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/jenius_xcard_violet.webp",
+      "cdnPath": "cards_hd_v2/jenius_xcard_violet.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#7C3AED",
@@ -2049,7 +2049,7 @@
       "bank": "Jenius",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/jenius_ecard.webp",
+      "cdnPath": "cards_hd_v2/jenius_ecard.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0284C7",
@@ -2068,7 +2068,7 @@
       "bank": "Jenius",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/jenius_credit.webp",
+      "cdnPath": "cards_hd_v2/jenius_credit.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1A2233",
@@ -2088,7 +2088,7 @@
       "bank": "SeaBank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/seabank_orange.webp",
+      "cdnPath": "cards_hd_v2/seabank_orange.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#FF6B00",
@@ -2105,7 +2105,7 @@
       "bank": "SeaBank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/seabank_black.webp",
+      "cdnPath": "cards_hd_v2/seabank_black.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#211E24",
@@ -2124,7 +2124,7 @@
       "bank": "Superbank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/superbank_lime.webp",
+      "cdnPath": "cards_hd_v2/superbank_lime.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#B8F527",
@@ -2141,7 +2141,7 @@
       "bank": "Superbank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/superbank_dark.webp",
+      "cdnPath": "cards_hd_v2/superbank_dark.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#182114",
@@ -2160,7 +2160,7 @@
       "bank": "Bank Saqu",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/banksaqu_green.webp",
+      "cdnPath": "cards_hd_v2/banksaqu_green.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00C46A",
@@ -2180,7 +2180,7 @@
       "bank": "Bank Saqu",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/banksaqu_dark.webp",
+      "cdnPath": "cards_hd_v2/banksaqu_dark.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#16221C",
@@ -2202,7 +2202,7 @@
       "bank": "Allo Bank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/allobank_prime.webp",
+      "cdnPath": "cards_hd_v2/allobank_prime.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#6C2BD9",
@@ -2223,7 +2223,7 @@
       "bank": "Allo Bank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/allobank_paylater.webp",
+      "cdnPath": "cards_hd_v2/allobank_paylater.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#9333EA",
@@ -2243,7 +2243,7 @@
       "bank": "Krom Bank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/krom_bank.webp",
+      "cdnPath": "cards_hd_v2/krom_bank.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#3B28CC",
@@ -2262,7 +2262,7 @@
       "bank": "Krom Bank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/krom_titanium.webp",
+      "cdnPath": "cards_hd_v2/krom_titanium.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#212536",
@@ -2282,7 +2282,7 @@
       "bank": "Neobank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/neobank_yellow.webp",
+      "cdnPath": "cards_hd_v2/neobank_yellow.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#FFD426",
@@ -2301,7 +2301,7 @@
       "bank": "Neobank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/neobank_dark.webp",
+      "cdnPath": "cards_hd_v2/neobank_dark.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1E1C16",
@@ -2320,7 +2320,7 @@
       "bank": "LINE Bank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/linebank_green.webp",
+      "cdnPath": "cards_hd_v2/linebank_green.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00C73C",
@@ -2342,7 +2342,7 @@
       "bank": "LINE Bank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/linebank_brown.webp",
+      "cdnPath": "cards_hd_v2/linebank_brown.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#F05442",
@@ -2364,7 +2364,7 @@
       "bank": "LINE Bank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/linebank_cony.webp",
+      "cdnPath": "cards_hd_v2/linebank_cony.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#F78CA2",
@@ -2386,7 +2386,7 @@
       "bank": "LINE Bank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/linebank_sally.webp",
+      "cdnPath": "cards_hd_v2/linebank_sally.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#FFCC00",
@@ -2408,7 +2408,7 @@
       "bank": "LINE Bank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/linebank_bt21.webp",
+      "cdnPath": "cards_hd_v2/linebank_bt21.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1565C0",
@@ -2430,7 +2430,7 @@
       "bank": "Aladin",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/aladin_syariah.webp",
+      "cdnPath": "cards_hd_v2/aladin_syariah.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0F766E",
@@ -2450,7 +2450,7 @@
       "bank": "Bank Raya",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bank_raya.webp",
+      "cdnPath": "cards_hd_v2/bank_raya.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00529C",
@@ -2469,7 +2469,7 @@
       "bank": "hibank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/hibank.webp",
+      "cdnPath": "cards_hd_v2/hibank.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#FF6B2B",
@@ -2486,7 +2486,7 @@
       "bank": "Amar Bank",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/amar_bank.webp",
+      "cdnPath": "cards_hd_v2/amar_bank.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0077C8",
@@ -2505,7 +2505,7 @@
       "bank": "UOB",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/tmrw_uob.webp",
+      "cdnPath": "cards_hd_v2/tmrw_uob.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0033A0",
@@ -2525,7 +2525,7 @@
       "bank": "BRI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bri_britama_blue.webp",
+      "cdnPath": "cards_hd_v2/bri_britama_blue.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00529C",
@@ -2545,7 +2545,7 @@
       "bank": "BRI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bri_britama_black.webp",
+      "cdnPath": "cards_hd_v2/bri_britama_black.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#232730",
@@ -2565,7 +2565,7 @@
       "bank": "BRI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bri_britama_gold.webp",
+      "cdnPath": "cards_hd_v2/bri_britama_gold.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#C79B3B",
@@ -2585,7 +2585,7 @@
       "bank": "BRI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bri_britama_x.webp",
+      "cdnPath": "cards_hd_v2/bri_britama_x.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0072CE",
@@ -2604,7 +2604,7 @@
       "bank": "BRI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bri_simpedes_gpn.webp",
+      "cdnPath": "cards_hd_v2/bri_simpedes_gpn.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0D7A5F",
@@ -2624,7 +2624,7 @@
       "bank": "BRI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bri_prioritas.webp",
+      "cdnPath": "cards_hd_v2/bri_prioritas.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1E2028",
@@ -2644,7 +2644,7 @@
       "bank": "BRI",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bri_private.webp",
+      "cdnPath": "cards_hd_v2/bri_private.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#141519",
@@ -2664,7 +2664,7 @@
       "bank": "BRI",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bri_easy_card.webp",
+      "cdnPath": "cards_hd_v2/bri_easy_card.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#107C41",
@@ -2684,7 +2684,7 @@
       "bank": "BRI",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bri_touch.webp",
+      "cdnPath": "cards_hd_v2/bri_touch.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00AEEF",
@@ -2704,7 +2704,7 @@
       "bank": "BRI",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bri_world_access.webp",
+      "cdnPath": "cards_hd_v2/bri_world_access.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#21242B",
@@ -2724,7 +2724,7 @@
       "bank": "BRI",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bri_jcb_platinum.webp",
+      "cdnPath": "cards_hd_v2/bri_jcb_platinum.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2D3342",
@@ -2744,7 +2744,7 @@
       "bank": "BRI",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bri_tokopedia.webp",
+      "cdnPath": "cards_hd_v2/bri_tokopedia.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#03AC0E",
@@ -2764,7 +2764,7 @@
       "bank": "BNI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_taplus_silver.webp",
+      "cdnPath": "cards_hd_v2/bni_taplus_silver.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#8A94A0",
@@ -2784,7 +2784,7 @@
       "bank": "BNI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_taplus_gold.webp",
+      "cdnPath": "cards_hd_v2/bni_taplus_gold.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#C9972C",
@@ -2804,7 +2804,7 @@
       "bank": "BNI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_taplus_platinum.webp",
+      "cdnPath": "cards_hd_v2/bni_taplus_platinum.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#252B33",
@@ -2824,7 +2824,7 @@
       "bank": "BNI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_taplus_gpn.webp",
+      "cdnPath": "cards_hd_v2/bni_taplus_gpn.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#006677",
@@ -2843,7 +2843,7 @@
       "bank": "BNI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_taplus_muda.webp",
+      "cdnPath": "cards_hd_v2/bni_taplus_muda.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#F15A22",
@@ -2863,7 +2863,7 @@
       "bank": "BNI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_emerald.webp",
+      "cdnPath": "cards_hd_v2/bni_emerald.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0B4F43",
@@ -2883,7 +2883,7 @@
       "bank": "BNI",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_visa_platinum.webp",
+      "cdnPath": "cards_hd_v2/bni_visa_platinum.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2E3540",
@@ -2903,7 +2903,7 @@
       "bank": "BNI",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_visa_infinite.webp",
+      "cdnPath": "cards_hd_v2/bni_visa_infinite.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#141D1B",
@@ -2923,7 +2923,7 @@
       "bank": "BNI",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_jcb_ultimate.webp",
+      "cdnPath": "cards_hd_v2/bni_jcb_ultimate.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1E232D",
@@ -2943,7 +2943,7 @@
       "bank": "BNI",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bni_batik_air.webp",
+      "cdnPath": "cards_hd_v2/bni_batik_air.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#5B142C",
@@ -2964,7 +2964,7 @@
       "bank": "BSI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bsi_gpn_silver.webp",
+      "cdnPath": "cards_hd_v2/bsi_gpn_silver.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00A39D",
@@ -2984,7 +2984,7 @@
       "bank": "BSI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bsi_gpn_gold.webp",
+      "cdnPath": "cards_hd_v2/bsi_gpn_gold.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#C79424",
@@ -3004,7 +3004,7 @@
       "bank": "BSI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bsi_gpn_platinum.webp",
+      "cdnPath": "cards_hd_v2/bsi_gpn_platinum.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1D2628",
@@ -3024,7 +3024,7 @@
       "bank": "BSI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bsi_visa_debit.webp",
+      "cdnPath": "cards_hd_v2/bsi_visa_debit.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#008C86",
@@ -3043,7 +3043,7 @@
       "bank": "BSI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bsi_prioritas.webp",
+      "cdnPath": "cards_hd_v2/bsi_prioritas.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#151C1E",
@@ -3062,7 +3062,7 @@
       "bank": "BSI",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bsi_hasanah_classic.webp",
+      "cdnPath": "cards_hd_v2/bsi_hasanah_classic.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#009991",
@@ -3082,7 +3082,7 @@
       "bank": "BSI",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bsi_hasanah_gold.webp",
+      "cdnPath": "cards_hd_v2/bsi_hasanah_gold.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#B8860B",
@@ -3102,7 +3102,7 @@
       "bank": "BSI",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bsi_hasanah_platinum.webp",
+      "cdnPath": "cards_hd_v2/bsi_hasanah_platinum.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1F2426",
@@ -3122,7 +3122,7 @@
       "bank": "CIMB Niaga",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/cimb_octo_savers.webp",
+      "cdnPath": "cards_hd_v2/cimb_octo_savers.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#8C0D16",
@@ -3143,7 +3143,7 @@
       "bank": "CIMB Niaga",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/cimb_octo_card.webp",
+      "cdnPath": "cards_hd_v2/cimb_octo_card.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#B91C1C",
@@ -3164,7 +3164,7 @@
       "bank": "CIMB Niaga",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/cimb_preferred.webp",
+      "cdnPath": "cards_hd_v2/cimb_preferred.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#211C20",
@@ -3184,7 +3184,7 @@
       "bank": "CIMB Niaga",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/cimb_world.webp",
+      "cdnPath": "cards_hd_v2/cimb_world.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1F2024",
@@ -3205,7 +3205,7 @@
       "bank": "CIMB Niaga",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/cimb_jcb_ultimate.webp",
+      "cdnPath": "cards_hd_v2/cimb_jcb_ultimate.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#262129",
@@ -3226,7 +3226,7 @@
       "bank": "CIMB Niaga",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/cimb_visa_travel.webp",
+      "cdnPath": "cards_hd_v2/cimb_visa_travel.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0E4B68",
@@ -3247,7 +3247,7 @@
       "bank": "CIMB Niaga",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/cimb_syariah_platinum.webp",
+      "cdnPath": "cards_hd_v2/cimb_syariah_platinum.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0E5C4A",
@@ -3268,7 +3268,7 @@
       "bank": "CIMB Niaga",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/cimb_accor_world.webp",
+      "cdnPath": "cards_hd_v2/cimb_accor_world.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1A2238",
@@ -3290,7 +3290,7 @@
       "bank": "BTN",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/btn_debit_blue.webp",
+      "cdnPath": "cards_hd_v2/btn_debit_blue.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0055A5",
@@ -3309,7 +3309,7 @@
       "bank": "BTN",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/btn_debit_gpn.webp",
+      "cdnPath": "cards_hd_v2/btn_debit_gpn.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0066B3",
@@ -3328,7 +3328,7 @@
       "bank": "BTN",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/btn_gold.webp",
+      "cdnPath": "cards_hd_v2/btn_gold.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#C7972E",
@@ -3347,7 +3347,7 @@
       "bank": "BTN",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/btn_prioritas.webp",
+      "cdnPath": "cards_hd_v2/btn_prioritas.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1D232E",
@@ -3366,7 +3366,7 @@
       "bank": "Danamon",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/danamon_debit.webp",
+      "cdnPath": "cards_hd_v2/danamon_debit.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#F58220",
@@ -3384,7 +3384,7 @@
       "bank": "Danamon",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/danamon_world_elite.webp",
+      "cdnPath": "cards_hd_v2/danamon_world_elite.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1B1D24",
@@ -3404,7 +3404,7 @@
       "bank": "Danamon",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/danamon_jcb_precious.webp",
+      "cdnPath": "cards_hd_v2/danamon_jcb_precious.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2E2620",
@@ -3424,7 +3424,7 @@
       "bank": "Danamon",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/danamon_grab.webp",
+      "cdnPath": "cards_hd_v2/danamon_grab.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#009A44",
@@ -3444,7 +3444,7 @@
       "bank": "Danamon",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/danamon_amex.webp",
+      "cdnPath": "cards_hd_v2/danamon_amex.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#CBD2DC",
@@ -3464,7 +3464,7 @@
       "bank": "Danamon",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/danamon_privilege.webp",
+      "cdnPath": "cards_hd_v2/danamon_privilege.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#3D2817",
@@ -3483,7 +3483,7 @@
       "bank": "Permata",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/permata_me.webp",
+      "cdnPath": "cards_hd_v2/permata_me.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#007A3E",
@@ -3502,7 +3502,7 @@
       "bank": "Permata",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/permata_debit_plus.webp",
+      "cdnPath": "cards_hd_v2/permata_debit_plus.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0B3B60",
@@ -3521,7 +3521,7 @@
       "bank": "Permata",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/permata_shopping.webp",
+      "cdnPath": "cards_hd_v2/permata_shopping.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#008F4C",
@@ -3541,7 +3541,7 @@
       "bank": "Permata",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/permata_black_world.webp",
+      "cdnPath": "cards_hd_v2/permata_black_world.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1D1F24",
@@ -3561,7 +3561,7 @@
       "bank": "Permata",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/permata_preferred.webp",
+      "cdnPath": "cards_hd_v2/permata_preferred.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#23282D",
@@ -3580,7 +3580,7 @@
       "bank": "Permata",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/permata_airasia.webp",
+      "cdnPath": "cards_hd_v2/permata_airasia.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#D91B24",
@@ -3600,7 +3600,7 @@
       "bank": "OCBC",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/ocbc_nyala.webp",
+      "cdnPath": "cards_hd_v2/ocbc_nyala.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#D91E2A",
@@ -3619,7 +3619,7 @@
       "bank": "OCBC",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/ocbc_90n_clean.webp",
+      "cdnPath": "cards_hd_v2/ocbc_90n_clean.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#135B78",
@@ -3639,7 +3639,7 @@
       "bank": "OCBC",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/ocbc_voyage.webp",
+      "cdnPath": "cards_hd_v2/ocbc_voyage.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1C1D22",
@@ -3658,7 +3658,7 @@
       "bank": "OCBC",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/ocbc_platinum.webp",
+      "cdnPath": "cards_hd_v2/ocbc_platinum.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#3A3E47",
@@ -3677,7 +3677,7 @@
       "bank": "Bank Mega",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mega_debit.webp",
+      "cdnPath": "cards_hd_v2/mega_debit.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#E68A00",
@@ -3697,7 +3697,7 @@
       "bank": "Bank Mega",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mega_travel.webp",
+      "cdnPath": "cards_hd_v2/mega_travel.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1A3B6E",
@@ -3718,7 +3718,7 @@
       "bank": "Bank Mega",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mega_transmart.webp",
+      "cdnPath": "cards_hd_v2/mega_transmart.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#D91E2A",
@@ -3739,7 +3739,7 @@
       "bank": "Bank Mega",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mega_first.webp",
+      "cdnPath": "cards_hd_v2/mega_first.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#221E18",
@@ -3760,7 +3760,7 @@
       "bank": "Bank Mega",
       "category": "cobrand",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mega_metro.webp",
+      "cdnPath": "cards_hd_v2/mega_metro.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#4A1D4D",
@@ -3781,7 +3781,7 @@
       "bank": "Maybank",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/maybank_debit.webp",
+      "cdnPath": "cards_hd_v2/maybank_debit.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#FFC800",
@@ -3799,7 +3799,7 @@
       "bank": "Maybank",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/maybank_infinite.webp",
+      "cdnPath": "cards_hd_v2/maybank_infinite.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1C1B18",
@@ -3819,7 +3819,7 @@
       "bank": "Maybank",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/maybank_platinum.webp",
+      "cdnPath": "cards_hd_v2/maybank_platinum.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#343740",
@@ -3838,7 +3838,7 @@
       "bank": "Maybank",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/maybank_white.webp",
+      "cdnPath": "cards_hd_v2/maybank_white.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#F1F5F9",
@@ -3858,7 +3858,7 @@
       "bank": "DBS",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/dbs_live_fresh.webp",
+      "cdnPath": "cards_hd_v2/dbs_live_fresh.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00B5AD",
@@ -3879,7 +3879,7 @@
       "bank": "DBS",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/dbs_travel_sig.webp",
+      "cdnPath": "cards_hd_v2/dbs_travel_sig.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1C2434",
@@ -3900,7 +3900,7 @@
       "bank": "DBS",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/dbs_black_visa.webp",
+      "cdnPath": "cards_hd_v2/dbs_black_visa.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1E1E22",
@@ -3921,7 +3921,7 @@
       "bank": "DBS",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/dbs_treasures.webp",
+      "cdnPath": "cards_hd_v2/dbs_treasures.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#291B1E",
@@ -3941,7 +3941,7 @@
       "bank": "UOB",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/uob_privi_miles.webp",
+      "cdnPath": "cards_hd_v2/uob_privi_miles.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0F265C",
@@ -3961,7 +3961,7 @@
       "bank": "UOB",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/uob_one_card.webp",
+      "cdnPath": "cards_hd_v2/uob_one_card.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0033A0",
@@ -3981,7 +3981,7 @@
       "bank": "UOB",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/uob_preferred.webp",
+      "cdnPath": "cards_hd_v2/uob_preferred.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2E3440",
@@ -4001,7 +4001,7 @@
       "bank": "UOB",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/uob_zenith.webp",
+      "cdnPath": "cards_hd_v2/uob_zenith.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#181B24",
@@ -4021,7 +4021,7 @@
       "bank": "HSBC",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/hsbc_signature.webp",
+      "cdnPath": "cards_hd_v2/hsbc_signature.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1F2126",
@@ -4041,7 +4041,7 @@
       "bank": "HSBC",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/hsbc_live_plus.webp",
+      "cdnPath": "cards_hd_v2/hsbc_live_plus.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#DB0011",
@@ -4061,7 +4061,7 @@
       "bank": "HSBC",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/hsbc_premier.webp",
+      "cdnPath": "cards_hd_v2/hsbc_premier.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#261C22",
@@ -4081,7 +4081,7 @@
       "bank": "HSBC",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/hsbc_debit.webp",
+      "cdnPath": "cards_hd_v2/hsbc_debit.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#E2E8F0",
@@ -4100,7 +4100,7 @@
       "bank": "Panin",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/panin_debit.webp",
+      "cdnPath": "cards_hd_v2/panin_debit.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00529B",
@@ -4119,7 +4119,7 @@
       "bank": "Panin",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/panin_infinite.webp",
+      "cdnPath": "cards_hd_v2/panin_infinite.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1C2029",
@@ -4139,7 +4139,7 @@
       "bank": "Sinarmas",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/sinarmas_debit.webp",
+      "cdnPath": "cards_hd_v2/sinarmas_debit.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#D91E2A",
@@ -4158,7 +4158,7 @@
       "bank": "Sinarmas",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/sinarmas_indigo.webp",
+      "cdnPath": "cards_hd_v2/sinarmas_indigo.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#312E81",
@@ -4178,7 +4178,7 @@
       "bank": "KB Bank",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/kb_bukopin.webp",
+      "cdnPath": "cards_hd_v2/kb_bukopin.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#F5B700",
@@ -4198,7 +4198,7 @@
       "bank": "MNC Bank",
       "category": "credit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/mnc_bank.webp",
+      "cdnPath": "cards_hd_v2/mnc_bank.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0F2C67",
@@ -4219,7 +4219,7 @@
       "bank": "Bank DKI",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_dki.webp",
+      "cdnPath": "cards_hd_v2/bpd_dki.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#C8102E",
@@ -4239,7 +4239,7 @@
       "bank": "Bank BJB",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_bjb.webp",
+      "cdnPath": "cards_hd_v2/bpd_bjb.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#005B9E",
@@ -4259,7 +4259,7 @@
       "bank": "Bank Jateng",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_jateng.webp",
+      "cdnPath": "cards_hd_v2/bpd_jateng.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0066B3",
@@ -4279,7 +4279,7 @@
       "bank": "Bank Jatim",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_jatim.webp",
+      "cdnPath": "cards_hd_v2/bpd_jatim.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#C8102E",
@@ -4299,7 +4299,7 @@
       "bank": "BPD Bali",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_bali.webp",
+      "cdnPath": "cards_hd_v2/bpd_bali.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0E7A56",
@@ -4320,7 +4320,7 @@
       "bank": "BPD DIY",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_diy.webp",
+      "cdnPath": "cards_hd_v2/bpd_diy.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0072BC",
@@ -4341,7 +4341,7 @@
       "bank": "Bank Sumut",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_sumut.webp",
+      "cdnPath": "cards_hd_v2/bpd_sumut.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#005596",
@@ -4360,7 +4360,7 @@
       "bank": "Bank Nagari",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_nagari.webp",
+      "cdnPath": "cards_hd_v2/bpd_nagari.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00529C",
@@ -4379,7 +4379,7 @@
       "bank": "BRK Syariah",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_riau_kepri.webp",
+      "cdnPath": "cards_hd_v2/bpd_riau_kepri.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0F7A53",
@@ -4398,7 +4398,7 @@
       "bank": "Sumsel Babel",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_sumselbabel.webp",
+      "cdnPath": "cards_hd_v2/bpd_sumselbabel.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#005A9C",
@@ -4419,7 +4419,7 @@
       "bank": "Bank Lampung",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_lampung.webp",
+      "cdnPath": "cards_hd_v2/bpd_lampung.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0068B5",
@@ -4438,7 +4438,7 @@
       "bank": "Bank Kalbar",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_kalbar.webp",
+      "cdnPath": "cards_hd_v2/bpd_kalbar.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#006699",
@@ -4457,7 +4457,7 @@
       "bank": "Bankaltimtara",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_kaltimtara.webp",
+      "cdnPath": "cards_hd_v2/bpd_kaltimtara.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#007A6E",
@@ -4474,7 +4474,7 @@
       "bank": "Bank Sulselbar",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_sulselbar.webp",
+      "cdnPath": "cards_hd_v2/bpd_sulselbar.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#006B4E",
@@ -4493,7 +4493,7 @@
       "bank": "NTB Syariah",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_ntb_syariah.webp",
+      "cdnPath": "cards_hd_v2/bpd_ntb_syariah.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#008A5E",
@@ -4514,7 +4514,7 @@
       "bank": "Bank Aceh",
       "category": "debit",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bpd_aceh_syariah.webp",
+      "cdnPath": "cards_hd_v2/bpd_aceh_syariah.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#007A4D",
@@ -4535,7 +4535,7 @@
       "bank": "Wise",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/wise_green.webp",
+      "cdnPath": "cards_hd_v2/wise_green.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#9FE870",
@@ -4555,7 +4555,7 @@
       "bank": "Wise",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/wise_eco_white.webp",
+      "cdnPath": "cards_hd_v2/wise_eco_white.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#F3F7F0",
@@ -4575,7 +4575,7 @@
       "bank": "Wise",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/wise_business.webp",
+      "cdnPath": "cards_hd_v2/wise_business.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#163300",
@@ -4594,7 +4594,7 @@
       "bank": "Revolut",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/revolut_standard.webp",
+      "cdnPath": "cards_hd_v2/revolut_standard.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1D7AFC",
@@ -4613,7 +4613,7 @@
       "bank": "Revolut",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/revolut_metal.webp",
+      "cdnPath": "cards_hd_v2/revolut_metal.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#24262B",
@@ -4632,7 +4632,7 @@
       "bank": "Revolut",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/revolut_ultra.webp",
+      "cdnPath": "cards_hd_v2/revolut_ultra.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#E5E8EE",
@@ -4652,7 +4652,7 @@
       "bank": "Apple",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/apple_card_white.webp",
+      "cdnPath": "cards_hd_v2/apple_card_white.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#F4F5F7",
@@ -4673,7 +4673,7 @@
       "bank": "Apple",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/apple_card_dark.webp",
+      "cdnPath": "cards_hd_v2/apple_card_dark.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#27272B",
@@ -4694,7 +4694,7 @@
       "bank": "PayPal",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/paypal_global.webp",
+      "cdnPath": "cards_hd_v2/paypal_global.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0070BA",
@@ -4713,7 +4713,7 @@
       "bank": "Google Pay",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/googlepay_global.webp",
+      "cdnPath": "cards_hd_v2/googlepay_global.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2563EB",
@@ -4733,7 +4733,7 @@
       "bank": "Samsung Pay",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/samsungpay_global.webp",
+      "cdnPath": "cards_hd_v2/samsungpay_global.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1428A0",
@@ -4753,7 +4753,7 @@
       "bank": "Payoneer",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/payoneer_card.webp",
+      "cdnPath": "cards_hd_v2/payoneer_card.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#23262F",
@@ -4772,7 +4772,7 @@
       "bank": "Skrill",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/skrill_card.webp",
+      "cdnPath": "cards_hd_v2/skrill_card.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#811E68",
@@ -4791,7 +4791,7 @@
       "bank": "Klarna",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/klarna_pink.webp",
+      "cdnPath": "cards_hd_v2/klarna_pink.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#FFB3C7",
@@ -4810,7 +4810,7 @@
       "bank": "Cash App",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/cashapp_card.webp",
+      "cdnPath": "cards_hd_v2/cashapp_card.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00D632",
@@ -4832,7 +4832,7 @@
       "bank": "Venmo",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/venmo_card.webp",
+      "cdnPath": "cards_hd_v2/venmo_card.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#008CFF",
@@ -4851,7 +4851,7 @@
       "bank": "Alipay",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/alipay_global.webp",
+      "cdnPath": "cards_hd_v2/alipay_global.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1677FF",
@@ -4868,7 +4868,7 @@
       "bank": "WeChat Pay",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/wechatpay_global.webp",
+      "cdnPath": "cards_hd_v2/wechatpay_global.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#07C160",
@@ -4888,7 +4888,7 @@
       "bank": "American Express",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/amex_gold_global.webp",
+      "cdnPath": "cards_hd_v2/amex_gold_global.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#E5C375",
@@ -4909,7 +4909,7 @@
       "bank": "American Express",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/amex_centurion.webp",
+      "cdnPath": "cards_hd_v2/amex_centurion.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1A1A1D",
@@ -4930,7 +4930,7 @@
       "bank": "Chase",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/chase_sapphire.webp",
+      "cdnPath": "cards_hd_v2/chase_sapphire.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0D2B5E",
@@ -4950,7 +4950,7 @@
       "bank": "Monzo",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/monzo_coral.webp",
+      "cdnPath": "cards_hd_v2/monzo_coral.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#FF5A5F",
@@ -4970,7 +4970,7 @@
       "bank": "N26",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/n26_metal.webp",
+      "cdnPath": "cards_hd_v2/n26_metal.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#212428",
@@ -4989,7 +4989,7 @@
       "bank": "Mercury",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/mercury_black.webp",
+      "cdnPath": "cards_hd_v2/mercury_black.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1E202B",
@@ -5008,7 +5008,7 @@
       "bank": "Binance",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/binance_card.webp",
+      "cdnPath": "cards_hd_v2/binance_card.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1E2329",
@@ -5027,7 +5027,7 @@
       "bank": "Bybit",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/bybit_card.webp",
+      "cdnPath": "cards_hd_v2/bybit_card.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#17181E",
@@ -5046,7 +5046,7 @@
       "bank": "OKX",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/okx_card.webp",
+      "cdnPath": "cards_hd_v2/okx_card.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#161618",
@@ -5065,7 +5065,7 @@
       "bank": "Coinbase",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/coinbase_card.webp",
+      "cdnPath": "cards_hd_v2/coinbase_card.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0052FF",
@@ -5084,7 +5084,7 @@
       "bank": "MetaMask",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/metamask_card.webp",
+      "cdnPath": "cards_hd_v2/metamask_card.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#24292E",
@@ -5103,7 +5103,7 @@
       "bank": "Phantom",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/phantom_wallet.webp",
+      "cdnPath": "cards_hd_v2/phantom_wallet.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#5340B8",
@@ -5122,7 +5122,7 @@
       "bank": "Trust Wallet",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/trustwallet_vault.webp",
+      "cdnPath": "cards_hd_v2/trustwallet_vault.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0500FF",
@@ -5142,7 +5142,7 @@
       "bank": "Ledger",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/ledger_vault.webp",
+      "cdnPath": "cards_hd_v2/ledger_vault.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1C1C20",
@@ -5162,7 +5162,7 @@
       "bank": "Tonkeeper",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/tonkeeper_wallet.webp",
+      "cdnPath": "cards_hd_v2/tonkeeper_wallet.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0098EA",
@@ -5179,7 +5179,7 @@
       "bank": "Pintu",
       "category": "global",
       "currency": "IDR",
-      "cdnPath": "cards_hd/pintu_crypto.webp",
+      "cdnPath": "cards_hd_v2/pintu_crypto.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0A68F4",
@@ -5198,7 +5198,7 @@
       "bank": "Indodax",
       "category": "global",
       "currency": "IDR",
-      "cdnPath": "cards_hd/indodax_crypto.webp",
+      "cdnPath": "cards_hd_v2/indodax_crypto.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0A367A",
@@ -5215,7 +5215,7 @@
       "bank": "Tokocrypto",
       "category": "global",
       "currency": "IDR",
-      "cdnPath": "cards_hd/tokocrypto_card.webp",
+      "cdnPath": "cards_hd_v2/tokocrypto_card.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00A859",
@@ -5232,7 +5232,7 @@
       "bank": "Bitcoin",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/bitcoin_vault.webp",
+      "cdnPath": "cards_hd_v2/bitcoin_vault.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#F7931A",
@@ -5251,7 +5251,7 @@
       "bank": "Ethereum",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/ethereum_vault.webp",
+      "cdnPath": "cards_hd_v2/ethereum_vault.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#454A75",
@@ -5270,7 +5270,7 @@
       "bank": "Solana",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/solana_vault.webp",
+      "cdnPath": "cards_hd_v2/solana_vault.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#6B21A8",
@@ -5289,7 +5289,7 @@
       "bank": "Tether",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/usdt_reserve.webp",
+      "cdnPath": "cards_hd_v2/usdt_reserve.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#26A17B",
@@ -5309,7 +5309,7 @@
       "bank": "USD Coin",
       "category": "global",
       "currency": "USD",
-      "cdnPath": "cards_hd/usdc_reserve.webp",
+      "cdnPath": "cards_hd_v2/usdc_reserve.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2775CA",
@@ -5330,7 +5330,7 @@
       "bank": "Bibit",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/bibit_invest.webp",
+      "cdnPath": "cards_hd_v2/bibit_invest.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#00AB6B",
@@ -5349,7 +5349,7 @@
       "bank": "Stockbit",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/stockbit_saham.webp",
+      "cdnPath": "cards_hd_v2/stockbit_saham.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#141C24",
@@ -5368,7 +5368,7 @@
       "bank": "Ajaib",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/ajaib_invest.webp",
+      "cdnPath": "cards_hd_v2/ajaib_invest.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#2563EB",
@@ -5387,7 +5387,7 @@
       "bank": "Pluang",
       "category": "digital",
       "currency": "IDR",
-      "cdnPath": "cards_hd/pluang_invest.webp",
+      "cdnPath": "cards_hd_v2/pluang_invest.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#1E3A8A",
@@ -5407,7 +5407,7 @@
       "bank": "Tunai",
       "category": "cash",
       "currency": "IDR",
-      "cdnPath": "cards_hd/cash_emerald.webp",
+      "cdnPath": "cards_hd_v2/cash_emerald.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#10B981",
@@ -5427,7 +5427,7 @@
       "bank": "Tunai",
       "category": "cash",
       "currency": "IDR",
-      "cdnPath": "cards_hd/cash_obsidian.webp",
+      "cdnPath": "cards_hd_v2/cash_obsidian.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#262830",
@@ -5447,7 +5447,7 @@
       "bank": "Tunai",
       "category": "cash",
       "currency": "IDR",
-      "cdnPath": "cards_hd/cash_gold.webp",
+      "cdnPath": "cards_hd_v2/cash_gold.webp",
       "isDarkSurface": false,
       "fallbackColors": [
         "#E5C375",
@@ -5467,7 +5467,7 @@
       "bank": "Personal",
       "category": "cash",
       "currency": "IDR",
-      "cdnPath": "cards_hd/pocket_darurat.webp",
+      "cdnPath": "cards_hd_v2/pocket_darurat.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0D9488",
@@ -5487,7 +5487,7 @@
       "bank": "Personal",
       "category": "cash",
       "currency": "IDR",
-      "cdnPath": "cards_hd/pocket_liburan.webp",
+      "cdnPath": "cards_hd_v2/pocket_liburan.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#0284C7",
@@ -5507,7 +5507,7 @@
       "bank": "Personal",
       "category": "cash",
       "currency": "IDR",
-      "cdnPath": "cards_hd/pocket_nikah.webp",
+      "cdnPath": "cards_hd_v2/pocket_nikah.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#DB2777",
@@ -5529,7 +5529,7 @@
       "bank": "Personal",
       "category": "cash",
       "currency": "IDR",
-      "cdnPath": "cards_hd/pocket_rumah.webp",
+      "cdnPath": "cards_hd_v2/pocket_rumah.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#4F46E5",
@@ -5550,7 +5550,7 @@
       "bank": "Personal",
       "category": "cash",
       "currency": "IDR",
-      "cdnPath": "cards_hd/pocket_bisnis.webp",
+      "cdnPath": "cards_hd_v2/pocket_bisnis.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#334155",
@@ -5571,7 +5571,7 @@
       "bank": "Personal",
       "category": "cash",
       "currency": "IDR",
-      "cdnPath": "cards_hd/pocket_pendidikan.webp",
+      "cdnPath": "cards_hd_v2/pocket_pendidikan.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#7C3AED",
@@ -5591,7 +5591,7 @@
       "bank": "Personal",
       "category": "cash",
       "currency": "IDR",
-      "cdnPath": "cards_hd/pocket_sedekah.webp",
+      "cdnPath": "cards_hd_v2/pocket_sedekah.webp",
       "isDarkSurface": true,
       "fallbackColors": [
         "#059669",
