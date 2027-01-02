@@ -299,7 +299,7 @@ jobs:
           version_payload = {
               "version": version,
               "buildNumber": build_num,
-              "downloadUrl": f"https://astralith-web-theta.vercel.app/downloads/astralith-latest.apk?v={version}",
+              "downloadUrl": f"https://astralith.vercel.app/downloads/astralith-latest.apk?v={version}",
               "changelogId": f"• Pembaruan Astralith v{version}\n• {commit_msg}",
               "changelogEn": f"• Astralith v{version} release\n• {commit_msg}",
               "isMandatory": False,
@@ -319,6 +319,37 @@ jobs:
               print(f"Auto-published Astralith v{version}+{build_num} to dreverrse/astralith-web (Vercel auto-deploying)!")
           else:
               print("No changes to publish.")
+
+          # Also publish/update a GitHub Release with the signed APK so older installed
+          # builds pointing at legacy Vercel domains still auto-update via GitHub fallback.
+          gh_env = dict(os.environ, GH_TOKEN=token)
+          tag = f"v{version}"
+          apk_asset = f"/tmp/astralith-v{version}.apk"
+          shutil.copyfile("build/app/outputs/flutter-apk/app-release.apk", apk_asset)
+          rel_notes = f"Astralith v{version} (build {build_num})\n\n- {commit_msg}"
+          existing = subprocess.run(
+              ["gh", "release", "view", tag, "-R", "dreverrse/astralith-web"],
+              env=gh_env,
+              stdout=subprocess.DEVNULL,
+              stderr=subprocess.DEVNULL,
+          )
+          if existing.returncode == 0:
+              subprocess.run(
+                  ["gh", "release", "upload", tag, apk_asset, "--clobber", "-R", "dreverrse/astralith-web"],
+                  env=gh_env,
+                  check=False,
+              )
+          else:
+              subprocess.run(
+                  [
+                      "gh", "release", "create", tag, apk_asset,
+                      "-R", "dreverrse/astralith-web",
+                      "--title", f"Astralith {tag}",
+                      "--notes", rel_notes,
+                  ],
+                  env=gh_env,
+                  check=False,
+              )
           PY
 
       - name: Upload Installable Astralith APK
