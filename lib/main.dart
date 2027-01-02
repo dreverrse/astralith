@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/astralith_theme.dart';
 import 'core/widgets/telegram_theme_switcher.dart';
 import 'features/shell/astralith_shell.dart';
+import 'services/brand_logo_service.dart';
+import 'services/card_skin_catalog_service.dart';
 import 'services/telemetry_service.dart';
 import 'state/astralith_providers.dart';
 
@@ -49,6 +52,10 @@ Future<void> main() async {
   }
 
   runApp(const ProviderScope(child: AstralithApp()));
+
+  // Non-blocking Hybrid CDN catalog refresh (picks up newly published cards & brand logos).
+  unawaited(CardSkinCatalogService.refreshFromCdn());
+  unawaited(BrandLogoService.refreshFromCdn());
 }
 
 class AstralithApp extends ConsumerWidget {

@@ -1,0 +1,2495 @@
+{
+  "version": 1,
+  "generatedAt": "2027-01-02T12:00:00Z",
+  "cards": [
+    {
+      "id": "bca_paspor_blue_gpn",
+      "name": "BCA Paspor Blue GPN",
+      "bank": "BCA",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_paspor_blue_gpn.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0B7CC0",
+        "#064A86"
+      ],
+      "keywords": [
+        "bca",
+        "paspor",
+        "blue",
+        "biru",
+        "debit",
+        "gpn",
+        "tahapan"
+      ]
+    },
+    {
+      "id": "bca_paspor_gold_gpn",
+      "name": "BCA Paspor Gold GPN",
+      "bank": "BCA",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_paspor_gold_gpn.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#D7B256",
+        "#A68129"
+      ],
+      "keywords": [
+        "bca",
+        "paspor",
+        "gold",
+        "emas",
+        "debit",
+        "gpn"
+      ]
+    },
+    {
+      "id": "bca_paspor_platinum_gpn",
+      "name": "BCA Paspor Platinum GPN",
+      "bank": "BCA",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_paspor_platinum_gpn.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#343840",
+        "#14161A"
+      ],
+      "keywords": [
+        "bca",
+        "paspor",
+        "platinum",
+        "debit",
+        "gpn",
+        "hitam"
+      ]
+    },
+    {
+      "id": "bca_debit_mc_blue",
+      "name": "BCA Paspor Blue Mastercard",
+      "bank": "BCA",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_debit_mc_blue.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1CA2E8",
+        "#0A6FB8"
+      ],
+      "keywords": [
+        "bca",
+        "paspor",
+        "blue",
+        "mastercard",
+        "debit"
+      ]
+    },
+    {
+      "id": "bca_xpresi_blue",
+      "name": "BCA Tahapan Xpresi Blue",
+      "bank": "BCA",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_xpresi_blue.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2855C8",
+        "#1A3A96"
+      ],
+      "keywords": [
+        "bca",
+        "xpresi",
+        "tahapan",
+        "blue",
+        "debit",
+        "mastercard"
+      ]
+    },
+    {
+      "id": "bca_xpresi_green",
+      "name": "BCA Tahapan Xpresi Green",
+      "bank": "BCA",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_xpresi_green.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2CA89D",
+        "#197A73"
+      ],
+      "keywords": [
+        "bca",
+        "xpresi",
+        "green",
+        "hijau",
+        "debit"
+      ]
+    },
+    {
+      "id": "bca_xpresi_grafis",
+      "name": "BCA Tahapan Xpresi Grafis",
+      "bank": "BCA",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_xpresi_grafis.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1B3A8A",
+        "#102259"
+      ],
+      "keywords": [
+        "bca",
+        "xpresi",
+        "grafis",
+        "debit"
+      ]
+    },
+    {
+      "id": "bca_xpresi_sapphire",
+      "name": "BCA Tahapan Xpresi Sapphire",
+      "bank": "BCA",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_xpresi_sapphire.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#002D9C",
+        "#00195C"
+      ],
+      "keywords": [
+        "bca",
+        "xpresi",
+        "sapphire",
+        "biru",
+        "debit"
+      ]
+    },
+    {
+      "id": "bca_visa_black",
+      "name": "BCA Black Visa Signature",
+      "bank": "BCA",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_visa_black.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2A2C30",
+        "#0B0C0E"
+      ],
+      "keywords": [
+        "bca",
+        "black",
+        "visa",
+        "signature",
+        "kredit",
+        "credit"
+      ]
+    },
+    {
+      "id": "bca_mc_black",
+      "name": "BCA Mastercard Black",
+      "bank": "BCA",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_mc_black.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2B2D32",
+        "#0D0E10"
+      ],
+      "keywords": [
+        "bca",
+        "black",
+        "mastercard",
+        "titanium",
+        "kredit"
+      ]
+    },
+    {
+      "id": "bca_everyday",
+      "name": "BCA Everyday Card",
+      "bank": "BCA",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_everyday.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#E6E9EE",
+        "#C5CCD6"
+      ],
+      "keywords": [
+        "bca",
+        "everyday",
+        "silver",
+        "kredit",
+        "card"
+      ]
+    },
+    {
+      "id": "bca_amex",
+      "name": "BCA AMEX Platinum",
+      "bank": "BCA",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_amex.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#DDE1E6",
+        "#B5BCC6"
+      ],
+      "keywords": [
+        "bca",
+        "amex",
+        "american express",
+        "platinum",
+        "kredit"
+      ]
+    },
+    {
+      "id": "bca_blibli_tiket",
+      "name": "BCA Blibli Tiket Mastercard",
+      "bank": "BCA",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_blibli_tiket.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0048A8",
+        "#00246B"
+      ],
+      "keywords": [
+        "bca",
+        "blibli",
+        "tiket",
+        "mastercard",
+        "cobrand"
+      ]
+    },
+    {
+      "id": "bca_kki",
+      "name": "BCA KKI",
+      "bank": "BCA",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_kki.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#003B9E",
+        "#001B54"
+      ],
+      "keywords": [
+        "bca",
+        "kki",
+        "kartu kredit indonesia",
+        "biru"
+      ]
+    },
+    {
+      "id": "bca_sq_infinite",
+      "name": "BCA KrisFlyer Visa Infinite",
+      "bank": "BCA",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/bca_sq_infinite.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1F2326",
+        "#0E1012"
+      ],
+      "keywords": [
+        "bca",
+        "sq",
+        "krisflyer",
+        "singapore airlines",
+        "infinite",
+        "visa"
+      ]
+    },
+    {
+      "id": "mandiri_visa_gold",
+      "name": "Mandiri Debit Visa Gold",
+      "bank": "Mandiri",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_visa_gold.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#7D6122",
+        "#3A2B0D"
+      ],
+      "keywords": [
+        "mandiri",
+        "debit",
+        "visa",
+        "gold",
+        "emas"
+      ]
+    },
+    {
+      "id": "mandiri_visa_platinum",
+      "name": "Mandiri Debit Visa Platinum",
+      "bank": "Mandiri",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_visa_platinum.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#5D6268",
+        "#2B2E33"
+      ],
+      "keywords": [
+        "mandiri",
+        "debit",
+        "visa",
+        "platinum"
+      ]
+    },
+    {
+      "id": "mandiri_gpn_silver",
+      "name": "Mandiri Debit GPN Silver",
+      "bank": "Mandiri",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_gpn_silver.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#6B7076",
+        "#36393F"
+      ],
+      "keywords": [
+        "mandiri",
+        "debit",
+        "gpn",
+        "silver",
+        "jaipong"
+      ]
+    },
+    {
+      "id": "mandiri_gpn_gold",
+      "name": "Mandiri Debit GPN Gold",
+      "bank": "Mandiri",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_gpn_gold.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#74581F",
+        "#2B1F09"
+      ],
+      "keywords": [
+        "mandiri",
+        "debit",
+        "gpn",
+        "gold"
+      ]
+    },
+    {
+      "id": "mandiri_gpn_platinum",
+      "name": "Mandiri Debit GPN Platinum",
+      "bank": "Mandiri",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_gpn_platinum.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#2E2A2B",
+        "#100E0F"
+      ],
+      "keywords": [
+        "mandiri",
+        "debit",
+        "gpn",
+        "platinum",
+        "saman"
+      ]
+    },
+    {
+      "id": "mandiri_virtual",
+      "name": "Mandiri Debit Virtual",
+      "bank": "Mandiri",
+      "category": "debit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_virtual.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#6F747A",
+        "#3E4147"
+      ],
+      "keywords": [
+        "mandiri",
+        "virtual",
+        "debit",
+        "livin",
+        "visa"
+      ]
+    },
+    {
+      "id": "mandiri_livin_everyday",
+      "name": "Mandiri Livin' Everyday",
+      "bank": "Mandiri",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_livin_everyday.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1A2218",
+        "#0A0D0A"
+      ],
+      "keywords": [
+        "mandiri",
+        "livin",
+        "everyday",
+        "kredit",
+        "mastercard"
+      ]
+    },
+    {
+      "id": "mandiri_visa_signature",
+      "name": "Mandiri Visa Signature",
+      "bank": "Mandiri",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_visa_signature.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#47423B",
+        "#1B1916"
+      ],
+      "keywords": [
+        "mandiri",
+        "visa",
+        "signature",
+        "kredit"
+      ]
+    },
+    {
+      "id": "mandiri_visa_platinum_cc",
+      "name": "Mandiri Visa Platinum",
+      "bank": "Mandiri",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_visa_platinum_cc.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#4B4D4B",
+        "#1D1E1D"
+      ],
+      "keywords": [
+        "mandiri",
+        "visa",
+        "platinum",
+        "kredit"
+      ]
+    },
+    {
+      "id": "mandiri_visa_infinite",
+      "name": "Mandiri Visa Infinite",
+      "bank": "Mandiri",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_visa_infinite.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#3E3524",
+        "#15120C"
+      ],
+      "keywords": [
+        "mandiri",
+        "visa",
+        "infinite",
+        "kredit"
+      ]
+    },
+    {
+      "id": "mandiri_prioritas",
+      "name": "Mandiri Prioritas Mastercard",
+      "bank": "Mandiri",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_prioritas.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#3D3F42",
+        "#17181A"
+      ],
+      "keywords": [
+        "mandiri",
+        "prioritas",
+        "mastercard",
+        "kredit"
+      ]
+    },
+    {
+      "id": "mandiri_metal",
+      "name": "Mandiri Private World Elite",
+      "bank": "Mandiri",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_metal.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1F2124",
+        "#090A0B"
+      ],
+      "keywords": [
+        "mandiri",
+        "private",
+        "metal",
+        "world elite",
+        "wayang"
+      ]
+    },
+    {
+      "id": "mandiri_skyz",
+      "name": "Mandiri Skyz Titanium",
+      "bank": "Mandiri",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_skyz.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#8C3B19",
+        "#3D1708"
+      ],
+      "keywords": [
+        "mandiri",
+        "skyz",
+        "titanium",
+        "travel",
+        "mastercard"
+      ]
+    },
+    {
+      "id": "mandiri_shopee",
+      "name": "Mandiri Shopee Platinum",
+      "bank": "Mandiri",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_shopee.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#E0522D",
+        "#7B2638"
+      ],
+      "keywords": [
+        "mandiri",
+        "shopee",
+        "visa",
+        "platinum",
+        "cobrand"
+      ]
+    },
+    {
+      "id": "mandiri_marriott",
+      "name": "Mandiri Marriott Bonvoy",
+      "bank": "Mandiri",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/mandiri_marriott.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#0C2D5E",
+        "#061634"
+      ],
+      "keywords": [
+        "mandiri",
+        "marriott",
+        "bonvoy",
+        "hotel",
+        "travel"
+      ]
+    },
+    {
+      "id": "bni_mc_gold",
+      "name": "BNI Mastercard Gold",
+      "bank": "BNI",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_mc_gold.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#D9A91D",
+        "#A67C0E"
+      ],
+      "keywords": [
+        "bni",
+        "gold",
+        "mastercard",
+        "kredit",
+        "taplus"
+      ]
+    },
+    {
+      "id": "bni_garuda_signature",
+      "name": "Garuda BNI Visa Signature",
+      "bank": "BNI",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_garuda_signature.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#563B1E",
+        "#1F1308"
+      ],
+      "keywords": [
+        "bni",
+        "garuda",
+        "visa",
+        "signature",
+        "travel",
+        "cobrand"
+      ]
+    },
+    {
+      "id": "bni_mapclub",
+      "name": "BNI MAPCLUB Visa Platinum",
+      "bank": "BNI",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/bni_mapclub.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#B51B28",
+        "#7D0F19"
+      ],
+      "keywords": [
+        "bni",
+        "mapclub",
+        "visa",
+        "platinum",
+        "cobrand"
+      ]
+    },
+    {
+      "id": "ocbc_1st",
+      "name": "OCBC 1st Mastercard",
+      "bank": "OCBC",
+      "category": "credit",
+      "currency": "IDR",
+      "cdnPath": "cards/ocbc_1st.webp",
+      "isDarkSurface": false,
+      "fallbackColors": [
+        "#DADEE3",
+        "#B5BCC4"
+      ],
+      "keywords": [
+        "ocbc",
+        "nisp",
+        "1st",
+        "mastercard",
+        "kredit"
+      ]
+    },
+    {
+      "id": "ocbc_starwars",
+      "name": "OCBC Star Wars Platinum",
+      "bank": "OCBC",
+      "category": "cobrand",
+      "currency": "IDR",
+      "cdnPath": "cards/ocbc_starwars.webp",
+      "isDarkSurface": true,
+      "fallbackColors": [
+        "#1B1C20",
+        "#0A0A0D"
+      ],
+      "keywords": [
+        "ocbc",
+        "star wars",
+        "darth vader",
+        "platinum",
+        "cobrand"
+      ]
+    }
+  ],
+  "brands": [
+    {
+      "id": "tomorrow_coffee",
+      "displayName": "Tomoro Coffee",
+      "category": "coffee",
+      "brandColor": "#FF5E2B",
+      "domain": "tomoro-coffee.com",
+      "cdnPath": "brands/tomorrow_coffee.webp",
+      "isSvg": false,
+      "keywords": [
+        "tomorrow coffee",
+        "tomoro coffee",
+        "tomoro",
+        "tomorrow"
+      ]
+    },
+    {
+      "id": "starbucks",
+      "displayName": "Starbucks",
+      "category": "coffee",
+      "brandColor": "#00704A",
+      "domain": "starbucks.co.id",
+      "cdnPath": "brands/starbucks.svg",
+      "isSvg": true,
+      "keywords": [
+        "starbucks",
+        "sbux"
+      ]
+    },
+    {
+      "id": "kopi_kenangan",
+      "displayName": "Kopi Kenangan",
+      "category": "coffee",
+      "brandColor": "#B91C1C",
+      "domain": "kopikenangan.com",
+      "cdnPath": "brands/kopi_kenangan.webp",
+      "isSvg": false,
+      "keywords": [
+        "kopi kenangan",
+        "kenangan coffee",
+        "kenangan"
+      ]
+    },
+    {
+      "id": "fore_coffee",
+      "displayName": "Fore Coffee",
+      "category": "coffee",
+      "brandColor": "#0E7A4B",
+      "domain": "fore.coffee",
+      "cdnPath": "brands/fore_coffee.webp",
+      "isSvg": false,
+      "keywords": [
+        "fore coffee",
+        "fore"
+      ]
+    },
+    {
+      "id": "kopi_tuku",
+      "displayName": "Toko Kopi Tuku",
+      "category": "coffee",
+      "brandColor": "#2B2118",
+      "domain": "tuku.coffee",
+      "cdnPath": "brands/kopi_tuku.webp",
+      "isSvg": false,
+      "keywords": [
+        "kopi tuku",
+        "toko kopi tuku",
+        "tuku"
+      ]
+    },
+    {
+      "id": "janji_jiwa",
+      "displayName": "Kopi Janji Jiwa",
+      "category": "coffee",
+      "brandColor": "#FF5E5B",
+      "domain": "kopijanjijiwa.com",
+      "cdnPath": "brands/janji_jiwa.webp",
+      "isSvg": false,
+      "keywords": [
+        "janji jiwa",
+        "jiwa+",
+        "jiwa plus",
+        "kopi janji jiwa"
+      ]
+    },
+    {
+      "id": "point_coffee",
+      "displayName": "Point Coffee",
+      "category": "coffee",
+      "brandColor": "#0F7B43",
+      "domain": "pointcoffee.id",
+      "cdnPath": "brands/point_coffee.webp",
+      "isSvg": false,
+      "keywords": [
+        "point coffee"
+      ]
+    },
+    {
+      "id": "mixue",
+      "displayName": "Mixue",
+      "category": "coffee",
+      "brandColor": "#E60012",
+      "domain": "mxbc.com",
+      "cdnPath": "brands/mixue.webp",
+      "isSvg": false,
+      "keywords": [
+        "mixue"
+      ]
+    },
+    {
+      "id": "chatime",
+      "displayName": "Chatime",
+      "category": "coffee",
+      "brandColor": "#6B21A8",
+      "domain": "chatime.co.id",
+      "cdnPath": "brands/chatime.webp",
+      "isSvg": false,
+      "keywords": [
+        "chatime"
+      ]
+    },
+    {
+      "id": "jco",
+      "displayName": "J.CO Donuts",
+      "category": "coffee",
+      "brandColor": "#E8631B",
+      "domain": "jcodonuts.com",
+      "cdnPath": "brands/jco.webp",
+      "isSvg": false,
+      "keywords": [
+        "j.co",
+        "jco",
+        "j co"
+      ]
+    },
+    {
+      "id": "excelso",
+      "displayName": "Excelso",
+      "category": "coffee",
+      "brandColor": "#1982A3",
+      "domain": "excelso-coffee.com",
+      "cdnPath": "brands/excelso.webp",
+      "isSvg": false,
+      "keywords": [
+        "excelso"
+      ]
+    },
+    {
+      "id": "mcdonalds",
+      "displayName": "McDonald's",
+      "category": "food",
+      "brandColor": "#FFC72C",
+      "domain": "mcdonalds.co.id",
+      "cdnPath": "brands/mcdonalds.svg",
+      "isSvg": true,
+      "keywords": [
+        "mcdonald",
+        "mcdonalds",
+        "mcd",
+        "mekdi"
+      ]
+    },
+    {
+      "id": "kfc",
+      "displayName": "KFC",
+      "category": "food",
+      "brandColor": "#F40027",
+      "domain": "kfcku.com",
+      "cdnPath": "brands/kfc.svg",
+      "isSvg": true,
+      "keywords": [
+        "kfc",
+        "kentucky fried chicken"
+      ]
+    },
+    {
+      "id": "burgerking",
+      "displayName": "Burger King",
+      "category": "food",
+      "brandColor": "#D62300",
+      "domain": "bkdelivery.co.id",
+      "cdnPath": "brands/burgerking.svg",
+      "isSvg": true,
+      "keywords": [
+        "burger king",
+        "bkdelivery"
+      ]
+    },
+    {
+      "id": "hokben",
+      "displayName": "HokBen",
+      "category": "food",
+      "brandColor": "#F5B700",
+      "domain": "hokben.co.id",
+      "cdnPath": "brands/hokben.webp",
+      "isSvg": false,
+      "keywords": [
+        "hokben",
+        "hoka hoka bento"
+      ]
+    },
+    {
+      "id": "pizzahut",
+      "displayName": "Pizza Hut",
+      "category": "food",
+      "brandColor": "#EE3124",
+      "domain": "pizzahut.co.id",
+      "cdnPath": "brands/pizzahut.webp",
+      "isSvg": false,
+      "keywords": [
+        "pizza hut",
+        "pizzahut",
+        "phd"
+      ]
+    },
+    {
+      "id": "subway",
+      "displayName": "Subway",
+      "category": "food",
+      "brandColor": "#008C15",
+      "domain": "subway.co.id",
+      "cdnPath": "brands/subway.webp",
+      "isSvg": false,
+      "keywords": [
+        "subway"
+      ]
+    },
+    {
+      "id": "wendys",
+      "displayName": "Wendy's",
+      "category": "food",
+      "brandColor": "#E2203D",
+      "domain": "wendys.co.id",
+      "cdnPath": "brands/wendys.webp",
+      "isSvg": false,
+      "keywords": [
+        "wendys",
+        "wendy's"
+      ]
+    },
+    {
+      "id": "richeese",
+      "displayName": "Richeese Factory",
+      "category": "food",
+      "brandColor": "#D91E2A",
+      "domain": "richeesefactory.com",
+      "cdnPath": "brands/richeese.webp",
+      "isSvg": false,
+      "keywords": [
+        "richeese",
+        "richeese factory"
+      ]
+    },
+    {
+      "id": "marugame",
+      "displayName": "Marugame Udon",
+      "category": "food",
+      "brandColor": "#C8102E",
+      "domain": "marugameudon.co.id",
+      "cdnPath": "brands/marugame.webp",
+      "isSvg": false,
+      "keywords": [
+        "marugame",
+        "marugame udon"
+      ]
+    },
+    {
+      "id": "yoshinoya",
+      "displayName": "Yoshinoya",
+      "category": "food",
+      "brandColor": "#F26522",
+      "domain": "yoshinoya.co.id",
+      "cdnPath": "brands/yoshinoya.webp",
+      "isSvg": false,
+      "keywords": [
+        "yoshinoya"
+      ]
+    },
+    {
+      "id": "sushitei",
+      "displayName": "Sushi Tei",
+      "category": "food",
+      "brandColor": "#2D5A27",
+      "domain": "sushitei.co.id",
+      "cdnPath": "brands/sushitei.webp",
+      "isSvg": false,
+      "keywords": [
+        "sushi tei",
+        "sushitei"
+      ]
+    },
+    {
+      "id": "bakmigm",
+      "displayName": "Bakmi GM",
+      "category": "food",
+      "brandColor": "#D42027",
+      "domain": "bakmigm.com",
+      "cdnPath": "brands/bakmigm.webp",
+      "isSvg": false,
+      "keywords": [
+        "bakmi gm",
+        "bakmigm"
+      ]
+    },
+    {
+      "id": "wingstop",
+      "displayName": "Wingstop",
+      "category": "food",
+      "brandColor": "#006B3F",
+      "domain": "wingstop.co.id",
+      "cdnPath": "brands/wingstop.webp",
+      "isSvg": false,
+      "keywords": [
+        "wingstop"
+      ]
+    },
+    {
+      "id": "netflix",
+      "displayName": "Netflix",
+      "category": "subscription",
+      "brandColor": "#E50914",
+      "domain": "netflix.com",
+      "cdnPath": "brands/netflix.svg",
+      "isSvg": true,
+      "keywords": [
+        "netflix"
+      ]
+    },
+    {
+      "id": "youtube",
+      "displayName": "YouTube",
+      "category": "subscription",
+      "brandColor": "#FF0000",
+      "domain": "youtube.com",
+      "cdnPath": "brands/youtube.svg",
+      "isSvg": true,
+      "keywords": [
+        "youtube",
+        "yt premium",
+        "youtube premium",
+        "youtube music"
+      ]
+    },
+    {
+      "id": "spotify",
+      "displayName": "Spotify",
+      "category": "subscription",
+      "brandColor": "#1DB954",
+      "domain": "spotify.com",
+      "cdnPath": "brands/spotify.svg",
+      "isSvg": true,
+      "keywords": [
+        "spotify"
+      ]
+    },
+    {
+      "id": "disneyplus",
+      "displayName": "Disney+",
+      "category": "subscription",
+      "brandColor": "#113CCF",
+      "domain": "disneyplus.com",
+      "cdnPath": "brands/disneyplus.webp",
+      "isSvg": false,
+      "keywords": [
+        "disney+",
+        "disney plus",
+        "disney hotstar",
+        "hotstar"
+      ]
+    },
+    {
+      "id": "vidio",
+      "displayName": "Vidio",
+      "category": "subscription",
+      "brandColor": "#ED1C24",
+      "domain": "vidio.com",
+      "cdnPath": "brands/vidio.webp",
+      "isSvg": false,
+      "keywords": [
+        "vidio"
+      ]
+    },
+    {
+      "id": "viu",
+      "displayName": "Viu",
+      "category": "subscription",
+      "brandColor": "#FBBF24",
+      "domain": "viu.com",
+      "cdnPath": "brands/viu.webp",
+      "isSvg": false,
+      "keywords": [
+        "viu"
+      ]
+    },
+    {
+      "id": "wetv",
+      "displayName": "WeTV",
+      "category": "subscription",
+      "brandColor": "#0EA5E9",
+      "domain": "wetv.vip",
+      "cdnPath": "brands/wetv.webp",
+      "isSvg": false,
+      "keywords": [
+        "wetv"
+      ]
+    },
+    {
+      "id": "crunchyroll",
+      "displayName": "Crunchyroll",
+      "category": "subscription",
+      "brandColor": "#F47521",
+      "domain": "crunchyroll.com",
+      "cdnPath": "brands/crunchyroll.svg",
+      "isSvg": true,
+      "keywords": [
+        "crunchyroll"
+      ]
+    },
+    {
+      "id": "twitch",
+      "displayName": "Twitch",
+      "category": "subscription",
+      "brandColor": "#9146FF",
+      "domain": "twitch.tv",
+      "cdnPath": "brands/twitch.svg",
+      "isSvg": true,
+      "keywords": [
+        "twitch"
+      ]
+    },
+    {
+      "id": "openai",
+      "displayName": "ChatGPT / OpenAI",
+      "category": "subscription",
+      "brandColor": "#10A37F",
+      "domain": "openai.com",
+      "cdnPath": "brands/openai.svg",
+      "isSvg": true,
+      "keywords": [
+        "chatgpt",
+        "openai",
+        "gpt plus"
+      ]
+    },
+    {
+      "id": "claude",
+      "displayName": "Claude AI",
+      "category": "subscription",
+      "brandColor": "#D97757",
+      "domain": "claude.ai",
+      "cdnPath": "brands/claude.svg",
+      "isSvg": true,
+      "keywords": [
+        "claude",
+        "anthropic"
+      ]
+    },
+    {
+      "id": "gemini",
+      "displayName": "Google Gemini",
+      "category": "subscription",
+      "brandColor": "#4285F4",
+      "domain": "gemini.google.com",
+      "cdnPath": "brands/gemini.svg",
+      "isSvg": true,
+      "keywords": [
+        "gemini",
+        "google one ai"
+      ]
+    },
+    {
+      "id": "apple",
+      "displayName": "Apple",
+      "category": "tech",
+      "brandColor": "#111111",
+      "domain": "apple.com",
+      "cdnPath": "brands/apple.svg",
+      "isSvg": true,
+      "keywords": [
+        "apple",
+        "apple music",
+        "apple tv",
+        "apple one"
+      ]
+    },
+    {
+      "id": "icloud",
+      "displayName": "iCloud",
+      "category": "subscription",
+      "brandColor": "#3693F3",
+      "domain": "icloud.com",
+      "cdnPath": "brands/icloud.svg",
+      "isSvg": true,
+      "keywords": [
+        "icloud"
+      ]
+    },
+    {
+      "id": "appstore",
+      "displayName": "App Store",
+      "category": "subscription",
+      "brandColor": "#0D96F6",
+      "domain": "apple.com",
+      "cdnPath": "brands/appstore.svg",
+      "isSvg": true,
+      "keywords": [
+        "app store",
+        "appstore"
+      ]
+    },
+    {
+      "id": "google",
+      "displayName": "Google",
+      "category": "tech",
+      "brandColor": "#4285F4",
+      "domain": "google.com",
+      "cdnPath": "brands/google.svg",
+      "isSvg": true,
+      "keywords": [
+        "google",
+        "google one",
+        "google workspace"
+      ]
+    },
+    {
+      "id": "googleplay",
+      "displayName": "Google Play",
+      "category": "subscription",
+      "brandColor": "#01875F",
+      "domain": "play.google.com",
+      "cdnPath": "brands/googleplay.svg",
+      "isSvg": true,
+      "keywords": [
+        "google play",
+        "play store",
+        "playstore"
+      ]
+    },
+    {
+      "id": "microsoft",
+      "displayName": "Microsoft",
+      "category": "subscription",
+      "brandColor": "#0078D4",
+      "domain": "microsoft.com",
+      "cdnPath": "brands/microsoft.webp",
+      "isSvg": false,
+      "keywords": [
+        "microsoft",
+        "office 365",
+        "microsoft 365",
+        "onedrive"
+      ]
+    },
+    {
+      "id": "adobe",
+      "displayName": "Adobe",
+      "category": "subscription",
+      "brandColor": "#FF0000",
+      "domain": "adobe.com",
+      "cdnPath": "brands/adobe.webp",
+      "isSvg": false,
+      "keywords": [
+        "adobe",
+        "creative cloud",
+        "photoshop",
+        "lightroom"
+      ]
+    },
+    {
+      "id": "canva",
+      "displayName": "Canva",
+      "category": "subscription",
+      "brandColor": "#00C4CC",
+      "domain": "canva.com",
+      "cdnPath": "brands/canva.svg",
+      "isSvg": true,
+      "keywords": [
+        "canva"
+      ]
+    },
+    {
+      "id": "notion",
+      "displayName": "Notion",
+      "category": "subscription",
+      "brandColor": "#111111",
+      "domain": "notion.so",
+      "cdnPath": "brands/notion.svg",
+      "isSvg": true,
+      "keywords": [
+        "notion"
+      ]
+    },
+    {
+      "id": "figma",
+      "displayName": "Figma",
+      "category": "subscription",
+      "brandColor": "#F24E1E",
+      "domain": "figma.com",
+      "cdnPath": "brands/figma.svg",
+      "isSvg": true,
+      "keywords": [
+        "figma"
+      ]
+    },
+    {
+      "id": "github",
+      "displayName": "GitHub",
+      "category": "subscription",
+      "brandColor": "#181717",
+      "domain": "github.com",
+      "cdnPath": "brands/github.svg",
+      "isSvg": true,
+      "keywords": [
+        "github",
+        "copilot"
+      ]
+    },
+    {
+      "id": "gitlab",
+      "displayName": "GitLab",
+      "category": "subscription",
+      "brandColor": "#FC6D26",
+      "domain": "gitlab.com",
+      "cdnPath": "brands/gitlab.svg",
+      "isSvg": true,
+      "keywords": [
+        "gitlab"
+      ]
+    },
+    {
+      "id": "discord",
+      "displayName": "Discord",
+      "category": "subscription",
+      "brandColor": "#5865F2",
+      "domain": "discord.com",
+      "cdnPath": "brands/discord.svg",
+      "isSvg": true,
+      "keywords": [
+        "discord",
+        "discord nitro"
+      ]
+    },
+    {
+      "id": "telegram",
+      "displayName": "Telegram",
+      "category": "subscription",
+      "brandColor": "#26A5E4",
+      "domain": "telegram.org",
+      "cdnPath": "brands/telegram.svg",
+      "isSvg": true,
+      "keywords": [
+        "telegram",
+        "telegram premium"
+      ]
+    },
+    {
+      "id": "whatsapp",
+      "displayName": "WhatsApp",
+      "category": "subscription",
+      "brandColor": "#25D366",
+      "domain": "whatsapp.com",
+      "cdnPath": "brands/whatsapp.svg",
+      "isSvg": true,
+      "keywords": [
+        "whatsapp"
+      ]
+    },
+    {
+      "id": "tiktok",
+      "displayName": "TikTok",
+      "category": "entertainment",
+      "brandColor": "#111111",
+      "domain": "tiktok.com",
+      "cdnPath": "brands/tiktok.svg",
+      "isSvg": true,
+      "keywords": [
+        "tiktok",
+        "tiktok shop",
+        "tiktok coin"
+      ]
+    },
+    {
+      "id": "instagram",
+      "displayName": "Instagram",
+      "category": "entertainment",
+      "brandColor": "#E4405F",
+      "domain": "instagram.com",
+      "cdnPath": "brands/instagram.svg",
+      "isSvg": true,
+      "keywords": [
+        "instagram",
+        "ig ads"
+      ]
+    },
+    {
+      "id": "x",
+      "displayName": "X (Twitter)",
+      "category": "subscription",
+      "brandColor": "#111111",
+      "domain": "x.com",
+      "cdnPath": "brands/x.svg",
+      "isSvg": true,
+      "keywords": [
+        "twitter",
+        "x premium"
+      ]
+    },
+    {
+      "id": "linkedin",
+      "displayName": "LinkedIn",
+      "category": "subscription",
+      "brandColor": "#0A66C2",
+      "domain": "linkedin.com",
+      "cdnPath": "brands/linkedin.webp",
+      "isSvg": false,
+      "keywords": [
+        "linkedin"
+      ]
+    },
+    {
+      "id": "zoom",
+      "displayName": "Zoom",
+      "category": "subscription",
+      "brandColor": "#0B5CFF",
+      "domain": "zoom.us",
+      "cdnPath": "brands/zoom.svg",
+      "isSvg": true,
+      "keywords": [
+        "zoom"
+      ]
+    },
+    {
+      "id": "slack",
+      "displayName": "Slack",
+      "category": "subscription",
+      "brandColor": "#4A154B",
+      "domain": "slack.com",
+      "cdnPath": "brands/slack.svg",
+      "isSvg": true,
+      "keywords": [
+        "slack"
+      ]
+    },
+    {
+      "id": "dropbox",
+      "displayName": "Dropbox",
+      "category": "subscription",
+      "brandColor": "#0061FF",
+      "domain": "dropbox.com",
+      "cdnPath": "brands/dropbox.svg",
+      "isSvg": true,
+      "keywords": [
+        "dropbox"
+      ]
+    },
+    {
+      "id": "duolingo",
+      "displayName": "Duolingo",
+      "category": "education",
+      "brandColor": "#58CC02",
+      "domain": "duolingo.com",
+      "cdnPath": "brands/duolingo.svg",
+      "isSvg": true,
+      "keywords": [
+        "duolingo"
+      ]
+    },
+    {
+      "id": "patreon",
+      "displayName": "Patreon",
+      "category": "subscription",
+      "brandColor": "#FF424D",
+      "domain": "patreon.com",
+      "cdnPath": "brands/patreon.svg",
+      "isSvg": true,
+      "keywords": [
+        "patreon"
+      ]
+    },
+    {
+      "id": "medium",
+      "displayName": "Medium",
+      "category": "subscription",
+      "brandColor": "#111111",
+      "domain": "medium.com",
+      "cdnPath": "brands/medium.svg",
+      "isSvg": true,
+      "keywords": [
+        "medium"
+      ]
+    },
+    {
+      "id": "substack",
+      "displayName": "Substack",
+      "category": "subscription",
+      "brandColor": "#FF6719",
+      "domain": "substack.com",
+      "cdnPath": "brands/substack.svg",
+      "isSvg": true,
+      "keywords": [
+        "substack"
+      ]
+    },
+    {
+      "id": "1password",
+      "displayName": "1Password",
+      "category": "subscription",
+      "brandColor": "#0094F5",
+      "domain": "1password.com",
+      "cdnPath": "brands/1password.svg",
+      "isSvg": true,
+      "keywords": [
+        "1password"
+      ]
+    },
+    {
+      "id": "nordvpn",
+      "displayName": "NordVPN",
+      "category": "subscription",
+      "brandColor": "#4687FF",
+      "domain": "nordvpn.com",
+      "cdnPath": "brands/nordvpn.svg",
+      "isSvg": true,
+      "keywords": [
+        "nordvpn"
+      ]
+    },
+    {
+      "id": "vercel",
+      "displayName": "Vercel",
+      "category": "subscription",
+      "brandColor": "#111111",
+      "domain": "vercel.com",
+      "cdnPath": "brands/vercel.svg",
+      "isSvg": true,
+      "keywords": [
+        "vercel"
+      ]
+    },
+    {
+      "id": "cloudflare",
+      "displayName": "Cloudflare",
+      "category": "subscription",
+      "brandColor": "#F38020",
+      "domain": "cloudflare.com",
+      "cdnPath": "brands/cloudflare.svg",
+      "isSvg": true,
+      "keywords": [
+        "cloudflare"
+      ]
+    },
+    {
+      "id": "supabase",
+      "displayName": "Supabase",
+      "category": "subscription",
+      "brandColor": "#3ECF8E",
+      "domain": "supabase.com",
+      "cdnPath": "brands/supabase.svg",
+      "isSvg": true,
+      "keywords": [
+        "supabase"
+      ]
+    },
+    {
+      "id": "digitalocean",
+      "displayName": "DigitalOcean",
+      "category": "subscription",
+      "brandColor": "#0080FF",
+      "domain": "digitalocean.com",
+      "cdnPath": "brands/digitalocean.svg",
+      "isSvg": true,
+      "keywords": [
+        "digitalocean"
+      ]
+    },
+    {
+      "id": "linear",
+      "displayName": "Linear",
+      "category": "subscription",
+      "brandColor": "#5E6AD2",
+      "domain": "linear.app",
+      "cdnPath": "brands/linear.svg",
+      "isSvg": true,
+      "keywords": [
+        "linear"
+      ]
+    },
+    {
+      "id": "cinema_xxi",
+      "displayName": "Cinema XXI",
+      "category": "entertainment",
+      "brandColor": "#132A24",
+      "domain": "21cineplex.com",
+      "cdnPath": "brands/cinema_xxi.webp",
+      "isSvg": false,
+      "keywords": [
+        "xxi",
+        "cinema xxi",
+        "cinema 21",
+        "m.tix",
+        "mtix"
+      ]
+    },
+    {
+      "id": "cgv",
+      "displayName": "CGV Cinemas",
+      "category": "entertainment",
+      "brandColor": "#E51B24",
+      "domain": "cgv.id",
+      "cdnPath": "brands/cgv.webp",
+      "isSvg": false,
+      "keywords": [
+        "cgv",
+        "cgv cinemas"
+      ]
+    },
+    {
+      "id": "cinepolis",
+      "displayName": "Cin\u00e9polis",
+      "category": "entertainment",
+      "brandColor": "#1E3A8A",
+      "domain": "cinepolis.co.id",
+      "cdnPath": "brands/cinepolis.webp",
+      "isSvg": false,
+      "keywords": [
+        "cinepolis",
+        "cin\u00e9polis"
+      ]
+    },
+    {
+      "id": "shopee",
+      "displayName": "Shopee",
+      "category": "shopping",
+      "brandColor": "#EE4D2D",
+      "domain": "shopee.co.id",
+      "cdnPath": "brands/shopee.svg",
+      "isSvg": true,
+      "keywords": [
+        "shopee",
+        "shopeefood",
+        "shopee food"
+      ]
+    },
+    {
+      "id": "tokopedia",
+      "displayName": "Tokopedia",
+      "category": "shopping",
+      "brandColor": "#03AC0E",
+      "domain": "tokopedia.com",
+      "cdnPath": "brands/tokopedia.webp",
+      "isSvg": false,
+      "keywords": [
+        "tokopedia",
+        "tokped"
+      ]
+    },
+    {
+      "id": "lazada",
+      "displayName": "Lazada",
+      "category": "shopping",
+      "brandColor": "#0F146D",
+      "domain": "lazada.co.id",
+      "cdnPath": "brands/lazada.webp",
+      "isSvg": false,
+      "keywords": [
+        "lazada"
+      ]
+    },
+    {
+      "id": "blibli",
+      "displayName": "Blibli",
+      "category": "shopping",
+      "brandColor": "#0095DA",
+      "domain": "blibli.com",
+      "cdnPath": "brands/blibli.webp",
+      "isSvg": false,
+      "keywords": [
+        "blibli"
+      ]
+    },
+    {
+      "id": "zalora",
+      "displayName": "Zalora",
+      "category": "shopping",
+      "brandColor": "#111111",
+      "domain": "zalora.co.id",
+      "cdnPath": "brands/zalora.webp",
+      "isSvg": false,
+      "keywords": [
+        "zalora"
+      ]
+    },
+    {
+      "id": "amazon",
+      "displayName": "Amazon",
+      "category": "shopping",
+      "brandColor": "#FF9900",
+      "domain": "amazon.com",
+      "cdnPath": "brands/amazon.webp",
+      "isSvg": false,
+      "keywords": [
+        "amazon",
+        "amazon prime",
+        "aws"
+      ]
+    },
+    {
+      "id": "indomaret",
+      "displayName": "Indomaret",
+      "category": "groceries",
+      "brandColor": "#005AA7",
+      "domain": "indomaret.co.id",
+      "cdnPath": "brands/indomaret.webp",
+      "isSvg": false,
+      "keywords": [
+        "indomaret",
+        "klik indomaret",
+        "klikindomaret"
+      ]
+    },
+    {
+      "id": "alfamart",
+      "displayName": "Alfamart",
+      "category": "groceries",
+      "brandColor": "#ED1C24",
+      "domain": "alfamart.co.id",
+      "cdnPath": "brands/alfamart.webp",
+      "isSvg": false,
+      "keywords": [
+        "alfamart",
+        "alfagift"
+      ]
+    },
+    {
+      "id": "alfamidi",
+      "displayName": "Alfamidi",
+      "category": "groceries",
+      "brandColor": "#ED1C24",
+      "domain": "alfamidiku.com",
+      "cdnPath": "brands/alfamidi.webp",
+      "isSvg": false,
+      "keywords": [
+        "alfamidi"
+      ]
+    },
+    {
+      "id": "superindo",
+      "displayName": "Super Indo",
+      "category": "groceries",
+      "brandColor": "#D91E2A",
+      "domain": "superindo.co.id",
+      "cdnPath": "brands/superindo.webp",
+      "isSvg": false,
+      "keywords": [
+        "superindo",
+        "super indo"
+      ]
+    },
+    {
+      "id": "hypermart",
+      "displayName": "Hypermart",
+      "category": "groceries",
+      "brandColor": "#0072CE",
+      "domain": "hypermart.co.id",
+      "cdnPath": "brands/hypermart.webp",
+      "isSvg": false,
+      "keywords": [
+        "hypermart"
+      ]
+    },
+    {
+      "id": "ikea",
+      "displayName": "IKEA",
+      "category": "shopping",
+      "brandColor": "#0058A3",
+      "domain": "ikea.co.id",
+      "cdnPath": "brands/ikea.svg",
+      "isSvg": true,
+      "keywords": [
+        "ikea"
+      ]
+    },
+    {
+      "id": "ace_azko",
+      "displayName": "AZKO / ACE",
+      "category": "shopping",
+      "brandColor": "#FF5A1F",
+      "domain": "ruparupa.com",
+      "cdnPath": "brands/ace_azko.webp",
+      "isSvg": false,
+      "keywords": [
+        "ace hardware",
+        "azko",
+        "ruparupa"
+      ]
+    },
+    {
+      "id": "gramedia",
+      "displayName": "Gramedia",
+      "category": "education",
+      "brandColor": "#004B93",
+      "domain": "gramedia.com",
+      "cdnPath": "brands/gramedia.webp",
+      "isSvg": false,
+      "keywords": [
+        "gramedia"
+      ]
+    },
+    {
+      "id": "uniqlo",
+      "displayName": "UNIQLO",
+      "category": "shopping",
+      "brandColor": "#FF0000",
+      "domain": "uniqlo.com",
+      "cdnPath": "brands/uniqlo.svg",
+      "isSvg": true,
+      "keywords": [
+        "uniqlo"
+      ]
+    },
+    {
+      "id": "hm",
+      "displayName": "H&M",
+      "category": "shopping",
+      "brandColor": "#E50010",
+      "domain": "hm.com",
+      "cdnPath": "brands/hm.svg",
+      "isSvg": true,
+      "keywords": [
+        "h&m"
+      ]
+    },
+    {
+      "id": "zara",
+      "displayName": "Zara",
+      "category": "shopping",
+      "brandColor": "#111111",
+      "domain": "zara.com",
+      "cdnPath": "brands/zara.svg",
+      "isSvg": true,
+      "keywords": [
+        "zara"
+      ]
+    },
+    {
+      "id": "nike",
+      "displayName": "Nike",
+      "category": "shopping",
+      "brandColor": "#111111",
+      "domain": "nike.com",
+      "cdnPath": "brands/nike.svg",
+      "isSvg": true,
+      "keywords": [
+        "nike"
+      ]
+    },
+    {
+      "id": "adidas",
+      "displayName": "Adidas",
+      "category": "shopping",
+      "brandColor": "#111111",
+      "domain": "adidas.co.id",
+      "cdnPath": "brands/adidas.svg",
+      "isSvg": true,
+      "keywords": [
+        "adidas"
+      ]
+    },
+    {
+      "id": "miniso",
+      "displayName": "Miniso",
+      "category": "shopping",
+      "brandColor": "#E60012",
+      "domain": "miniso.com",
+      "cdnPath": "brands/miniso.webp",
+      "isSvg": false,
+      "keywords": [
+        "miniso"
+      ]
+    },
+    {
+      "id": "guardian",
+      "displayName": "Guardian",
+      "category": "health",
+      "brandColor": "#FF7900",
+      "domain": "guardianindonesia.co.id",
+      "cdnPath": "brands/guardian.webp",
+      "isSvg": false,
+      "keywords": [
+        "guardian"
+      ]
+    },
+    {
+      "id": "watsons",
+      "displayName": "Watsons",
+      "category": "health",
+      "brandColor": "#009B9E",
+      "domain": "watsons.co.id",
+      "cdnPath": "brands/watsons.webp",
+      "isSvg": false,
+      "keywords": [
+        "watsons"
+      ]
+    },
+    {
+      "id": "sephora",
+      "displayName": "Sephora",
+      "category": "shopping",
+      "brandColor": "#111111",
+      "domain": "sephora.co.id",
+      "cdnPath": "brands/sephora.webp",
+      "isSvg": false,
+      "keywords": [
+        "sephora"
+      ]
+    },
+    {
+      "id": "decathlon",
+      "displayName": "Decathlon",
+      "category": "shopping",
+      "brandColor": "#0082C3",
+      "domain": "decathlon.co.id",
+      "cdnPath": "brands/decathlon.webp",
+      "isSvg": false,
+      "keywords": [
+        "decathlon"
+      ]
+    },
+    {
+      "id": "gojek",
+      "displayName": "Gojek",
+      "category": "transport",
+      "brandColor": "#00AA13",
+      "domain": "gojek.com",
+      "cdnPath": "brands/gojek.svg",
+      "isSvg": true,
+      "keywords": [
+        "gojek",
+        "gofood",
+        "goride",
+        "gocar",
+        "gosend"
+      ]
+    },
+    {
+      "id": "grab",
+      "displayName": "Grab",
+      "category": "transport",
+      "brandColor": "#00B14F",
+      "domain": "grab.com",
+      "cdnPath": "brands/grab.svg",
+      "isSvg": true,
+      "keywords": [
+        "grab",
+        "grabfood",
+        "grabcar",
+        "grabbike"
+      ]
+    },
+    {
+      "id": "uber",
+      "displayName": "Uber",
+      "category": "transport",
+      "brandColor": "#111111",
+      "domain": "uber.com",
+      "cdnPath": "brands/uber.svg",
+      "isSvg": true,
+      "keywords": [
+        "uber",
+        "uber eats"
+      ]
+    },
+    {
+      "id": "bluebird",
+      "displayName": "Bluebird",
+      "category": "transport",
+      "brandColor": "#0072BC",
+      "domain": "bluebirdgroup.com",
+      "cdnPath": "brands/bluebird.webp",
+      "isSvg": false,
+      "keywords": [
+        "bluebird",
+        "blue bird",
+        "mybluebird"
+      ]
+    },
+    {
+      "id": "kai",
+      "displayName": "KAI",
+      "category": "transport",
+      "brandColor": "#2D2A70",
+      "domain": "kai.id",
+      "cdnPath": "brands/kai.webp",
+      "isSvg": false,
+      "keywords": [
+        "kai",
+        "kai access",
+        "kereta api",
+        "whoosh"
+      ]
+    },
+    {
+      "id": "traveloka",
+      "displayName": "Traveloka",
+      "category": "travel",
+      "brandColor": "#0194F3",
+      "domain": "traveloka.com",
+      "cdnPath": "brands/traveloka.webp",
+      "isSvg": false,
+      "keywords": [
+        "traveloka"
+      ]
+    },
+    {
+      "id": "tiket",
+      "displayName": "tiket.com",
+      "category": "travel",
+      "brandColor": "#0064D2",
+      "domain": "tiket.com",
+      "cdnPath": "brands/tiket.webp",
+      "isSvg": false,
+      "keywords": [
+        "tiket.com",
+        "tiketcom"
+      ]
+    },
+    {
+      "id": "agoda",
+      "displayName": "Agoda",
+      "category": "travel",
+      "brandColor": "#5C2D91",
+      "domain": "agoda.com",
+      "cdnPath": "brands/agoda.webp",
+      "isSvg": false,
+      "keywords": [
+        "agoda"
+      ]
+    },
+    {
+      "id": "booking",
+      "displayName": "Booking.com",
+      "category": "travel",
+      "brandColor": "#003580",
+      "domain": "booking.com",
+      "cdnPath": "brands/booking.svg",
+      "isSvg": true,
+      "keywords": [
+        "booking.com",
+        "booking"
+      ]
+    },
+    {
+      "id": "airbnb",
+      "displayName": "Airbnb",
+      "category": "travel",
+      "brandColor": "#FF5A5F",
+      "domain": "airbnb.com",
+      "cdnPath": "brands/airbnb.svg",
+      "isSvg": true,
+      "keywords": [
+        "airbnb"
+      ]
+    },
+    {
+      "id": "garuda",
+      "displayName": "Garuda Indonesia",
+      "category": "travel",
+      "brandColor": "#00609C",
+      "domain": "garuda-indonesia.com",
+      "cdnPath": "brands/garuda.webp",
+      "isSvg": false,
+      "keywords": [
+        "garuda indonesia",
+        "garuda"
+      ]
+    },
+    {
+      "id": "airasia",
+      "displayName": "AirAsia",
+      "category": "travel",
+      "brandColor": "#FF0000",
+      "domain": "airasia.com",
+      "cdnPath": "brands/airasia.svg",
+      "isSvg": true,
+      "keywords": [
+        "airasia",
+        "air asia"
+      ]
+    },
+    {
+      "id": "pertamina",
+      "displayName": "Pertamina",
+      "category": "transport",
+      "brandColor": "#006CB7",
+      "domain": "pertamina.com",
+      "cdnPath": "brands/pertamina.webp",
+      "isSvg": false,
+      "keywords": [
+        "pertamina",
+        "mypertamina",
+        "pertamax",
+        "pertalite"
+      ]
+    },
+    {
+      "id": "shell",
+      "displayName": "Shell",
+      "category": "transport",
+      "brandColor": "#DD1D21",
+      "domain": "shell.co.id",
+      "cdnPath": "brands/shell.svg",
+      "isSvg": true,
+      "keywords": [
+        "shell",
+        "shell v-power"
+      ]
+    },
+    {
+      "id": "pln",
+      "displayName": "PLN",
+      "category": "bills",
+      "brandColor": "#00A2B9",
+      "domain": "pln.co.id",
+      "cdnPath": "brands/pln.webp",
+      "isSvg": false,
+      "keywords": [
+        "pln",
+        "pln mobile",
+        "token listrik",
+        "listrik pln"
+      ]
+    },
+    {
+      "id": "bpjs",
+      "displayName": "BPJS Kesehatan",
+      "category": "health",
+      "brandColor": "#008751",
+      "domain": "bpjs-kesehatan.go.id",
+      "cdnPath": "brands/bpjs.webp",
+      "isSvg": false,
+      "keywords": [
+        "bpjs",
+        "mobile jkn",
+        "jkn"
+      ]
+    },
+    {
+      "id": "telkomsel",
+      "displayName": "Telkomsel",
+      "category": "bills",
+      "brandColor": "#EE1D23",
+      "domain": "telkomsel.com",
+      "cdnPath": "brands/telkomsel.webp",
+      "isSvg": false,
+      "keywords": [
+        "telkomsel",
+        "mytelkomsel",
+        "simpati",
+        "by.u",
+        "indihome"
+      ]
+    },
+    {
+      "id": "indosat",
+      "displayName": "Indosat IM3",
+      "category": "bills",
+      "brandColor": "#F5B700",
+      "domain": "im3.id",
+      "cdnPath": "brands/indosat.webp",
+      "isSvg": false,
+      "keywords": [
+        "indosat",
+        "im3",
+        "myim3",
+        "ooredoo"
+      ]
+    },
+    {
+      "id": "xl",
+      "displayName": "XL Axiata",
+      "category": "bills",
+      "brandColor": "#002D72",
+      "domain": "xl.co.id",
+      "cdnPath": "brands/xl.webp",
+      "isSvg": false,
+      "keywords": [
+        "xl axiata",
+        "myxl",
+        "xl prioritas",
+        "axis"
+      ]
+    },
+    {
+      "id": "biznet",
+      "displayName": "Biznet",
+      "category": "bills",
+      "brandColor": "#F26522",
+      "domain": "biznethome.net",
+      "cdnPath": "brands/biznet.webp",
+      "isSvg": false,
+      "keywords": [
+        "biznet"
+      ]
+    },
+    {
+      "id": "myrepublic",
+      "displayName": "MyRepublic",
+      "category": "bills",
+      "brandColor": "#6B21A8",
+      "domain": "myrepublic.co.id",
+      "cdnPath": "brands/myrepublic.webp",
+      "isSvg": false,
+      "keywords": [
+        "myrepublic"
+      ]
+    },
+    {
+      "id": "firstmedia",
+      "displayName": "First Media",
+      "category": "bills",
+      "brandColor": "#EAB308",
+      "domain": "firstmedia.com",
+      "cdnPath": "brands/firstmedia.webp",
+      "isSvg": false,
+      "keywords": [
+        "first media",
+        "firstmedia"
+      ]
+    },
+    {
+      "id": "halodoc",
+      "displayName": "Halodoc",
+      "category": "health",
+      "brandColor": "#E1004B",
+      "domain": "halodoc.com",
+      "cdnPath": "brands/halodoc.webp",
+      "isSvg": false,
+      "keywords": [
+        "halodoc"
+      ]
+    },
+    {
+      "id": "alodokter",
+      "displayName": "Alodokter",
+      "category": "health",
+      "brandColor": "#2563EB",
+      "domain": "alodokter.com",
+      "cdnPath": "brands/alodokter.webp",
+      "isSvg": false,
+      "keywords": [
+        "alodokter"
+      ]
+    },
+    {
+      "id": "steam",
+      "displayName": "Steam",
+      "category": "gaming",
+      "brandColor": "#171A21",
+      "domain": "steampowered.com",
+      "cdnPath": "brands/steam.svg",
+      "isSvg": true,
+      "keywords": [
+        "steam",
+        "steam wallet"
+      ]
+    },
+    {
+      "id": "playstation",
+      "displayName": "PlayStation",
+      "category": "gaming",
+      "brandColor": "#003791",
+      "domain": "playstation.com",
+      "cdnPath": "brands/playstation.svg",
+      "isSvg": true,
+      "keywords": [
+        "playstation",
+        "psn",
+        "ps plus",
+        "ps5"
+      ]
+    },
+    {
+      "id": "xbox",
+      "displayName": "Xbox",
+      "category": "gaming",
+      "brandColor": "#107C10",
+      "domain": "xbox.com",
+      "cdnPath": "brands/xbox.svg",
+      "isSvg": true,
+      "keywords": [
+        "xbox",
+        "game pass"
+      ]
+    },
+    {
+      "id": "nintendo",
+      "displayName": "Nintendo",
+      "category": "gaming",
+      "brandColor": "#E60012",
+      "domain": "nintendo.com",
+      "cdnPath": "brands/nintendo.svg",
+      "isSvg": true,
+      "keywords": [
+        "nintendo",
+        "eshop"
+      ]
+    },
+    {
+      "id": "roblox",
+      "displayName": "Roblox",
+      "category": "gaming",
+      "brandColor": "#111111",
+      "domain": "roblox.com",
+      "cdnPath": "brands/roblox.svg",
+      "isSvg": true,
+      "keywords": [
+        "roblox",
+        "robux"
+      ]
+    },
+    {
+      "id": "mlbb",
+      "displayName": "Mobile Legends",
+      "category": "gaming",
+      "brandColor": "#1E3A8A",
+      "domain": "mobilelegends.com",
+      "cdnPath": "brands/mlbb.webp",
+      "isSvg": false,
+      "keywords": [
+        "mobile legends",
+        "mlbb",
+        "diamond ml"
+      ]
+    },
+    {
+      "id": "valorant",
+      "displayName": "Valorant",
+      "category": "gaming",
+      "brandColor": "#FA4454",
+      "domain": "playvalorant.com",
+      "cdnPath": "brands/valorant.svg",
+      "isSvg": true,
+      "keywords": [
+        "valorant"
+      ]
+    },
+    {
+      "id": "riotgames",
+      "displayName": "Riot Games",
+      "category": "gaming",
+      "brandColor": "#D32936",
+      "domain": "riotgames.com",
+      "cdnPath": "brands/riotgames.svg",
+      "isSvg": true,
+      "keywords": [
+        "riot games",
+        "riot",
+        "league of legends"
+      ]
+    },
+    {
+      "id": "hoyoverse",
+      "displayName": "HoYoverse",
+      "category": "gaming",
+      "brandColor": "#3B82F6",
+      "domain": "hoyoverse.com",
+      "cdnPath": "brands/hoyoverse.webp",
+      "isSvg": false,
+      "keywords": [
+        "hoyoverse",
+        "genshin",
+        "genshin impact",
+        "honkai",
+        "star rail"
+      ]
+    },
+    {
+      "id": "epicgames",
+      "displayName": "Epic Games",
+      "category": "gaming",
+      "brandColor": "#2F2D2E",
+      "domain": "epicgames.com",
+      "cdnPath": "brands/epicgames.svg",
+      "isSvg": true,
+      "keywords": [
+        "epic games",
+        "fortnite"
+      ]
+    },
+    {
+      "id": "ea",
+      "displayName": "EA Games",
+      "category": "gaming",
+      "brandColor": "#111111",
+      "domain": "ea.com",
+      "cdnPath": "brands/ea.svg",
+      "isSvg": true,
+      "keywords": [
+        "ea sports",
+        "ea play"
+      ]
+    },
+    {
+      "id": "codashop",
+      "displayName": "Codashop",
+      "category": "gaming",
+      "brandColor": "#5B3CE6",
+      "domain": "codashop.com",
+      "cdnPath": "brands/codashop.webp",
+      "isSvg": false,
+      "keywords": [
+        "codashop"
+      ]
+    },
+    {
+      "id": "unipin",
+      "displayName": "UniPin",
+      "category": "gaming",
+      "brandColor": "#E65100",
+      "domain": "unipin.com",
+      "cdnPath": "brands/unipin.webp",
+      "isSvg": false,
+      "keywords": [
+        "unipin"
+      ]
+    },
+    {
+      "id": "samsung",
+      "displayName": "Samsung",
+      "category": "tech",
+      "brandColor": "#1428A0",
+      "domain": "samsung.com",
+      "cdnPath": "brands/samsung.svg",
+      "isSvg": true,
+      "keywords": [
+        "samsung"
+      ]
+    },
+    {
+      "id": "xiaomi",
+      "displayName": "Xiaomi",
+      "category": "tech",
+      "brandColor": "#FF6900",
+      "domain": "mi.com",
+      "cdnPath": "brands/xiaomi.svg",
+      "isSvg": true,
+      "keywords": [
+        "xiaomi",
+        "mi store"
+      ]
+    },
+    {
+      "id": "sony",
+      "displayName": "Sony",
+      "category": "tech",
+      "brandColor": "#111111",
+      "domain": "sony.com",
+      "cdnPath": "brands/sony.svg",
+      "isSvg": true,
+      "keywords": [
+        "sony"
+      ]
+    },
+    {
+      "id": "asus",
+      "displayName": "ASUS",
+      "category": "tech",
+      "brandColor": "#00539B",
+      "domain": "asus.com",
+      "cdnPath": "brands/asus.svg",
+      "isSvg": true,
+      "keywords": [
+        "asus",
+        "rog"
+      ]
+    },
+    {
+      "id": "lenovo",
+      "displayName": "Lenovo",
+      "category": "tech",
+      "brandColor": "#E2231A",
+      "domain": "lenovo.com",
+      "cdnPath": "brands/lenovo.svg",
+      "isSvg": true,
+      "keywords": [
+        "lenovo"
+      ]
+    }
+  ]
+}

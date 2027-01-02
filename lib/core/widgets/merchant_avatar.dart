@@ -1,5 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../../services/brand_logo_service.dart';
 import '../theme/astralith_colors.dart';
+import '../utils/wallet_brand_registry.dart';
 import 'astralith_icon.dart';
 
 /// Crisp icon + accent color pairing for transaction categories & merchants.
@@ -13,8 +19,10 @@ class MerchantCategoryVisual {
   final Color color;
 }
 
-/// Circular merchant/category badge with optional wallet color-coded dot (PRD 1.3 & 5.1)
-class MerchantAvatar extends StatelessWidget {
+/// Circular/squircle merchant & brand avatar with 3-layer Hybrid CDN brand logo
+/// resolution (bundled SVG/WebP -> Hybrid CDN + live domain disk cache ->
+/// crisp category icon/monogram fallback) and optional wallet color-coded dot.
+class MerchantAvatar extends StatefulWidget {
   const MerchantAvatar({
     super.key,
     required this.name,
@@ -41,7 +49,7 @@ class MerchantAvatar extends StatelessWidget {
 
     // 1. Coffee, Boba & Cafes
     if (RegExp(
-      r'\b(kopi|coffee|starbucks|kenangan|janji|fore|boba|teh|matcha|cafe|kafe|minum|es teh|chatime|mixue)\b',
+      r'\b(kopi|coffee|starbucks|kenangan|janji|fore|tuku|tomoro|tomorrow|boba|teh|matcha|cafe|kafe|minum|es teh|chatime|mixue)\b',
     ).hasMatch(lower)) {
       return const MerchantCategoryVisual(
         icon: Icons.local_cafe_rounded,
@@ -51,7 +59,7 @@ class MerchantAvatar extends StatelessWidget {
 
     // 2. Food, Dining & Snacks
     if (RegExp(
-      r'\b(food|dining|makan|makanan|nasi|bakso|mie|ayam|sate|soto|warteg|padang|gofood|grabfood|shopeefood|resto|restaurant|lunch|dinner|breakfast|sarapan|jajan|snack|kfc|mcd|hokben|pizza|burger|sushi|roti|bakery|catering|kuliner)\b',
+      r'\b(food|dining|makan|makanan|nasi|bakso|mie|ayam|sate|soto|warteg|padang|gofood|grabfood|shopeefood|resto|restaurant|lunch|dinner|breakfast|sarapan|jajan|snack|kfc|mcd|hokben|pizza|burger|sushi|roti|bakery|catering|kuliner|solaria|gacoan|richeese|marugame|yoshinoya|wingstop)\b',
     ).hasMatch(lower)) {
       return const MerchantCategoryVisual(
         icon: Icons.restaurant_rounded,
@@ -61,7 +69,7 @@ class MerchantAvatar extends StatelessWidget {
 
     // 3. Transport, Fuel & Parking
     if (RegExp(
-      r'\b(transport|uber|gojek|grab|maxim|bensin|pertamina|shell|bbm|parkir|tol|kereta|krl|mrt|lrt|bus|transjakarta|ojek|taksi|transit|commuter|service motor|bengkel)\b',
+      r'\b(transport|uber|gojek|grab|maxim|bluebird|bensin|pertamina|shell|bbm|parkir|tol|kereta|krl|mrt|lrt|bus|transjakarta|ojek|taksi|transit|commuter|service motor|bengkel)\b',
     ).hasMatch(lower)) {
       return const MerchantCategoryVisual(
         icon: Icons.directions_car_rounded,
@@ -71,7 +79,7 @@ class MerchantAvatar extends StatelessWidget {
 
     // 4. Shopping & Daily Groceries
     if (RegExp(
-      r'\b(shop|shopping|belanja|grocer|groceries|shopee|tokopedia|lazada|blibli|tiktok|indomaret|alfamart|alfamidi|supermarket|superindo|hypermart|mall|baju|sepatu|skincare|kosmetik|parfum|fashion)\b',
+      r'\b(shop|shopping|belanja|grocer|groceries|shopee|tokopedia|lazada|blibli|tiktok|indomaret|alfamart|alfamidi|supermarket|superindo|hypermart|mall|baju|sepatu|skincare|kosmetik|parfum|fashion|uniqlo|nike|adidas|zara|miniso|sephora)\b',
     ).hasMatch(lower)) {
       return const MerchantCategoryVisual(
         icon: Icons.shopping_bag_rounded,
@@ -81,7 +89,7 @@ class MerchantAvatar extends StatelessWidget {
 
     // 5. Bills, Electricity, Internet & Phone Credit
     if (RegExp(
-      r'\b(utilit|listrik|pln|air|pdam|wifi|internet|indihome|biznet|pulsa|kuota|paket data|telkomsel|indosat|axis|tri|smartfren|tagihan|bill|bpjs|pajak)\b',
+      r'\b(utilit|listrik|pln|air|pdam|wifi|internet|indihome|biznet|firstmedia|myrepublic|pulsa|kuota|paket data|telkomsel|indosat|axis|tri|smartfren|tagihan|bill|bpjs|pajak)\b',
     ).hasMatch(lower)) {
       return const MerchantCategoryVisual(
         icon: Icons.bolt_rounded,
@@ -91,7 +99,7 @@ class MerchantAvatar extends StatelessWidget {
 
     // 6. Health, Medicine & Gym
     if (RegExp(
-      r'\b(health|kesehatan|obat|apotek|kimia farma|halodoc|dokter|klinik|rumah sakit|hospital|gym|fitness|olahraga|vitamin|dental|gigi)\b',
+      r'\b(health|kesehatan|obat|apotek|kimia farma|halodoc|alodokter|guardian|watsons|dokter|klinik|rumah sakit|hospital|gym|fitness|olahraga|vitamin|dental|gigi)\b',
     ).hasMatch(lower)) {
       return const MerchantCategoryVisual(
         icon: Icons.medical_services_rounded,
@@ -101,7 +109,7 @@ class MerchantAvatar extends StatelessWidget {
 
     // 7. Gaming & Top-up
     if (RegExp(
-      r'\b(game|gaming|steam|mlbb|mobile legends|valorant|genshin|pubg|roblox|playstation|nintendo|codashop|unipin)\b',
+      r'\b(game|gaming|steam|mlbb|mobile legends|valorant|genshin|hoyoverse|pubg|roblox|playstation|xbox|nintendo|codashop|unipin)\b',
     ).hasMatch(lower)) {
       return const MerchantCategoryVisual(
         icon: Icons.sports_esports_rounded,
@@ -121,7 +129,7 @@ class MerchantAvatar extends StatelessWidget {
 
     // 9. Subscriptions & Cloud
     if (RegExp(
-      r'\b(sub|subscription|langganan|netflix|spotify|youtube|disney|icloud|cloud|saas|chatgpt|claude|canva|notion|adobe)\b',
+      r'\b(sub|subscription|langganan|netflix|spotify|youtube|disney|vidio|viu|wetv|icloud|cloud|saas|chatgpt|openai|claude|gemini|canva|notion|adobe|figma|github|discord|duolingo)\b',
     ).hasMatch(lower)) {
       return const MerchantCategoryVisual(
         icon: Icons.subscriptions_rounded,
@@ -131,7 +139,7 @@ class MerchantAvatar extends StatelessWidget {
 
     // 10. Travel & Flights
     if (RegExp(
-      r'\b(travel|airbnb|hotel|flight|pesawat|tiket|liburan|wisata|traveloka|tiket\.com|garuda|lion air|citilink|airasia)\b',
+      r'\b(travel|airbnb|hotel|flight|pesawat|tiket|liburan|wisata|traveloka|tiket\.com|agoda|booking|garuda|lion air|citilink|airasia)\b',
     ).hasMatch(lower)) {
       return const MerchantCategoryVisual(
         icon: Icons.flight_takeoff_rounded,
@@ -141,7 +149,7 @@ class MerchantAvatar extends StatelessWidget {
 
     // 11. Tech & Gadgets
     if (RegExp(
-      r'\b(apple|tech|gear|gadget|laptop|elektronik|keyboard|mouse|charger|iphone|samsung|ipad|macbook)\b',
+      r'\b(apple|tech|gear|gadget|laptop|elektronik|keyboard|mouse|charger|iphone|samsung|xiaomi|sony|asus|lenovo|ipad|macbook)\b',
     ).hasMatch(lower)) {
       return const MerchantCategoryVisual(
         icon: Icons.devices_rounded,
@@ -217,8 +225,9 @@ class MerchantAvatar extends StatelessWidget {
     }
 
     // 19. Transfer / Internal Move
-    if (RegExp(r'\b(transfer|kirim|pindah|vault|pocket|topup|top up|isi saldo)\b')
-        .hasMatch(lower)) {
+    if (RegExp(
+      r'\b(transfer|kirim|pindah|vault|pocket|topup|top up|isi saldo)\b',
+    ).hasMatch(lower)) {
       return const MerchantCategoryVisual(
         icon: Icons.swap_horiz_rounded,
         color: Color(0xFF0EA5E9),
@@ -238,27 +247,49 @@ class MerchantAvatar extends StatelessWidget {
 
   static AwesomeIcon? iconForCategoryOrMerchant(String name, String? category) {
     final lower = '${name.toLowerCase()} ${(category ?? '').toLowerCase()}';
-    if (lower.contains('apple') || lower.contains('tech')) return AwesomeIcon.devices;
-    if (lower.contains('coffee') || lower.contains('starbucks') || lower.contains('kopi')) {
+    if (lower.contains('apple') || lower.contains('tech')) {
+      return AwesomeIcon.devices;
+    }
+    if (lower.contains('coffee') ||
+        lower.contains('starbucks') ||
+        lower.contains('kopi')) {
       return AwesomeIcon.coffee;
     }
-    if (lower.contains('food') || lower.contains('grocer') || lower.contains('dining') || lower.contains('makan')) {
+    if (lower.contains('food') ||
+        lower.contains('grocer') ||
+        lower.contains('dining') ||
+        lower.contains('makan')) {
       return AwesomeIcon.bag;
     }
-    if (lower.contains('uber') || lower.contains('transport') || lower.contains('transit') || lower.contains('bensin')) {
+    if (lower.contains('uber') ||
+        lower.contains('transport') ||
+        lower.contains('transit') ||
+        lower.contains('bensin')) {
       return AwesomeIcon.car;
     }
-    if (lower.contains('airbnb') || lower.contains('travel') || lower.contains('flight')) {
+    if (lower.contains('airbnb') ||
+        lower.contains('travel') ||
+        lower.contains('flight')) {
       return AwesomeIcon.airplane;
     }
-    if (lower.contains('cloud') || lower.contains('saas') || lower.contains('spotify') || lower.contains('sub')) {
+    if (lower.contains('cloud') ||
+        lower.contains('saas') ||
+        lower.contains('spotify') ||
+        lower.contains('sub')) {
       return AwesomeIcon.repeat;
     }
-    if (lower.contains('freelance') || lower.contains('studio') || lower.contains('salary') || lower.contains('income')) {
+    if (lower.contains('freelance') ||
+        lower.contains('studio') ||
+        lower.contains('salary') ||
+        lower.contains('income')) {
       return AwesomeIcon.arrowDown;
     }
-    if (lower.contains('cash') || lower.contains('tunai')) return AwesomeIcon.money;
-    if (lower.contains('transfer') || lower.contains('vault') || lower.contains('pocket')) {
+    if (lower.contains('cash') || lower.contains('tunai')) {
+      return AwesomeIcon.money;
+    }
+    if (lower.contains('transfer') ||
+        lower.contains('vault') ||
+        lower.contains('pocket')) {
       return AwesomeIcon.swap;
     }
     return null;
@@ -275,34 +306,255 @@ class MerchantAvatar extends StatelessWidget {
       Color(0xFF4F46E5), // Indigo
       Color(0xFFE11D48), // Crimson
     ];
-    final hash = name.codeUnits.fold<int>(0, (acc, c) => (acc * 31 + c) & 0x7FFFFFFF);
+    final hash = name.codeUnits.fold<int>(
+      0,
+      (acc, c) => (acc * 31 + c) & 0x7FFFFFFF,
+    );
     return palette[hash % palette.length];
   }
 
+  @override
+  State<MerchantAvatar> createState() => _MerchantAvatarState();
+}
+
+class _MerchantAvatarState extends State<MerchantAvatar> {
+  BrandLogoEntry? _matchedBrand;
+  File? _remoteLogoFile;
+  String? _requestedBrandId;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolveBrand();
+  }
+
+  @override
+  void didUpdateWidget(covariant MerchantAvatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.name != widget.name) {
+      _remoteLogoFile = null;
+      _requestedBrandId = null;
+      _resolveBrand();
+    }
+  }
+
+  void _resolveBrand() {
+    _matchedBrand = BrandLogoService.match(widget.name);
+    final brand = _matchedBrand;
+    if (brand == null || brand.isBundled) return;
+
+    final peek = BrandLogoService.peekRemoteLogo(brand);
+    if (peek != null && peek.existsSync()) {
+      _remoteLogoFile = peek;
+      return;
+    }
+    if (_requestedBrandId == brand.id) return;
+    _requestedBrandId = brand.id;
+
+    BrandLogoService.resolveRemoteLogo(brand).then((file) {
+      if (!mounted || _matchedBrand?.id != brand.id) return;
+      if (file != null) {
+        setState(() => _remoteLogoFile = file);
+      }
+    });
+  }
+
   String get _initials {
-    final parts = name.trim().split(RegExp(r'\s+'));
+    final parts = widget.name.trim().split(RegExp(r'\s+'));
     if (parts.isEmpty || parts.first.isEmpty) return 'A';
     if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
-    return (parts.first.substring(0, 1) + parts.last.substring(0, 1)).toUpperCase();
+    return (parts.first.substring(0, 1) + parts.last.substring(0, 1))
+        .toUpperCase();
+  }
+
+  Widget? _buildBrandBadge(AstralithPalette p) {
+    final size = widget.size;
+    final radius = BorderRadius.circular(size * 0.34);
+    final brand = _matchedBrand;
+
+    // 1. Curated Brand Logo (Layer 1 bundled or Layer 2 Hybrid CDN / domain cache)
+    if (brand != null) {
+      final bundled = brand.bundledAsset;
+      if (bundled != null) {
+        return _brandLogoContainer(
+          size: size,
+          radius: radius,
+          borderColor: widget.borderColor ??
+              (p.isDark
+                  ? Colors.white.withOpacity(0.16)
+                  : Colors.black.withOpacity(0.08)),
+          isSvg: brand.isSvg,
+          child: brand.isSvg
+              ? Padding(
+                  padding: EdgeInsets.all(size * 0.21),
+                  child: SvgPicture.asset(
+                    bundled,
+                    fit: BoxFit.contain,
+                  ),
+                )
+              : Image.asset(
+                  bundled,
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+        );
+      }
+
+      final remote = _remoteLogoFile;
+      if (remote != null) {
+        final isSvgFile = remote.path.toLowerCase().endsWith('.svg');
+        return _brandLogoContainer(
+          size: size,
+          radius: radius,
+          borderColor: widget.borderColor ??
+              (p.isDark
+                  ? Colors.white.withOpacity(0.16)
+                  : Colors.black.withOpacity(0.08)),
+          isSvg: isSvgFile,
+          child: isSvgFile
+              ? Padding(
+                  padding: EdgeInsets.all(size * 0.21),
+                  child: SvgPicture.file(
+                    remote,
+                    fit: BoxFit.contain,
+                  ),
+                )
+              : Image.file(
+                  remote,
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+        );
+      }
+    }
+
+    // 2. Financial Wallet / Bank brand match (e.g. GoPay, OVO, DANA, BCA, Mandiri)
+    final walletBrand = WalletBrandRegistry.match(widget.name);
+    if (walletBrand != null && walletBrand.svgAsset != null) {
+      return _brandLogoContainer(
+        size: size,
+        radius: radius,
+        borderColor: widget.borderColor ??
+            (p.isDark
+                ? Colors.white.withOpacity(0.16)
+                : Colors.black.withOpacity(0.08)),
+        isSvg: true,
+        child: Padding(
+          padding: EdgeInsets.all(size * 0.16),
+          child: SvgPicture.asset(
+            walletBrand.svgAsset!,
+            fit: BoxFit.contain,
+          ),
+        ),
+      );
+    }
+
+    return null;
+  }
+
+  Widget _brandLogoContainer({
+    required double size,
+    required BorderRadius radius,
+    required Color borderColor,
+    required bool isSvg,
+    required Widget child,
+  }) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: radius,
+        border: Border.all(color: borderColor, width: 1.0),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 4,
+            offset: Offset(0, 1),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.34 - 1),
+        child: child,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final p = AstralithPalette.of(context);
-    final visual = visualFor(name, category);
-    final duotoneIcon = iconForCategoryOrMerchant(name, category);
-    final accent = visual?.color ?? tintForName(name);
-    final useCustomBg = backgroundColor != null;
-    final fg = foregroundColor ??
-        (visual != null
-            ? visual.color
-            : (accent.computeLuminance() > 0.55
-                ? AstralithColors.obsidianBg
-                : AstralithColors.pureWhite));
-    final effectiveBorder = borderColor ??
-        (visual != null
-            ? visual.color.withOpacity(p.isDark ? 0.36 : 0.26)
-            : p.border);
+    final size = widget.size;
+    final brandBadge = _buildBrandBadge(p);
+
+    Widget coreAvatar;
+    if (brandBadge != null) {
+      coreAvatar = brandBadge;
+    } else {
+      final visual = MerchantAvatar.visualFor(widget.name, widget.category);
+      final duotoneIcon =
+          MerchantAvatar.iconForCategoryOrMerchant(widget.name, widget.category);
+      final accent = visual?.color ?? MerchantAvatar.tintForName(widget.name);
+      final useCustomBg = widget.backgroundColor != null;
+      final fg = widget.foregroundColor ??
+          (visual != null
+              ? visual.color
+              : (accent.computeLuminance() > 0.55
+                  ? AstralithColors.obsidianBg
+                  : AstralithColors.pureWhite));
+      final effectiveBorder = widget.borderColor ??
+          (visual != null
+              ? visual.color.withOpacity(p.isDark ? 0.36 : 0.26)
+              : p.border);
+
+      coreAvatar = Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: useCustomBg ? widget.backgroundColor : null,
+          gradient: useCustomBg
+              ? null
+              : (visual != null
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        visual.color.withOpacity(p.isDark ? 0.26 : 0.18),
+                        visual.color.withOpacity(p.isDark ? 0.10 : 0.07),
+                      ],
+                    )
+                  : LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        accent,
+                        accent.withOpacity(0.82),
+                      ],
+                    )),
+          borderRadius: BorderRadius.circular(size * 0.34),
+          border: Border.all(color: effectiveBorder, width: 1.1),
+        ),
+        alignment: Alignment.center,
+        child: duotoneIcon != null
+            ? AstralithIcon(
+                duotoneIcon,
+                color: fg,
+                size: size * 0.48,
+              )
+            : visual != null
+                ? Icon(visual.icon, color: fg, size: size * 0.48)
+                : Text(
+                    _initials,
+                    style: TextStyle(
+                      color: fg,
+                      fontWeight: FontWeight.w700,
+                      fontSize: size * 0.34,
+                    ),
+                  ),
+      );
+    }
 
     return SizedBox(
       width: size,
@@ -310,52 +562,8 @@ class MerchantAvatar extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              color: useCustomBg ? backgroundColor : null,
-              gradient: useCustomBg
-                  ? null
-                  : (visual != null
-                      ? LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            visual.color.withOpacity(p.isDark ? 0.26 : 0.18),
-                            visual.color.withOpacity(p.isDark ? 0.10 : 0.07),
-                          ],
-                        )
-                      : LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            accent,
-                            accent.withOpacity(0.82),
-                          ],
-                        )),
-              borderRadius: BorderRadius.circular(size * 0.34),
-              border: Border.all(color: effectiveBorder, width: 1.1),
-            ),
-            alignment: Alignment.center,
-            child: duotoneIcon != null
-                ? AstralithIcon(
-                    duotoneIcon,
-                    color: fg,
-                    size: size * 0.48,
-                  )
-                : visual != null
-                    ? Icon(visual.icon, color: fg, size: size * 0.48)
-                    : Text(
-                        _initials,
-                        style: TextStyle(
-                          color: fg,
-                          fontWeight: FontWeight.w700,
-                          fontSize: size * 0.34,
-                        ),
-                      ),
-          ),
-          if (dotColor != null)
+          coreAvatar,
+          if (widget.dotColor != null)
             Positioned(
               right: -1,
               bottom: -1,
@@ -363,7 +571,7 @@ class MerchantAvatar extends StatelessWidget {
                 width: size * 0.30,
                 height: size * 0.30,
                 decoration: BoxDecoration(
-                  color: dotColor,
+                  color: widget.dotColor,
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: p.surface,

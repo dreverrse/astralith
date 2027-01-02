@@ -26,6 +26,7 @@ import '../home/widgets/transactions_bottom_sheet.dart';
 import '../notifications/auto_track_sheet.dart';
 import 'qr_vault_screen.dart';
 import 'widgets/astralith_glass_wallet.dart';
+import 'widgets/card_skin_picker_grid.dart';
 import 'widgets/nfc_auto_track_sheets.dart';
 import 'widgets/physical_wallet_card.dart';
 
@@ -2934,6 +2935,7 @@ class _CardDesignSheet extends ConsumerStatefulWidget {
 
 class _CardDesignSheetState extends ConsumerState<_CardDesignSheet> {
   late CardVisualStyle _style;
+  int _modeTab = 0; // 0 = Real Bank Card Gallery ("Desain Kartu"), 1 = Custom Studio
 
   @override
   void initState() {
@@ -3090,23 +3092,51 @@ class _CardDesignSheetState extends ConsumerState<_CardDesignSheet> {
                         enable3DTilt: true,
                         enableShimmer: true,
                       ),
+                      const SizedBox(height: 12),
+
+                      // Mode Switcher: Desain Kartu (Real Bank Artwork) vs Custom Studio
+                      SmoothSegmentedControl(
+                        labels: [
+                          isId ? 'Desain Kartu' : 'Card Designs',
+                          isId ? 'Studio Kustom' : 'Custom Studio',
+                        ],
+                        selectedIndex: _modeTab,
+                        onChanged: (idx) {
+                          AstralithHaptics.light();
+                          setState(() => _modeTab = idx);
+                        },
+                      ),
                     ],
                   ),
                 ),
 
                 Divider(height: 1, color: p.divider),
 
-                // SCROLLABLE MIDDLE: Collapsible Dropdown Customizer Controls
+                // SCROLLABLE MIDDLE: Real Bank Card Gallery OR Custom Procedural Studio
                 Flexible(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-                    child: _CardDesignCustomizerPanel(
-                      style: _style,
-                      isId: isId,
-                      palette: p,
-                      onChanged: (next) => setState(() => _style = next),
-                    ),
+                    child: _modeTab == 0
+                        ? CardSkinPickerGrid(
+                            selectedSkinId: _style.skinId,
+                            cardLabel: widget.card.label,
+                            isId: isId,
+                            palette: p,
+                            onSelectSkin: (skinId) => setState(
+                              () => _style = skinId == null
+                                  ? _style.copyWith(clearSkin: true)
+                                  : _style.copyWith(skinId: skinId),
+                            ),
+                          )
+                        : _CardDesignCustomizerPanel(
+                            style: _style,
+                            isId: isId,
+                            palette: p,
+                            onChanged: (next) => setState(
+                              () => _style = next.copyWith(clearSkin: true),
+                            ),
+                          ),
                   ),
                 ),
 

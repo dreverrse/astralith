@@ -201,6 +201,7 @@ class CardVisualStyle {
     this.chipStyle = CardChipStyle.gold,
     this.networkBadge = CardNetworkBadge.auto,
     this.customTag = '',
+    this.skinId,
   });
 
   final CardFinish finish;
@@ -209,12 +210,20 @@ class CardVisualStyle {
   final CardNetworkBadge networkBadge;
   final String customTag;
 
+  /// Optional real physical card skin ID from [CardSkinCatalogService]
+  /// (Hybrid CDN + bundled offline bank card artwork at 1.586:1 ratio).
+  final String? skinId;
+
+  bool get hasSkin => skinId != null && skinId!.trim().isNotEmpty;
+
   CardVisualStyle copyWith({
     CardFinish? finish,
     String? paletteId,
     CardChipStyle? chipStyle,
     CardNetworkBadge? networkBadge,
     String? customTag,
+    String? skinId,
+    bool clearSkin = false,
   }) {
     return CardVisualStyle(
       finish: finish ?? this.finish,
@@ -222,6 +231,7 @@ class CardVisualStyle {
       chipStyle: chipStyle ?? this.chipStyle,
       networkBadge: networkBadge ?? this.networkBadge,
       customTag: customTag ?? this.customTag,
+      skinId: clearSkin ? null : (skinId ?? this.skinId),
     );
   }
 
@@ -293,15 +303,20 @@ class CardVisualStyle {
         'chipStyle': chipStyle.id,
         'networkBadge': networkBadge.id,
         'customTag': customTag,
+        if (hasSkin) 'skinId': skinId,
       };
 
   factory CardVisualStyle.fromJson(Map<String, dynamic> map) {
+    final rawSkin = map['skinId'] as String?;
     return CardVisualStyle(
       finish: CardFinish.fromId(map['finish'] as String?),
       paletteId: (map['paletteId'] as String?) ?? CardPalettePreset.autoId,
       chipStyle: CardChipStyle.fromId(map['chipStyle'] as String?),
       networkBadge: CardNetworkBadge.fromId(map['networkBadge'] as String?),
       customTag: (map['customTag'] as String?) ?? '',
+      skinId: (rawSkin != null && rawSkin.trim().isNotEmpty)
+          ? rawSkin.trim()
+          : null,
     );
   }
 }

@@ -8,7 +8,9 @@ import '../../../core/widgets/astralith_icon.dart';
 import '../../../core/widgets/wallet_brand_badge.dart';
 import '../../../data/models/wallet_card.dart';
 import '../../../services/card_design_service.dart';
+import '../../../services/card_skin_catalog_service.dart';
 import '../../../services/privacy_mode_service.dart';
+import 'card_skin_backdrop.dart';
 
 /// Hyper-realistic physical debit/credit/e-wallet/crypto card widget:
 /// - Bare vector brand logo stamped directly on the card surface (ZERO background plate)
@@ -97,13 +99,15 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
   @override
   Widget build(BuildContext context) {
     final brand = WalletBrandRegistry.match(widget.card.label);
+    final skin = CardSkinCatalogService.byId(widget.style.skinId);
     final (grad, fg) = widget.style.resolveColors(
       card: widget.card,
       brand: brand,
     );
     final effectiveFinish = widget.style.resolveEffectiveFinish(brand);
     final effectiveNetwork = widget.style.resolveEffectiveNetwork(brand);
-    final isLightFg = fg.computeLuminance() > 0.5;
+    final isLightFg =
+        skin != null ? skin.isDarkSurface : fg.computeLuminance() > 0.5;
     final isId = widget.languageCode == 'id';
 
     final dispBal = CurrencyFormatter.convert(
@@ -139,10 +143,22 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
     return LayoutBuilder(
       builder: (context, constraints) {
         final w = constraints.maxWidth.isFinite ? constraints.maxWidth : 340.0;
-        final h = widget.height;
+        // Real bank card skins strictly honor ISO/IEC 7810 ID-1 ratio (1.586:1).
+        final h = skin != null && !widget.isStackedPeek
+            ? (w / kPhysicalCardAspectRatio).clamp(168.0, 232.0)
+            : widget.height;
         final cardSize = Size(w, h);
 
-        Widget cardBody = AnimatedBuilder(
+        Widget cardBody;
+        if (skin != null) {
+          cardBody = _buildRealSkinCard(
+            skin: skin,
+            height: h,
+            balanceText: balanceText,
+            isId: isId,
+          );
+        } else {
+          cardBody = AnimatedBuilder(
           animation: _shimmerCtrl,
           builder: (context, child) {
             final shimmerPhase =
@@ -475,6 +491,7 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
             ),
           ),
         );
+        }
 
         if (widget.enable3DTilt) {
           cardBody = TweenAnimationBuilder<Offset>(
@@ -512,6 +529,337 @@ class _PhysicalWalletCardState extends State<PhysicalWalletCard>
           ),
         );
       },
+    );
+  }
+
+  /// Renders a real official bank card skin (1.586:1) with clean native Flutter
+  /// overlays for wallet label & live balance + glossy border/sheen.
+  Widget _buildRealSkinCard({
+    required CardSkinEntry skin,
+    required double height,
+    required String balanceText,
+    required bool isId,
+  }) {
+    final pillFg = Colors.white;
+    const pillShadow = <Shadow>[
+      Shadow(
+        color: Color(0x66000000),
+        blurRadius: 6,
+        offset: Offset(0, 1),
+      ),
+    ];
+
+    return AnimatedBuilder(
+      animation: _shimmerCtrl,
+      builder: (context, child) {
+        final shimmerPhase = widget.enableShimmer ? _shimmerCtrl.value : 0.25;
+        return Container(
+          height: height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: skin.isDarkSurface
+                  ? Colors.white.withOpacity(0.24)
+                  : Colors.black.withOpacity(0.16),
+              width: 1.1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(
+                  widget.isStackedPeek ? 0.30 : 0.36,
+                ),
+                blurRadius: widget.isStackedPeek ? 16 : 24,
+                offset: Offset(
+                  -_tilt.dx * 6,
+                  widget.isStackedPeek ? -4 : 12 - _tilt.dy * 4,
+                ),
+              ),
+            ],
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CardSkinBackdrop(
+                skin: skin,
+                borderRadius: BorderRadius.circular(19),
+                shimmerPhase: shimmerPhase,
+                tilt: _tilt,
+                isFrozen: widget.card.isFrozen,
+              ),
+              if (child != null) child,
+            ],
+          ),
+        );
+      },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(19),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Subtle bottom gradient scrim so overlaid label & balance stay crisp
+            // while leaving the bank logo, chip, and central card art 100% pure.
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: FractionallySizedBox(
+                heightFactor: widget.isStackedPeek ? 0.50 : 0.44,
+                widthFactor: 1.0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withOpacity(0.54),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                14,
+                widget.isStackedPeek ? 10 : 12,
+                14,
+                widget.isStackedPeek ? 10 : 12,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.isStackedPeek)
+                    Row(
+                      children: [
+                        Flexible(
+                          child: _RealSkinLabelChip(
+                            label: widget.card.label,
+                            compact: true,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _RealSkinBalancePill(
+                          balanceText: balanceText,
+                          compact: true,
+                          foreground: pillFg,
+                          textShadow: pillShadow,
+                        ),
+                      ],
+                    )
+                  else if (widget.card.isFrozen)
+                    Align(
+                      alignment: Alignment.topRight,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.58),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.28),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const AstralithIcon(
+                              AwesomeIcon.snow,
+                              size: 11,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              isId ? 'BEKU' : 'FROZEN',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.7,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                  const Spacer(),
+
+                  if (!widget.isStackedPeek)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          flex: 5,
+                          child: _RealSkinLabelChip(
+                            label: widget.card.label,
+                            subLabel: widget.style.customTag.trim().isNotEmpty
+                                ? widget.style.customTag.trim().toUpperCase()
+                                : null,
+                            compact: false,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          flex: 6,
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: _RealSkinBalancePill(
+                              label: isId ? 'SALDO' : 'BALANCE',
+                              balanceText: balanceText,
+                              compact: false,
+                              foreground: pillFg,
+                              textShadow: pillShadow,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RealSkinLabelChip extends StatelessWidget {
+  const _RealSkinLabelChip({
+    required this.label,
+    this.subLabel,
+    required this.compact,
+  });
+
+  final String label;
+  final String? subLabel;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 9 : 11,
+        vertical: compact ? 5 : 6,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.46),
+        borderRadius: BorderRadius.circular(compact ? 10 : 12),
+        border: Border.all(
+          color: Colors.white.withOpacity(0.24),
+          width: 0.9,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (subLabel != null) ...[
+            Text(
+              subLabel!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.72),
+                fontSize: 8.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.0,
+                height: 1.0,
+              ),
+            ),
+            const SizedBox(height: 2),
+          ],
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: compact ? 11.5 : 13,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
+              height: 1.1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RealSkinBalancePill extends StatelessWidget {
+  const _RealSkinBalancePill({
+    this.label,
+    required this.balanceText,
+    required this.compact,
+    required this.foreground,
+    required this.textShadow,
+  });
+
+  final String? label;
+  final String balanceText;
+  final bool compact;
+  final Color foreground;
+  final List<Shadow> textShadow;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 10 : 12,
+        vertical: compact ? 5 : 6,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.54),
+        borderRadius: BorderRadius.circular(compact ? 11 : 13),
+        border: Border.all(
+          color: Colors.white.withOpacity(0.32),
+          width: 1.0,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x30000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (label != null) ...[
+            Text(
+              label!,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                color: foreground.withOpacity(0.72),
+                fontSize: 8.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.0,
+                height: 1.0,
+              ),
+            ),
+            const SizedBox(height: 2),
+          ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              balanceText,
+              maxLines: 1,
+              textAlign: TextAlign.right,
+              style: AstralithTheme.numericStyle(
+                fontSize: compact ? 13 : 16,
+                fontWeight: FontWeight.w800,
+                color: foreground,
+              ).copyWith(shadows: textShadow),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

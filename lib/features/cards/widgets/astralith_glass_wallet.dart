@@ -12,7 +12,9 @@ import '../../../core/widgets/astralith_money_text.dart';
 import '../../../core/widgets/wallet_brand_badge.dart';
 import '../../../data/models/wallet_card.dart';
 import '../../../services/card_design_service.dart';
+import '../../../services/card_skin_catalog_service.dart';
 import '../../../services/privacy_mode_service.dart';
+import 'card_skin_backdrop.dart';
 import 'physical_wallet_card.dart';
 
 /// Interactive "Astralith Glass Wallet" Component (PRD v1.11.0)
@@ -695,6 +697,7 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
   }) {
     final brand = WalletBrandRegistry.match(card.label);
     final customStyle = widget.cardStyles[card.id] ?? const CardVisualStyle();
+    final skin = CardSkinCatalogService.byId(customStyle.skinId);
     final (customGrad, customFg) =
         customStyle.resolveColors(card: card, brand: brand);
     final fallback = _vividStyleForSlot(slotIndex, card, brand);
@@ -758,7 +761,140 @@ class _AstralithGlassWalletState extends State<AstralithGlassWallet>
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(19),
-                  child: CustomPaint(
+                  child: skin != null
+                      ? Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            CardSkinBackdrop(
+                              skin: skin,
+                              borderRadius: BorderRadius.circular(19),
+                              shimmerPhase: 0.35,
+                              isFrozen: card.isFrozen,
+                            ),
+                            Align(
+                              alignment: Alignment.topCenter,
+                              child: FractionallySizedBox(
+                                heightFactor: 0.48,
+                                widthFactor: 1.0,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.black.withOpacity(0.42),
+                                        Colors.transparent,
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(14, 11, 14, 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        flex: 3,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color:
+                                                Colors.black.withOpacity(0.46),
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            border: Border.all(
+                                              color: Colors.white
+                                                  .withOpacity(0.24),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            card.label,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: -0.2,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        flex: 3,
+                                        child: Align(
+                                          alignment: Alignment.centerRight,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 9,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black
+                                                  .withOpacity(0.54),
+                                              borderRadius:
+                                                  BorderRadius.circular(11),
+                                              border: Border.all(
+                                                color: Colors.white
+                                                    .withOpacity(0.32),
+                                                width: 1.0,
+                                              ),
+                                            ),
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: Alignment.centerRight,
+                                              child: Text(
+                                                widget.hideAmounts
+                                                    ? PrivacyModeService
+                                                        .maskedAmount(
+                                                        widget.displayCurrency,
+                                                      )
+                                                    : CurrencyFormatter
+                                                        .formatInline(
+                                                        CurrencyFormatter
+                                                            .convert(
+                                                          amount: card.balance,
+                                                          fromCurrency:
+                                                              card.currency,
+                                                          toCurrency: widget
+                                                              .displayCurrency,
+                                                        ),
+                                                        currency: widget
+                                                            .displayCurrency,
+                                                        languageCode: widget
+                                                            .languageCode,
+                                                        compact: true,
+                                                      ),
+                                                maxLines: 1,
+                                                textAlign: TextAlign.right,
+                                                style: AstralithTheme
+                                                    .numericStyle(
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      : CustomPaint(
                     painter: CardSurfaceTexturePainter(
                       finish: customStyle.resolveEffectiveFinish(brand),
                       isLightFg: foreground.computeLuminance() > 0.5,
