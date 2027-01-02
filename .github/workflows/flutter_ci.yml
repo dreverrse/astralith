@@ -299,7 +299,7 @@ jobs:
           version_payload = {
               "version": version,
               "buildNumber": build_num,
-              "downloadUrl": f"https://astralith.vercel.app/downloads/astralith-latest.apk?v={version}",
+              "downloadUrl": f"https://astralith-web-theta.vercel.app/downloads/astralith-latest.apk?v={version}",
               "changelogId": f"• Pembaruan Astralith v{version}\n• {commit_msg}",
               "changelogEn": f"• Astralith v{version} release\n• {commit_msg}",
               "isMandatory": False,

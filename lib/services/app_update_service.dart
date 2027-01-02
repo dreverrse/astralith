@@ -56,17 +56,17 @@ class ApkInstallResult {
 }
 
 /// Multi-source In-App Self-Updater for Astralith:
-/// 1. Checks official Vercel feed (`https://astralith.vercel.app/version.json`) FIRST — auto-updated on every CI build.
+/// 1. Checks official Vercel feed (`https://astralith-web-theta.vercel.app/version.json`) FIRST — auto-updated on every CI build.
 /// 2. Falls back to Supabase `public.app_releases` table.
 /// 3. Falls back to public GitHub Releases API (`dreverrse/astralith-web`).
 /// 4. Sends a native Android status-bar notification once per new release & installs APK via FileProvider.
 class AppUpdateService {
-  static const String fallbackAppVersion = '2.35.1';
-  static const int fallbackBuildNumber = 107;
+  static const String fallbackAppVersion = '2.35.2';
+  static const int fallbackBuildNumber = 108;
 
   static const String _vercelFeedUrl = String.fromEnvironment(
     'UPDATE_FEED_URL',
-    defaultValue: 'https://astralith.vercel.app/version.json',
+    defaultValue: 'https://astralith-web-theta.vercel.app/version.json',
   );
 
   static const String _githubRepo = String.fromEnvironment(

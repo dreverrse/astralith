@@ -846,7 +846,7 @@ abstract final class AstraAiEngine {
           );
       req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_openRouterApiKey');
       req.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
-      req.headers.set('HTTP-Referer', 'https://astralith.vercel.app');
+      req.headers.set('HTTP-Referer', 'https://astralith-web-theta.vercel.app');
       req.headers.set('X-Title', 'Astralith Astra AI');
 
       final payload = jsonEncode({
